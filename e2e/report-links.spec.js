@@ -1,7 +1,8 @@
 // @ts-check
 // #13: each metric's detailed-report link comes from configuration (a path in the catalog, a base in the manifest),
-// relative paths resolve against the base, and a metric without a link shows none. Links are read as the browser
-// resolved them (the anchor's href property) and compared with expected URLs written out here.
+// relative paths resolve against the base, a `{StudyID}` gives each study its own address, and a metric without a
+// link shows none. Links are read as the browser resolved them (the anchor's href property) and compared with
+// expected URLs written out here.
 import { expect, readData, test } from './fixtures/app.js';
 import { TRACKER_CARDS } from './fixtures/tiles.js';
 import { shownMetrics } from '../test/qual/pooling.js';
@@ -126,5 +127,29 @@ test.describe('detailed-report links', () => {
       .evaluateAll((els, ids) => els.filter((t) => ids.includes(t.getAttribute('data-metric-id') ?? '')).flatMap((t) => [...t.querySelectorAll('a[href]')].map((a) => a.outerHTML)), unconfigured.map((m) => m.MetricID));
     expect(anchors, 'no anchor of any kind on an unconfigured card').toEqual([]);
     await expect(page.locator('.config-notice')).toHaveCount(0);
+  });
+  test('13.04: a report link with {StudyID} gives each study report its own address, and one without it gives every study the same (#13)', async ({ app, page }) => {
+    const paths = {
+      [example.MetricID]: 'mortality/{StudyID}/index.html',
+      [first.MetricID]: 'kri/{StudyID}.html',
+      [second.MetricID]: 'https://other.example.org/same.html',
+      [third.MetricID]: 'https://reports.example.org:{StudyID}/bad.html',
+    };
+    for (const id of [portfolio.studies[0].StudyID, portfolio.studies[5].StudyID]) {
+      await app.openStudy(id, {
+        portfolio: (p) => {
+          p.reportBase = BASE;
+          for (const m of p.metrics) if (m.MetricID in paths) m.ReportLink = paths[m.MetricID];
+        },
+      });
+      await expectLinks(page, {
+        [example.MetricID]: `${BASE}mortality/${id}/index.html`,
+        [first.MetricID]: `${BASE}kri/${id}.html`,
+        [second.MetricID]: 'https://other.example.org/same.html',
+      });
+      const notice = (await page.locator('.config-notice').allTextContents()).join(' ');
+      expect(notice, `${id}: a link that can't be resolved with this study's ID is reported`).toContain('bad.html');
+      for (const path of ['mortality/', 'kri/', 'same.html']) expect(notice, `${id}: a valid link isn't reported`).not.toContain(path);
+    }
   });
 });

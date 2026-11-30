@@ -1,6 +1,6 @@
 state: rows-filtered
-canonical dom: sha256 2d7541aa7b0b796cffa742a753dbdc89ec0956b8fca35edbc966fe2f44da8e4f (73675 characters)
-computed styles: sha256 e4bc8db25646a74f52d0fffa1999b949b513fb036252d1a8a02c4e7d0dd3a8a8 (465 elements)
+canonical dom: sha256 0b30f9ca8af19d4ecb59ee40896c39a6936bfcc470e02a4503d80be2fa1c5aa0 (73312 characters)
+computed styles: sha256 fff2f3816245a83044ce61059e1c9dc452b075d8feb867ac47aaf4b3efef9955 (465 elements)
 tooltip: none
 cell backgrounds: rgb(237, 240, 238) ×3 | rgb(255, 255, 255) ×6 | rgb(237, 240, 238) | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×5 | rgb(237, 240, 238) | rgb(255, 255, 255) ×5 | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×6 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×5 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×6 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×5 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×6 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×5 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
 sparklines:
@@ -39,11 +39,7 @@ accessibility:
           - text: ATLAS-1
         - cell "988"
         - cell "26.3% 6.6% 11.8% 8.5% 2.5% 2.6%"
-        - cell "0.6% 1.6% 3.0%":
-          - text: 0.6%
-          - link "1.6%":
-            - /url: https://gilead-biostats.github.io/gsm.kri/
-          - text: 3.0%
+        - cell "0.6% 1.6% 3.0%"
         - cell "3.7% 3.2% 3.2%"
         - cell "0.86 0.14 0.41 0.05 5.0%"
         - cell "5.2% 5.5% 10.4% 2.1%"
@@ -54,11 +50,7 @@ accessibility:
           - text: HARBOR-2
         - cell "499"
         - cell "18.3% 5.2% 9.1% 8.7% 2.4% 1.4%"
-        - cell "0.4% 1.2% 2.8%":
-          - text: 0.4%
-          - link "1.2%":
-            - /url: https://gilead-biostats.github.io/gsm.kri/
-          - text: 2.8%
+        - cell "0.4% 1.2% 2.8%"
         - cell "2.8% 2.8% 2.0%"
         - cell "1.24 0.09 0.24 0.02 2.2%"
         - cell "6.8% 13.4% 12.2% 3.5%"
@@ -69,11 +61,7 @@ accessibility:
           - text: LUMEN-1
         - cell "907"
         - cell "29.2% 7.3% 11.3% 10.6% 4.1% 1.3%"
-        - cell "0.9% 1.9% 2.4%":
-          - text: 0.9%
-          - link "1.9%":
-            - /url: https://gilead-biostats.github.io/gsm.kri/
-          - text: 2.4%
+        - cell "0.9% 1.9% 2.4%"
         - cell "5.2% 1.8% 2.1%"
         - cell "0.96 0.08 0.45 0.09 4.3%"
         - cell "6.8% 9.5% 11.8% 2.8%"

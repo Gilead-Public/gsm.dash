@@ -1,5 +1,4 @@
 // @ts-check
-import { reportLink } from '../app/report-links.js';
 import { metricTip } from '../app/tooltip.js';
 import { fmtInt, fmtRate, metricUnit } from '../util/format.js';
 import {
@@ -8,8 +7,6 @@ import {
 } from '../app/portfolio-table.js';
 import { MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
-
-const LINK_HINT = 'Open the detailed report in a new tab';
 
 /**
  * The heatmap's key (#46): its measure, and its four shades from lower to higher, each column shaded within its own
@@ -34,7 +31,7 @@ function HeatLegend({ measure }) {
 /**
  * The portfolio table: the portfolio total, then a row per study or per group-by bucket. A folded category shows one
  * headline tile per metric (Compact); an open one shows full cells (Detailed and Custom). Clicking a study's name opens its
- * report, and its cells and tiles open their metric's detailed report in a new tab (#25).
+ * report. Cells and tiles don't link while #25 is on hold (35.12).
  * @param {{ store: any }} props
  */
 export function PortfolioTable({ store }) {
@@ -55,7 +52,6 @@ export function PortfolioTable({ store }) {
   /** One delegated handler, so a click means the same thing wherever it lands. */
   const onClick = (/** @type {import('react').MouseEvent} */ e) => {
     const target = /** @type {Element} */ (e.target);
-    if (target.closest('a[href]')) return;
     const bucketCell = target.closest('tr[data-bucket] td.grp');
     if (bucketCell) return store.toggleBucketOpen(/** @type {HTMLElement} */ (bucketCell.parentElement).dataset.bucket);
     const th = target.closest('th[data-sort]');
@@ -156,13 +152,6 @@ export function PortfolioTable({ store }) {
     </tr>
   );
 
-  /**
-   * A study row's link to the metric's detailed report for that study, or null. Totals and groups never link.
-   * @param {Row} row
-   * @param {any} metric
-   */
-  const linkFor = (row, metric) => (row.kind === 'study' ? reportLink(metric, store.reportBase, location.href, row.study.StudyID) : null);
-
   /** @param {Row} row */
   const popCells = (row) => {
     const pop = row.population();
@@ -217,16 +206,9 @@ export function PortfolioTable({ store }) {
       }
     }
     if (custom && show.has('trend')) lines.push(<Sparkline key="trend" index={sparks++} series={row.trend(metric.MetricID)} label={`${label} trend`} />);
-    const href = linkFor(row, metric);
     return (
       <td key={metric.MetricID} className={`${first ? 'gs ' : ''}${heatClass(row, metric)}`} data-tip={cellTip(rollup, metric, label)}>
-        {href ? (
-          <a className="cell" href={href} target="_blank" rel="noopener" title={LINK_HINT}>
-            {lines}
-          </a>
-        ) : (
-          <div className="cell">{lines}</div>
-        )}
+        <div className="cell">{lines}</div>
       </td>
     );
   };
@@ -242,12 +224,7 @@ export function PortfolioTable({ store }) {
                   const rollup = row.rollup(m.MetricID);
                   const className = `otile ${heatClass(row, m)}`;
                   const tip = tileTip(row.label, m, rollup);
-                  const href = linkFor(row, m);
-                  return href ? (
-                    <a key={m.MetricID} className={className} data-tip={tip} href={href} target="_blank" rel="noopener" title={LINK_HINT}>
-                      {fmtRate(m, rollup.Rate)}
-                    </a>
-                  ) : (
+                  return (
                     <span key={m.MetricID} className={className} data-tip={tip}>
                       {fmtRate(m, rollup.Rate)}
                     </span>

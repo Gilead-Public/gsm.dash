@@ -207,5 +207,5 @@ Detailed-report links (#13): a catalog entry's `ReportLink` is a path to that me
 report, resolved against the manifest's optional `reportBase`, which itself resolves
 against the page; a relative base therefore works wherever the dashboard is hosted.
 A metric without `ReportLink` shows no link. A `{StudyID}` in the path is replaced by each
-study's ID, URL-encoded, so each study gets its own report (#25). On the portfolio, study
-rows' cells and tiles open their metric's report in a new tab.
+study's ID, URL-encoded, so each study gets its own report. The links show on the study
+report's cards only: the portfolio's cells and tiles don't link while #25 is on hold.

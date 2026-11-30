@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "d0284a8108306eba96f5f2271d78323fb8c8721d248ace5e1a095dbb562c030f",
+  "hash": "62dd048ee94f6666290f0b76709b5af4a6b6cf77e5465a0d6423613b9d8557eb",
   "issues": [
     {
       "number": 8,
@@ -227,7 +227,7 @@
       "title": "Configure detailed-report links per widget",
       "parent": "Gilead-BioStats/gsm.roadmap#625",
       "userTest": false,
-      "scopeSection": "**In:**\n- A per-metric (or per-widget) link to its detailed report, taken from configuration.\n- Relative paths, resolved against a configurable base, so links work wherever the reports are hosted.\n- No link at all when none is configured, rather than a broken one.\n\n**Out:** choosing the real destinations, which depends on where reports are deployed (gsm.roadmap#625, open question 4).",
+      "scopeSection": "**In:**\n- A per-metric (or per-widget) link to its detailed report, taken from configuration.\n- Relative paths, resolved against a configurable base, so links work wherever the reports are hosted.\n- A link may contain `{StudyID}`. Each study report replaces it with its StudyID, URL-encoded, before the link is resolved and its scheme checked (http, https or file only). A link without it is the same for every study.\n- No link at all when none is configured, rather than a broken one.\n\n**Out:** choosing the real destinations, which depends on where reports are deployed (gsm.roadmap#625, open question 4).",
       "criteria": [
         {
           "id": "13.01",
@@ -247,6 +247,13 @@
           "id": "13.03",
           "text": "An unconfigured metric renders no link.",
           "sha256": "11952bfc040633d27251b885815ef06caccd60c3a52fb7f28f0f856c81d45619",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "13.04",
+          "text": "A `ReportLink` containing `{StudyID}` gives each study report its own address, with the StudyID URL-encoded; one without it gives every study the same address (test).",
+          "sha256": "795ec6fff656d1b9eda730656572fde2749e2ebdae72e8436b2a88a54b6a420f",
           "kind": "e2e",
           "reviewed": true
         }
@@ -706,42 +713,42 @@
       "title": "Open the detailed report from a study and metric cell",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- A `ReportLink` may contain `{StudyID}`. Each study's link replaces it with that study's StudyID, URL-encoded, before the link is resolved and its scheme checked (http, https or file only). A link without it is the same for every study. This applies to the portfolio's cells and to every detailed-report link on the study report (#13).\n- In the portfolio table, study rows' metric cells (Details) and tiles (Overview), including expanded study rows under Group By, link to their study's report for that metric and open it in a new tab.\n- No link when the metric has no `ReportLink`, or when its link can't be resolved or its scheme isn't allowed. The Portfolio total and group rows never link, since they aren't one study.\n- Clicking a linked cell or tile opens the report and changes nothing else. The study highlight is removed (#35), so a click anywhere else on a study row does nothing.\n\n**Out:**\n- Choosing the real destinations, which depends on where reports are deployed (gsm.roadmap#625, open question 4).\n- Links from the Distribution view, which is removed (#35).\n- Placeholders other than `{StudyID}`.",
+      "scopeSection": "**In:**\n- A `ReportLink` may contain `{StudyID}`. Each study's link replaces it with that study's StudyID, URL-encoded, before the link is resolved and its scheme checked (http, https or file only). A link without it is the same for every study. This applies to the portfolio's cells; the study report's links follow the same rule (#13).\n- In the portfolio table, study rows' metric cells (Details) and tiles (Overview), including expanded study rows under Group By, link to their study's report for that metric and open it in a new tab.\n- No link when the metric has no `ReportLink`, or when its link can't be resolved or its scheme isn't allowed. The Portfolio total and group rows never link, since they aren't one study.\n- Clicking a linked cell or tile opens the report and changes nothing else. The study highlight is removed (#35), so a click anywhere else on a study row does nothing.\n\n**Out:**\n- Choosing the real destinations, which depends on where reports are deployed (gsm.roadmap#625, open question 4).\n- Links from the Distribution view, which is removed (#35).\n- Placeholders other than `{StudyID}`.",
       "criteria": [
         {
           "id": "25.01",
           "text": "In Details and Overview, ungrouped and with a group open, every study-row cell and tile of a metric with a `ReportLink` links to that metric's report for the row's study, with `target=\"_blank\"` and `rel=\"noopener\"`. Following one opens it in a new tab, and the portfolio's tab keeps its address (test).",
           "sha256": "1503928623b975a8bb20c3de4bcd75563d0c7222d926ec8cc1fa4ad546a19a90",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "25.02",
           "text": "No cell or tile links when its metric has no `ReportLink`, or when its link, with `{StudyID}` filled, can't be resolved or uses a scheme other than http, https or file. Cells and tiles on the Portfolio total and group rows never link (test).",
           "sha256": "db46ef3187e4e23018dad490a9a34bbdbec029849973608672b6dcfbc0f0caa4",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "25.03",
           "text": "A reviewer compares linked and unlinked cells and tiles in Details and Overview with this issue's Scope and accepts them (visual comparison).",
           "sha256": "2fb46435886737034abd3d68337b7d39c7e780d1f20b59a6d2f21f2c85d126d5",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "25.04",
-          "text": "A `ReportLink` containing `{StudyID}` gives each study its own address, with the StudyID URL-encoded, in the portfolio's cells and tiles and in the study report's detailed-report links. A `ReportLink` without it gives every study the same address (test).",
-          "sha256": "0e1e1a211209dea07d2a20043242aabef09c2652ebc3dc7e1e20491d8a5196ed",
+          "text": "A `ReportLink` containing `{StudyID}` gives each study its own address, with the StudyID URL-encoded, in the portfolio's cells and tiles. A `ReportLink` without it gives every study the same address (test).",
+          "sha256": "80c9965a9e1fd19ed897ab3e49940405ee9d19db802829449b32a337ecab3acb",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "25.05",
           "text": "Clicking a linked cell or tile opens its report and changes nothing else on the page. Clicking a study row's name cell outside its link, a population cell or an unlinked cell changes nothing (test).",
           "sha256": "d1ae555202bae7dbbc79928c91111347fe3d7a26ce1ffb73b736d1b461457422",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         }
       ]
     },
@@ -859,7 +866,7 @@
       "title": "Remove prototype features that no requirement backs",
       "parent": null,
       "userTest": true,
-      "scopeSection": "**In:**\n- Remove the \"Change log\" link from the portfolio header.\n- Remove the \"Metric glossary\" button and its dialog from both reports. Each metric's glossary entry stays in its hovers (#20).\n- Remove the theme switch and its stored choice. Each report follows the operating system's light or dark setting. This settles #24's theme question. The demo review of 2026-11-23 brings a theme setting back in the Admin panel (#46).\n- Remove from the study report:\n  - the Randomize button;\n  - the play/pause button (the visit slider stayed; #48 removes it);\n  - the STANDARD / CUSTOM badge, on tiles and in the Charts panel;\n  - the metadata line.\n- Remove the comparison line from study tiles, and the portfolio comparison from the study document, its schema and its builder.\n- Remove the \"not site-level\" note from the portfolio's Controls panel.\n- Second pass (17 Nov), removing what no business source backs (gsm.roadmap#618, #624, #625):\n  - the Overview, Scatter (n vs d) and Numerator by site tile views, with their chart hovers. A full study tile pages through Details, then Trend over time, then the metric's own views (Breakdowns, Report link), then, where a study configures them, the flag views (#11). The third pass removes the pager;\n  - the All tiles menu;\n  - the site highlight across charts and its chip, including in the flag views and the Charts panel;\n  - the Charts button and panel on CTQ tiles. The standard-KRI widgets keep theirs (#32);\n  - the portfolio's metric All / None buttons and per-category all / none toggle. Each metric's checkbox stays.\n- Third pass (design review 2026-11-19), from the portfolio:\n  - the Distribution view. Its code stays in the repository, unused, should it be wanted again;\n  - the study highlight: the Highlight study control, the marked row, and highlighting a study by clicking its row. Its code stays in the repository, unused, for a possible enhanced version of the page;\n  - the view tabs and their hint, and per-category folding: the table's View, Overview or Details, replaces them (#21), and a band header is a label;\n  - in an old address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold`, `study` (the highlighted study) and #21's `density`, are ignored and removed from the address. Its supported settings keep their effect; otherwise the configured defaults apply (#16).\n- Third pass (design review 2026-11-19), from the study page:\n  - the tile pager: each card shows one widget (#32). With it go the Details and Trend over time views (the value and n / N move to the card's header, and the trend to its sparkline, which #48 removes), a metric's extra views (`Widgets`) and the flag views (#11). A configuration that names them is listed in #12's notice;\n  - the cards of metrics without a widget in the tracker (gsm.roadmap#617's widget list). Those metrics stay in the portfolio;\n  - the \"i\" icon on cards and in the Charts panel: the card's title gives the definition on hover (#20);\n  - the Group by category control and the grouped layout, with its KRI group headings (#32): cards are ordered by layout only, and grouping may come later (the review's minutes). Its code stays in the repository, unused.\n- Keep, with these sources:\n  - the CTQ trends, as each card's sparkline (gsm.roadmap#618 and #625: the study view presents CTQ trends). Removed by the demo review of 2026-11-23 (#48);\n  - \"Extract: <date>\" in place of the visit slider on a study with one snapshot (gsm.roadmap#625: generated from the scheduled study snapshot). Replaced by \"Latest snapshot: <date>\" on every study (#48).\n- Tests that only exercise removed behaviour go with it. The portfolio and study baselines (11.03, 12.02) are re-recorded, and the change is recorded as a reassessment.\n\n**Out:**\n- The page tags \"Program overview\" and \"Study view\", which #24 removes.\n- The other prototype features that only regression baselines cover. A later check finds each a business source, or removes it.\n- The portfolio's metadata line and logo (#24).",
+      "scopeSection": "**In:**\n- Remove the \"Change log\" link from the portfolio header.\n- Remove the \"Metric glossary\" button and its dialog from both reports. Each metric's glossary entry stays in its hovers (#20).\n- Remove the theme switch and its stored choice. Each report follows the operating system's light or dark setting. This settles #24's theme question. The demo review of 2026-11-23 brings a theme setting back in the Admin panel (#46).\n- Remove from the study report:\n  - the Randomize button;\n  - the play/pause button (the visit slider stayed; #48 removes it);\n  - the STANDARD / CUSTOM badge, on tiles and in the Charts panel;\n  - the metadata line.\n- Remove the comparison line from study tiles, and the portfolio comparison from the study document, its schema and its builder.\n- Remove the \"not site-level\" note from the portfolio's Controls panel.\n- Second pass (17 Nov), removing what no business source backs (gsm.roadmap#618, #624, #625):\n  - the Overview, Scatter (n vs d) and Numerator by site tile views, with their chart hovers. A full study tile pages through Details, then Trend over time, then the metric's own views (Breakdowns, Report link), then, where a study configures them, the flag views (#11). The third pass removes the pager;\n  - the All tiles menu;\n  - the site highlight across charts and its chip, including in the flag views and the Charts panel;\n  - the Charts button and panel on CTQ tiles. The standard-KRI widgets keep theirs (#32);\n  - the portfolio's metric All / None buttons and per-category all / none toggle. Each metric's checkbox stays.\n- Third pass (design review 2026-11-19), from the portfolio:\n  - the Distribution view. Its code stays in the repository, unused, should it be wanted again;\n  - the study highlight: the Highlight study control, the marked row, and highlighting a study by clicking its row. Its code stays in the repository, unused, for a possible enhanced version of the page;\n  - the view tabs and their hint, and per-category folding: the table's View, Overview or Details, replaces them (#21), and a band header is a label;\n  - in an old address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold`, `study` (the highlighted study) and #21's `density`, are ignored and removed from the address. Its supported settings keep their effect; otherwise the configured defaults apply (#16).\n- Third pass (design review 2026-11-19), from the study page:\n  - the tile pager: each card shows one widget (#32). With it go the Details and Trend over time views (the value and n / N move to the card's header, and the trend to its sparkline, which #48 removes), a metric's extra views (`Widgets`) and the flag views (#11). A configuration that names them is listed in #12's notice;\n  - the cards of metrics without a widget in the tracker (gsm.roadmap#617's widget list). Those metrics stay in the portfolio;\n  - the \"i\" icon on cards and in the Charts panel: the card's title gives the definition on hover (#20);\n  - the Group by category control and the grouped layout, with its KRI group headings (#32): cards are ordered by layout only, and grouping may come later (the review's minutes). Its code stays in the repository, unused.\n- Fourth pass (decision of 2026-11-30), from the portfolio: the metric cells' and tiles' links to a detailed report (#25, on hold until report URLs have a source, ctq.wg #66). A study's name still opens its report.\n- Keep, with these sources:\n  - the CTQ trends, as each card's sparkline (gsm.roadmap#618 and #625: the study view presents CTQ trends). Removed by the demo review of 2026-11-23 (#48);\n  - \"Extract: <date>\" in place of the visit slider on a study with one snapshot (gsm.roadmap#625: generated from the scheduled study snapshot). Replaced by \"Latest snapshot: <date>\" on every study (#48).\n- Tests that only exercise removed behaviour go with it. The portfolio and study baselines (11.03, 12.02) are re-recorded, and the change is recorded as a reassessment.\n\n**Out:**\n- The page tags \"Program overview\" and \"Study view\", which #24 removes.\n- The other prototype features that only regression baselines cover. A later check finds each a business source, or removes it.\n- The portfolio's metadata line and logo (#24).",
       "criteria": [
         {
           "id": "35.01",
@@ -928,6 +935,13 @@
           "id": "35.11",
           "text": "The portfolio has no study highlight: no Highlight study control and no marked row, and clicking a study row outside its links changes nothing. An address's `study` parameter is ignored and removed (test).",
           "sha256": "bf1f80d9079fc98891707d357e85f1dc4e0e81ad0e1551d67ab754b850d82710",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "35.12",
+          "text": "No portfolio cell or tile links to a detailed report, on study, group or total rows, in Details and Overview, ungrouped and grouped, even when the metric has a `ReportLink`. A study's name still links to its report (test).",
+          "sha256": "2bfcc94b5663795e4a94d8f6038dd9fed3dd88feec4a59ad021d4ed5aab16fa6",
           "kind": "e2e",
           "reviewed": true
         }

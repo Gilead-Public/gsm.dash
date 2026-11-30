@@ -1,7 +1,7 @@
 // @ts-check
 // Detailed-report links (#13): a metric's path from the catalog, resolved against the manifest's base, which is
 // itself resolved against the page. A relative base or path therefore works wherever the reports are hosted. A path may
-// hold `{StudyID}`, filled with the study's ID before it is resolved and its scheme checked (#25).
+// hold `{StudyID}`, filled with the study's ID before it is resolved and its scheme checked (#13).
 import { esc } from '../util/format.js';
 
 /**
