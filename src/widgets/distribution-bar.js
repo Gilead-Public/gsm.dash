@@ -43,7 +43,7 @@ const headTip = (s) =>
 // card's footer.
 function sectionHtml(s) {
   const max = Math.max(0, ...s.bars.map((b) => b.count));
-  return `<section class="dist-sec"${s.lead ? ' data-lead=""' : ''} data-source="${esc(s.source)}" data-variable="${esc(s.variable)}" data-display="${s.display}" aria-label="${esc(`${s.title}, ${descriptor(s)}`)}">
+  return `<section class="dist-sec" data-source="${esc(s.source)}" data-variable="${esc(s.variable)}" data-display="${s.display}" aria-label="${esc(`${s.title}, ${descriptor(s)}`)}">
     <div class="sec-head" data-tip="${esc(headTip(s))}"><div class="sub-h">${esc(s.title)}</div><div class="dist-cols">${s.display === 'percent' ? '%' : 'n'}</div></div>
     <div class="dist-bars" role="list">${s.bars.map((b) => rowHtml(b, s, max)).join('')}</div>
   </section>`;
@@ -88,10 +88,8 @@ const overflowsAcross = (el) => el.isConnected && el.clientWidth > 0 && el.scrol
  * returns the breakdown's notes, which the card shows in its footer (#48).
  */
 export function renderDistribution(el, data, config = {}) {
-  const { only = null, joint = null, exclude = null, lead = null, ...options } = /** @type {any} */ (config);
+  const { only = null, joint = null, exclude = null, ...options } = /** @type {any} */ (config);
   const merged = distributionConfig(data.metric, options);
-  const { only: _only, joint: _joint, ...leadOptions } = lead?.config ?? {};
-  const leadConfig = lead ? distributionConfig(data.leadMetric, leadOptions) : null;
   const draw = (maxBars) => {
     const model = buildDistributionModel({
       rows: data.distributions,
@@ -105,11 +103,6 @@ export function renderDistribution(el, data, config = {}) {
       exclude,
       maxBars,
     });
-    // A lead from another metric's section comes first, as its own section (src/config/study-cards.js).
-    if (lead && leadConfig && model.state === 'ok' && model.sections) {
-      const first = buildDistributionModel({ rows: data.leadDistributions, metric: data.leadMetric, study: null, config: leadConfig, only: [lead.section], include: lead.categories });
-      if (first.state === 'ok' && first.sections) model.sections = [...first.sections.map((s) => ({ ...s, lead: true })), ...model.sections];
-    }
     el.dataset.state = model.state;
     el.innerHTML = html(model);
     return model;

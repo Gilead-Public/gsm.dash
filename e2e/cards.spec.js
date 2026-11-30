@@ -46,7 +46,7 @@ const breakdowns = TRACKER_CARDS.filter((c) => c.kind === 'bars').map((c) => {
   const rows = snapshot.distributions.filter((/** @type {any} */ d) => d.MetricID === m.MetricID && `${d.Source}:${d.Variable}` === c.section);
   const [section] = expectedView(rows, CONFIG[m.ID]);
   const own = section.bars.filter((/** @type {any} */ b) => b.kind === 'category' && !(c.exclude ?? []).includes(b.label)).length;
-  return { id: c.id, bars: own + (c.lead?.categories.length ?? 0) };
+  return { id: c.id, bars: own };
 });
 
 /**

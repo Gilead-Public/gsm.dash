@@ -1,5 +1,5 @@
 state: tooltip-definition (reports)
-dom: sha256 eaae420c92e74d7228e5383855635184a60fff9258e14bf39d53dbf40de023d5 (64688 characters)
+dom: sha256 0dcd5927913d951e1a221b40fc3ee539c394a2b54a8b4cc0868c23026c6727e7 (63816 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
@@ -9,7 +9,7 @@ cards:
   premature-deaths-eligibility · Analysis_kri0015: breakdowns 2
   premature-deaths-related · Analysis_kri0015: breakdowns 3
   ip-status · Analysis_kri0019: breakdowns 3
-  treatment-disposition · Analysis_kri0007-2: breakdowns 4
+  treatment-disposition · Analysis_kri0007-2: breakdowns 3
   treatment-discontinuation-reasons · Analysis_kri0007-2: breakdowns 6
   study-disposition · Analysis_kri0006: breakdowns 7
   screening-disposition · Analysis_kri0012: breakdowns 2
@@ -81,10 +81,6 @@ accessibility:
       - 'listitem "Potential Non-Starter – outside window: 1.1%, 10 of 879"': Potential Non-Starter – outside window 1.1% (10)
 - text: Treatment Disposition 4.8% 40 / 834
 - group "Premature Treatment Discontinuation Rate breakdowns":
-  - region "IP status, % of 879 enrolled":
-    - text: IP status %
-    - list:
-      - 'listitem "Dosed: 94.9%, 834 of 879"': Dosed 94.9% (834)
   - region "Treatment disposition, % of 834 dosed":
     - text: Treatment disposition %
     - list:

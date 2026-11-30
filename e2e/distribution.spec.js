@@ -17,7 +17,6 @@ import { ROOM_FOR_EVERY_BAR, styleFromStart, TRACKER_CARDS } from './fixtures/ti
  * @property {string} card
  * @property {string} section
  * @property {string[]} exclude Categories the card leaves out of its section.
- * @property {{ metric: string, section: string, categories: string[] } | null} lead Another metric's categories it leads with.
  */
 /**
  * @typedef {object} Row
@@ -57,7 +56,7 @@ const study = portfolio.studies[0];
 const snapshot = readData(study.files[study.snapshots.at(-1)]);
 const CONFIG = /** @type {Record<string, { statusVariables?: string[]; sections: Record<string, { title?: string; topN?: number; of?: string }> }>} */ (DISTRIBUTION_CONFIG);
 /** @type {Metric[]} */
-const configured = TRACKER_CARDS.filter((c) => c.kind === 'bars').map((c) => ({ ...portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric), card: c.id, section: c.section, exclude: c.exclude ?? [], lead: c.lead ?? null }));
+const configured = TRACKER_CARDS.filter((c) => c.kind === 'bars').map((c) => ({ ...portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric), card: c.id, section: c.section, exclude: c.exclude ?? [] }));
 
 /**
  * @param {number | null} x
@@ -95,20 +94,8 @@ function expectedFor(m) {
   const config = CONFIG[m.ID];
   /** @type {Row[]} */
   const rows = snapshot.distributions.filter((d) => d.MetricID === m.MetricID && `${d.Source}:${d.Variable}` === m.section);
-  // A card may leave categories out of its section, each share still of the whole total, and lead with another metric's
-  // categories as their own section, out of that metric's population.
-  const own = /** @type {Section[]} */ (expectedView(rows, config)).map((s) => ({ ...s, population: m.Population, statusVariables: config.statusVariables ?? [], bars: s.bars.filter((b) => !(b.kind === 'category' && m.exclude.includes(b.label))) }));
-  const leadMetric = m.lead ? portfolio.metrics.find((/** @type {any} */ x) => x.ID === m.lead?.metric) : null;
-  const lead = m.lead && leadMetric
-    ? /** @type {Section[]} */ (expectedView(snapshot.distributions.filter((d) => d.MetricID === leadMetric.MetricID && `${d.Source}:${d.Variable}` === m.lead?.section), CONFIG[leadMetric.ID])).map((s) => ({
-        ...s,
-        population: leadMetric.Population,
-        statusVariables: CONFIG[leadMetric.ID].statusVariables ?? [],
-        bars: s.bars.filter((b) => b.kind === 'category' && m.lead?.categories.includes(b.label)),
-        notes: { ...s.notes, notRecorded: false },
-      }))
-    : [];
-  const sections = [...lead, ...own];
+  // A card may leave categories out of its section, each share still of the whole total.
+  const sections = /** @type {Section[]} */ (expectedView(rows, config)).map((s) => ({ ...s, population: m.Population, statusVariables: config.statusVariables ?? [], bars: s.bars.filter((b) => !(b.kind === 'category' && m.exclude.includes(b.label))) }));
   // Per 28 days (the PD cards' metrics), the rate is n ÷ exposure days × 28 and N is exposure days ÷ 28 (#32).
   const per28 = m.Display === 'per_28d';
   return {
@@ -377,23 +364,6 @@ test.describe('Layout A distribution widget', () => {
     for (const bar of await reasons.all()) expect(await bar.getAttribute('style')).not.toMatch(/background/);
   });
 
-  test('10.06: a breakdown that leads with another metric\'s categories takes their colours and section title from that metric\'s configuration (#10)', async ({ app, page }) => {
-    const title = 'Participants by IP status';
-    await app.openStudy(study.StudyID, {
-      portfolio: (p) => {
-        const ip = p.metrics.find((x) => x.ID === 'kri0019');
-        ip.WidgetConfigs = {
-          ...ip.WidgetConfigs,
-          'distribution-bar': { colours: { Dosed: 'rgb(21, 101, 192)' }, sections: { 'Denominator:drv_ip_nonstarter_status': { title, of: 'enrolled' } } },
-        };
-      },
-    });
-    const lead = body(page, cardById('treatment-disposition')).locator('.dist-sec[data-lead]');
-    await expect(lead.locator('.dist-row[data-category="Dosed"] .b')).toHaveCSS('background-color', 'rgb(21, 101, 192)');
-    await expect(lead.locator('.sub-h')).toHaveText(title);
-    await expect(body(page, cardById('ip-status')).locator('.dist-sec .sub-h')).toHaveText(title);
-  });
-
   test('10.07: on every breakdown card, bars sort and collapse as expected, Not recorded comes last, and the footnotes show behind the footer\'s marker (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     for (const m of configured) {
@@ -464,9 +434,8 @@ test.describe('Layout A distribution widget', () => {
       expect(order.filter(([id]) => id === c.id), c.id).toHaveLength(1);
       const shown = page.locator(`.card[data-card="${c.id}"] .tile-body`);
       const keys = (/** @type {string} */ sel) => shown.locator(sel).evaluateAll((els) => els.map((e) => `${e.getAttribute('data-source')}:${e.getAttribute('data-variable')}`));
-      expect(await keys('.dist-sec:not([data-lead])'), c.id).toEqual([c.section]);
-      expect(await keys('.dist-sec[data-lead]'), `${c.id}: its lead`).toEqual(c.lead ? [c.lead.section] : []);
-      await expect(shown.locator('.dist-sec:not([data-lead])'), c.id).toBeVisible();
+      expect(await keys('.dist-sec'), c.id).toEqual([c.section]);
+      await expect(shown.locator('.dist-sec'), c.id).toBeVisible();
       await expect(shown.locator('table.dist-joint'), c.id).toHaveCount(0);
     }
     const at = (/** @type {string} */ id) => order.findIndex(([x]) => x === id);
