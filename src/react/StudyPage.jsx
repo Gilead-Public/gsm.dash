@@ -10,12 +10,18 @@ import { combineCards, studyCards } from '../app/study-cards.js';
 import { COMBINED_CARDS, COMBINED_LABELS } from '../config/study-cards.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
-import { getWidget } from '../widgets/index.js';
 
 // The study overview (#32): one grid of cards, one per widget the tracker requests, in its order, at the study's latest
 // snapshot (#48); and a drill-in panel of gsm.viz charts under a standard KRI's card.
 
 const PARAMS = ['therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
+
+/**
+ * Whether the cards are one of the configured combined groups, whole: a pair with a card hidden leaves the other on its
+ * own card.
+ * @param {Array<{ spec: { id: string } }>} group
+ */
+const isCombined = (group) => COMBINED_CARDS.some((c) => c.cards.length === group.length && c.cards.every((id, i) => group[i].spec.id === id));
 
 /** The grid width and page state each grid's shared card height was found for. */
 const fitScopes = new WeakMap();
@@ -75,7 +81,7 @@ function ConfigNotice({ problems }) {
 
 /**
  * @param {{ store: any, studyId: string, back: string, combine?: boolean }} props `back` is the portfolio's address, with the
- *   view it was left in; `combine` shows similar KRIs in one card, an Admin demo setting.
+ *   view it was left in; `combine` shows similar KRIs in one card (#32).
  */
 export function StudyPage({ store, studyId, back, combine = false }) {
   const version = useStore(store);
@@ -163,7 +169,7 @@ export function StudyPage({ store, studyId, back, combine = false }) {
           const opened = group.find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID);
           return (
             <Fragment key={group.map((card) => card.spec.id).join('+')}>
-              {group.length === 1 ? <Card card={group[0]} open={opened === group[0]} {...shared} /> : <CombinedCard cards={group} opened={opened} {...shared} />}
+              {combine && isCombined(group) ? <CombinedCard cards={group} opened={opened} {...shared} /> : <Card card={group[0]} open={opened === group[0]} {...shared} />}
               {opened ? <DetailPanel metric={opened.metric} {...shared} /> : null}
               {group.includes(shown[lastKri]) ? expand : null}
             </Fragment>
@@ -314,14 +320,16 @@ export function Card({ card, open, store, studyId, version }) {
 }
 
 /**
- * Similar standard KRIs in one card, an Admin demo setting: a compact header names them, and each is a row, its name
- * and value above one stacked bar of its sites by flag and each flag's share and count. One footer holds each one's
- * Charts toggle.
+ * Similar standard KRIs in one card, on by default (#32): a compact header names them, and each is a row, its name and
+ * value above its flag bar. One footer holds each one's Charts toggle and, where configured, its detailed-report link.
  * @param {{ cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number }} props
  */
 function CombinedCard({ cards, opened, store, studyId, version }) {
   const title = COMBINED_CARDS.find((c) => c.cards[0] === cards[0].spec.id)?.title ?? cards.map((c) => c.title).join(' · ');
-  const bar = getWidget('kri-flag-bar');
+  const links = cards.flatMap((card) => {
+    const href = card.metric ? reportLink(card.metric, store.reportBase, location.href, studyId) : null;
+    return href ? [{ card, href }] : [];
+  });
   return (
     <div className="tile card kri combined" data-pair={cards.map((c) => c.spec.id).join(' ')}>
       <div className="tile-head">
@@ -337,7 +345,7 @@ function CombinedCard({ cards, opened, store, studyId, version }) {
               {card.def ? <CardValue metric={card.metric} store={store} studyId={studyId} /> : null}
             </div>
             {card.def ? (
-              <Widget className="part-body" def={bar} metricId={card.metric.MetricID} store={store} studyId={studyId} version={version} />
+              <Widget className="part-body" def={card.def} metricId={card.metric.MetricID} store={store} studyId={studyId} version={version} />
             ) : (
               <div className="part-body">{card.problem ? <ProblemNote problem={card.problem} what="card" /> : null}</div>
             )}
@@ -349,6 +357,16 @@ function CombinedCard({ cards, opened, store, studyId, version }) {
         {cards.map((card) =>
           card.def ? <ChartsToggle key={card.spec.id} metric={card.metric} open={opened === card} store={store} label={COMBINED_LABELS[card.spec.id] ?? card.title} /> : null,
         )}
+        {links.length ? (
+          <span className="foot-links">
+            <span className="foot-lab">Reports</span>
+            {links.map(({ card, href }) => (
+              <a key={card.spec.id} className="report-link" data-report-for={card.spec.id} href={href} target="_blank" rel="noopener" aria-label={`${card.title}: detailed report`}>
+                {COMBINED_LABELS[card.spec.id] ?? card.title} ↗
+              </a>
+            ))}
+          </span>
+        ) : null}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 state: second-study (reports)
-dom: sha256 0dcd5927913d951e1a221b40fc3ee539c394a2b54a8b4cc0868c23026c6727e7 (63816 characters)
+dom: sha256 6d280f1920aa54b6c085bb039384648a0cf31aad609402c45d921abca5bc98af (67435 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -18,8 +18,8 @@ cards:
   non-important-pd-categories · Analysis_kri0003: breakdowns 7
   kri0004 · Analysis_kri0004: flags 4
   kri0003 · Analysis_kri0003: flags 4
-  kri0002 · Analysis_kri0002: flags 4
   kri0001 · Analysis_kri0001: flags 4
+  kri0002 · Analysis_kri0002: flags 4
   kri0005 · Analysis_kri0005: flags 4
   kri0008 · Analysis_kri0008: flags 4
   kri0009 · Analysis_kri0009: flags 4
@@ -156,66 +156,71 @@ accessibility:
       - 'listitem "+ 2 more: 262 of 2,945"': + 2 more 262
       - 'listitem "Not recorded: 84 of 2,945"': Not recorded 84
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
+- text: Protocol deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 4 23.5%
-  - listitem: Green 13 76.5%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 23.5% (4)
+  - listitem: Green 76.5% (13)
+  - listitem: No flag 0.0% (0)
 - text: Non-Important Protocol Deviation Rate 0.52 per 28 days 2,945 / 5,714.8
 - list "Sites by flag":
-  - listitem: Red 2 11.8%
-  - listitem: Amber 0 0.0%
-  - listitem: Green 15 88.2%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 11.8% (2)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 88.2% (15)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Important PD ▾"
+- button "Non-important PD ▾"
+- text: Adverse events AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8
+- list "Sites by flag":
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 5.9% (1)
+  - listitem: Green 94.1% (16)
+  - listitem: No flag 0.0% (0)
 - text: SAE Reporting Rate 0.09 per 28 days 530 / 5,714.8
 - list "Sites by flag":
-  - listitem: Red 1 5.9%
-  - listitem: Amber 4 23.5%
-  - listitem: Green 12 70.6%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 23.5% (4)
+  - listitem: Green 70.6% (12)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "AE ▾"
+- button "SAE ▾"
+- text: Lab abnormalities G3+ Lab Abnormality Rate 3.7% 692 / 18,634
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 1 5.9%
-  - listitem: Green 16 94.1%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: G3+ Lab Abnormality Rate 3.7% 692 / 18,634
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 100.0% (17)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Lab abnormalities ▾"
+- text: Queries Query Rate 6.5% 17,103 / 261,148
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 0 0.0%
-  - listitem: Green 17 100.0%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: Query Rate 6.5% 17,103 / 261,148
-- list "Sites by flag":
-  - listitem: Red 1 5.9%
-  - listitem: Amber 1 5.9%
-  - listitem: Green 15 88.2%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 5.9% (1)
+  - listitem: Green 88.2% (15)
+  - listitem: No flag 0.0% (0)
 - text: Delayed Query Resolution Rate 7.3% 1,256 / 17,103
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 0 0.0%
-  - listitem: Green 17 100.0%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: Delayed Data Entry Rate 10.8% 3,655 / 33,992
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 100.0% (17)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Queries ▾"
+- button "Delayed queries ▾"
+- text: Data entry and changes Delayed Data Entry Rate 10.8% 3,655 / 33,992
 - list "Sites by flag":
-  - listitem: Red 1 5.9%
-  - listitem: Amber 5 29.4%
-  - listitem: Green 11 64.7%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 29.4% (5)
+  - listitem: Green 64.7% (11)
+  - listitem: No flag 0.0% (0)
 - text: Data Change Rate 4.4% 11,605 / 261,148
 - list "Sites by flag":
-  - listitem: Red 1 5.9%
-  - listitem: Amber 3 17.6%
-  - listitem: Green 13 76.5%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 17.6% (3)
+  - listitem: Green 76.5% (13)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Data entry ▾"
+- button "Data change ▾"

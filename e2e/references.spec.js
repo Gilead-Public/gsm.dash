@@ -47,11 +47,13 @@ async function openWith(app, page, change) {
  * @param {string} text
  */
 async function expectPlaceholder(page, warnings, id, text) {
-  const body = card(page, id).locator('.tile-body');
+  const body = card(page, id).locator('.tile-body, .part-body');
   await expect(body.locator('.ref-problem')).toBeVisible();
   await expect(body.locator('.ref-problem')).toHaveText(`Can't show this card. ${text}`);
   expect(await body.evaluate((el) => [...el.children].map((c) => c.className)), 'nothing shown in its place').toEqual(['ref-problem']);
   await expect(card(page, id).locator('.tile-foot button')).toHaveCount(0);
+  const metricId = await card(page, id).getAttribute('data-metric-id');
+  if (metricId) await expect(page.locator(`[data-detail-metric="${metricId}"]`), 'no Charts toggle for it, on its card or a combined card').toHaveCount(0);
   expect(warnings).toContain(`[gsm.dash] ${text}`);
 }
 

@@ -29,12 +29,13 @@ export const STUDY_CARDS = [
 ];
 
 /**
- * Similar standard KRIs the Admin panel's demo setting shows in one card, by card id, the top one first, with the
- * card's title.
+ * Standard KRIs shown together in one card by default (#32), by card id, the top one first, with the card's title. A
+ * KRI without a pair takes the same layout alone.
  */
 export const COMBINED_CARDS = [
   { title: 'Protocol deviations', cards: ['kri0004', 'kri0003'] },
   { title: 'Adverse events', cards: ['kri0001', 'kri0002'] },
+  { title: 'Lab abnormalities', cards: ['kri0005'] },
   { title: 'Queries', cards: ['kri0008', 'kri0009'] },
   { title: 'Data entry and changes', cards: ['kri0010', 'kri0011'] },
 ];
@@ -45,6 +46,7 @@ export const COMBINED_LABELS = {
   kri0003: 'Non-important PD',
   kri0001: 'AE',
   kri0002: 'SAE',
+  kri0005: 'Lab abnormalities',
   kri0008: 'Queries',
   kri0009: 'Delayed queries',
   kri0010: 'Data entry',

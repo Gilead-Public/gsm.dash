@@ -8,7 +8,7 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { latestSnapshot, pooled } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -53,8 +53,21 @@ test('48.01: for a study with several snapshots and one with one, the header rea
   await expect(page.locator('.dd-head')).toContainText(`Latest snapshot: ${latestSnapshot(studies[3])}`);
 });
 
-test('48.02: each card\'s header shows its title on the left and, behind a rule on the right, the value over n / N, with no status tag, trend graph or abbreviation; the title\'s hover holds the abbreviation and MetricID (#48)', async ({ app, page }) => {
+test('48.02: each card\'s header shows its title on the left and, behind a rule on the right, the value over n / N, with no status tag, trend graph or abbreviation, a combined card\'s each KRI\'s row; the title\'s hover holds the abbreviation and MetricID (#48)', async ({ app, page }) => {
   await app.openStudy(study.StudyID);
+  const rows = await page.locator('.tiles.cards > .card.combined .card-part').evaluateAll((parts) =>
+    parts.map((p) => {
+      const name = p.querySelector(':scope > .part-head .name')?.getBoundingClientRect();
+      const box = p.querySelector(':scope > .part-head .card-value');
+      const value = box?.getBoundingClientRect();
+      const st = box ? getComputedStyle(box) : null;
+      return { id: p.getAttribute('data-card'), right: Boolean(name && value && value.left >= name.right - 0.5), rule: st ? Number.parseFloat(st.borderLeftWidth) >= 1 && st.borderLeftStyle !== 'none' : false, nd: Boolean(box?.querySelector('.card-nd')) };
+    }),
+  );
+  expect(rows.map((r) => r.id), 'by default, the combined KRIs (#32)').toEqual(['kri0004', 'kri0003', 'kri0001', 'kri0002', 'kri0005', 'kri0008', 'kri0009', 'kri0010', 'kri0011']);
+  for (const r of rows) expect(r, String(r.id)).toEqual({ id: r.id, right: true, rule: true, nd: true });
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
   const heads = await page.locator('.tiles.cards > .card').evaluateAll((cards) =>
     cards.map((c) => {
       const name = /** @type {Element} */ (c.querySelector('.tile-head .name')).getBoundingClientRect();
@@ -92,7 +105,7 @@ test('48.03: each card\'s value hover names n and N with the catalog\'s labels, 
     const p = pooled(readData, [study], m.MetricID, null);
     const isPer28 = m.Display === 'per_28d';
     const N = isPer28 ? periods(p.denominator) : int(p.denominator);
-    const value = card(page, c.id).locator('.tile-head .card-value');
+    const value = card(page, c.id).locator(':scope > .tile-head .card-value, :scope > .part-head .card-value');
     await expect(value.locator('.card-nd'), c.id).toHaveText(`${int(p.numerator)} / ${N}`);
     await value.hover();
     await expect(tip, c.id).toBeVisible();

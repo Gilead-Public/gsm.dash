@@ -83,13 +83,16 @@ To share a build for feedback without releasing it: every CI run that passes als
   them; a band shows while any of its metrics is on);
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
-  as a popover or side panel, and a heatmap legend (#46). Enrolled, the
+  as a popover or side panel, a heatmap legend, and whether similar KRI cards
+  are combined, on by default (#46). Enrolled, the
   Population band's one column, is the summary's `ParticipantCount`, summed
   over the row's studies; screened shows in the hovers. The study page
   is one grid of same-size cards, one per widget the tracker requests, in its
   order (#32), at the study's latest snapshot (#48). Each card's header gives
   the metric's title, and on its right the value and n / N, whose hover names
-  both; a breakdown names its total, its notes sit behind a footer marker, and
+  both. Similar KRIs share one card, each KRI a row with its own value, and
+  G3+ lab abnormalities takes the same layout alone (#32).
+  A breakdown names its total, its notes sit behind a footer marker, and
   one longer than its card allows shows its top rows, then "+ k more",
   and when a card's content can't be shortened (the protocol-deviation
   categories always show their top 5, #19), every card grows to fit it, so
@@ -110,7 +113,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   swapped for another: its card shows a placeholder naming it and the
   reason, and configuration no card can show is listed above the study
   page (`src/app/references.js`). Shipped set: `distribution-bar` (#10),
-  `kri-summary` (a standard KRI's flag counts, #32, configured in
+  `kri-summary` (a standard KRI's sites by flag, as one bar with each flag's
+  share and count, #32, configured in
   `src/config/kri-groups.js`), and `threshold-list` (watch sites — its
   derivation is a pure, unit-tested export per the "widgets render, the
   pipeline computes" boundary).

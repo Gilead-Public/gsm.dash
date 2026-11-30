@@ -5,7 +5,7 @@
 // panel with the series and values its gsm.viz chart draws, and any open tooltip. Chart contents are recorded from the
 // chart's data rather than its pixels, which differ by platform.
 import { readData, test } from './fixtures/app.js';
-import { card, ROOM_FOR_EVERY_BAR, styleFromStart, tile } from './fixtures/tiles.js';
+import { card, ROOM_FOR_EVERY_BAR, styleFromStart } from './fixtures/tiles.js';
 import { domLine, expectRecorded } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').TestInfo} TestInfo */
@@ -45,14 +45,15 @@ async function capture(page, name, artifact) {
     };
     const text = (/** @type {Element | null} */ e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
     /** @type {Record<string, string>} */
-    const marks = { points: 'circle', bars: 'rect', lines: 'path', breakdowns: '.dist-row', cells: '.dist-joint td', flags: '.kri-flags li .lbl', charts: '.viz canvas', empty: '.nd' };
+    const marks = { points: 'circle', bars: 'rect', lines: 'path', breakdowns: '.dist-row', cells: '.dist-joint td', flags: '.flag-key li .lbl', charts: '.viz canvas', empty: '.nd' };
     const drawn = (/** @type {Element} */ scope) =>
       Object.entries(marks)
         .map(([k, sel]) => [k, [...scope.querySelectorAll(sel)].filter(shown).length])
         .filter(([, n]) => n)
         .map(([k, n]) => `${k} ${n}`)
         .join(', ') || 'no marks';
-    const tiles = [...el.querySelectorAll('.card')].map((t) => `${t.getAttribute('data-card')} · ${t.getAttribute('data-metric-id') ?? '-'}: ${drawn(t)}`);
+    // A combined card (#32) is recorded KRI by KRI.
+    const tiles = [...el.querySelectorAll('.card:not(.combined), .card.combined .card-part')].map((t) => `${t.getAttribute('data-card')} · ${t.getAttribute('data-metric-id') ?? '-'}: ${drawn(t)}`);
     const detail = el.querySelector('.detail');
     const tip = document.getElementById('gsm-tooltip');
     const plain = (/** @type {unknown} */ v) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
@@ -136,7 +137,7 @@ test.describe('the study page against its recorded baseline', () => {
   test('12.02: the study page matches its baseline at its defaults and with the drill-in panel on each tab (#12)', async ({ app, page }, testInfo) => {
     await app.openStudy(study.StudyID);
     await expectState(page, testInfo, app.artifact, 'default');
-    await tile(page, 'Analysis_kri0001').locator('button[data-detail-metric]').click();
+    await page.locator('button[data-detail-metric="Analysis_kri0001"]').click();
     for (const tab of ['Bar chart', 'Scatter plot', 'Over time']) {
       await page.locator('.detail').getByRole('tab', { name: tab }).click();
       await page.locator('.detail .viz canvas').waitFor();

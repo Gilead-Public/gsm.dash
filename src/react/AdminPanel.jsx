@@ -4,8 +4,8 @@ import { ADMIN_LABELS, ADMIN_SETTINGS } from '../app/admin-settings.js';
 import { useDismiss } from './parts.jsx';
 
 /**
- * The Admin button and its panel (#46), a demo tool: the theme, the study grid's cards per row, how Config opens and
- * the heatmap legend. The page owns the settings, and keeps them in its address.
+ * The Admin button and its panel (#46), a demo tool: the theme, the study grid's cards per row, how Config opens, the
+ * heatmap legend and whether similar KRI cards are combined. The page owns the settings, and keeps them in its address.
  * @param {{ admin: Record<string, string>, onChange: (key: string, value: string) => void, onOpen?: () => void }} props
  *   `onOpen` lets the controls beside it close their own popover, so only one is open.
  */

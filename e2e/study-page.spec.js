@@ -2,7 +2,7 @@
 // Characterization of the study page, written against its markup contract (class names and data attributes): one
 // card per widget the tracker requests (#10, #32), the visit scrubber and the standard KRIs' chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
-import { card, shownCards, tile, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, SEPARATE, shownCards, tile, TRACKER_CARDS } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta & { Metric: string }} MetricMeta */
@@ -49,14 +49,20 @@ test.describe('study page behaviour', () => {
     await app.openStudy(study.StudyID);
   });
 
-  test('12.02: every card the tracker requests shows its widget, with no placeholder and no notice (#12)', async ({ page }) => {
-    expect(await shownCards(page)).toEqual(EXPECTED);
-    await expect(page.locator('.config-notice')).toHaveCount(0);
-    await expect(page.locator('.ref-problem')).toHaveCount(0);
-    for (const c of TRACKER_CARDS) {
-      const body = card(page, c.id).locator('.tile-body');
-      const shown = { bars: '.dist .dist-row', kri: '.kri .kri-flags li' }[c.kind];
-      await expect(body.locator(shown).first(), c.id).toBeVisible();
+  test('12.02: every card the tracker requests shows its widget, with no placeholder and no notice (#12)', async ({ app, page }) => {
+    for (const hash of ['', SEPARATE]) {
+      await page.goto('about:blank');
+      await app.openStudy(study.StudyID, undefined, hash);
+      const shownIds = (await shownCards(page)).map(([id]) => id);
+      if (hash) expect(await shownCards(page), 'each KRI on its own card').toEqual(EXPECTED);
+      else expect([...shownIds].sort(), 'by default, similar KRIs combined').toEqual(EXPECTED.map(([id]) => id).sort());
+      await expect(page.locator('.config-notice')).toHaveCount(0);
+      await expect(page.locator('.ref-problem')).toHaveCount(0);
+      for (const c of TRACKER_CARDS) {
+        const body = card(page, c.id).locator('.tile-body, .part-body');
+        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li' }[c.kind];
+        await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
+      }
     }
   });
 
@@ -69,7 +75,9 @@ test.describe('study page behaviour', () => {
     await expect(tip).toContainText('Definition');
   });
 
-  test('12.02: the chart panel opens across the grid after its standard KRI\'s card, switches tabs, and closes (#12)', async ({ page }) => {
+  test('12.02: the chart panel opens across the grid after its standard KRI\'s card, switches tabs, and closes (#12)', async ({ app, page }) => {
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, SEPARATE);
     const id = metricOf('kri0001').MetricID;
     const more = tile(page, id).locator('button[data-detail-metric]');
     await expect(page.locator('.detail')).toHaveCount(0);
@@ -172,7 +180,7 @@ test.describe('site-flag counts on the study view', () => {
   test('11.01: no card outside the standard KRIs shows site-flag counts, a flag bar or a flag view, by default and when a catalog entry names flag views, which the notice lists (#11)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
     await expect(page.locator('.card:not(.kri)')).toHaveCount(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
-    await expect(page.locator('.card.kri .kri-flags li[data-flag]').first(), 'the standard KRIs still show theirs').toBeVisible();
+    await expect(page.locator('.card.kri .flag-key li[data-flag]').first(), 'the standard KRIs still show theirs').toBeVisible();
     await expect(page.locator(CTQ_FLAG_MARKS)).toHaveCount(0);
     expect(await ctqText(page)).not.toMatch(FLAG_VIEW_TEXT);
 
@@ -200,7 +208,7 @@ test.describe('site-flag counts on the study view', () => {
 
   test('11.04: the default study view, for visual comparison with the default its Scope describes (#11)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
-    expect(await shownCards(page)).toEqual(EXPECTED);
+    expect((await shownCards(page)).map(([id]) => id).sort(), 'every card, similar KRIs combined (#32)').toEqual(EXPECTED.map(([id]) => id).sort());
     await expect(page.locator(CTQ_FLAG_MARKS)).toHaveCount(0);
   });
 });

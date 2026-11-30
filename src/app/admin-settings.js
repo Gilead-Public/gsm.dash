@@ -8,7 +8,7 @@ export const ADMIN_SETTINGS = [
   ['perrow', '4', [['3', '3'], ['4', '4'], ['5', '5']]],
   ['cfgpanel', 'popover', [['popover', 'Popover'], ['side', 'Side panel']]],
   ['legend', 'off', [['off', 'Off'], ['on', 'On']]],
-  ['combine', 'off', [['off', 'Off'], ['on', 'On']]],
+  ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
 ];
 
 /** @type {Record<string, string>} */

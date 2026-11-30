@@ -1,6 +1,7 @@
 // @ts-check
 import { registerWidget } from './registry.js';
 import { esc, fmtPct } from '../util/format.js';
+import { stackedBarHtml } from './stacked-bar.js';
 import { flagDistribution } from '../data/rollup.js';
 
 // The compact standard-KRI widget (#32): how the study's sites are flagged at the visit shown.
@@ -22,38 +23,23 @@ export function kriFlags(siteRows) {
   return FLAGS.map(([key, label]) => ({ key, label, count: f[key], percent: f.total > 0 ? fmtPct(f[key] / f.total) : '—' }));
 }
 
-export function renderKriSummary(el, data) {
-  const flags = kriFlags(data.siteRows)
-    .map((f) => `<li data-flag="${f.key}"><i class="flag-${f.key}" aria-hidden="true"></i><span class="lbl">${f.label}</span><span class="v">${f.count}</span><span class="p">${f.percent}</span></li>`)
-    .join('');
-  el.innerHTML = `<div class="kri"><ul class="kri-flags" aria-label="Sites by flag">${flags}</ul></div>`;
-}
-
 /**
- * The same flags as one stacked bar, each segment as wide as its share of the sites, for a combined KRI card (an Admin
- * demo setting), with a line under it giving each flag's share and count: No flag only when some site has none.
+ * The flags as one bar, each segment as wide as its share of the sites, with each flag's share and count beneath, No
+ * flag included (#32).
  */
-export function renderKriFlagBar(el, data) {
+export function renderKriSummary(el, data) {
   const flags = kriFlags(data.siteRows);
   const total = flags.reduce((sum, f) => sum + f.count, 0);
-  const segments = flags
-    .filter((f) => f.count > 0)
-    .map((f) => `<i class="flag-${f.key}" data-flag="${f.key}" data-count="${f.count}" style="flex-grow: ${f.count}" data-tip="${esc(`<b>${f.label}</b>: ${f.count} of ${total} sites (${f.percent})`)}"></i>`)
-    .join('');
-  const key = flags
-    .filter((f) => f.key !== 'na' || f.count > 0)
-    .map((f) => `<li data-flag="${f.key}"><i class="flag-${f.key}" aria-hidden="true"></i>${f.label} <span class="v">${f.percent} (${f.count})</span></li>`)
-    .join('');
-  el.innerHTML = `<div class="flag-bar" aria-hidden="true">${segments}</div><ul class="flag-key" aria-label="Sites by flag">${key}</ul>`;
+  const segments = flags.map((f) => ({
+    key: f.key,
+    label: f.label,
+    count: f.count,
+    cls: `flag-${f.key}`,
+    value: `${f.percent} (${f.count})`,
+    tip: `<b>${esc(f.label)}</b>: ${f.count} of ${total} sites (${f.percent})`,
+  }));
+  el.innerHTML = stackedBarHtml(segments, { wrap: 'flag-summary', bar: 'flag-bar', key: 'flag-key', label: 'Sites by flag', name: 'flag' });
 }
-
-registerWidget({
-  name: 'kri-flag-bar',
-  label: 'Flag bar',
-  version: '0.1.0',
-  dataSpec: { results: 'self' },
-  render: renderKriFlagBar,
-});
 
 registerWidget({
   name: 'kri-summary',

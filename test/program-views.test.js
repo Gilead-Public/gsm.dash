@@ -333,7 +333,7 @@ function changeEveryField(s) {
   s.setAdmin('perrow', '5');
   s.setAdmin('cfgpanel', 'side');
   s.setAdmin('legend', 'on');
-  s.setAdmin('combine', 'on');
+  s.setAdmin('combine', 'off');
   s.toggleMetric(s.supportedMetrics()[1].MetricID);
   s.toggleGroup(s.groupNames().at(-1));
   s.toggleColumn('name');

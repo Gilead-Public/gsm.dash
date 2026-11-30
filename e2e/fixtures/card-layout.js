@@ -3,11 +3,11 @@
 /** @typedef {import('@playwright/test').Page} Page */
 
 /**
- * Every card's size; each metric's title, value, n / N and body text (a combined card, the Admin's demo setting, holds
- * two); each piece of text a user can't see (hidden, transparent or without a box); and each piece that lies outside
- * its card, outside the part of the card it sits in (header, value, body, footer or one metric of a combined card), or
- * outside a box that would clip it. For each combined card (the Admin's demo setting): whether its second KRI starts
- * within 12px of where the first's content ends, and whether a rule sets it apart.
+ * Every card's size; each metric's title, value, n / N and body text (a combined card, #32, holds one or more); each
+ * piece of text a user can't see (hidden, transparent or without a box); and each piece that lies outside its card,
+ * outside the part of the card it sits in (header, value, body, footer or one metric of a combined card), or outside a
+ * box that would clip it. For each combined card: how many KRIs it holds, whether each after the first starts within
+ * 12px of where the one before ends, and whether a rule sets each apart.
  * @param {Page} page
  */
 export const layout = (page) =>
@@ -65,12 +65,12 @@ export const layout = (page) =>
     });
     const combined = [...grid.querySelectorAll(':scope > .card.combined')].map((c) => {
       const parts = [...c.querySelectorAll('.card-part')];
-      const end = Number(parts[0]?.lastElementChild?.getBoundingClientRect().bottom);
-      const next = Number(parts[1]?.getBoundingClientRect().top);
-      return {
-        close: parts.length === 2 && next >= end - 1 && next - end <= 12,
-        ruled: parts.length === 2 && Number.parseFloat(getComputedStyle(parts[1]).borderTopWidth) >= 1,
-      };
+      const gaps = parts.slice(1).map((p, i) => {
+        const end = Number(parts[i].lastElementChild?.getBoundingClientRect().bottom);
+        const next = p.getBoundingClientRect().top;
+        return { close: next >= end - 1 && next - end <= 12, ruled: Number.parseFloat(getComputedStyle(p).borderTopWidth) >= 1 };
+      });
+      return { parts: parts.length, close: gaps.every((g) => g.close), ruled: gaps.every((g) => g.ruled) };
     });
     return { cards: cards.length, sizes: [...new Set(sizes)], parts, combined, unseen: [...new Set(unseen)], outside: [...new Set(outside)] };
   });

@@ -4,7 +4,7 @@
 import { expect, readData, test } from './fixtures/app.js';
 import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
-import { TRACKER_CARDS, tile } from './fixtures/tiles.js';
+import { SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -17,8 +17,8 @@ const shown = catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'off' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'on' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off' };
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -211,12 +211,11 @@ test('46.04: with the legend on and a heatmap shown, a legend between the table 
   await expect(legend, 'the legend off').toHaveCount(0);
 });
 
-/** The similar standard KRIs to combine, top one first, as the request names them. */
-const PAIRS = [['kri0004', 'kri0003'], ['kri0001', 'kri0002'], ['kri0008', 'kri0009'], ['kri0010', 'kri0011']];
+/** The standard KRIs combined, top one first, as the request names them; G3+ lab abnormalities, with no pair, alone. */
+const PAIRS = [['kri0004', 'kri0003'], ['kri0001', 'kri0002'], ['kri0005'], ['kri0008', 'kri0009'], ['kri0010', 'kri0011']];
 
 /**
- * Each combined card on the study page: its title, its metrics in order, whether the second's row sits below the
- * first's, whether their values' rules line up, whether it is the size of a card showing one metric, and the metrics
+ * Each combined card on the study page: its title, its metrics in order, whether each row sits below the one before, whether their values' rules line up, whether it is the size of a card showing one metric, and the metrics
  * its footer's Charts toggles open.
  * @param {Page} page
  */
@@ -229,7 +228,7 @@ const combinedShown = (page) =>
       return {
         title: c.querySelector(':scope > .tile-head')?.textContent?.trim(),
         ids: [...c.querySelectorAll('.card-part')].map((p) => p.getAttribute('data-card')),
-        stacked: rows.length === 2 && rows[1].top >= rows[0].bottom - 1,
+        stacked: rows.every((r, i) => i === 0 || r.top >= rows[i - 1].bottom - 1),
         aligned: new Set([...c.querySelectorAll('.part-head .card-value')].map((v) => Math.round(v.getBoundingClientRect().left))).size === 1,
         oneCard: Math.abs(box.width - one.width) < 1 && Math.abs(box.height - one.height) < 1,
         charts: [...c.querySelectorAll(':scope > .tile-foot [data-detail-metric]')].map((b) => b.getAttribute('data-detail-metric')),
@@ -238,42 +237,53 @@ const combinedShown = (page) =>
   });
 
 /**
- * Each standard KRI's name, value with n / N, sites by flag (those with any) and each flag's share and count (No flag
- * only when some site has none), by card id: from its card's flag table, or from its row's stacked bar and the line
- * under it in a combined card.
+ * Each standard KRI's name, value with n / N, sites by flag (those with any) and each flag's share and count, by card
+ * id: from its own card or from its row in a combined card, both a flag bar with a line under it (#32).
  * @param {Page} page
  */
 const kriShown = (page) =>
   page.locator('.card.kri:not(.combined), .card.combined .card-part').evaluateAll((els) =>
     Object.fromEntries(
       els.map((e) => {
-        const table = [...e.querySelectorAll('.kri-flags li[data-flag]')].map((li) => [li.getAttribute('data-flag'), Number(li.querySelector('.v')?.textContent)]);
-        const bar = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => [i.getAttribute('data-flag'), Number(i.getAttribute('data-count'))]);
-        const flags = (table.length ? table : bar).filter(([, n]) => Number(n) > 0);
+        const flags = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => [i.getAttribute('data-flag'), Number(i.getAttribute('data-count'))]);
         const text = (/** @type {Element | null | undefined} */ el) => el?.textContent?.replace(/\s+/g, ' ').trim();
-        const key = table.length
-          ? [...e.querySelectorAll('.kri-flags li[data-flag]')]
-              .filter((li) => li.getAttribute('data-flag') !== 'na' || Number(text(li.querySelector('.v'))) > 0)
-              .map((li) => `${text(li.querySelector('.lbl'))} ${text(li.querySelector('.p'))} (${text(li.querySelector('.v'))})`)
-          : [...e.querySelectorAll('.flag-key li')].map((li) => text(li));
+        const key = [...e.querySelectorAll('.flag-key li')].map((li) => text(li));
         return [e.getAttribute('data-card'), { name: text(e.querySelector('.name')), value: text(e.querySelector('.card-value')), flags: Object.fromEntries(flags), key }];
       }),
     ),
   );
 
-test('Combine similar KRI cards, an Admin demo setting: when on, each configured pair of standard KRIs whose cards both show shares one card the size of any other, under its group\'s name; each is a row, its name and value (the values\' rules lined up) above one stacked bar of its sites by flag and a line of each flag\'s share and count, all unchanged; one footer\'s Charts toggles open each; a pair with a card hidden shows the other alone; off, every card stands alone', async ({ app, page }) => {
-  await app.openStudy(study);
-  await expect(page.locator('.card.combined'), 'off by default').toHaveCount(0);
-  const alone = await kriShown(page);
-  await chooseAdmin(page, 'combine', 'on');
+test('32.09: by default each pair of similar KRIs shares one card the size of any other, under its group\'s name, in its first KRI\'s place, and G3+ lab abnormalities takes the same layout alone; each is a row, its name and value (the values\' rules lined up) above its flag bar and each flag\'s share and count, as on its own card; the footer holds each one\'s Charts toggle and configured detailed-report link; a pair with a card hidden shows the other alone; with Combine similar KRI cards off, every KRI has its own card (#32)', async ({ app, page }) => {
   const metricOf = (/** @type {string} */ id) => /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === id)).MetricID;
-  const titles = ['Protocol deviations', 'Adverse events', 'Queries', 'Data entry and changes'];
-  expect(await combinedShown(page)).toEqual(PAIRS.map((ids, i) => ({ title: titles[i], ids, stacked: true, aligned: true, oneCard: true, charts: ids.map(metricOf) })));
+  /** @type {Record<string, string>} */
+  const paths = { [metricOf('kri0004')]: 'pd/{StudyID}.html', [metricOf('kri0002')]: 'sae.html' };
+  const withLinks = {
+    portfolio: (/** @type {any} */ p) => {
+      p.reportBase = 'https://reports.example.org/';
+      for (const m of p.metrics) if (m.MetricID in paths) m.ReportLink = paths[m.MetricID];
+    },
+  };
+  await app.openStudy(study, withLinks, SEPARATE);
+  await expect(page.locator('.card.combined'), 'off').toHaveCount(0);
+  await expect(page.locator('.tiles.cards > .card.kri'), 'off: a card per KRI').toHaveCount(9);
+  const alone = await kriShown(page);
+
+  await page.goto('about:blank');
+  await app.openStudy(study, withLinks);
+  const titles = ['Protocol deviations', 'Adverse events', 'Lab abnormalities', 'Queries', 'Data entry and changes'];
+  expect(await combinedShown(page), 'on by default').toEqual(PAIRS.map((ids, i) => ({ title: titles[i], ids, stacked: true, aligned: true, oneCard: true, charts: ids.map(metricOf) })));
   expect(await kriShown(page), 'each KRI\'s name, value, sites by flag and their shares and counts, combined').toEqual(alone);
   const seen = await layout(page);
   expect([seen.sizes.length, seen.unseen, seen.outside], 'one card size; every combined card\'s text seen and inside its row').toEqual([1, [], []]);
   const order = await page.locator('.tiles.cards > *').evaluateAll((els) => els.map((e) => e.getAttribute('data-card') ?? e.getAttribute('data-pair')));
   expect(order.slice(-5), 'each pair at its first card\'s place').toEqual(['kri0004 kri0003', 'kri0001 kri0002', 'kri0005', 'kri0008 kri0009', 'kri0010 kri0011']);
+  const links = await page.locator('.card.combined > .tile-foot a.report-link').evaluateAll((els) =>
+    els.map((a) => [a.closest('.card')?.getAttribute('data-pair'), a.getAttribute('data-report-for'), a.textContent?.trim(), /** @type {HTMLAnchorElement} */ (a).href, a.getAttribute('target')]),
+  );
+  expect(links, 'each configured KRI\'s report link, in its card\'s footer').toEqual([
+    ['kri0004 kri0003', 'kri0004', 'Important PD ↗', `https://reports.example.org/pd/${study}.html`, '_blank'],
+    ['kri0001 kri0002', 'kri0002', 'SAE ↗', 'https://reports.example.org/sae.html', '_blank'],
+  ]);
   const segment = page.locator('.card.combined .card-part[data-card="kri0004"] .flag-bar [data-flag]').first();
   await segment.hover();
   await expect(page.locator('#gsm-tooltip'), 'a segment\'s hover gives its count of all sites').toContainText(/\d+ of \d+ sites/);
@@ -281,7 +291,7 @@ test('Combine similar KRI cards, an Admin demo setting: when on, each configured
   await expect(page.locator('.detail .detail-title'), 'the second toggle opens the second metric\'s charts').toHaveText(/Non-Important Protocol Deviation Rate/);
 
   await page.goto('about:blank');
-  await app.openStudy(study, undefined, `#combine=on&hide=${metricOf('kri0003')}`);
+  await app.openStudy(study, undefined, `#hide=${metricOf('kri0003')}`);
   expect((await combinedShown(page)).map((p) => p.ids), 'kri0003 hidden: kri0004 alone').toEqual(PAIRS.slice(1));
   await expect(page.locator('.tiles.cards > .card[data-card="kri0004"]')).toHaveCount(1);
 
@@ -335,7 +345,7 @@ async function darkStates(page, app) {
   await check('study report, the notes');
   await closeControls(page);
   const kri = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0001'));
-  await tile(page, kri.MetricID).locator('button[data-detail-metric]').click();
+  await page.locator(`[data-detail-metric="${kri.MetricID}"]`).click();
   /** @type {Array<{ checked: number, failures: string[] }>} */
   const charts = [];
   for (const tab of ['Bar chart', 'Scatter plot', 'Over time']) {
@@ -378,7 +388,7 @@ test('46.06: both reports in the dark theme, for visual comparison with this iss
   await app.openStudy(study, undefined, '#theme=dark');
   await evidence.shot(page, 'study report');
   const kri = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0001'));
-  await tile(page, kri.MetricID).locator('button[data-detail-metric]').click();
+  await page.locator(`[data-detail-metric="${kri.MetricID}"]`).click();
   await page.locator('.detail .viz canvas').waitFor();
   await evidence.shot(page, 'study report, Charts open');
 });
@@ -426,7 +436,7 @@ test('46.07: neither report shows a metric status tag, a planned hover, muted pl
   // rewrite of an old View included), and an Admin change there doesn't bring it back.
   const hidden = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0005')).MetricID;
   await app.openStudy(study, undefined, `#statuses=Released&hide=${hidden}&theme=dark&view=details&cell=custom`);
-  await expect(page.locator('.tiles.cards > .card'), 'every card shown but the hidden metric\'s').toHaveCount(TRACKER_CARDS.filter((c) => c.metric !== 'kri0005').length);
+  await expect(page.locator('.tiles.cards > .card:not(.combined), .tiles.cards > .card.combined .card-part'), 'every card shown but the hidden metric\'s').toHaveCount(TRACKER_CARDS.filter((c) => c.metric !== 'kri0005').length);
   const kept = `hide=${hidden}&theme=dark&view=custom`;
   expect(new URL(page.url()).hash, 'the study report\'s address').toBe(`#${kept}`);
   expect(await page.locator('#app a.back').getAttribute('href'), 'its back link').toBe(`./portfolio.html#${kept}`);
@@ -435,7 +445,7 @@ test('46.07: neither report shows a metric status tag, a planned hover, muted pl
   expect(await page.locator('#app a.back').getAttribute('href'), 'its back link after an Admin change').toBe(`./portfolio.html#${kept}&perrow=3`);
   await page.goto('about:blank');
   await app.openStudy(study, undefined, '#statuses=Released');
-  await expect(page.locator('.tiles.cards > .card'), 'every card shown').toHaveCount(TRACKER_CARDS.length);
+  await expect(page.locator('.tiles.cards > .card:not(.combined), .tiles.cards > .card.combined .card-part'), 'every card shown').toHaveCount(TRACKER_CARDS.length);
   expect(new URL(page.url()).hash, 'the statuses parameter alone, removed').toBe('');
   await page.locator('.card .tile-head .name').first().hover();
   expect(await statusTraces(page), 'the study report').toEqual([]);

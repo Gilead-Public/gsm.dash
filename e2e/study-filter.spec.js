@@ -41,7 +41,7 @@ async function changeEverySetting(page) {
   await control(page, 'button[data-show="den"]').click();
   await control(page, 'button[data-show="num"]').click();
   await control(page, 'input[data-group="Data quality"]').click();
-  for (const [key, value] of [['theme', 'light'], ['perrow', '5'], ['cfgpanel', 'side'], ['legend', 'on'], ['combine', 'on']]) await chooseAdmin(page, key, value);
+  for (const [key, value] of [['theme', 'light'], ['perrow', '5'], ['cfgpanel', 'side'], ['legend', 'on'], ['combine', 'off']]) await chooseAdmin(page, key, value);
 }
 
 /** @param {Page} page */

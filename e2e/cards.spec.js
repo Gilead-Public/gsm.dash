@@ -6,7 +6,7 @@
 import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 
 const portfolio = readData('portfolio.json');
@@ -57,7 +57,7 @@ const barsShown = (page, id) => card(page, id).locator('.dist-row[data-kind="cat
 
 test.describe('cards of one size, with nothing clipped', () => {
   test('32.08: every card has the same width and height and no text is clipped or outside its card, as the window narrows and widens (#32)', async ({ app, page }) => {
-    await app.openStudy(study.StudyID);
+    await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expectFitted(page, 'default window');
     // From wider cards to narrower ones (1000 px to 1400 px), each breakdown must fit itself again.
     for (const width of [1000, 1400, 700, 1600, 1920, 1280]) {
@@ -73,14 +73,14 @@ test.describe('cards of one size, with nothing clipped', () => {
       snapshot: (/** @type {any} */ snap) => {
         snap.distributions = (snap.distributions ?? []).filter((/** @type {any} */ r) => !empty.includes(r.MetricID));
       },
-    });
+    }, SEPARATE);
     for (const id of ['eligibility-status', 'ip-status']) await expect(card(page, id).locator('[data-empty="no-rows"]'), id).toBeVisible();
     await expectFitted(page, 'with empty breakdowns');
-    await app.openStudy(studies[1].StudyID);
+    await app.openStudy(studies[1].StudyID, undefined, SEPARATE);
     await expectFitted(page, studies[1].StudyID);
   });
 
-  test('32.08: with similar KRI cards combined (an Admin demo setting), long KRI titles and a placeholder included, every card, combined or not, keeps one size, each combined card\'s KRIs stack closely, ruled apart, and no text is clipped, at any width (#32)', async ({ app, page }) => {
+  test('32.08: with similar KRI cards combined, as by default, long KRI titles and a placeholder included, every card, combined or not, keeps one size, each combined card\'s KRIs stack closely, ruled apart, and no text is clipped, at any width (#32)', async ({ app, page }) => {
     // Names long enough that a combined card needs more than the configured height, for its first KRI and its second.
     const long = ' — a much longer name for this rate that wraps over several lines of the card header'.repeat(6);
     await app.openStudy(study.StudyID, {
@@ -88,16 +88,16 @@ test.describe('cards of one size, with nothing clipped', () => {
         for (const m of p.metrics) if (['kri0004', 'kri0002', 'kri0011'].includes(m.ID)) m.Metric += long;
         p.metrics = p.metrics.filter((/** @type {any} */ m) => m.ID !== 'kri0009');
       },
-    }, '#combine=on');
+    });
     await expect(page.locator('.card-part[data-card="kri0009"] .ref-problem')).toBeVisible();
-    await expect(page.locator('.card.combined')).toHaveCount(4);
+    await expect(page.locator('.card.combined')).toHaveCount(5);
     for (const width of [1280, 1000, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(async () => (await layout(page)).outside, `${width} px`).toEqual([]);
       const seen = await layout(page);
       expect(seen.cards, `${width} px: four pairs in four cards`).toBe(TRACKER_CARDS.length - 4);
       expect(seen.sizes, `${width} px: one card size`).toHaveLength(1);
-      expect(seen.combined.map((c) => [c.close, c.ruled]), `${width} px: each second KRI close under the first, ruled apart`).toEqual(Array(4).fill([true, true]));
+      expect(seen.combined.map((c) => [c.parts, c.close, c.ruled]), `${width} px: each second KRI close under the first, ruled apart; lab abnormalities alone`).toEqual([2, 2, 1, 2, 2].map((n) => [n, true, true]));
       expect(seen.unseen, `${width} px: text a user can't see`).toEqual([]);
     }
   });
@@ -107,7 +107,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       portfolio: (/** @type {any} */ p) => {
         p.metrics = p.metrics.filter((/** @type {any} */ m) => m.ID !== 'kri0019');
       },
-    });
+    }, SEPARATE);
     await expect(card(page, 'ip-status').locator('.ref-problem')).toBeVisible();
     await expectFitted(page, 'with a placeholder');
     expect((await layout(page)).parts.find((p) => p.id === 'ip-status')?.problem).toBe(true);
@@ -120,7 +120,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       snapshot: (/** @type {any} */ snap) => {
         for (const r of snap.distributions ?? []) if (r.MetricID === pd && r.Variable === 'dvdecod' && r.Category !== null) r.Category += long;
       },
-    });
+    }, SEPARATE);
     await expect(card(page, 'important-pd-categories').locator('.dist-row[data-kind="category"]')).toHaveCount(5);
     const configured = Number.parseFloat(await page.locator('.tiles.cards').evaluate((g) => getComputedStyle(g).getPropertyValue('--card-h')));
     const height = () => card(page, 'kri0001').evaluate((c) => c.getBoundingClientRect().height);
@@ -134,7 +134,8 @@ test.describe('cards of one size, with nothing clipped', () => {
     }
     // Under the sub-path, an override is a route: drop it to open the report as shipped.
     await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await app.openStudy(study.StudyID);
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expect.poll(height, 'no card needs more room without the long labels').toBeCloseTo(configured, 0);
     await expectFitted(page, 'without the long labels');
   });
@@ -147,7 +148,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       snapshot: (/** @type {any} */ snap) => {
         for (const r of snap.distributions ?? []) if (reasons.includes(`${r.Source}:${r.Variable}`) && r.Category !== null) r.Category += long;
       },
-    });
+    }, SEPARATE);
     let trimmed = 0;
     for (const b of breakdowns) {
       const shown = await barsShown(page, b.id);

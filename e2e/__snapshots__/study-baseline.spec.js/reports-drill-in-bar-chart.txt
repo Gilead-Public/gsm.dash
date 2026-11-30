@@ -1,5 +1,5 @@
 state: drill-in-bar-chart (reports)
-dom: sha256 89c365d6b49d84ee783ed8077747f7bb9e661ac6bf5caa5784e136b809227abe (65364 characters)
+dom: sha256 c163b457078f4eb687187674a5faaafc159cc4a1ca29b7f4288620ced076adbd (69130 characters)
 tooltip: none
 drill-in: AE · Bar chart · gsm.viz · barChart · AE: charts 1
   type undefined; labels: SITE0007 | SITE0006 | SITE0016 | SITE0004 | SITE0011 | SITE0013 | SITE0017 | SITE0008 | SITE0002 | SITE0015 | SITE0010 | SITE0012 | SITE0003 | SITE0001 | SITE0005 | SITE0009 | SITE0014
@@ -39,8 +39,8 @@ cards:
   non-important-pd-categories · Analysis_kri0003: breakdowns 7
   kri0004 · Analysis_kri0004: flags 4
   kri0003 · Analysis_kri0003: flags 4
-  kri0002 · Analysis_kri0002: flags 4
   kri0001 · Analysis_kri0001: flags 4
+  kri0002 · Analysis_kri0002: flags 4
   kri0005 · Analysis_kri0005: flags 4
   kri0008 · Analysis_kri0008: flags 4
   kri0009 · Analysis_kri0009: flags 4
@@ -177,72 +177,77 @@ accessibility:
       - 'listitem "+ 2 more: 243 of 2,244"': + 2 more 243
       - 'listitem "Not recorded: 61 of 2,244"': Not recorded 61
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
+- text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 4 23.5%
-  - listitem: Green 13 76.5%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 23.5% (4)
+  - listitem: Green 76.5% (13)
+  - listitem: No flag 0.0% (0)
 - text: Non-Important Protocol Deviation Rate 0.41 per 28 days 2,244 / 5,467.2
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 1 5.9%
-  - listitem: Green 16 94.1%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 5.9% (1)
+  - listitem: Green 94.1% (16)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Important PD ▾"
+- button "Non-important PD ▾"
+- text: Adverse events AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2
+- list "Sites by flag":
+  - listitem: Red 23.5% (4)
+  - listitem: Amber 17.6% (3)
+  - listitem: Green 58.8% (10)
+  - listitem: No flag 0.0% (0)
 - text: SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 6 35.3%
-  - listitem: Green 11 64.7%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 4 23.5%
-  - listitem: Amber 3 17.6%
-  - listitem: Green 10 58.8%
-  - listitem: No flag 0 0.0%
-- button "Charts ▴" [expanded]
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 35.3% (6)
+  - listitem: Green 64.7% (11)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "AE ▴" [expanded]
+- button "SAE ▾"
 - text: AE AE Reporting Rate
 - tablist:
   - tab "Bar chart" [selected]
   - tab "Scatter plot"
   - tab "Over time"
 - button "Close charts": ✕
-- text: gsm.viz · barChart · AE G3+ Lab Abnormality Rate 5.0% 873 / 17,509
+- text: gsm.viz · barChart · AE Lab abnormalities G3+ Lab Abnormality Rate 5.0% 873 / 17,509
 - list "Sites by flag":
-  - listitem: Red 1 5.9%
-  - listitem: Amber 3 17.6%
-  - listitem: Green 13 76.5%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: Query Rate 5.2% 13,649 / 260,521
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 17.6% (3)
+  - listitem: Green 76.5% (13)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Lab abnormalities ▾"
+- text: Queries Query Rate 5.2% 13,649 / 260,521
 - list "Sites by flag":
-  - listitem: Red 2 11.8%
-  - listitem: Amber 3 17.6%
-  - listitem: Green 12 70.6%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 11.8% (2)
+  - listitem: Amber 17.6% (3)
+  - listitem: Green 70.6% (12)
+  - listitem: No flag 0.0% (0)
 - text: Delayed Query Resolution Rate 5.5% 753 / 13,649
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 2 11.8%
-  - listitem: Green 15 88.2%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
-- text: Delayed Data Entry Rate 10.4% 3,297 / 31,612
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 11.8% (2)
+  - listitem: Green 88.2% (15)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Queries ▾"
+- button "Delayed queries ▾"
+- text: Data entry and changes Delayed Data Entry Rate 10.4% 3,297 / 31,612
 - list "Sites by flag":
-  - listitem: Red 1 5.9%
-  - listitem: Amber 5 29.4%
-  - listitem: Green 11 64.7%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 29.4% (5)
+  - listitem: Green 64.7% (11)
+  - listitem: No flag 0.0% (0)
 - text: Data Change Rate 2.1% 5,569 / 260,521
 - list "Sites by flag":
-  - listitem: Red 0 0.0%
-  - listitem: Amber 0 0.0%
-  - listitem: Green 17 100.0%
-  - listitem: No flag 0 0.0%
-- button "Charts ▾"
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 100.0% (17)
+  - listitem: No flag 0.0% (0)
+- text: Charts
+- button "Data entry ▾"
+- button "Data change ▾"

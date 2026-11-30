@@ -128,7 +128,8 @@ test.describe('top protocol-deviation categories (#19)', () => {
 
   test('19.04: both PD cards appear exactly once, after widget 9 and before the standard KRIs, important first (#19)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
-    const order = await page.locator('.tiles.cards > .card').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')));
+    // A combined card (#32) stands at its first KRI's place.
+    const order = await page.locator('.tiles.cards > .card').evaluateAll((els) => els.map((e) => e.getAttribute('data-card') ?? e.querySelector('.card-part')?.getAttribute('data-card')));
     for (const { id } of PD) expect(order.filter((x) => x === id), id).toHaveLength(1);
     const at = (/** @type {string} */ id) => order.indexOf(id);
     const firstKri = order.indexOf(TRACKER_CARDS.find((c) => c.kind === 'kri')?.id ?? '');

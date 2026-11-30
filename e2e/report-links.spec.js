@@ -1,10 +1,10 @@
 // @ts-check
 // #13: each metric's detailed-report link comes from configuration (a path in the catalog, a base in the manifest),
 // relative paths resolve against the base, a `{StudyID}` gives each study its own address, and a metric without a
-// link shows none. Links are read as the browser resolved them (the anchor's href property) and compared with
-// expected URLs written out here.
+// link shows none. Each KRI has its own card here; a combined card's links are 32.09's. Links are read as the
+// browser resolved them (the anchor's href property) and compared with expected URLs written out here.
 import { expect, readData, test } from './fixtures/app.js';
-import { TRACKER_CARDS } from './fixtures/tiles.js';
+import { SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('./fixtures/app.js').App} App */
@@ -34,7 +34,7 @@ async function openWithLinks(app, base, paths) {
       else p.reportBase = base;
       for (const m of p.metrics) if (m.MetricID in paths) m.ReportLink = paths[m.MetricID];
     },
-  });
+  }, SEPARATE);
 }
 
 /**
@@ -119,7 +119,7 @@ test.describe('detailed-report links', () => {
   });
 
   test('13.03: a metric without a configured link shows no link on its cards, while a configured neighbour still does (#13)', async ({ app, page }) => {
-    await app.openStudy(study.StudyID);
+    await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expectLinks(page, { [example.MetricID]: /** @type {string} */ (example.ReportLink) });
     const unconfigured = shown.filter((m) => m.MetricID !== example.MetricID);
     const anchors = await page
@@ -141,7 +141,7 @@ test.describe('detailed-report links', () => {
           p.reportBase = BASE;
           for (const m of p.metrics) if (m.MetricID in paths) m.ReportLink = paths[m.MetricID];
         },
-      });
+      }, SEPARATE);
       await expectLinks(page, {
         [example.MetricID]: `${BASE}mortality/${id}/index.html`,
         [first.MetricID]: `${BASE}kri/${id}.html`,

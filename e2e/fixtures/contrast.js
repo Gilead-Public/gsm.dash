@@ -93,6 +93,19 @@ function install() {
           if (r < 3) found.push(`bar in ${name(/** @type {Element} */ (bar.closest('.dist-row')))} against ${what}: ${r.toFixed(2)}`);
         }
       }
+      // A KRI's flag bar (#32), on its own card or in a combined card: each segment against the card and the bar's track.
+      for (const seg of root.querySelectorAll('.flag-bar i')) {
+        if (!seen(seg) || seg.getBoundingClientRect().width < 1) continue;
+        const track = /** @type {Element} */ (seg.parentElement);
+        const fill = parse(getComputedStyle(seg).backgroundColor);
+        fill[3] *= opacity(seg);
+        const shown = over(fill, backdrop(track));
+        const card = backdrop(/** @type {Element} */ (seg.closest('.tile-body')));
+        for (const [what, against] of /** @type {Array<[string, number[]]>} */ ([['its card', card], ['its track', backdrop(track)]])) {
+          const r = ratio(shown, against);
+          if (r < 3) found.push(`${seg.getAttribute('data-flag')} flag segment in ${name(/** @type {Element} */ (seg.closest('.card-part, .tile.card')))} against ${what}: ${r.toFixed(2)}`);
+        }
+      }
     }
     return [...new Set(found)];
   };

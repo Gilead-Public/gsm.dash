@@ -2,7 +2,7 @@
 // #35: prototype features no requirement backs are gone from both reports. Each check looks for the feature both by
 // what a user sees (its text or accessible name) and by its old markup, so a renamed copy can't slip through.
 import { expect, readData, test } from './fixtures/app.js';
-import { shownCards, tile, TRACKER_CARDS } from './fixtures/tiles.js';
+import { SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 import { chooseView, closeControls, control, openOnly } from './fixtures/controls.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -88,11 +88,11 @@ test('35.02: the study report has no Randomize or play button, no STANDARD / CUS
     expect(text, `${id}: comparison line`).not.toMatch(/this study|^portfolio /im);
     expect(text, `${id}: badge`).not.toMatch(/^(standard|custom)$/im);
 
-    await tile(page, KRI).locator('button[data-detail-metric]').click();
+    await page.locator(`button[data-detail-metric="${KRI}"]`).click();
     const panel = page.locator('.detail');
     await expect(panel, `${id}: Charts panel`).toBeVisible();
     expect(await panel.innerText(), `${id}: Charts panel badge`).not.toMatch(/^(standard|custom)$/im);
-    await tile(page, KRI).locator('button[data-detail-metric]').click();
+    await page.locator(`button[data-detail-metric="${KRI}"]`).click();
     await expect(panel).toHaveCount(0);
   }
 });
@@ -101,16 +101,16 @@ test('35.04: both reports without the removed features, for visual comparison wi
   await app.open();
   await evidence.shot(page, 'portfolio');
   await app.openStudy(study.StudyID);
-  await tile(page, KRI).locator('button[data-detail-metric]').click();
+  await page.locator(`button[data-detail-metric="${KRI}"]`).click();
   await expect(page.locator('.detail')).toBeVisible();
   await evidence.shot(page, 'study, Charts panel open');
 });
 
 const FLAGGED = 'STUDY006';
 
-test('35.05: no study card has a view pager or an "i" icon, and each shows one widget; there is no All tiles menu and no Group by category control, and only the tracker\'s widgets have cards (#35)', async ({ app, page }) => {
+test('35.05: no study card has a view pager or an "i" icon, and each shows one widget, or one per KRI on a combined card; there is no All tiles menu and no Group by category control, and only the tracker\'s widgets have cards (#35)', async ({ app, page }) => {
   for (const id of [study.StudyID, FLAGGED]) {
-    await app.openStudy(id);
+    await app.openStudy(id, undefined, SEPARATE);
     const cards = page.locator('.card');
     expect(await shownCards(page), `${id}: the tracker's cards only`).toEqual(
       TRACKER_CARDS.map((c) => {
@@ -124,6 +124,15 @@ test('35.05: no study card has a view pager or an "i" icon, and each shows one w
     expect(await page.locator('.cards').innerText(), `${id}: a pager's labels`).not.toMatch(/\b\d+\/\d+\b|^(details|trend over time|outlier sites|flag distribution|breakdowns|report link)$/im);
     const bodies = await cards.locator('.tile-body').evaluateAll((els) => els.map((el) => [...el.children].map((c) => c.className)));
     for (const [i, kids] of bodies.entries()) expect(kids, `${id}: card ${i + 1} shows one widget`).toHaveLength(1);
+
+    // By default, similar KRIs share a card (#32): one widget per KRI.
+    await page.goto('about:blank');
+    await app.openStudy(id);
+    await expect(page.locator('.card.combined'), `${id}: combined cards`).not.toHaveCount(0);
+    const parts = await page
+      .locator('.tiles.cards > .card:not(.combined) > .tile-body, .card.combined .card-part > .part-body')
+      .evaluateAll((els) => els.map((el) => [el.closest('[data-card]')?.getAttribute('data-card'), el.children.length]));
+    expect(parts.sort(), `${id}: one widget per card or per KRI`).toEqual(TRACKER_CARDS.map((c) => [c.id, 1]).sort());
   }
 });
 
@@ -189,7 +198,7 @@ test('35.06: clicking a site in a chart highlights nothing: no site chip, and no
     expect(await settle(), what).toEqual(hovered);
   };
 
-  await tile(page, KRI).locator('button[data-detail-metric]').click();
+  await page.locator(`button[data-detail-metric="${KRI}"]`).click();
   for (const tab of ['Bar chart', 'Scatter plot', 'Over time']) {
     await page.locator('.detail').getByRole('tab', { name: tab }).click();
     const canvas = page.locator('.detail .viz canvas');
@@ -212,6 +221,10 @@ test('35.06: clicking a site in a chart highlights nothing: no site chip, and no
 
 test('35.07: CTQ cards have no Charts button or panel, and each standard KRI\'s card keeps its Charts drill-in (#35)', async ({ app, page }) => {
   await app.openStudy(study.StudyID);
+  const toggles = await page.locator('[data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort());
+  expect(toggles, 'by default, a Charts toggle per standard KRI, combined or not').toEqual(portfolio.metrics.filter((/** @type {any} */ m) => TRACKER_CARDS.some((c) => c.kind === 'kri' && c.metric === m.ID)).map((/** @type {any} */ m) => m.MetricID).sort());
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
   const ctq = page.locator('.card:not(.kri)');
   expect(await ctq.count()).toBe(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
   await expect(ctq.locator('button[data-detail-metric]')).toHaveCount(0);
