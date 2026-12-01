@@ -335,7 +335,7 @@ describe('a card\'s one breakdown (#10)', () => {
   });
 });
 
-describe('a breakdown that fits its card (#32)', () => {
+describe('a breakdown in its card (#32)', () => {
   const ie = METRICS.find((m) => m.ID === 'kri0014');
   const only = ['Numerator:ietestcd_concat'];
   const criteria = ['IN01', 'IN02', 'IN03', 'IN04', 'EX01', 'EX02', 'EX03', 'EX04'];
@@ -381,26 +381,8 @@ describe('a breakdown that fits its card (#32)', () => {
     expect(el.innerHTML).not.toMatch(/dist-note|participant can fall|source value was blank/);
   });
 
-  it('32.08: maxBars caps a section below its top-N, the rest going into "+ k more" before "Not recorded" (#32)', () => {
-    const build = (maxBars) => buildDistributionModel({ rows, metric: ie, study: null, config: distributionConfig(ie), only, maxBars }).sections[0];
-    expect(labels(build(Infinity))).toEqual(['IN01', 'IN02', 'IN03', 'IN04', 'EX01', '+ 3 more', NOT_RECORDED]);
-    expect(labels(build(2))).toEqual(['IN01', 'IN02', '+ 6 more', NOT_RECORDED]);
-    expect(build(2).bars[2]).toMatchObject({ kind: 'more', count: 18 + 17 + 16 + 15 + 14 + 13 });
-  });
-
-  it('32.08: the widget shows one bar fewer until the breakdown fits its box, down to one bar, marking a breakdown that fits, and shows its top-N when it fits or has no box (#32)', () => {
-    const roomy = box(400);
-    renderDistribution(roomy, data, { only });
-    expect(shown(roomy)).toEqual(['IN01', 'IN02', 'IN03', 'IN04', 'EX01', '+ 3 more', NOT_RECORDED]);
-    const five = box(100);
-    renderDistribution(five, data, { only });
-    expect(shown(five)).toEqual(['IN01', 'IN02', 'IN03', '+ 5 more', NOT_RECORDED]);
-    expect(five.attributes.has('data-fits')).toBe(true);
-    const tiny = box(20);
-    renderDistribution(tiny, data, { only });
-    expect(shown(tiny)).toEqual(['IN01', '+ 7 more', NOT_RECORDED]);
-    expect(tiny.attributes.has('data-fits'), 'still too long at one bar, so the host makes room').toBe(false);
-    for (const el of [box(20, false), box(0)]) {
+  it('32.08: a breakdown shows its whole top-N, then "+ k more" and "Not recorded", however little room its box has (#32)', () => {
+    for (const el of [box(400), box(100), box(20), box(20, false), box(0)]) {
       renderDistribution(el, data, { only });
       expect(shown(el)).toEqual(['IN01', 'IN02', 'IN03', 'IN04', 'EX01', '+ 3 more', NOT_RECORDED]);
     }
@@ -417,7 +399,7 @@ describe('a breakdown that fits its card (#32)', () => {
 describe('the top protocol-deviation categories (#19)', () => {
   const pd = METRICS.find((m) => m.ID === 'kri0004');
   const at = (GroupID, Category, Count, Total) => site(GroupID, Category, Count, Total, { MetricID: pd.MetricID, Variable: 'dvdecod' });
-  const build = (rows, maxBars = Infinity) => buildDistributionModel({ rows, metric: pd, study: { Numerator: 40, Denominator: 4000 }, config: distributionConfig(pd), maxBars });
+  const build = (rows) => buildDistributionModel({ rows, metric: pd, study: { Numerator: 40, Denominator: 4000 }, config: distributionConfig(pd) });
   const expected = (rows) => expectedView(rows, DISTRIBUTION_CONFIG.kri0004)[0].bars.map((b) => [b.label, b.count]);
   const shown = (model) => model.sections[0].bars.map((b) => [b.label, b.count]);
 
@@ -438,11 +420,11 @@ describe('the top protocol-deviation categories (#19)', () => {
     expect(shown(build([...rows].reverse()))).toEqual(shown(build(rows)));
   });
 
-  it('19.01: the top 5 are kept however little room the card has, and fewer categories than five are all shown (#19)', () => {
+  it('19.01: five categories show of six, and fewer categories than five are all shown (#19)', () => {
     const rows = ['A', 'B', 'C', 'D', 'E', 'F'].map((c, i) => at('S1', c, 10 - i, 45));
-    expect(build(rows, 2).sections[0].bars.filter((b) => b.kind === 'category')).toHaveLength(5);
+    expect(build(rows).sections[0].bars.filter((b) => b.kind === 'category')).toHaveLength(5);
     const few = rows.slice(0, 3);
-    expect(shown(build(few, 1))).toEqual(expected(few));
-    expect(shown(build(few, 1))).toEqual([['A', 10], ['B', 9], ['C', 8]]);
+    expect(shown(build(few))).toEqual(expected(few));
+    expect(shown(build(few))).toEqual([['A', 10], ['B', 9], ['C', 8]]);
   });
 });

@@ -2,8 +2,8 @@
 // The Admin panel's settings (#46), a demo tool. They live in the address only, so a reload and the links between
 // reports carry them in any browser; removing the panel means removing this module, AdminPanel.jsx and their CSS.
 
-/** A panel's layouts (#10). @type {Array<[string, string]>} */
-const LAYOUTS = [['stacked', 'Stacked'], ['wide', 'Side by side'], ['bars', 'Bars'], ['separate', 'Separate']];
+/** A panel's layouts (#10), or the one its configuration gives. @type {Array<[string, string]>} */
+const LAYOUTS = [['auto', 'As configured'], ['stacked', 'Stacked'], ['wide', 'Side by side'], ['bars', 'Bars'], ['separate', 'Separate']];
 
 /** @type {Array<[string, string, Array<[string, string]>]>} [param, default, choices] */
 export const ADMIN_SETTINGS = [
@@ -13,13 +13,12 @@ export const ADMIN_SETTINGS = [
   ['legend', 'off', [['off', 'Off'], ['on', 'On']]],
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
-  ['deaths', 'stacked', LAYOUTS],
-  ['eligibility', 'wide', LAYOUTS],
-  ['panels', 'two', [['two', 'Deaths and eligibility'], ['all', 'Every metric']]],
+  ['deaths', 'auto', LAYOUTS],
+  ['eligibility', 'auto', LAYOUTS],
 ];
 
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', eligibility: 'Eligibility', panels: 'Metric panels' };
+export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', eligibility: 'Eligibility' };
 
 /**
  * The settings an address holds; a missing or unknown value is the setting's default.

@@ -1,14 +1,15 @@
 // @ts-check
 // #13: each metric's detailed-report link comes from configuration (a path in the catalog, a base in the manifest),
 // relative paths resolve against the base, a `{StudyID}` gives each study its own address, and a metric without a
-// link shows none. Each KRI has its own card here; a combined card's links are 32.09's. Links are read as the
-// browser resolved them (the anchor's href property) and compared with expected URLs written out here.
+// link shows none. A panel's footer holds its metrics' links: one "Detailed report" link for a panel with one metric,
+// one link per metric, named for it, for a panel with several. Links are read as the browser resolved them (the
+// anchor's href property) and compared with expected URLs written out here.
 import { expect, readData, test } from './fixtures/app.js';
-import { SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('./fixtures/app.js').App} App */
-/** @typedef {{ MetricID: string, ID: string, Widget?: string, ReportLink?: string }} Meta */
+/** @typedef {{ MetricID: string, ID: string, Metric: string, Widget?: string, ReportLink?: string }} Meta */
 
 const portfolio = readData('portfolio.json');
 const study = portfolio.studies[0];
@@ -17,8 +18,8 @@ const shown = /** @type {Meta[]} */ (/** @type {unknown} */ (shownMetrics(portfo
 /** @param {string} id */
 const metricOf = (id) => /** @type {Meta} */ (shown.find((m) => m.ID === id));
 const example = /** @type {Meta} */ (shown.find((m) => m.ReportLink));
-// Three metrics with a card each and no link of their own: standard KRIs.
-const [first, second, third] = TRACKER_CARDS.filter((c) => c.kind === 'kri').map((c) => metricOf(c.metric));
+// Three metrics on the study page with no link of their own; the second and third share a default panel.
+const [first, second, third] = TRACKER_CARDS.filter((c) => c.kind === 'kri').map((c) => metricOf(c.metric)).filter((m) => !m.ReportLink);
 const BASE = 'https://reports.example.org/cod/study-reports/';
 
 /**
@@ -26,63 +27,99 @@ const BASE = 'https://reports.example.org/cod/study-reports/';
  * @param {App} app
  * @param {string | undefined} base
  * @param {Record<string, string>} paths MetricID -> ReportLink
+ * @param {string} [hash]
  */
-async function openWithLinks(app, base, paths) {
+async function openWithLinks(app, base, paths, hash = SEPARATE) {
   await app.openStudy(study.StudyID, {
     portfolio: (p) => {
       if (base === undefined) delete p.reportBase;
       else p.reportBase = base;
       for (const m of p.metrics) if (m.MetricID in paths) m.ReportLink = paths[m.MetricID];
     },
-  }, SEPARATE);
+  }, hash);
 }
 
 /**
- * Every card's report links, as the browser resolved them, with whether each is visible.
+ * Every panel's report links, as the browser resolved them, with whether each is visible and in the panel's footer.
+ * A link among several names its metric.
  * @param {Page} page
  * @returns {Promise<Record<string, string[]>>}
  */
 const links = (page) =>
-  page.locator('.card').evaluateAll((els) =>
+  page.locator('.tiles.cards > .card.panel').evaluateAll((els) =>
     Object.fromEntries(
       els.map((t) => [
-        t.getAttribute('data-card'),
+        t.getAttribute('data-panel'),
         [...t.querySelectorAll('a.report-link')].map((a) => {
           const r = a.getBoundingClientRect();
           const visible = a.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && r.width > 0 && r.height > 0;
-          return `${/** @type {HTMLAnchorElement} */ (a).href} | ${a.textContent?.trim()} | ${a.getAttribute('target')}${visible ? '' : ' | hidden'}`;
+          const text = a.textContent?.trim() ?? '';
+          const metric = a.getAttribute('data-report-for');
+          const named = metric === null ? text : `for ${metric} | ${a.getAttribute('aria-label')}${text.endsWith('↗') && text.length > 2 ? '' : ' | unlabelled'}`;
+          return `${/** @type {HTMLAnchorElement} */ (a).href} | ${named} | ${a.getAttribute('target')}${visible ? '' : ' | hidden'}${a.closest('.tile-foot')?.parentElement === t ? '' : ' | outside the footer'}`;
         }),
       ]),
     ),
   );
 
 /**
- * The expected links: one visible "Detailed report" link on each card of a configured metric, none elsewhere.
- * @param {Record<string, string>} hrefs MetricID -> expected URL
+ * The panels the page shows, each with its metrics: the default panels, or with `SEPARATE` a panel for each
+ * premature-death and eligibility widget and for each metric of a panel with several.
+ * @param {boolean} separate
+ * @returns {Array<[string, string[]]>}
  */
-const expected = (hrefs) =>
+const panels = (separate) =>
+  DEFAULT_PANELS.flatMap((p) => {
+    /** @type {Array<[string, string[]]>} */
+    const whole = [[p.id, p.metrics.map((m) => m.metric)]];
+    if (!separate) return whole;
+    if (['eligibility', 'premature-deaths'].includes(p.id)) return p.metrics.flatMap((m) => m.widgets.map((w) => /** @type {[string, string[]]} */ ([w, [m.metric]])));
+    return p.metrics.length > 1 ? p.metrics.map((m) => /** @type {[string, string[]]} */ ([`${p.id}:${m.metric}`, [m.metric]])) : whole;
+  });
+
+/**
+ * The expected links: in each panel's footer, one visible link for each of its configured metrics and none for the
+ * others; "Detailed report" in a panel with one metric, and named for its metric in a panel with several.
+ * @param {Record<string, string>} hrefs MetricID -> expected URL
+ * @param {boolean} separate
+ */
+const expected = (hrefs, separate) =>
   Object.fromEntries(
-    TRACKER_CARDS.map((c) => {
-      const id = metricOf(c.metric).MetricID;
-      return [c.id, id in hrefs ? [`${hrefs[id]} | Detailed report ↗ | _blank`] : []];
-    }),
+    panels(separate).map(([panel, metrics]) => [
+      panel,
+      metrics
+        .map((id) => ({ id, meta: metricOf(id) }))
+        .filter(({ meta }) => meta.MetricID in hrefs)
+        .map(({ id, meta }) => (metrics.length > 1 ? `${hrefs[meta.MetricID]} | for ${id} | ${meta.Metric}: detailed report | _blank` : `${hrefs[meta.MetricID]} | Detailed report ↗ | _blank`)),
+    ]),
   );
 
 /**
  * @param {Page} page
  * @param {Record<string, string>} hrefs
+ * @param {boolean} [separate]
  */
-const expectLinks = (page, hrefs) => expect.poll(() => links(page)).toEqual(expected(hrefs));
+const expectLinks = (page, hrefs, separate = true) => expect.poll(() => links(page)).toEqual(expected(hrefs, separate));
 
 test.describe('detailed-report links', () => {
-  test('13.01: each card of a configured metric shows a link to its own report (#13)', async ({ app, page }) => {
-    await openWithLinks(app, BASE, { [first.MetricID]: 'first/index.html', [second.MetricID]: 'second.html' });
+  test('13.01: each panel of a configured metric shows a link to its own report, and a panel with several metrics one link for each configured one (#13)', async ({ app, page }) => {
+    const paths = { [first.MetricID]: 'first/index.html', [second.MetricID]: 'second.html' };
     const hrefs = {
       [example.MetricID]: /** @type {string} */ (example.ReportLink),
       [first.MetricID]: 'https://reports.example.org/cod/study-reports/first/index.html',
       [second.MetricID]: 'https://reports.example.org/cod/study-reports/second.html',
     };
+    await openWithLinks(app, BASE, paths);
     await expectLinks(page, hrefs);
+
+    const shared = DEFAULT_PANELS.find((p) => p.metrics.some((m) => m.metric === second.ID));
+    expect(shared?.metrics.map((m) => m.metric), 'the second and third metrics share a default panel').toEqual([second.ID, third.ID]);
+    await page.goto('about:blank');
+    await openWithLinks(app, BASE, paths, '');
+    await expectLinks(page, hrefs, false);
+    await page.goto('about:blank');
+    await openWithLinks(app, BASE, { ...paths, [third.MetricID]: 'third.html' }, '');
+    await expectLinks(page, { ...hrefs, [third.MetricID]: 'https://reports.example.org/cod/study-reports/third.html' }, false);
   });
 
   test('13.02: relative paths resolve against a configured base with a path prefix, including a path that climbs out of it (#13)', async ({ app, page }) => {
@@ -118,14 +155,15 @@ test.describe('detailed-report links', () => {
     await expectLinks(page, { [example.MetricID]: /** @type {string} */ (example.ReportLink), [first.MetricID]: `${here}first.html` });
   });
 
-  test('13.03: a metric without a configured link shows no link on its cards, while a configured neighbour still does (#13)', async ({ app, page }) => {
+  test('13.03: a metric without a configured link shows no link on its panels, while a configured neighbour still does (#13)', async ({ app, page }) => {
     await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expectLinks(page, { [example.MetricID]: /** @type {string} */ (example.ReportLink) });
     const unconfigured = shown.filter((m) => m.MetricID !== example.MetricID);
     const anchors = await page
-      .locator('.card[data-metric-id]')
+      .locator('.tiles.cards > .card.panel[data-metric-id]')
       .evaluateAll((els, ids) => els.filter((t) => ids.includes(t.getAttribute('data-metric-id') ?? '')).flatMap((t) => [...t.querySelectorAll('a[href]')].map((a) => a.outerHTML)), unconfigured.map((m) => m.MetricID));
-    expect(anchors, 'no anchor of any kind on an unconfigured card').toEqual([]);
+    expect(unconfigured.length, 'unconfigured metrics on the page').toBeGreaterThan(5);
+    expect(anchors, 'no anchor of any kind on an unconfigured metric\'s panel').toEqual([]);
     await expect(page.locator('.config-notice')).toHaveCount(0);
   });
   test('13.04: a report link with {StudyID} gives each study report its own address, and one without it gives every study the same (#13)', async ({ app, page }) => {

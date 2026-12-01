@@ -1,23 +1,29 @@
 state: tooltip-definition (reports)
-dom: sha256 110f71b9e041ac18d04d61d62e554f8acfad88df9d1f898f5d8ee22668ca69ba (63202 characters)
+dom: sha256 f043636888f10304ae1e477996bf3890dd5653070334a6fb1f57d401fcea220c (66302 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
+  kri0014 · Analysis_kri0014: flags 4
   eligibility-status · Analysis_kri0014: breakdowns 3
   ie-criteria · Analysis_kri0014: breakdowns 7
+  kri0015 · Analysis_kri0015: flags 4
   premature-deaths-window · Analysis_kri0015: breakdowns 2
   premature-deaths-eligibility · Analysis_kri0015: breakdowns 2
   premature-deaths-related · Analysis_kri0015: breakdowns 3
+  kri0019 · Analysis_kri0019: flags 4
   ip-status · Analysis_kri0019: breakdowns 3
+  kri0007-2 · Analysis_kri0007-2: flags 4
   treatment-disposition · Analysis_kri0007-2: breakdowns 3
   treatment-discontinuation-reasons · Analysis_kri0007-2: breakdowns 6
+  kri0006 · Analysis_kri0006: flags 4
   study-disposition · Analysis_kri0006: breakdowns 7
+  kri0012 · Analysis_kri0012: flags 4
   screening-disposition · Analysis_kri0012: breakdowns 2
   screen-failure-reasons · Analysis_kri0012: breakdowns 5
-  important-pd-categories · Analysis_kri0004: breakdowns 7
-  non-important-pd-categories · Analysis_kri0003: breakdowns 7
   kri0004 · Analysis_kri0004: flags 4
+  important-pd-categories · Analysis_kri0004: breakdowns 7
   kri0003 · Analysis_kri0003: flags 4
+  non-important-pd-categories · Analysis_kri0003: breakdowns 7
   kri0001 · Analysis_kri0001: flags 4
   kri0002 · Analysis_kri0002: flags 4
   kri0005 · Analysis_kri0005: flags 4
@@ -29,6 +35,11 @@ accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html
 - text: "STUDY006 FALCON-2 Immunology · Respiratory · P1 · Enrolling · Product F Latest snapshot: 2026-06-30 Eligibility 3.5% 31 / 879"
+- list "Sites by flag":
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 100.0% (17)
+  - listitem: No flag 0.0% (0)
 - group "Eligibility breakdowns":
   - region "Eligibility status, % of 879 enrolled":
     - text: Eligibility status %
@@ -49,6 +60,11 @@ accessibility:
       - 'listitem "Not recorded: 2 of 31"': Not recorded 2
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 31. Not recorded: the source value was blank."': "* Notes"
 - text: Premature Deaths 2.6% 23 / 879
+- list "Sites by flag":
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 11.8% (2)
+  - listitem: Green 82.4% (14)
+  - listitem: No flag 0.0% (0)
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by time from randomisation, n of 23 deaths":
     - text: Deaths by time from randomisation n
@@ -68,7 +84,12 @@ accessibility:
       - 'listitem "No: 13 of 23"': No 13
       - 'listitem "Yes: 10 of 23"': Yes 10
       - 'listitem "Unknown: 0 of 23"': Unknown 0
-- text: IP Status 2.7% 24 / 879
+- text: IP and treatment IP Non-starters 2.7% 24 / 879
+- list "Sites by flag":
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 94.1% (16)
+  - listitem: No flag 0.0% (0)
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 879 enrolled":
     - text: IP status %
@@ -76,7 +97,12 @@ accessibility:
       - 'listitem "Potential Non-Starter – within window: 2.4%, 21 of 879"': Potential Non-Starter – within window 2.4% (21)
       - 'listitem "Confirmed Non-Starter: 1.6%, 14 of 879"': Confirmed Non-Starter 1.6% (14)
       - 'listitem "Potential Non-Starter – outside window: 1.1%, 10 of 879"': Potential Non-Starter – outside window 1.1% (10)
-- text: Treatment Disposition 4.8% 40 / 834
+- text: Premature Treatment Discontinuation Rate 4.8% 40 / 834
+- list "Sites by flag":
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 11.8% (2)
+  - listitem: Green 88.2% (15)
+  - listitem: No flag 0.0% (0)
 - group "Premature Treatment Discontinuation Rate breakdowns":
   - region "Treatment disposition, % of 834 dosed":
     - text: Treatment disposition %
@@ -84,7 +110,6 @@ accessibility:
       - 'listitem "Dosed – treatment complete: 55.0%, 459 of 834"': Dosed – treatment complete 55.0% (459)
       - 'listitem "Dosed – ongoing: 40.2%, 335 of 834"': Dosed – ongoing 40.2% (335)
       - 'listitem "Dosed – premature treatment discontinuation: 4.8%, 40 of 834"': Dosed – premature treatment discontinuation 4.8% (40)
-- text: Premature Treatment Discontinuation Reasons 4.8% 40 / 834
 - group "Premature Treatment Discontinuation Rate breakdowns":
   - region "Reasons for treatment discontinuation, n of 40 discontinued":
     - text: Reasons for treatment discontinuation n
@@ -96,7 +121,12 @@ accessibility:
       - 'listitem "Adverse Event: 7 of 40"': Adverse Event 7
       - 'listitem "Not recorded: 2 of 40"': Not recorded 2
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 40. Not recorded: the source value was blank."': "* Notes"
-- text: Study Disposition – Enrolled 6.9% 61 / 879
+- text: Study disposition 6.9% 61 / 879
+- list "Sites by flag":
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 17.6% (3)
+  - listitem: Green 82.4% (14)
+  - listitem: No flag 0.0% (0)
 - group "Study Discontinuation Rate breakdowns":
   - region "Study disposition, % of 879 enrolled":
     - text: Study disposition %
@@ -109,14 +139,18 @@ accessibility:
       - 'listitem "Death: 1.0%, 9 of 879"': Death 1.0% (9)
       - 'listitem "Not recorded: 0.7%, 6 of 879"': Not recorded 0.7% (6)
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Study Disposition – Screening 14.1% 144 / 1,023
+- text: Screening 14.1% 144 / 1,023
+- list "Sites by flag":
+  - listitem: Red 5.9% (1)
+  - listitem: Amber 11.8% (2)
+  - listitem: Green 82.4% (14)
+  - listitem: No flag 0.0% (0)
 - group "Screen Failure Rate breakdowns":
   - region "Screening status, % of 1,023 screened":
     - text: Screening status %
     - list:
       - 'listitem "Enrolled: 85.9%, 879 of 1,023"': Enrolled 85.9% (879)
       - 'listitem "Screen Failure: 14.1%, 144 of 1,023"': Screen Failure 14.1% (144)
-- text: Screen Failure Reasons 14.1% 144 / 1,023
 - group "Screen Failure Rate breakdowns":
   - region "Screen failure reasons, n of 144 screen failures":
     - text: Screen failure reasons n
@@ -127,7 +161,12 @@ accessibility:
       - 'listitem "Other: 12 of 144"': Other 12
       - 'listitem "Not recorded: 7 of 144"': Not recorded 7
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Important Protocol Deviation Categories 0.06 per 28 days 367 / 5,714.8
+- text: Protocol deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
+- list "Sites by flag":
+  - listitem: Red 0.0% (0)
+  - listitem: Amber 23.5% (4)
+  - listitem: Green 76.5% (13)
+  - listitem: No flag 0.0% (0)
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 367 deviations":
     - text: Top 5 categories n
@@ -139,8 +178,12 @@ accessibility:
       - 'listitem "Safety Reporting: 36 of 367"': Safety Reporting 36
       - 'listitem "+ 2 more: 48 of 367"': + 2 more 48
       - 'listitem "Not recorded: 9 of 367"': Not recorded 9
-- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Non-Important Protocol Deviation Categories 0.52 per 28 days 2,945 / 5,714.8
+- text: Non-Important Protocol Deviation Rate 0.52 per 28 days 2,945 / 5,714.8
+- list "Sites by flag":
+  - listitem: Red 11.8% (2)
+  - listitem: Amber 0.0% (0)
+  - listitem: Green 88.2% (15)
+  - listitem: No flag 0.0% (0)
 - group "Non-Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 2,945 deviations":
     - text: Top 5 categories n
@@ -153,19 +196,7 @@ accessibility:
       - 'listitem "+ 2 more: 262 of 2,945"': + 2 more 262
       - 'listitem "Not recorded: 84 of 2,945"': Not recorded 84
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 23.5% (4)
-  - listitem: Green 76.5% (13)
-  - listitem: No flag 0.0% (0)
-- text: Non-Important Protocol Deviation Rate 0.52 per 28 days 2,945 / 5,714.8
-- list "Sites by flag":
-  - listitem: Red 11.8% (2)
-  - listitem: Amber 0.0% (0)
-  - listitem: Green 88.2% (15)
-  - listitem: No flag 0.0% (0)
-- text: Adverse events AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8
+- text: Safety AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8
 - list "Sites by flag":
   - listitem: Red 0.0% (0)
   - listitem: Amber 5.9% (1)
@@ -177,13 +208,13 @@ accessibility:
   - listitem: Amber 23.5% (4)
   - listitem: Green 70.6% (12)
   - listitem: No flag 0.0% (0)
-- text: Lab abnormalities G3+ Lab Abnormality Rate 3.7% 692 / 18,634
+- text: G3+ Lab Abnormality Rate 3.7% 692 / 18,634
 - list "Sites by flag":
   - listitem: Red 0.0% (0)
   - listitem: Amber 0.0% (0)
   - listitem: Green 100.0% (17)
   - listitem: No flag 0.0% (0)
-- text: Queries Query Rate 6.5% 17,103 / 261,148
+- text: EDC and queries Query Rate 6.5% 17,103 / 261,148
 - list "Sites by flag":
   - listitem: Red 5.9% (1)
   - listitem: Amber 5.9% (1)
@@ -195,7 +226,7 @@ accessibility:
   - listitem: Amber 0.0% (0)
   - listitem: Green 100.0% (17)
   - listitem: No flag 0.0% (0)
-- text: Data entry and changes Delayed Data Entry Rate 10.8% 3,655 / 33,992
+- text: Delayed Data Entry Rate 10.8% 3,655 / 33,992
 - list "Sites by flag":
   - listitem: Red 5.9% (1)
   - listitem: Amber 29.4% (5)

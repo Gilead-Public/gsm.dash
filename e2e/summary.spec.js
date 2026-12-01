@@ -1,6 +1,6 @@
 // @ts-check
 import { expect, readData, test } from './fixtures/app.js';
-import { TRACKER_CARDS, tile } from './fixtures/tiles.js';
+import { TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 import { countText, displayed, latestSnapshot, pooled, readRate, shownMetrics, tolerance } from '../test/qual/pooling.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
@@ -114,7 +114,7 @@ test.describe('the portfolio reads the counts-only summary', () => {
 
     await app.openStudy(changed.StudyID, overrides);
     expect(edited, "the study's file was edited before its report read it").toBeGreaterThan(0);
-    const big = (await tile(page, metric.MetricID).locator('.card-value .big').textContent())?.trim() ?? '';
+    const big = (await valueOf(page, /** @type {any} */ (metric).ID).locator('.big').textContent())?.trim() ?? '';
     const pct = /^(\d+\.\d)%$/.exec(big);
     expect(pct, `the card's value "${big}"`).toBeTruthy();
     expect(near(Number(pct?.[1]), editedOwn.rate), "the study's card uses its edited file").toBe(true);

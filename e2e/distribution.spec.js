@@ -5,10 +5,10 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { countBy, expectedView } from '../test/qual/distributions.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 import { expect, readData, test } from './fixtures/app.js';
-import { ROOM_FOR_EVERY_BAR, SEPARATE, styleFromStart, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, panelOf, ROOM_FOR_EVERY_BAR, SEPARATE, shownCards, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
 /**
- * @typedef {object} Metric A breakdown card: its metric's fields, the card's id and the one section it shows (#10).
+ * @typedef {object} Metric A breakdown: its metric's fields, the widget's id and the one section it shows (#10).
  * @property {string} MetricID
  * @property {string} ID
  * @property {string} Metric
@@ -16,7 +16,8 @@ import { ROOM_FOR_EVERY_BAR, SEPARATE, styleFromStart, TRACKER_CARDS } from './f
  * @property {string} [Display]
  * @property {string} card
  * @property {string} section
- * @property {string[]} exclude Categories the card leaves out of its section.
+ * @property {string[]} exclude Categories the breakdown leaves out of its section.
+ * @property {string} alone The widgets sharing its panel when opened with SEPARATE share this key.
  */
 /**
  * @typedef {object} Row
@@ -56,7 +57,13 @@ const study = portfolio.studies[0];
 const snapshot = readData(study.files[study.snapshots.at(-1)]);
 const CONFIG = /** @type {Record<string, { statusVariables?: string[]; sections: Record<string, { title?: string; topN?: number; of?: string }> }>} */ (DISTRIBUTION_CONFIG);
 /** @type {Metric[]} */
-const configured = TRACKER_CARDS.filter((c) => c.kind === 'bars').map((c) => ({ ...portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric), card: c.id, section: c.section, exclude: c.exclude ?? [] }));
+const configured = TRACKER_CARDS.filter((c) => c.kind === 'bars').map((c) => ({
+  ...portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric),
+  card: c.id,
+  section: c.section,
+  exclude: c.exclude ?? [],
+  alone: ['eligibility', 'premature-deaths'].includes(c.panel) ? c.id : c.metric,
+}));
 
 /**
  * @param {number | null} x
@@ -73,7 +80,7 @@ const cardById = (id) => /** @type {Metric} */ (configured.find((m) => m.card ==
  * @param {Metric} m
  * @returns {Locator}
  */
-const body = (page, m) => page.locator(`.card[data-card="${m.card}"] .tile-body`);
+const body = (page, m) => card(page, m.card).locator('> .part-body');
 
 /**
  * The fixture's totals for one metric: site Numerators and Denominators summed.
@@ -143,7 +150,15 @@ function expectedFor(m) {
  * @param {Metric} m
  */
 async function renderedFor(page, m) {
-  return body(page, m).evaluate((el) => {
+  const header = await valueOf(page, m.card).evaluate((value) => {
+    /** @param {string} sel */
+    const read = (sel) => {
+      const e = value.querySelector(sel);
+      return { text: e?.textContent?.replace(/\s+/g, ' ').trim() ?? null, shown: Boolean(e?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) };
+    };
+    return { big: read('.big'), nd: read('.card-nd') };
+  });
+  const seen = await body(page, m).evaluate((el) => {
     /** @param {Element | null} e */
     const shown = (e) => Boolean(e?.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
     /** @param {Element | null} e */
@@ -186,8 +201,8 @@ async function renderedFor(page, m) {
         rows,
       };
     });
-    // The notes sit behind the card footer's marker (#48), one per line of its hover.
-    const marker = el.closest('.card')?.querySelector('.tile-foot .notes') ?? null;
+    // The notes sit behind the panel footer's marker (#48), one per line of its hover.
+    const marker = el.closest('.card')?.querySelector(':scope > .tile-foot .notes') ?? null;
     const notes = marker ? (marker.getAttribute('data-tip') ?? '').split('<br>') : [];
     if (marker) visible(marker, 'the notes marker');
     /** @type {string[]} */
@@ -199,15 +214,13 @@ async function renderedFor(page, m) {
       if (!content || !parent || !shown(parent)) continue;
       if (!parent.closest('.sub-h, .dist-cols, .dist-row')) unexpected.push(content);
     }
-    const head = el.closest('.card')?.querySelector('.card-value') ?? null;
-    return {
-      header: { pct: visible(head?.querySelector('.big') ?? null, 'header value'), nd: visible(head?.querySelector('.card-nd') ?? null, 'header counts') },
-      sections,
-      notes,
-      hidden,
-      unexpected,
-    };
+    return { sections, notes, hidden, unexpected };
   });
+  return {
+    ...seen,
+    header: { pct: header.big.text, nd: header.nd.text },
+    hidden: [...seen.hidden, ...(header.big.shown ? [] : ['header value']), ...(header.nd.shown ? [] : ['header counts'])],
+  };
 }
 
 /** @param {string} value */
@@ -215,8 +228,9 @@ const exactly = (value) => new RegExp(`^\\s*${value.replace(/[.*+?^${}()|[\]\\]/
 
 /**
  * Opens the study with cards tall enough for every breakdown's configured top-N, so the values below are compared in
- * full; how a breakdown fits a card of the shipped size is 32.08's (e2e/cards.spec.js). Every card stands alone: the
- * panels that group a metric's cards are 10.12's to 10.16's.
+ * full; how a breakdown fits a card of the shipped size is 32.08's (e2e/cards.spec.js). The premature-death and
+ * eligibility breakdowns each have a card of their own and every metric a panel of its own: the default panels are
+ * 10.12's to 10.16's.
  * @param {import('./fixtures/app.js').App} app
  * @param {Page} page
  */
@@ -227,7 +241,7 @@ async function openStudy(app, page) {
 }
 
 test.describe('Layout A distribution widget', () => {
-  test('10.01: every breakdown card shows its one expected section, visibly (#10)', async ({ app, page }) => {
+  test('10.01: every breakdown shows its one expected section, visibly (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     expect(configured.length).toBeGreaterThan(5);
     for (const m of configured) {
@@ -305,7 +319,7 @@ test.describe('Layout A distribution widget', () => {
       expect(seen.sections.map((s) => s.rows.map((r) => r.label)), m.card).toEqual(want.sections.map((s) => s.rows.map((r) => r.label)));
       expect(seen.unexpected, `${m.card}: visible content outside the titles, headings and rows`).toEqual([]);
       await expect(body(page, m).locator('.dist-total'), m.card).toHaveCount(0);
-      await expect(page.locator(`.card[data-card="${m.card}"] .card-nd`), m.card).toHaveText(want.header.nd);
+      await expect(valueOf(page, m.card).locator('.card-nd'), m.card).toHaveText(want.header.nd);
     }
   });
 
@@ -365,14 +379,15 @@ test.describe('Layout A distribution widget', () => {
     for (const bar of await reasons.all()) expect(await bar.getAttribute('style')).not.toMatch(/background/);
   });
 
-  test('10.07: on every breakdown card, bars sort and collapse as expected, Not recorded comes last, and the footnotes show behind the footer\'s marker (#10)', async ({ app, page }) => {
+  test('10.07: on every breakdown, bars sort and collapse as expected, Not recorded comes last, and the footnotes of a panel\'s breakdowns show behind its footer\'s marker (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     for (const m of configured) {
       const seen = await renderedFor(page, m);
       const want = expectedFor(m);
       expect(seen.hidden, m.card).toEqual([]);
       expect(seen.sections.map((s) => s.rows.map((r) => r.label)), `${m.card} order`).toEqual(want.sections.map((s) => s.rows.map((r) => r.label)));
-      expect(seen.notes, `${m.card} footnotes`).toEqual(want.sections.flatMap((s) => s.notes));
+      const together = configured.filter((o) => o.alone === m.alone);
+      expect(seen.notes, `${m.card}: the footnotes of ${together.map((o) => o.card).join(', ')}`).toEqual([...new Set(together.flatMap((o) => expectedFor(o).sections.flatMap((s) => s.notes)))]);
     }
     const all = configured.flatMap((m) => expectedFor(m).sections);
     expect(all.some((s) => s.notes.length === 2), 'the fixture exercises both footnotes in one section').toBe(true);
@@ -428,23 +443,33 @@ test.describe('Layout A distribution widget', () => {
     expect(shares, 'status bars checked').toBeGreaterThan(0);
   });
 
-  test('10.10: each card in Scope appears once with its specified breakdown; widget 5 gives IP status then treatment disposition; widget 4 gives time window, eligibility then relatedness (#10)', async ({ app, page }) => {
+  test('10.10: with both panels set to Separate, each of their breakdowns appears once on its own card: eligibility status then criteria; time window, eligibility then relatedness (#10)', async ({ app, page }) => {
     await openStudy(app, page);
-    const order = await page.locator('.card').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.getAttribute('data-metric-id')]));
+    const order = (await shownCards(page)).map(([id, , metric]) => [id, metric]);
     for (const c of TRACKER_CARDS.filter((x) => x.kind !== 'kri')) {
       expect(order.filter(([id]) => id === c.id), c.id).toHaveLength(1);
-      const shown = page.locator(`.card[data-card="${c.id}"] .tile-body`);
+      const shown = card(page, c.id).locator('> .part-body');
       const keys = (/** @type {string} */ sel) => shown.locator(sel).evaluateAll((els) => els.map((e) => `${e.getAttribute('data-source')}:${e.getAttribute('data-variable')}`));
       expect(await keys('.dist-sec'), c.id).toEqual([c.section]);
       await expect(shown.locator('.dist-sec'), c.id).toBeVisible();
       await expect(shown.locator('table.dist-joint'), c.id).toHaveCount(0);
     }
-    const at = (/** @type {string} */ id) => order.findIndex(([x]) => x === id);
+    const breakdowns = order.filter(([id]) => TRACKER_CARDS.some((c) => c.id === id && c.kind !== 'kri'));
+    const at = (/** @type {string} */ id) => breakdowns.findIndex(([x]) => x === id);
     expect(at('treatment-disposition'), 'widget 5: IP status, then treatment disposition').toBe(at('ip-status') + 1);
-    expect([order[at('ip-status')][1], order[at('treatment-disposition')][1]]).toEqual(['Analysis_kri0019', 'Analysis_kri0007-2']);
+    expect([breakdowns[at('ip-status')][1], breakdowns[at('treatment-disposition')][1]]).toEqual(['Analysis_kri0019', 'Analysis_kri0007-2']);
+    const eligibility = ['eligibility-status', 'ie-criteria'];
     const deaths = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
-    expect(deaths.map(at), 'widget 4: time window, eligibility, then relatedness').toEqual([0, 1, 2].map((i) => at(deaths[0]) + i));
-    expect(deaths.map((id) => order[at(id)][1])).toEqual(deaths.map(() => 'Analysis_kri0015'));
+    const panels = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => ({ panel: e.getAttribute('data-panel'), metric: e.getAttribute('data-metric-id'), parts: [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card')) })));
+    const cardAt = (/** @type {string} */ id) => panels.findIndex((p) => p.panel === id);
+    for (const [ids, metric] of /** @type {Array<[string[], string]>} */ ([[eligibility, 'Analysis_kri0014'], [deaths, 'Analysis_kri0015']])) {
+      for (const id of ids) {
+        expect(panels.filter((p) => p.parts.includes(id)), `${id}: on one card`).toHaveLength(1);
+        expect(panels[cardAt(id)], `${id}: alone on its own card`).toEqual({ panel: id, metric, parts: [id] });
+        await expect(panelOf(page, id), id).toBeVisible();
+      }
+      expect(ids.map(cardAt), ids.join(', then ')).toEqual(ids.map((_, i) => cardAt(ids[0]) + i));
+    }
   });
 
   test('10.11: the counts on each of widget 4\'s three cards equal an independent recount of the fixture\'s simulated death records (#10)', async ({ app, page }) => {

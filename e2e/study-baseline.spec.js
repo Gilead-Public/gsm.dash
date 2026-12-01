@@ -5,7 +5,7 @@
 // panel with the series and values its gsm.viz chart draws, and any open tooltip. Chart contents are recorded from the
 // chart's data rather than its pixels, which differ by platform.
 import { readData, test } from './fixtures/app.js';
-import { card, CHARTS, ROOM_FOR_EVERY_BAR, styleFromStart } from './fixtures/tiles.js';
+import { CHARTS, panelOf, ROOM_FOR_EVERY_BAR, styleFromStart } from './fixtures/tiles.js';
 import { domLine, expectRecorded } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').TestInfo} TestInfo */
@@ -52,8 +52,7 @@ async function capture(page, name, artifact) {
         .filter(([, n]) => n)
         .map(([k, n]) => `${k} ${n}`)
         .join(', ') || 'no marks';
-    // A combined card (#32) is recorded KRI by KRI, and a panel (#10) part by part.
-    const tiles = [...el.querySelectorAll('.card:not(.combined, .panel), .card.combined .card-part, .card.panel .panel-part')].map((t) => `${t.getAttribute('data-card')} · ${t.getAttribute('data-metric-id') ?? '-'}: ${drawn(t)}`);
+    const tiles = [...el.querySelectorAll('.card.panel .panel-part')].map((t) => `${t.getAttribute('data-card')} · ${t.getAttribute('data-metric-id') ?? '-'}: ${drawn(t)}`);
     const detail = el.querySelector('.detail');
     const tip = document.getElementById('gsm-tooltip');
     const plain = (/** @type {unknown} */ v) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
@@ -160,7 +159,7 @@ test.describe('the study page against its recorded baseline', () => {
   test('12.02: the study page matches its baseline for another study, and with a metric definition open (#12)', async ({ app, page }, testInfo) => {
     await app.openStudy(second);
     await expectState(page, testInfo, app.artifact, 'second-study');
-    await card(page, 'screening-disposition').locator('.tile-head .name').hover();
+    await panelOf(page, 'screening-disposition').locator(':scope > .tile-head .name').hover();
     await page.locator('#gsm-tooltip').waitFor();
     await expectState(page, testInfo, app.artifact, 'tooltip-definition');
   });

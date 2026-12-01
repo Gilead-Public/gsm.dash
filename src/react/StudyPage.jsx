@@ -6,13 +6,13 @@ import { esc } from '../util/format.js';
 import { configProblems, problemText, resolveView } from '../app/references.js';
 import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
-import { arrangeCards, studyCards } from '../app/study-cards.js';
-import { COMBINED_CARDS, COMBINED_LABELS, PANELS } from '../config/study-cards.js';
+import { arrangePanels, studyCards } from '../app/study-cards.js';
+import { ADMIN_LAYOUTS, DEFAULT_PANELS } from '../config/panels.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
 
-// The study overview (#32): one grid of cards, one per widget the tracker requests, in its order, at the study's latest
-// snapshot (#48); and a drill-in panel of gsm.viz charts under a standard KRI's card.
+// The study overview (#32): one grid of panels, as the panel configuration lists them, at the study's latest snapshot
+// (#48); and, with Charts on (#46), a drill-in panel of gsm.viz charts under a metric's panel.
 
 const PARAMS = ['therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
 
@@ -20,9 +20,7 @@ const PARAMS = ['therapeutic_area', 'protocol_indication', 'phase', 'status', 'p
 const fitScopes = new WeakMap();
 
 /**
- * Every card has one height (#32): the configured one, or more while some card's content can't be shortened to fit
- * it, such as widget 4's tables or a breakdown already down to one bar. A body whose widget fitted it is marked
- * `data-fits` and left out.
+ * Every card has one height (#32): the configured one, or more while some card's content needs it.
  * Until the page state or the grid's width changes the height only grows, so a breakdown given more room doesn't
  * shrink it again.
  * @param {HTMLElement} grid
@@ -38,7 +36,7 @@ function fitCards(grid, state) {
   let need = 0;
   for (const c of cards) {
     const body = c.querySelector(':scope > .tile-body');
-    if (!body || body.hasAttribute('data-fits')) continue;
+    if (!body) continue;
     const wanted = c.offsetHeight - body.clientHeight + body.scrollHeight;
     if (wanted > c.offsetHeight) need = Math.max(need, wanted);
   }
@@ -74,7 +72,8 @@ function ConfigNotice({ problems }) {
 
 /**
  * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string> }} props `back` is the portfolio's address, with the
- *   view it was left in; `combine` shows similar KRIs in one card (#32).
+ *   view it was left in; `combine` keeps a panel's metrics together (#32); `layouts` holds the Admin panel's layout
+ *   overrides by setting (#46).
  */
 export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {} }) {
   const version = useStore(store);
@@ -94,7 +93,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const asOf = store.state.asOf;
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${PANELS.map((p) => layouts[p.setting]).join('|')}|${layouts.panels}`;
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}`;
   committing.current = true;
 
   // A widget redrawn on its own, or a grid that changes width, may change the height the cards need. Within the page's
@@ -122,23 +121,14 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
 
   const date = store.latestDate(studyId);
   const detail = store.state.detail;
-  const cards = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics() });
+  const panels = DEFAULT_PANELS;
+  const cards = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels });
   const hidden = cards.filter((c) => c.hidden);
-  const shown = expanded ? cards : cards.filter((c) => !c.hidden);
-  // The control follows the last KRI card shown, or ends the grid when every KRI starts hidden, even with no card shown.
-  const lastKri = shown.some((c) => c.kri) ? shown.findLastIndex((c) => c.kri) : shown.length - 1;
-  const expand =
-    hidden.length && !expanded ? (
-      <button type="button" className="kri-more" data-kri-expand="" onClick={() => setExpanded(true)}>
-        Show more
-      </button>
-    ) : null;
-  const shared = { store, studyId, version, charts };
-  const items = arrangeCards(shown, {
-    panels: PANELS.map((p) => ({ ...p, layout: layouts[p.setting] ?? 'separate' })),
-    everyMetric: layouts.panels === 'all',
-    combined: combine ? COMBINED_CARDS : null,
+  const items = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
+    layouts: Object.fromEntries(Object.entries(ADMIN_LAYOUTS).map(([setting, id]) => [id, layouts[setting] === 'auto' ? undefined : layouts[setting]])),
+    combine,
   });
+  const shared = { store, studyId, version, charts };
   const params = PARAMS.filter((p) => study.params[p] != null);
 
   return (
@@ -164,23 +154,19 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
       </div>
       <div className="tiles cards" ref={grid}>
         {items.map((item) => {
-          const group = item.cards;
-          const opened = charts ? group.find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
+          const opened = charts ? item.blocks.flatMap((b) => b.cards).find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
           return (
-            <Fragment key={group.map((card) => card.spec.id).join('+')}>
-              {item.kind === 'panel' ? (
-                <Panel panel={item.panel} cards={group} opened={opened} {...shared} />
-              ) : item.kind === 'combined' ? (
-                <CombinedCard cards={group} opened={opened} {...shared} />
-              ) : (
-                <Card card={group[0]} open={opened === group[0]} {...shared} />
-              )}
+            <Fragment key={item.id}>
+              <Panel item={item} opened={opened} {...shared} />
               {opened ? <DetailPanel metric={opened.metric} store={store} studyId={studyId} version={version} /> : null}
-              {group.includes(shown[lastKri]) ? expand : null}
             </Fragment>
           );
         })}
-        {shown.length ? null : expand}
+        {hidden.length && !expanded ? (
+          <button type="button" className="kri-more" data-kri-expand="" onClick={() => setExpanded(true)}>
+            Show more
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -266,22 +252,6 @@ function NotesMarker({ notes }) {
 }
 
 /**
- * A card's header (#48): its title, whose hover gives the metric's definition, and its value and n / N.
- * @param {{ card: import('../app/study-cards.js').Card, store: any, studyId: string }} props
- */
-function CardHead({ card, store, studyId }) {
-  const { metric, def } = card;
-  return (
-    <div className="tile-head">
-      <span className="name" data-tip={metric ? metricTip(metric) : undefined}>
-        {card.title}
-      </span>
-      {def ? <CardValue metric={metric} store={store} studyId={studyId} /> : null}
-    </div>
-  );
-}
-
-/**
  * The toggle that opens a standard KRI's charts under its card.
  * @param {{ metric: any, open: boolean, store: any, label?: string }} props
  */
@@ -295,145 +265,97 @@ function ChartsToggle({ metric, open, store, label = 'Charts' }) {
 }
 
 /**
- * One card: its header; its one widget or the reason it can't show it; and a footer with the breakdown's notes, the
- * detailed-report link and, on a standard KRI, the Charts drill-in.
- * @param {{ card: import('../app/study-cards.js').Card, open: boolean, store: any, studyId: string, version: number, charts?: boolean }} props
+ * One panel (#10, #32): its header; a block per metric, each widget a part; and one footer with the parts' notes, each
+ * metric's detailed-report link and, with Charts on, its Charts toggle. With one metric, the header carries its value
+ * and n / N; with several, each block's heading does. A part that can't draw shows its title above its message.
+ * @param {{ item: import('../app/study-cards.js').Item, opened: any, store: any, studyId: string, version: number, charts?: boolean }} props
  */
-export function Card({ card, open, store, studyId, version, charts = false }) {
-  const { spec, metric, def, config, problem, kri } = card;
-  const link = metric ? reportLink(metric, store.reportBase, location.href, studyId) : null;
-  const [notes, setNotes] = useState('');
-  return (
-    <div className={kri ? 'tile card kri' : 'tile card'} data-card={spec.id} data-metric-id={metric?.MetricID}>
-      <CardHead card={card} store={store} studyId={studyId} />
-      {def ? (
-        <Widget className="tile-body" def={def} metricId={metric.MetricID} config={config} store={store} studyId={studyId} version={version} onResult={(result) => setNotes((result?.notes ?? []).join('\n'))} />
+function Panel({ item, opened, store, studyId, version, charts = false }) {
+  const [parts, setParts] = useState(/** @type {Record<string, { notes: string, state: string }>} */ ({}));
+  const { blocks } = item;
+  const cards = blocks.flatMap((b) => b.cards);
+  const single = item.category ? null : blocks[0];
+  const notes = [...new Set(Object.values(parts).flatMap((p) => (p.notes ? p.notes.split('\n') : [])))];
+  const drawn = (/** @type {import('../app/study-cards.js').Block} */ b) => b.metric && b.cards.some((c) => c.def);
+  const links = blocks.flatMap((b) => {
+    const href = b.metric ? reportLink(b.metric, store.reportBase, location.href, studyId) : null;
+    return href ? [{ block: b, href }] : [];
+  });
+  const toggles = charts ? cards.filter((c) => c.kri && c.def) : [];
+  const labelOf = (/** @type {any} */ metric) => blocks.find((b) => b.metric === metric)?.label ?? metric.Metric;
+  // A part that can't draw is named by its card's title.
+  const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
+  const part = (/** @type {import('../app/study-cards.js').Card} */ card) => (
+    <section key={card.spec.id} className={card.kri ? 'panel-part kri' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
+      {titled(card) ? <div className="part-title">{card.title}</div> : null}
+      {card.def ? (
+        <Widget
+          className="part-body"
+          def={card.def}
+          metricId={card.metric.MetricID}
+          config={item.bars && card.spec.bar ? { ...card.config, bar: true } : card.config}
+          store={store}
+          studyId={studyId}
+          version={version}
+          onResult={(result) => {
+            const next = { notes: (result?.notes ?? []).join('\n'), state: result?.state ?? 'ok' };
+            setParts((prev) => (prev[card.spec.id]?.notes === next.notes && prev[card.spec.id]?.state === next.state ? prev : { ...prev, [card.spec.id]: next }));
+          }}
+        />
       ) : (
-        <div className="tile-body">{problem ? <ProblemNote problem={problem} what="card" /> : null}</div>
+        <div className="part-body">{card.problem ? <ProblemNote problem={card.problem} what="card" /> : null}</div>
       )}
+    </section>
+  );
+  return (
+    <div
+      className={`tile card panel${item.wide ? ' wide' : ''}${single ? '' : ' category'}`}
+      data-panel={item.id}
+      data-layout={item.layout}
+      data-columns={single ? single.cards.filter((c) => !c.kri).length : undefined}
+      data-metric-id={single?.metric?.MetricID}
+    >
+      <div className="tile-head">
+        <span className="name" data-tip={single?.metric ? metricTip(single.metric) : undefined}>
+          {item.title}
+        </span>
+        {single && drawn(single) ? <CardValue metric={single.metric} store={store} studyId={studyId} /> : null}
+      </div>
+      <div className="tile-body panel-parts">
+        {single
+          ? single.cards.map(part)
+          : blocks.map((b) => (
+              <section key={b.key} className="panel-block" data-block={b.key} data-metric-id={b.metric?.MetricID}>
+                <div className="part-head">
+                  <span className="name" data-tip={b.metric ? metricTip(b.metric) : undefined}>
+                    {b.metric?.Metric ?? b.label ?? b.key}
+                  </span>
+                  {drawn(b) ? <CardValue metric={b.metric} store={store} studyId={studyId} /> : null}
+                </div>
+                {b.cards.map(part)}
+              </section>
+            ))}
+      </div>
       <div className="tile-foot">
-        <NotesMarker notes={notes ? notes.split('\n') : []} />
-        {charts && kri && def ? <ChartsToggle metric={metric} open={open} store={store} /> : null}
-        {link ? (
-          <a className="report-link" href={link} target="_blank" rel="noopener">
+        <NotesMarker notes={notes} />
+        {toggles.length > 1 ? <span className="foot-lab">Charts</span> : null}
+        {toggles.map((c) => (
+          <ChartsToggle key={c.spec.id} metric={c.metric} open={opened === c} store={store} label={toggles.length > 1 ? labelOf(c.metric) : 'Charts'} />
+        ))}
+        {single && links.length ? (
+          <a className="report-link" href={links[0].href} target="_blank" rel="noopener">
             Detailed report ↗
           </a>
         ) : null}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Similar standard KRIs in one card, on by default (#32): a compact header names them, and each is a row, its name and
- * value above its flag bar. One footer holds each one's Charts toggle and, where configured, its detailed-report link.
- * @param {{ cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number, charts?: boolean }} props
- */
-function CombinedCard({ cards, opened, store, studyId, version, charts = false }) {
-  const title = COMBINED_CARDS.find((c) => c.cards[0] === cards[0].spec.id)?.title ?? cards.map((c) => c.title).join(' · ');
-  const links = cards.flatMap((card) => {
-    const href = card.metric ? reportLink(card.metric, store.reportBase, location.href, studyId) : null;
-    return href ? [{ card, href }] : [];
-  });
-  return (
-    <div className="tile card kri combined" data-pair={cards.map((c) => c.spec.id).join(' ')}>
-      <div className="tile-head">
-        <span className="name">{title}</span>
-      </div>
-      <div className="tile-body card-parts">
-        {cards.map((card) => (
-          <section key={card.spec.id} className="card-part" data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
-            <div className="part-head">
-              <span className="name" data-tip={card.metric ? metricTip(card.metric) : undefined}>
-                {card.title}
-              </span>
-              {card.def ? <CardValue metric={card.metric} store={store} studyId={studyId} /> : null}
-            </div>
-            {card.def ? (
-              <Widget className="part-body" def={card.def} metricId={card.metric.MetricID} store={store} studyId={studyId} version={version} />
-            ) : (
-              <div className="part-body">{card.problem ? <ProblemNote problem={card.problem} what="card" /> : null}</div>
-            )}
-          </section>
-        ))}
-      </div>
-      <div className="tile-foot">
-        {charts ? <span className="foot-lab">Charts</span> : null}
-        {charts
-          ? cards.map((card) =>
-              card.def ? <ChartsToggle key={card.spec.id} metric={card.metric} open={opened === card} store={store} label={COMBINED_LABELS[card.spec.id] ?? card.title} /> : null,
-            )
-          : null}
-        {links.length ? (
+        {!single && links.length ? (
           <span className="foot-links">
             <span className="foot-lab">Reports</span>
-            {links.map(({ card, href }) => (
-              <a key={card.spec.id} className="report-link" data-report-for={card.spec.id} href={href} target="_blank" rel="noopener" aria-label={`${card.title}: detailed report`}>
-                {COMBINED_LABELS[card.spec.id] ?? card.title} ↗
+            {links.map(({ block, href }) => (
+              <a key={block.key} className="report-link" data-report-for={block.key} href={href} target="_blank" rel="noopener" aria-label={`${block.metric.Metric}: detailed report`}>
+                {block.label ?? block.metric.Metric} ↗
               </a>
             ))}
           </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/**
- * A metric's cards in one panel (#10): one header with the panel's title and the metric's value, a part per card, each
- * drawing its own widget, and one footer with the parts' notes, the metric's detailed-report link and Charts for a KRI
- * part. A part keeps its card's state: one that can't draw shows its card's title above its message. Parts keep their
- * breakdowns' top N, and the cards grow to fit.
- * @param {{ panel: import('../app/study-cards.js').PanelSpec, cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number, charts?: boolean }} props
- */
-function Panel({ panel, cards, opened, store, studyId, version, charts = false }) {
-  const [parts, setParts] = useState(/** @type {Record<string, { notes: string, state: string }>} */ ({}));
-  const metric = cards.find((c) => c.metric)?.metric ?? null;
-  const link = metric ? reportLink(metric, store.reportBase, location.href, studyId) : null;
-  const shown = [...new Set(Object.values(parts).flatMap((p) => (p.notes ? p.notes.split('\n') : [])))];
-  // A part that can't draw, or a KRI's flag bar, which has no section heading, is named by its card's title.
-  const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => card.kri || !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
-  return (
-    <div className={`tile card panel${panel.layout === 'wide' ? ' wide' : ''}`} data-panel={panel.id} data-layout={panel.layout} data-parts={cards.length} data-metric-id={metric?.MetricID}>
-      <div className="tile-head">
-        <span className="name" data-tip={metric ? metricTip(metric) : undefined}>
-          {panel.title}
-        </span>
-        {metric && cards.some((c) => c.def) ? <CardValue metric={metric} store={store} studyId={studyId} /> : null}
-      </div>
-      <div className="tile-body panel-parts">
-        {cards.map((card) => (
-          <section key={card.spec.id} className={card.kri ? 'panel-part kri' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
-            {titled(card) ? <div className="part-title">{card.title}</div> : null}
-            {card.def ? (
-              <Widget
-                className="part-body"
-                def={card.def}
-                metricId={card.metric.MetricID}
-                config={panel.layout === 'bars' && panel.bars.includes(card.spec.id) ? { ...card.config, bar: true } : card.config}
-                store={store}
-                studyId={studyId}
-                version={version}
-                onResult={(result) => {
-                  const next = { notes: (result?.notes ?? []).join('\n'), state: result?.state ?? 'ok' };
-                  setParts((prev) => (prev[card.spec.id]?.notes === next.notes && prev[card.spec.id]?.state === next.state ? prev : { ...prev, [card.spec.id]: next }));
-                }}
-              />
-            ) : (
-              <div className="part-body">{card.problem ? <ProblemNote problem={card.problem} what="card" /> : null}</div>
-            )}
-          </section>
-        ))}
-      </div>
-      <div className="tile-foot">
-        <NotesMarker notes={shown} />
-        {(charts ? cards.filter((c) => c.kri && c.def) : []).map((c) => (
-          <ChartsToggle key={c.spec.id} metric={c.metric} open={opened === c} store={store} />
-        ))}
-        {link ? (
-          <a className="report-link" href={link} target="_blank" rel="noopener">
-            Detailed report ↗
-          </a>
         ) : null}
       </div>
     </div>

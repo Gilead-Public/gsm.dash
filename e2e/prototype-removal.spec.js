@@ -2,7 +2,7 @@
 // #35: prototype features no requirement backs are gone from both reports. Each check looks for the feature both by
 // what a user sees (its text or accessible name) and by its old markup, so a renamed copy can't slip through.
 import { expect, readData, test } from './fixtures/app.js';
-import { CHARTS, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
+import { CHARTS, DEFAULT_PANELS, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 import { chooseView, closeControls, control, openOnly } from './fixtures/controls.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -108,31 +108,45 @@ test('35.04: both reports without the removed features, for visual comparison wi
 
 const FLAGGED = 'STUDY006';
 
-test('35.05: no study card has a view pager or an "i" icon, and each shows one widget, or one per part on a combined card or panel; there is no All tiles menu and no Group by category control, and only the tracker\'s widgets have cards (#35)', async ({ app, page }) => {
+/**
+ * Each card of the grid in order, with the widgets it holds and how many elements each widget's body has.
+ * @param {Page} page
+ */
+const panelWidgets = (page) =>
+  page.locator('.tiles.cards > *').evaluateAll((els) =>
+    els.map((el) => ({
+      panel: el.getAttribute('data-panel'),
+      widgets: [...el.querySelectorAll('.panel-part')].map((part) => part.getAttribute('data-card')),
+      drawn: [...el.querySelectorAll('.panel-part')].map((part) => part.querySelector(':scope > .part-body')?.children.length ?? 0),
+      bodies: el.querySelectorAll('.part-body').length,
+    })),
+  );
+
+test('35.05: no study card has a view pager or an "i" icon, and each panel shows only the widgets its configuration lists, each once; there is no All tiles menu and no Group by category control, and no other widget has a card (#35)', async ({ app, page }) => {
+  const listed = TRACKER_CARDS.map((c) => [c.id, '', portfolio.metrics.find((/** @type {any} */ x) => x.ID === c.metric).MetricID]);
   for (const id of [study.StudyID, FLAGGED]) {
     await app.openStudy(id, undefined, SEPARATE);
-    const cards = page.locator('.card');
-    expect(await shownCards(page), `${id}: the tracker's cards only`).toEqual(
-      TRACKER_CARDS.map((c) => {
-        const m = portfolio.metrics.find((/** @type {any} */ x) => x.ID === c.metric);
-        return [c.id, c.title || m.Metric, m.MetricID];
-      }),
-    );
+    expect(await shownCards(page), `${id}: the configuration's widgets only, each once`).toEqual(listed);
     await expect(page.locator('.vbtn, .view-name, [data-view-step], select[data-all-views], input[data-group-cat], .info'), `${id}: pager, menu, grouping or icon`).toHaveCount(0);
     await expect(page.getByRole('img', { name: /definition/i }), `${id}: "i" icon`).toHaveCount(0);
     expect(await page.locator('.study-page').innerText(), `${id}: their labels`).not.toMatch(/all tiles|group by category/i);
     expect(await page.locator('.cards').innerText(), `${id}: a pager's labels`).not.toMatch(/\b\d+\/\d+\b|^(details|trend over time|outlier sites|flag distribution|breakdowns|report link)$/im);
-    const bodies = await cards.locator('.tile-body').evaluateAll((els) => els.map((el) => [...el.children].map((c) => c.className)));
-    for (const [i, kids] of bodies.entries()) expect(kids, `${id}: card ${i + 1} shows one widget`).toHaveLength(1);
+    for (const c of await panelWidgets(page)) {
+      expect(c.widgets.length, `${id}: ${c.panel} holds a listed widget`).toBeGreaterThan(0);
+      expect([c.bodies, c.drawn], `${id}: ${c.panel} shows one widget per part`).toEqual([c.widgets.length, c.widgets.map(() => 1)]);
+    }
 
-    // By default, similar KRIs share a card (#32) and a metric's cards a panel (#10): one widget per KRI or part.
+    // By default each panel holds the widgets its configuration lists, in order, and there is no other card.
     await page.goto('about:blank');
     await app.openStudy(id);
-    await expect(page.locator('.card.combined'), `${id}: combined cards`).not.toHaveCount(0);
-    const parts = await page
-      .locator('.tiles.cards > .card:not(.combined, .panel) > .tile-body, .card.combined .card-part > .part-body, .card.panel .panel-part > .part-body')
-      .evaluateAll((els) => els.map((el) => [el.closest('[data-card]')?.getAttribute('data-card'), el.children.length]));
-    expect(parts.sort(), `${id}: one widget per card or per KRI`).toEqual(TRACKER_CARDS.map((c) => [c.id, 1]).sort());
+    await expect(page.locator('.card.panel.category'), `${id}: panels with several metrics`).not.toHaveCount(0);
+    expect(await shownCards(page), `${id}, default: the configuration's widgets only, each once`).toEqual(listed);
+    expect(await panelWidgets(page), `${id}: each panel's widgets, one per part`).toEqual(
+      DEFAULT_PANELS.map((p) => {
+        const widgets = p.metrics.flatMap((m) => m.widgets);
+        return { panel: p.id, widgets, drawn: widgets.map(() => 1), bodies: widgets.length };
+      }),
+    );
   }
 });
 
@@ -219,29 +233,45 @@ test('35.06: clicking a site in a chart highlights nothing: no site chip, and no
   await expect(page.locator('.sitechip, [data-clear-site], .is-sel, .is-dim')).toHaveCount(0);
 });
 
-test('35.07: CTQ cards have no Charts button or panel, with Charts on or off, and with Charts on each standard KRI\'s card has its Charts drill-in (#35)', async ({ app, page }) => {
+test('35.07: no breakdown has a Charts button or panel of its own, with Charts on or off, and with Charts on each metric with a flag-status widget has its Charts drill-in (#35)', async ({ app, page }) => {
+  const flagStatus = TRACKER_CARDS.filter((c) => c.kind === 'kri');
+  /** @type {Array<{ MetricID: string, Metric: string }>} */
+  const metrics = flagStatus.map((c) => portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric));
+  const inParts = page.locator('.panel-part, .panel-block');
   await app.openStudy(study.StudyID);
+  await expect(page.locator('.panel-part:not(.kri)'), 'every breakdown').toHaveCount(TRACKER_CARDS.length - flagStatus.length);
   await expect(page.locator('[data-detail-metric], .detail'), 'Charts off, the default: no Charts button or panel').toHaveCount(0);
+  await expect(page.locator('.study-page').getByRole('button', { name: /charts/i }), 'Charts off: no button named for charts').toHaveCount(0);
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
-  const toggles = await page.locator('[data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort());
-  expect(toggles, 'Charts on: a Charts toggle per standard KRI, combined or not').toEqual(portfolio.metrics.filter((/** @type {any} */ m) => TRACKER_CARDS.some((c) => c.kind === 'kri' && c.metric === m.ID)).map((/** @type {any} */ m) => m.MetricID).sort());
+  const toggles = await page.locator('.card.panel > .tile-foot [data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort());
+  expect(toggles, 'Charts on: a Charts toggle per metric with a flag-status widget, in its panel\'s footer').toEqual(metrics.map((m) => m.MetricID).sort());
+  await expect(page.locator('[data-detail-metric]'), 'Charts on: no other toggle').toHaveCount(metrics.length);
+  await expect(inParts.locator('[data-detail-metric]'), 'Charts on: none in a widget or a metric\'s block').toHaveCount(0);
+  await expect(inParts.getByRole('button', { name: /charts/i })).toHaveCount(0);
+
+  // With each widget of two panels on its own card, a breakdown's card has no Charts button.
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${CHARTS}`);
-  const ctq = page.locator('.card:not(.kri)');
-  expect(await ctq.count()).toBe(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
-  await expect(ctq.locator('button[data-detail-metric]')).toHaveCount(0);
-  await expect(ctq.getByRole('button', { name: /charts/i })).toHaveCount(0);
-  const kri = page.locator('.card.kri');
+  const alone = page.locator('.card.panel:not(:has(.panel-part.kri))');
+  expect(await alone.count(), 'the premature-death and eligibility breakdowns, each alone').toBe(5);
+  await expect(alone.locator('.panel-part:not(.kri)')).toHaveCount(5);
+  await expect(alone.locator('button[data-detail-metric]')).toHaveCount(0);
+  await expect(alone.getByRole('button', { name: /charts/i })).toHaveCount(0);
+  await expect(inParts.locator('[data-detail-metric]')).toHaveCount(0);
+  const kri = page.locator('.card.panel:has(.panel-part.kri)');
   const count = await kri.count();
-  expect(count).toBeGreaterThan(5);
+  expect(count).toBe(metrics.length);
   await expect(kri.getByRole('button', { name: /charts/i })).toHaveCount(count);
   for (const i of [0, count - 1]) {
     const widget = kri.nth(i);
-    await widget.getByRole('button', { name: /charts/i }).click();
+    const charts = widget.getByRole('button', { name: /charts/i });
+    const of = await charts.getAttribute('data-detail-metric');
+    expect(of, 'the toggle is its panel\'s metric\'s').toBe(await widget.locator('.panel-part.kri').getAttribute('data-metric-id'));
+    await charts.click();
     await expect(page.locator('.detail')).toBeVisible();
-    await expect(page.locator('.detail .detail-title')).toHaveText(/** @type {string} */ (await widget.locator('.tile-head .name').textContent()));
-    await widget.getByRole('button', { name: /charts/i }).click();
+    await expect(page.locator('.detail .detail-title')).toHaveText(/** @type {string} */ (metrics.find((m) => m.MetricID === of)?.Metric));
+    await charts.click();
     await expect(page.locator('.detail')).toHaveCount(0);
   }
 });

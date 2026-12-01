@@ -64,12 +64,11 @@ export function scopeTotals({ study, siteRows, groupId = null }) {
  * variables, colours); without one the metric is "missing". With one but no rows it is "empty": either the
  * snapshot publishes no distributions at all (`rows` undefined; they cover the latest snapshot only), or none
  * for this metric or group. Header and percentages use the same scope as the rows (`groupId` or the study).
- * A card shows one section (`only`, a list of 'Source:Variable' keys) or a joint-count table (`joint`, #10). `maxBars`
- * caps each section's category bars below its top-N, so a breakdown fits its card (#32). `exclude` leaves categories out
+ * A card shows one section (`only`, a list of 'Source:Variable' keys) or a joint-count table (`joint`, #10). `exclude` leaves categories out
  * of a section, each share staying of the section's whole total.
- * @param {{ rows: any[] | undefined, metric: any, study: any, siteRows?: any[], config: any, groupId?: string | null, only?: string[] | null, joint?: { rows: string, columns: string[] } | null, exclude?: string[] | null, maxBars?: number }} input
+ * @param {{ rows: any[] | undefined, metric: any, study: any, siteRows?: any[], config: any, groupId?: string | null, only?: string[] | null, joint?: { rows: string, columns: string[] } | null, exclude?: string[] | null }} input
  */
-export function buildDistributionModel({ rows, metric, study, siteRows, config, groupId = null, only = null, joint = null, exclude = null, maxBars = Infinity }) {
+export function buildDistributionModel({ rows, metric, study, siteRows, config, groupId = null, only = null, joint = null, exclude = null }) {
   if (!config) return { state: 'missing' };
   const totals = scopeTotals({ study, siteRows, groupId });
   if (rows === undefined) return { state: 'empty', reason: 'not-published', header: header(metric, totals) };
@@ -84,7 +83,7 @@ export function buildDistributionModel({ rows, metric, study, siteRows, config, 
   return {
     state: 'ok',
     header: header(metric, totals),
-    sections: ordered.map((s) => section(s, { config, maxBars })),
+    sections: ordered.map((s) => section(s, { config })),
   };
 }
 
@@ -146,14 +145,14 @@ function header(metric, totals) {
 // Status sections (the metric's denominator) show each category's share of their population and its count (#48);
 // reason sections (its numerator) show counts (design follow-up, 2026-11-13). `population` names what the section's
 // total counts, as in "% of 366 enrolled" (#48).
-function section(s, { config, maxBars }) {
+function section(s, { config }) {
   const sc = config.sections?.[sectionKey(s.Source, s.Variable)] ?? {};
   const isStatus = (config.statusVariables ?? []).includes(s.Variable);
   const colours = config.colours ?? null;
   const display = s.Source === 'Denominator' ? 'percent' : 'count';
   // A section that keeps its top N (#19) shows all of them however small its card; the host grows the cards instead.
   const topN = sc.topN ?? config.topN ?? Infinity;
-  const { shown, rest, blank } = orderAndCollapse(s.categories, sc.keepTopN ? topN : Math.min(topN, maxBars), sc.ties);
+  const { shown, rest, blank } = orderAndCollapse(s.categories, topN, sc.ties);
 
   const bar = (c, label, kind) => ({
     kind,

@@ -2,10 +2,9 @@
 // Unknown and inapplicable references fail visibly (#12): no widget is swapped for another. Shared by both study
 // page hosts, so the wording and the rules are the same in each.
 import { DISTRIBUTION_CONFIG } from '../config/distributions.js';
-import { STUDY_CARDS } from '../config/study-cards.js';
+import { DEFAULT_PANELS } from '../config/panels.js';
 import { esc } from '../util/format.js';
 import { reportLinkProblem } from './report-links.js';
-import { KRI_GROUPS } from '../config/kri-groups.js';
 import { getWidget, resolveWidget } from '../widgets/registry.js';
 import { DETAIL_TABS, EXEC_ALLOW_LIST } from './study-page-spec.js';
 
@@ -51,16 +50,15 @@ export const RETIRED_VIEWS = ['scalar-tile', 'trend-mini', 'flag-dist', 'bar-out
  * card shows them. The built-in page widgets and drill-in tabs are code, not runtime configuration, so they are
  * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship.
  * @param {any[]} catalog Every catalog metric, shown or not.
- * @param {{ breakdowns?: Record<string, unknown>, cards?: Array<{ metric: string, title?: string }>, detailTabs?: Array<{ widget: string }>, kriGroups?: Array<{ id: string, label: string, metrics: string[] }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
+ * @param {{ breakdowns?: Record<string, unknown>, panels?: Array<{ metrics: Array<{ metric: string }> }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
  * @returns {Problem[]}
  */
 export function configProblems(
   catalog,
   {
     breakdowns = DISTRIBUTION_CONFIG,
-    cards = STUDY_CARDS,
+    panels = DEFAULT_PANELS,
     detailTabs = DETAIL_TABS,
-    kriGroups = KRI_GROUPS,
     reportBase = null,
     page = globalThis.location?.href ?? '',
     studyId = '',
@@ -72,8 +70,8 @@ export function configProblems(
   for (const id of Object.keys(breakdowns)) {
     if (!ids.has(id)) problems.push({ reference: `Metric "${id}" in the breakdown configuration`, reason: 'it is not in the metric catalog' });
   }
-  for (const card of cards) {
-    if (!ids.has(card.metric)) problems.push({ reference: `Metric "${card.metric}" in the study page's card list`, reason: 'it is not in the metric catalog' });
+  for (const metric of new Set(panels.flatMap((p) => p.metrics.map((m) => m.metric)))) {
+    if (!ids.has(metric)) problems.push({ reference: `Metric "${metric}" in the study page's panels`, reason: 'it is not in the metric catalog' });
   }
   for (const m of catalog) {
     if (m.Widget == null || RETIRED_VIEWS.includes(m.Widget)) continue;
@@ -89,18 +87,6 @@ export function configProblems(
   for (const m of catalog) {
     const reason = reportLinkProblem(m, reportBase, page, studyId);
     if (reason) problems.push({ reference: `Report link "${m.ReportLink}" for ${m.Abbreviation} (${m.MetricID})`, reason });
-  }
-  for (const g of kriGroups) {
-    for (const id of g.metrics) {
-      if (!ids.has(id)) problems.push({ reference: `Metric "${id}" in the KRI group "${g.label}"`, reason: 'it is not in the metric catalog' });
-    }
-  }
-  const groupIds = new Set(kriGroups.map((g) => g.id));
-  for (const m of catalog) {
-    const group = m.WidgetConfigs?.['kri-summary']?.group;
-    if (group != null && !groupIds.has(group)) {
-      problems.push({ reference: `KRI group "${group}" in the view options of ${m.Abbreviation} (${m.MetricID})`, reason: 'it is not a configured KRI group' });
-    }
   }
   for (const { widget } of detailTabs) {
     if (!getWidget(widget)) problems.push({ reference: `Widget "${widget}" in the drill-in tabs`, reason: 'it is not a registered widget' });

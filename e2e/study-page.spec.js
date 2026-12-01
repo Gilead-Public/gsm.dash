@@ -1,8 +1,8 @@
 // @ts-check
-// Characterization of the study page, written against its markup contract (class names and data attributes): one
-// card per widget the tracker requests (#10, #32), the visit scrubber and the standard KRIs' chart drill-in.
+// Characterization of the study page, written against its markup contract (class names and data attributes): the
+// panels the configuration lists (#10, #32), the visit scrubber and the chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
-import { card, CHARTS, SEPARATE, shownCards, tile, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, panelOf, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta & { Metric: string }} MetricMeta */
@@ -19,8 +19,8 @@ const most = Math.max(...studies.map((s) => s.snapshots.length));
 const study = /** @type {StudyEntry} */ (studies.find((s) => s.snapshots.length < most));
 /** A shown metric without a card. */
 const cardless = metricOf('ctq0002');
-/** The cards as they should read: each id, title and metric. A standard KRI's card takes its metric's name. */
-const EXPECTED = TRACKER_CARDS.map((c) => [c.id, c.title || metricOf(c.metric).Metric, metricOf(c.metric).MetricID]);
+/** The widgets as they should read, in page order: each id, no title of its own while it can draw, and its metric. */
+const EXPECTED = TRACKER_CARDS.map((c) => [c.id, '', metricOf(c.metric).MetricID]);
 
 /**
  * The open chart panel's chart: its caption, whether a canvas was painted, and any error placeholder.
@@ -49,17 +49,15 @@ test.describe('study page behaviour', () => {
     await app.openStudy(study.StudyID);
   });
 
-  test('12.02: every card the tracker requests shows its widget, with no placeholder and no notice (#12)', async ({ app, page }) => {
+  test('12.02: every widget the panel configuration lists shows, with no placeholder and no notice (#12)', async ({ app, page }) => {
     for (const hash of ['', SEPARATE]) {
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
-      const shownIds = (await shownCards(page)).map(([id]) => id);
-      if (hash) expect(await shownCards(page), 'each KRI on its own card').toEqual(EXPECTED);
-      else expect([...shownIds].sort(), 'by default, similar KRIs combined').toEqual(EXPECTED.map(([id]) => id).sort());
+      expect(await shownCards(page), hash ? 'each widget or metric on its own panel' : 'by default, as configured').toEqual(EXPECTED);
       await expect(page.locator('.config-notice')).toHaveCount(0);
       await expect(page.locator('.ref-problem')).toHaveCount(0);
       for (const c of TRACKER_CARDS) {
-        const body = card(page, c.id).locator('.tile-body, .part-body');
+        const body = card(page, c.id).locator('.part-body');
         const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li' }[c.kind];
         await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
       }
@@ -76,11 +74,11 @@ test.describe('study page behaviour', () => {
     await expect(tip).toContainText('Definition');
   });
 
-  test('12.02: the chart panel opens across the grid after its standard KRI\'s card, switches tabs, and closes (#12)', async ({ app, page }) => {
+  test('12.02: the chart panel opens across the grid after its metric\'s panel, switches tabs, and closes (#12)', async ({ app, page }) => {
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${CHARTS}`);
     const id = metricOf('kri0001').MetricID;
-    const more = tile(page, id).locator('button[data-detail-metric]');
+    const more = panelOf(page, 'kri0001').locator('> .tile-foot button[data-detail-metric]');
     await expect(page.locator('.detail')).toHaveCount(0);
     await more.click();
     const panel = page.locator('.cards > .detail');
@@ -167,23 +165,46 @@ test('12.02: switching the drill-in between cards and between chart tabs leaves 
   await expect.poll(charts, 'drill-in closed').toEqual({ live: 0, shown: 0 });
 });
 
-/** What shows site-flag counts outside a standard KRI's card: flag bars, flag counts and flag views' rows. */
-const CTQ_FLAG_MARKS = '.card:not(.kri) :is(.flags, .fbar, .fcounts, .hbar, .kri-flags, [data-flag], [class*="flag-"])';
+const FLAG_MARKS = '.flags, .fbar, .fcounts, .hbar, .kri-flags, [data-flag], [class*="flag-"]';
 const FLAG_VIEW_TEXT = /Outlier sites|Flag distribution|Sites by flag|\b\d+R·\d+A·\d+G/;
 
 /**
- * Every CTQ card's text.
+ * What shows site-flag counts outside the flag-status widgets: flag bars, flag counts and flag views' rows.
  * @param {Page} page
  */
-const ctqText = (page) => page.locator('.card:not(.kri)').evaluateAll((els) => els.map((e) => (e.textContent ?? '').replace(/\s+/g, ' ')).join(' | '));
+const strayFlagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.filter((e) => !e.closest('.panel-part.kri')).map((e) => e.outerHTML.slice(0, 80)));
+
+/**
+ * The text of every panel outside its flag-status widgets.
+ * @param {Page} page
+ */
+const otherText = (page) =>
+  page.locator('.tiles.cards > .card').evaluateAll((els) =>
+    els
+      .map((e) => {
+        const copy = /** @type {Element} */ (e.cloneNode(true));
+        for (const k of copy.querySelectorAll('.panel-part.kri')) k.remove();
+        return (copy.textContent ?? '').replace(/\s+/g, ' ');
+      })
+      .join(' | '),
+  );
 
 test.describe('site-flag counts on the study view', () => {
-  test('11.01: no card outside the standard KRIs shows site-flag counts, a flag bar or a flag view, by default and when a catalog entry names flag views, which the notice lists (#11)', async ({ app, page }) => {
+  test('11.01: a metric shows its sites by flag only in its flag-status widget, one per metric the configuration gives one, and no panel shows a flag view, by default and when a catalog entry names flag views, which the notice lists (#11)', async ({ app, page }) => {
+    const kris = TRACKER_CARDS.filter((c) => c.kind === 'kri');
+    /** @param {string} what */
+    const expectFlagStatusOnly = async (what) => {
+      await expect(page.locator('.card.panel .panel-part:not(.kri)'), `${what}: every breakdown`).toHaveCount(TRACKER_CARDS.length - kris.length);
+      await expect(page.locator('.card.panel .panel-part.kri'), `${what}: every flag-status widget`).toHaveCount(kris.length);
+      for (const c of kris) {
+        await expect(card(page, c.id).locator('.flag-bar'), `${what}: ${c.id}'s one flag bar`).toHaveCount(1);
+        await expect(card(page, c.id).locator('.flag-key li[data-flag]').first(), `${what}: ${c.id}'s flag counts`).toBeVisible();
+      }
+      expect(await strayFlagMarks(page), `${what}: flag counts outside a flag-status widget`).toEqual([]);
+      expect(await otherText(page), what).not.toMatch(FLAG_VIEW_TEXT);
+    };
     await app.openStudy(study.StudyID);
-    await expect(page.locator('.tiles.cards > .card:not(.kri, .panel), .card.panel .panel-part:not(.kri)'), 'every breakdown card, on its own or in a panel').toHaveCount(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
-    await expect(page.locator('.card.kri .flag-key li[data-flag]').first(), 'the standard KRIs still show theirs').toBeVisible();
-    await expect(page.locator(CTQ_FLAG_MARKS)).toHaveCount(0);
-    expect(await ctqText(page)).not.toMatch(FLAG_VIEW_TEXT);
+    await expectFlagStatusOnly('default');
 
     const metric = metricOf('kri0014');
     await app.openStudy(study.StudyID, {
@@ -195,8 +216,7 @@ test.describe('site-flag counts on the study view', () => {
       },
     });
     await expect(card(page, 'eligibility-status').locator('.dist .dist-row').first()).toBeVisible();
-    await expect(page.locator(CTQ_FLAG_MARKS)).toHaveCount(0);
-    expect(await ctqText(page)).not.toMatch(FLAG_VIEW_TEXT);
+    await expectFlagStatusOnly('catalog entries naming flag views');
     const where = `${metric.Abbreviation} (${metric.MetricID})`;
     const reason = 'tile views are retired, and each card shows one widget.';
     await expect(page.locator('.config-notice li')).toHaveText([
@@ -209,7 +229,7 @@ test.describe('site-flag counts on the study view', () => {
 
   test('11.04: the default study view, for visual comparison with the default its Scope describes (#11)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
-    expect((await shownCards(page)).map(([id]) => id).sort(), 'every card, similar KRIs combined (#32)').toEqual(EXPECTED.map(([id]) => id).sort());
-    await expect(page.locator(CTQ_FLAG_MARKS)).toHaveCount(0);
+    expect(await shownCards(page), 'every widget of the default panels (#32)').toEqual(EXPECTED);
+    expect(await strayFlagMarks(page)).toEqual([]);
   });
 });

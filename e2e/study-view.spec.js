@@ -8,7 +8,7 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { latestSnapshot, pooled } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, CHARTS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, DEFAULT_PANELS, panelOf, SEPARATE, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -19,13 +19,16 @@ const snapshot = readData(study.files[latestSnapshot(study)]);
 const metricOf = (id) => portfolio.metrics.find((/** @type {any} */ m) => m.ID === id);
 const CONFIG = /** @type {Record<string, any>} */ (DISTRIBUTION_CONFIG);
 const BREAKDOWNS = TRACKER_CARDS.filter((c) => c.kind === 'bars');
+const CATEGORY = DEFAULT_PANELS.filter((p) => p.metrics.length > 1);
+/** The panels the Admin panel's Separate splits by widget (#46); every other panel splits by metric with Combine off. */
+const BY_WIDGET = ['eligibility', 'premature-deaths'];
 const int = (/** @type {number} */ x) => x.toLocaleString('en-US');
 const pct = (/** @type {number} */ x) => `${(x * 100).toFixed(1)}%`;
 /** Exposure days as 28-day periods, to one decimal, rounded from the unrounded sum. @param {number} days */
 const periods = (days) => (Math.round((days / 28) * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
- * One breakdown card's section, as the fixture and configuration give it.
+ * One breakdown's section, as the fixture and configuration give it.
  * @param {(typeof TRACKER_CARDS)[number]} c
  */
 function sectionFor(c) {
@@ -53,51 +56,75 @@ test('48.01: for a study with several snapshots and one with one, the header rea
   await expect(page.locator('.dd-head')).toContainText(`Latest snapshot: ${latestSnapshot(studies[3])}`);
 });
 
-test('48.02: each card\'s header shows its title on the left and, behind a rule on the right, the value over n / N, with no status tag, trend graph or abbreviation, a combined card\'s each KRI\'s row; the title\'s hover holds the abbreviation and MetricID (#48)', async ({ app, page }) => {
+test('48.02: each card\'s header shows its title on the left and, behind a rule on the right, the value over n / N, with no status tag, trend graph or abbreviation; on a panel with several metrics each metric\'s block does, under the panel\'s title; the title\'s hover holds the abbreviation and MetricID (#48)', async ({ app, page }) => {
   await app.openStudy(study.StudyID);
-  const rows = await page.locator('.tiles.cards > .card.combined .card-part').evaluateAll((parts) =>
-    parts.map((p) => {
+  const rows = await page.locator('.tiles.cards > .card.panel.category .panel-block').evaluateAll((blocks) =>
+    blocks.map((p) => {
       const name = p.querySelector(':scope > .part-head .name')?.getBoundingClientRect();
       const box = p.querySelector(':scope > .part-head .card-value');
-      const value = box?.getBoundingClientRect();
-      const st = box ? getComputedStyle(box) : null;
-      return { id: p.getAttribute('data-card'), right: Boolean(name && value && value.left >= name.right - 0.5), rule: st ? Number.parseFloat(st.borderLeftWidth) >= 1 && st.borderLeftStyle !== 'none' : false, nd: Boolean(box?.querySelector('.card-nd')) };
-    }),
-  );
-  expect(rows.map((r) => r.id), 'by default, the combined KRIs (#32)').toEqual(['kri0004', 'kri0003', 'kri0001', 'kri0002', 'kri0005', 'kri0008', 'kri0009', 'kri0010', 'kri0011']);
-  for (const r of rows) expect(r, String(r.id)).toEqual({ id: r.id, right: true, rule: true, nd: true });
-  await page.goto('about:blank');
-  await app.openStudy(study.StudyID, undefined, SEPARATE);
-  const heads = await page.locator('.tiles.cards > .card').evaluateAll((cards) =>
-    cards.map((c) => {
-      const name = /** @type {Element} */ (c.querySelector('.tile-head .name')).getBoundingClientRect();
-      const box = c.querySelector('.tile-head .card-value');
       const value = box?.getBoundingClientRect();
       const big = box?.querySelector('.big');
       const nd = box?.querySelector('.card-nd');
       const st = box ? getComputedStyle(box) : null;
       return {
-        id: c.getAttribute('data-card'),
-        right: Boolean(value && value.left >= name.right - 0.5),
+        id: p.getAttribute('data-block'),
+        right: Boolean(name && value && value.left >= name.right - 0.5),
         rule: st ? Number.parseFloat(st.borderLeftWidth) >= 1 && st.borderLeftStyle !== 'none' : false,
-        big: big ? [getComputedStyle(big).fontSize, getComputedStyle(big).fontWeight] : null,
         stacked: Boolean(big && nd && nd.getBoundingClientRect().top >= big.getBoundingClientRect().bottom - 2),
-        small: nd ? Number.parseFloat(getComputedStyle(nd).fontSize) >= 12 : false,
-        extras: c.querySelectorAll('.pill, .spark, .abbr, svg').length,
+        title: p.querySelector(':scope > .part-head .name')?.textContent?.trim(),
       };
     }),
   );
-  expect(heads).toHaveLength(TRACKER_CARDS.length);
-  for (const h of heads) expect(h, String(h.id)).toEqual({ id: h.id, right: true, rule: true, big: ['24px', '700'], stacked: true, small: true, extras: 0 });
-  for (const c of [BREAKDOWNS[0], TRACKER_CARDS.find((x) => x.kind === 'kri')]) {
+  expect(rows, 'by default, each metric\'s block of a panel with several').toEqual(CATEGORY.flatMap((p) => p.metrics.map((m) => ({ id: m.metric, right: true, rule: true, stacked: true, title: metricOf(m.metric).Metric }))));
+  /** Every card's header, as drawn. */
+  const headsShown = () =>
+    page.locator('.tiles.cards > .card').evaluateAll((cards) =>
+      cards.map((c) => {
+        const name = /** @type {Element} */ (c.querySelector(':scope > .tile-head .name')).getBoundingClientRect();
+        const box = c.querySelector(':scope > .tile-head .card-value');
+        const value = box?.getBoundingClientRect();
+        const big = box?.querySelector('.big');
+        const nd = box?.querySelector('.card-nd');
+        const st = box ? getComputedStyle(box) : null;
+        return {
+          id: c.getAttribute('data-panel'),
+          title: c.querySelector(':scope > .tile-head .name')?.textContent?.trim(),
+          right: Boolean(value && value.left >= name.right - 0.5),
+          rule: st ? Number.parseFloat(st.borderLeftWidth) >= 1 && st.borderLeftStyle !== 'none' : false,
+          big: big ? [getComputedStyle(big).fontSize, getComputedStyle(big).fontWeight] : null,
+          stacked: Boolean(big && nd && nd.getBoundingClientRect().top >= big.getBoundingClientRect().bottom - 2),
+          small: nd ? Number.parseFloat(getComputedStyle(nd).fontSize) >= 12 : false,
+          extras: c.querySelectorAll('.pill, .spark, .abbr, svg').length,
+        };
+      }),
+    );
+  const withValue = (/** @type {string | null} */ id, /** @type {string | undefined} */ title) => ({ id, title, right: true, rule: true, big: ['24px', '700'], stacked: true, small: true, extras: 0 });
+  expect(await headsShown(), 'by default: a one-metric panel\'s header has its value, a panel with several its title alone').toEqual(
+    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0 } : withValue(p.id, p.title))),
+  );
+
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
+  const heads = await headsShown();
+  expect(heads.map((h) => h.id), 'apart: a card per widget of the two panels, and per metric of any other').toEqual(
+    DEFAULT_PANELS.flatMap((p) => (BY_WIDGET.includes(p.id) ? p.metrics.flatMap((m) => m.widgets) : p.metrics.length > 1 ? p.metrics.map((m) => `${p.id}:${m.metric}`) : [p.id])),
+  );
+  for (const h of heads) expect(h, String(h.id)).toEqual(withValue(h.id, h.title));
+  for (const c of [BREAKDOWNS[0], TRACKER_CARDS.find((x) => x.kind === 'kri' && CATEGORY.some((p) => p.id === x.panel))]) {
     const m = metricOf(/** @type {any} */ (c).metric);
-    await card(page, /** @type {any} */ (c).id).locator('.tile-head .name').hover();
+    await panelOf(page, /** @type {any} */ (c).id).locator(':scope > .tile-head .name').hover();
     await expect(page.locator('#gsm-tooltip'), /** @type {any} */ (c).id).toContainText(`${m.Abbreviation} · ${m.ID}`);
+    await page.mouse.move(0, 0);
   }
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID);
+  const inBlock = metricOf(CATEGORY[0].metrics[0].metric);
+  await page.locator(`.panel-block[data-block="${CATEGORY[0].metrics[0].metric}"] > .part-head .name`).hover();
+  await expect(page.locator('#gsm-tooltip'), 'a block\'s title').toContainText(`${inBlock.Abbreviation} · ${inBlock.ID}`);
 });
 
-test('48.03: each card\'s value hover names n and N with the catalog\'s labels, N in the unit shown: per 28 days, 28-day periods of exposure with the exposure days beside them, never N in days; every number equals an independent computation (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID, undefined, SEPARATE);
+test('48.03: each metric\'s value hover names n and N with the catalog\'s labels, N in the unit shown: per 28 days, 28-day periods of exposure with the exposure days beside them, never N in days; every number equals an independent computation (#48)', async ({ app, page }) => {
+  await app.openStudy(study.StudyID);
   const tip = page.locator('#gsm-tooltip');
   let per28 = 0;
   for (const c of TRACKER_CARDS) {
@@ -105,7 +132,8 @@ test('48.03: each card\'s value hover names n and N with the catalog\'s labels, 
     const p = pooled(readData, [study], m.MetricID, null);
     const isPer28 = m.Display === 'per_28d';
     const N = isPer28 ? periods(p.denominator) : int(p.denominator);
-    const value = card(page, c.id).locator(':scope > .tile-head .card-value, :scope > .part-head .card-value');
+    const value = valueOf(page, c.id);
+    await expect(value, `${c.id}: one value for its metric`).toHaveCount(1);
     await expect(value.locator('.card-nd'), c.id).toHaveText(`${int(p.numerator)} / ${N}`);
     await value.hover();
     await expect(tip, c.id).toBeVisible();
@@ -118,11 +146,11 @@ test('48.03: each card\'s value hover names n and N with the catalog\'s labels, 
     }
     await page.mouse.move(0, 0);
   }
-  expect(per28, 'per-28-day cards checked').toBeGreaterThan(0);
+  expect(per28, 'per-28-day metrics checked').toBeGreaterThan(0);
 });
 
 test('48.04: each breakdown section\'s title and its unit, % or n, share a row, a long title included; hovering the row shows the title, the section\'s total and what each bar shows, the total being the header\'s N for a status section and its n for a reason section (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID, undefined, SEPARATE);
+  await app.openStudy(study.StudyID);
   const tip = page.locator('#gsm-tooltip');
   const counted = { Numerator: 0, Denominator: 0 };
   for (const c of BREAKDOWNS) {
@@ -141,7 +169,7 @@ test('48.04: each breakdown section\'s title and its unit, % or n, share a row, 
     expect(lines[2], c.id).toBe(want.display === 'percent' ? 'Each bar: its share, then its count' : 'Each bar: its count');
     const total = Number(lines[1].split(' ')[2].replace(/,/g, ''));
     expect(total, `${c.id}: the fixture's total`).toBe(want.Total);
-    const [n, N] = (await card(page, c.id).locator('.card-nd').innerText()).split(' / ').map((x) => Number(x.replace(/,/g, '')));
+    const [n, N] = (await valueOf(page, c.id).locator('.card-nd').innerText()).split(' / ').map((x) => Number(x.replace(/,/g, '')));
     expect(total, `${c.id}: the header's ${want.display === 'percent' ? 'N' : 'n'}`).toBe(want.display === 'percent' ? N : n);
     await page.mouse.move(0, 0);
     counted[/** @type {'Numerator' | 'Denominator'} */ (want.Source)]++;
@@ -166,49 +194,70 @@ test('48.05: each status section\'s bars show a percentage and a count, both equ
   expect(status, 'status sections checked').toBeGreaterThan(0);
 });
 
-test('48.06: a card with notes has a "* Notes" marker in its footer, whose hover and keyboard focus show them in full and blur or Escape hide; no note stays in the body, and a card without notes has no marker (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID, undefined, SEPARATE);
+test('48.06: a card with notes has a "* Notes" marker in its footer, whose hover and keyboard focus show them in full, every breakdown\'s of a panel together, and blur or Escape hide; no note stays in the body, and a card without notes has no marker (#48)', async ({ app, page }) => {
   const tip = page.locator('#gsm-tooltip');
-  let withNotes = 0;
-  for (const c of BREAKDOWNS) {
+  /** @param {(typeof BREAKDOWNS)[number]} c */
+  const notesFor = (c) => {
     const want = sectionFor(c);
-    const notes = [
+    return [
       ...(want.notes.multi ? [`A participant can fall in more than one category, so the counts add up to more than ${int(want.Total)}.`] : []),
       ...(want.notes.notRecorded ? ['Not recorded: the source value was blank.'] : []),
     ];
-    const marker = card(page, c.id).locator('.tile-foot .notes');
-    expect(await card(page, c.id).locator('.tile-body').innerText(), `${c.id}: the body`).not.toMatch(/participant can fall|source value was blank/);
-    if (!notes.length) {
-      await expect(marker, `${c.id}: no marker`).toHaveCount(0);
-      continue;
+  };
+  /** Each card as the page shows it, by a widget it holds, with the notes of every breakdown in it. */
+  const check = async (/** @type {string} */ where, /** @type {Array<{ widget: string, breakdowns: typeof BREAKDOWNS }>} */ cards) => {
+    let [withNotes, without] = [0, 0];
+    for (const { widget, breakdowns } of cards) {
+      const panel = panelOf(page, widget);
+      const id = `${where}, ${widget}`;
+      await expect(panel, id).toHaveCount(1);
+      const notes = [...new Set(breakdowns.flatMap(notesFor))];
+      const marker = panel.locator(':scope > .tile-foot .notes');
+      expect(await panel.locator(':scope > .tile-body').innerText(), `${id}: the body`).not.toMatch(/participant can fall|source value was blank/);
+      if (!notes.length) {
+        await expect(marker, `${id}: no marker`).toHaveCount(0);
+        without++;
+        continue;
+      }
+      withNotes++;
+      await expect(marker, id).toHaveText('* Notes');
+      await marker.hover();
+      expect((await tip.innerText()).split('\n'), `${id}: hover`).toEqual(notes);
+      await page.mouse.move(0, 0);
+      await expect(tip).toBeHidden();
+      // Keyboard only: focus the element before the marker, then Tab onto it.
+      await marker.evaluate((el) => {
+        const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input, select')].filter((e) => /** @type {HTMLElement} */ (e).offsetParent !== null);
+        /** @type {HTMLElement} */ (focusable[focusable.indexOf(el) - 1]).focus();
+      });
+      await page.keyboard.press('Tab');
+      await expect(marker, `${id}: focused by Tab`).toBeFocused();
+      await expect(tip, `${id}: focus`).toBeVisible();
+      expect((await tip.innerText()).split('\n'), `${id}: focus`).toEqual(notes);
+      await page.keyboard.press('Escape');
+      await expect(tip, `${id}: Escape`).toBeHidden();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(tip, `${id}: focused again`).toBeVisible();
+      await marker.evaluate((el) => /** @type {HTMLElement} */ (el).blur());
+      await expect(tip, `${id}: blur`).toBeHidden();
     }
-    withNotes++;
-    await expect(marker, c.id).toHaveText('* Notes');
-    await marker.hover();
-    expect((await tip.innerText()).split('\n'), `${c.id}: hover`).toEqual(notes);
-    await page.mouse.move(0, 0);
-    await expect(tip).toBeHidden();
-    // Keyboard only: focus the element before the marker, then Tab onto it.
-    await marker.evaluate((el) => {
-      const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input, select')].filter((e) => /** @type {HTMLElement} */ (e).offsetParent !== null);
-      /** @type {HTMLElement} */ (focusable[focusable.indexOf(el) - 1]).focus();
-    });
-    await page.keyboard.press('Tab');
-    await expect(marker, `${c.id}: focused by Tab`).toBeFocused();
-    await expect(tip, `${c.id}: focus`).toBeVisible();
-    expect((await tip.innerText()).split('\n'), `${c.id}: focus`).toEqual(notes);
-    await page.keyboard.press('Escape');
-    await expect(tip, `${c.id}: Escape`).toBeHidden();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    await expect(tip, `${c.id}: focused again`).toBeVisible();
-    await marker.evaluate((el) => /** @type {HTMLElement} */ (el).blur());
-    await expect(tip, `${c.id}: blur`).toBeHidden();
-  }
-  expect(withNotes, 'cards with notes checked').toBeGreaterThan(0);
+    expect([withNotes > 0, without > 0], `${where}: cards with notes and without checked`).toEqual([true, true]);
+  };
+  await app.openStudy(study.StudyID);
+  await check('by default', DEFAULT_PANELS.map((p) => ({ widget: p.metrics[0].widgets[0], breakdowns: BREAKDOWNS.filter((c) => c.panel === p.id) })));
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
+  await check(
+    'apart',
+    TRACKER_CARDS.filter((c) => BY_WIDGET.includes(c.panel) || c.kind === 'kri').map((c) => ({
+      widget: c.id,
+      breakdowns: BREAKDOWNS.filter((b) => (BY_WIDGET.includes(c.panel) ? b.id === c.id : b.metric === c.metric)),
+    })),
+  );
 });
 
-test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 320px cards that fit on a page at most 1,720px wide, every card the same height and, but a Side by side panel two columns wide, the same width (#48)', async ({ app, page }) => {
+test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 320px cards that fit on a page at most 1,720px wide, every card the same height and, but the Side by side panels two columns wide, the same width (#48)', async ({ app, page }) => {
   for (const [width, perrow, columns] of /** @type {Array<[number, string | null, number]>} */ ([[1440, null, 4], [1440, '3', 3], [1440, '5', 4], [1920, '5', 5], [1920, null, 4], [1280, null, 3], [1000, null, 2]])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
@@ -219,7 +268,8 @@ test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 32
       const single = cards.filter((c) => !c.classList.contains('wide')).map((c) => c.getBoundingClientRect().width);
       const gap = Number.parseFloat(getComputedStyle(grid).columnGap);
       return {
-        columns: new Set(boxes.map((b) => Math.round(b.left))).size,
+        // The grid's own columns: with Side by side panels, no card need start in each.
+        columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
         heights: new Set(boxes.map((b) => b.height.toFixed(1))).size,
         widths: new Set(single.map((w) => w.toFixed(1))).size,
         wide: cards.filter((c) => c.classList.contains('wide')).map((c) => Math.abs(c.getBoundingClientRect().width - (2 * single[0] + gap)) < 1),
@@ -230,7 +280,7 @@ test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 32
     const where = `${width}px, maximum ${perrow ?? 'default'}`;
     expect(seen.columns, where).toBe(columns);
     expect([seen.heights, seen.widths], `${where}: one card height, and one width for a single card`).toEqual([1, 1]);
-    expect(seen.wide, `${where}: the Side by side panel, two columns and the gap between them`).toEqual([true]);
+    expect(seen.wide, `${where}: each Side by side panel, two columns and the gap between them`).toEqual(DEFAULT_PANELS.filter((p) => p.layout === 'wide').map(() => true));
     expect(seen.width, `${where}: at least 320px`).toBeGreaterThanOrEqual(320);
     expect(seen.page, `${where}: a page at most 1,720px wide`).toBeLessThanOrEqual(Math.min(width, 1720));
   }
@@ -247,7 +297,7 @@ test('48.08: the study page\'s header, card grid and card headers, for visual co
   await evidence.shot(page, 'a card\'s notes');
 });
 
-test('48.09: at 3, 4 and 5 columns, with the default panels, with a Side by side panel that leaves a row\'s last place empty, and, with Charts on, with a Charts panel open, the cards read in the tracker\'s order across and down the grid (#48)', async ({ app, page }) => {
+test('48.09: at 3, 4 and 5 columns, with a Side by side panel that leaves a row\'s last place empty, with the two panels Stacked, and, with Charts on, with a Charts panel open, the cards read in the configuration\'s order across and down the grid (#48)', async ({ app, page }) => {
   /** The grid's items in reading order, top row first and left to right, by their place in the page. */
   const reading = () =>
     page.locator('.tiles.cards > *').evaluateAll((els) =>
@@ -256,13 +306,18 @@ test('48.09: at 3, 4 and 5 columns, with the default panels, with a Side by side
         .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 1 ? a.r.top - b.r.top : a.r.left - b.r.left))
         .map((x) => x.i),
     );
-  // Side by side premature deaths can't share the first row's last place at 3 columns, which stays empty.
-  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=wide']])) {
+  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=stacked&eligibility=stacked']])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}&${CHARTS}`);
     const count = await page.locator('.tiles.cards > *').count();
     expect(await reading(), `${perrow} columns${more}`).toEqual([...Array(count).keys()]);
+    expect(await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel'))), `${perrow} columns${more}: the configuration's order`).toEqual(DEFAULT_PANELS.map((p) => p.id));
+    if (perrow === '3' && !more) {
+      // Two Side by side panels can't share a row of three, so the first row's last place stays empty.
+      const [first, second] = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.slice(0, 2).map((e) => ({ wide: e.classList.contains('wide'), top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom })));
+      expect([first.wide, second.wide, second.top >= first.bottom - 1], 'the first row holds one Side by side panel and an empty place').toEqual([true, true, true]);
+    }
     await page.locator('[data-detail-metric]').first().click();
     await expect(page.locator('.tiles.cards > .detail')).toHaveCount(1);
     expect(await reading(), `${perrow} columns${more}, Charts open`).toEqual([...Array(count + 1).keys()]);

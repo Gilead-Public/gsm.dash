@@ -113,45 +113,24 @@ function jointHtml(t, title) {
   return tables.join('');
 }
 
-const shownBars = (model) => Math.max(0, ...(model.sections ?? []).map((s) => s.bars.filter((b) => b.kind === 'category').length));
-
-// Only a laid-out box can overflow: detached or unsized, the widget shows every bar its top-N allows.
-const overflows = (el) => el.isConnected && el.clientHeight > 0 && el.scrollHeight > el.clientHeight;
+// Only a laid-out box can overflow.
 const overflowsAcross = (el) => el.isConnected && el.clientWidth > 0 && el.scrollWidth > el.clientWidth;
 
 /**
  * `config.only` (section keys) or `config.joint` choose what a card shows (#10); the rest is the metric's
  * distribution configuration, merged over the shipped one. The card's header carries the metric's value and n / N
- * (#32). While the breakdown overflows its box, each section shows one bar fewer, the rest going into "+ k more",
- * down to one bar. A breakdown that then fits is marked `data-fits`; the host grows the cards for anything else. In a
- * panel (#10), `bar` draws each section as one bar. It returns the breakdown's notes, which the card shows in its footer (#48), and its state.
+ * (#32). Each section shows its whole top N, whatever room the card has: the host grows the cards to fit. In a panel
+ * (#10), `bar` draws each section as one bar. It returns the breakdown's notes, which the card shows in its footer
+ * (#48), and its state.
  */
 export function renderDistribution(el, data, config = {}) {
   const { only = null, joint = null, exclude = null, bar = false, ...options } = /** @type {any} */ (config);
   const merged = distributionConfig(data.metric, options);
-  const draw = (maxBars) => {
-    const model = buildDistributionModel({
-      rows: data.distributions,
-      metric: data.metric,
-      study: data.study,
-      siteRows: data.siteRows,
-      config: merged,
-      groupId: options.groupId ?? null,
-      only,
-      joint,
-      exclude,
-      maxBars,
-    });
-    el.dataset.state = model.state;
-    el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null);
-    return model;
-  };
-  el.removeAttribute('data-tight');
-  let model = draw(Infinity);
-  for (let bars = shownBars(model) - 1; bars >= 1 && overflows(el); bars--) model = draw(bars);
+  const model = buildDistributionModel({ rows: data.distributions, metric: data.metric, study: data.study, siteRows: data.siteRows, config: merged, groupId: options.groupId ?? null, only, joint, exclude });
+  el.dataset.state = model.state;
+  el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null);
   // Joint tables wider than the card may break their headings inside words, which they otherwise keep whole.
-  if (model.joint && overflowsAcross(el)) el.toggleAttribute('data-tight', true);
-  el.toggleAttribute('data-fits', Boolean(model.sections) && !overflows(el));
+  el.toggleAttribute('data-tight', Boolean(model.joint) && overflowsAcross(el));
   return { notes: model.state === 'ok' ? notesOf(model) : [], state: model.state };
 }
 
@@ -172,7 +151,6 @@ registerWidget({
   label: 'Breakdowns',
   version: '0.1.0',
   dataSpec: { results: 'self', distributions: 'self' },
-  fits: true,
   appliesTo: (metric, config) => (distributionConfig(metric, config) ? null : 'it has no breakdown configuration'),
   render: renderDistribution,
 });

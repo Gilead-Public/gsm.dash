@@ -324,17 +324,12 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .tiles.cards { grid-auto-flow: row; container-type: inline-size; --card-h: 400px; grid-template-columns: repeat(auto-fill, minmax(max(320px, calc((100% - (var(--per-row, 4) - 1) * 12px) / var(--per-row, 4))), 1fr)); }
 .tile.card { --pad-x: 14px; height: max(var(--card-h), var(--card-min, 0px)); padding: 0 var(--pad-x) 12px; }
 .tile.card.kri { --pad-x: 12px; padding-bottom: 10px; }
-/* Similar KRIs in one card, an Admin demo setting. A compact header names the group; the KRIs stack from the top, ruled
-   apart, each its name and value above one stacked bar of its sites by flag and a line of each flag's share and count. */
-.tile.card.combined { gap: 6px; }
-.tile.card.combined > .tile-head { padding-block: 6px; }
-.tile.card.combined > .tile-head .name { cursor: default; }
-/* The KRIs' values share one column, at least 8.5rem wide, so their rules line up in the card and, mostly, the row. */
-.tile .tile-body.card-parts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.5rem, max-content); align-content: start; gap: 10px 0; }
-.card-part { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: start; row-gap: 5px; }
-.card-part + .card-part { border-top: 1px solid var(--line); padding-top: 10px; }
-.card-part > .part-body { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; }
-.part-head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+/* A panel with several metrics (#32): a block per metric, each its name and value above its widgets. Stacked blocks
+   are ruled apart. */
+.panel-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.panel:not(.wide) > .panel-parts > .panel-block + .panel-block { border-top: 1px solid var(--line); padding-top: 10px; }
+/* Values share a column at least 8.5rem wide, so their rules line up down a panel. */
+.part-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.5rem, max-content); align-items: center; }
 .part-head .name { padding-right: 10px; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .part-head .card-value { gap: 1px; padding-left: 10px; }
 .part-head .card-value .big { font-size: 15px; font-weight: 600; }
@@ -356,8 +351,11 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .panel > .tile-body.panel-parts { gap: 10px; }
 .panel-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .panel-part > .part-title { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
-.panel.wide > .tile-body.panel-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; align-content: start; }
-.panel.wide[data-parts="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
+/* Side by side: a metric's breakdowns in columns under its flag bar; several metrics, two to a row. */
+.panel.wide > .tile-body.panel-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; align-content: start; }
+.panel.wide[data-columns="1"] > .tile-body.panel-parts { grid-template-columns: minmax(0, 1fr); }
+.panel.wide[data-columns="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
+.panel.wide:not(.category) > .panel-parts > .panel-part.kri { grid-column: 1 / -1; }
 @container (width < 652px) {
   .tile.card.panel.wide { grid-column: auto; }
   .panel.wide > .tile-body.panel-parts { display: flex; flex-direction: column; }

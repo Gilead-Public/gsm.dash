@@ -29,9 +29,9 @@ function legacyView(params) {
   return view;
 }
 
-/** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter, and #47's open
- * groups and cell mode. */
-const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell'];
+/** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting, and
+ * #47's open groups and cell mode. */
+const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels'];
 
 /**
  * An address in its current form, for a report that only carries the portfolio's (a study report): retired params

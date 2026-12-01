@@ -83,20 +83,19 @@ To share a build for feedback without releasing it: every CI run that passes als
   them; a band shows while any of its metrics is on);
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
-  as a popover or side panel, a heatmap legend, whether similar KRI cards
-  are combined, on by default, the Charts drill-in, off by default, and the
-  study page's panels (#46). Enrolled, the
+  as a popover or side panel, a heatmap legend, whether a panel's metrics
+  stay together, the Charts drill-in, off by default, and the layouts of the
+  Premature Deaths and Eligibility panels (#46). Enrolled, the
   Population band's one column, is the summary's `ParticipantCount`, summed
   over the row's studies; screened shows in the hovers. The study page
-  is one grid of same-size cards, one per widget the tracker requests, in its
-  order (#32), at the study's latest snapshot (#48). Each card's header gives
-  the metric's title, and on its right the value and n / N, whose hover names
-  both. Similar KRIs share one card, each KRI a row with its own value, and
-  G3+ lab abnormalities takes the same layout alone (#32). A metric's cards
-  share one panel (#10): premature deaths' three, stacked, and eligibility's
-  two, side by side, by default; the Admin panel chooses each one's layout
-  (Stacked, Side by side, Bars or Separate) and can give every metric with
-  several cards a panel. Cards keep the tracker's order across the grid.
+  is one grid of panels at the study's latest snapshot (#48), as the panel
+  configuration lists them: each holds one metric or several related ones,
+  and each metric its widgets, a flag bar of its sites and its breakdowns.
+  A panel with one metric gives its value and n / N in its header; one with
+  several gives each metric's beside its name. A panel is one card wide
+  (Stacked) or two (Side by side), and every card has one height. The Admin
+  panel can override the two panels' layouts (Stacked, Side by side, Bars or
+  Separate) and give each metric of a panel a panel of its own.
   A breakdown names its total, its notes sit behind a footer marker, and
   one longer than its card allows shows its top rows, then "+ k more",
   and when a card's content can't be shortened (the protocol-deviation
@@ -119,31 +118,27 @@ To share a build for feedback without releasing it: every CI run that passes als
   reason, and configuration no card can show is listed above the study
   page (`src/app/references.js`). Shipped set: `distribution-bar` (#10),
   `kri-summary` (a standard KRI's sites by flag, as one bar with each flag's
-  share and count, #32, configured in
-  `src/config/kri-groups.js`), and `threshold-list` (watch sites — its
+  share and count, #32), and `threshold-list` (watch sites — its
   derivation is a pure, unit-tested export per the "widgets render, the
   pipeline computes" boundary).
-- `src/config/study-cards.js` — the **study page's cards**, in tracker order
-  (gsm.roadmap#617): each names its widget, its metric, its title and, for a
-  breakdown, the one section it shows. Premature deaths are three cards, by
-  time window, eligibility and relatedness (#10); the joint-count table they
-  replaced is kept unwired for the premature-death design cycle. The
-  catalog declares each metric's widget (`Widget`, with options in
-  `WidgetConfigs`); a standard KRI declares its card by being in a KRI group.
-  A card whose metric is unknown or inactive, whose metric declares another
-  widget, or which names an unknown widget or section shows a placeholder
-  (#12). Cards of metrics the portfolio hides are left out (#27), and KRIs
-  hidden by default appear after the one "Show more" control. The tile views
-  are retired (#35): a catalog entry's `Widgets`, or a `Widget` or
+- `src/config/panels.js` — the **study page's panels**, by default
+  gsm.roadmap#617's widget configuration: each panel's title, layout and
+  metrics, and each metric's widgets in order, a flag-status widget and its
+  breakdowns, each naming the one section it shows. The configuration
+  declares a metric's widgets; the catalog's `WidgetConfigs` carry their
+  options. A widget whose metric is unknown or inactive, which doesn't apply
+  to its metric, or which names an unknown section shows a placeholder (#12).
+  Metrics the portfolio hides are left out (#27), with any panel left empty,
+  and metrics hidden by default appear after the one "Show more" control. The
+  tile views are retired (#35): a catalog entry's `Widgets`, or a `Widget` or
   `WidgetConfigs` naming Details, Trend over time, a flag view or Report link,
-  is listed in the page's notice. The grouped layout
-  (`src/react/StudyGroupedCards.jsx`) is kept but unwired: the 19 Nov design
-  review orders cards by layout only and leaves grouping for later.
+  is listed in the page's notice. The joint-count table that premature
+  deaths' three breakdowns replaced is kept in the widget, unwired.
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts
   as widgets (`viz-bar`, `viz-scatter`, `viz-timeseries`), fed by the same
   site-level rows, group metadata, bounds and snapshot history the contract
   already carries. With the Admin panel's Charts on (#46; off by default),
-  each standard KRI's card on the study page opens a Charts drill-in panel
+  each metric with a flag bar on the study page opens a Charts drill-in panel
   with these as tabs, across the grid after the card (#32); CTQ cards have
   none (#35). Each adapter guards the gsm.viz call and
   degrades to a labeled placeholder if a chart cannot run in widget mode.

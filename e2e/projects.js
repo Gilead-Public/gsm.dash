@@ -42,6 +42,7 @@ export const SPEC_ARTIFACTS = {
   'e2e/cell-display.spec.js': ['reports'],
   'e2e/study-view.spec.js': ['reports'],
   'e2e/panels.spec.js': ['reports'],
+  'e2e/panel-config.spec.js': ['reports'],
   'e2e/references.spec.js': ['reports'],
   'e2e/study-filter.spec.js': ['reports'],
   'e2e/report-links.spec.js': ['reports'],

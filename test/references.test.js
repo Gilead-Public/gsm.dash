@@ -4,7 +4,8 @@ import { configProblems, noticeHtml, problemHtml, problemText, resolveView, reti
 import { studyCards } from '../src/app/study-cards.js';
 
 const metric = (id, extra = {}) => ({ MetricID: `Analysis_${id}`, ID: id, Abbreviation: id.toUpperCase(), GroupLevel: 'Site', ...extra });
-const NONE = { breakdowns: {}, cards: [], detailTabs: [], kriGroups: [] };
+const NONE = { breakdowns: {}, panels: [], detailTabs: [] };
+const panelOf = (...metrics) => ({ metrics: metrics.map((m) => ({ metric: m })) });
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -23,22 +24,22 @@ describe('references that fail visibly (#12)', () => {
     expect(resolveView('kri-summary', m)).toMatchObject({ problem: null });
   });
 
-  it('12.01: lists configuration that no card can show: unknown metric IDs, in the breakdowns and the card list, and options for unknown widgets (#12)', () => {
+  it('12.01: lists configuration that no card can show: unknown metric IDs, in the breakdowns and the panels, and options for unknown widgets (#12)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const catalog = [metric('kri0012'), metric('kri0007', { WidgetConfigs: { 'distributon-bar': {}, 'distribution-bar': {} } })];
     const problems = configProblems(catalog, {
       ...NONE,
       breakdowns: { kri0012: {}, kri9999: {} },
-      cards: [{ metric: 'kri0012' }, { metric: 'kri0O12' }],
+      panels: [panelOf('kri0012'), panelOf('kri0O12', 'kri0012')],
       detailTabs: [{ widget: 'viz-bar' }, { widget: 'viz-scater' }],
     });
     expect(problems.map(problemText)).toEqual([
       'Metric "kri9999" in the breakdown configuration: it is not in the metric catalog.',
-      'Metric "kri0O12" in the study page\'s card list: it is not in the metric catalog.',
+      'Metric "kri0O12" in the study page\'s panels: it is not in the metric catalog.',
       'Widget "distributon-bar" in the view options of KRI0007 (Analysis_kri0007): it is not a registered widget.',
       'Widget "viz-scater" in the drill-in tabs: it is not a registered widget.',
     ]);
-    expect(configProblems([metric('kri0012')], { ...NONE, breakdowns: { kri0012: {} }, cards: [{ metric: 'kri0012' }], detailTabs: [{ widget: 'viz-bar' }] })).toEqual([]);
+    expect(configProblems([metric('kri0012')], { ...NONE, breakdowns: { kri0012: {} }, panels: [panelOf('kri0012')], detailTabs: [{ widget: 'viz-bar' }] })).toEqual([]);
   });
 
   it('12.01: lists the catalog inputs the tile pager used: extra views, and a widget or view options naming a retired view (#12)', () => {
@@ -78,16 +79,6 @@ describe('references that fail visibly (#12)', () => {
     ]);
   });
 
-  it('lists KRI group configuration no card can show: a group naming an unknown metric, and a metric naming an unknown group', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const catalog = [metric('kri0001'), metric('kri0010', { WidgetConfigs: { 'kri-summary': { group: 'dta' } } }), metric('kri0011', { WidgetConfigs: { 'kri-summary': { group: null } } })];
-    const problems = configProblems(catalog, { ...NONE, kriGroups: [{ id: 'data', label: 'EDC and query rates', metrics: ['kri0001', 'kri0010x'] }] });
-    expect(problems.map(problemText)).toEqual([
-      'Metric "kri0010x" in the KRI group "EDC and query rates": it is not in the metric catalog.',
-      'KRI group "dta" in the view options of KRI0010 (Analysis_kri0010): it is not a configured KRI group.',
-    ]);
-  });
-
   it('12.02: the shipped configuration, card list, page layout and drill-in tabs match the shipped catalog and widgets (#12)', async () => {
     const { generatePortfolio } = await import('../scripts/generate-example-data.mjs');
     const { metrics } = generatePortfolio().manifest;
@@ -107,90 +98,78 @@ describe('references that fail visibly (#12)', () => {
 });
 
 describe('the study page\'s cards (#12, #32)', () => {
-  const ie = metric('kri0014', { Abbreviation: 'IE', Metric: 'Eligibility', Widget: 'distribution-bar' });
+  const ie = metric('kri0014', { Abbreviation: 'IE', Metric: 'Eligibility' });
   const ae = metric('kri0001', { Abbreviation: 'AE', Metric: 'AE Reporting Rate' });
   const sae = metric('kri0002', { Abbreviation: 'SAE', Metric: 'SAE Reporting Rate' });
-  const resolve = (cards, { metrics = [ie, ae, sae], inactive = [], visible = metrics } = {}) => studyCards({ metrics, inactive, visible, cards });
+  const flags = { type: 'flag-status' };
+  const breakdown = (id, title, section, more = {}) => ({ type: 'distribution', id, title, section, ...more });
+  // One panel per metric entry: [metric, ...widgets].
+  const panelsOf = (...entries) => entries.map(([m, ...widgets], i) => ({ id: `p${i}`, title: `P${i}`, layout: 'stacked', metrics: [{ metric: m, widgets }] }));
+  const resolve = (panels, { metrics = [ie, ae, sae], inactive = [], visible = metrics } = {}) => studyCards({ metrics, inactive, visible, panels });
   const reasons = (cards) => cards.map((c) => (c.problem ? problemText(c.problem) : null));
 
-  it('12.01: a card whose metric is unknown or inactive, whose metric declares another widget, or which names an unknown widget or section shows why, and warns (#12)', () => {
+  it('12.01: a widget whose metric is unknown or inactive, which doesn\'t apply to its metric, or which names an unknown section shows why, and warns (#12)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const cards = resolve(
-      [
-        { id: 'a', widget: 'distribution-bar', metric: 'kri0O14', title: 'Typo' },
-        { id: 'b', widget: 'distribution-bar', metric: 'kri0013', title: 'Inactive' },
-        { id: 'c', widget: 'kri-summary', metric: 'kri0014', title: 'Declared otherwise' },
-        { id: 'd', widget: 'distribution-bar', metric: 'kri0001', title: 'No breakdown' },
-        { id: 'e', widget: 'distributon-bar', metric: 'kri0014', title: 'Misspelt widget' },
-        { id: 'f', widget: 'distribution-bar', metric: 'kri0014', title: 'Misspelt section', section: 'Denominator:eligibilty_status' },
-        { id: 'g', widget: 'distribution-bar', metric: 'kri0014', title: 'Misspelt joint', joint: { rows: 'Denominator:eligibility_status', columns: ['Numerator:nope'] } },
-        { id: 'h', widget: 'kri-summary', metric: 'kri0001' },
-      ],
+      panelsOf(
+        ['kri0O14', breakdown('a', 'Typo', 'Denominator:eligibility_status')],
+        ['kri0013', breakdown('b', 'Inactive', 'Denominator:eligibility_status')],
+        ['kri0001', breakdown('d', 'No breakdown', 'Denominator:eligibility_status')],
+        ['kri0014', breakdown('f', 'Misspelt section', 'Denominator:eligibilty_status')],
+        ['kri0014', flags],
+        ['kri0001', flags],
+      ),
       { inactive: [metric('kri0013')] },
     );
     expect(reasons(cards)).toEqual([
       'Metric "kri0O14" for the card "Typo": it is not in the metric catalog.',
       'Metric "kri0013" for the card "Inactive": it is inactive.',
-      'Widget "kri-summary" for the card "Declared otherwise": IE (Analysis_kri0014) is not a standard KRI.',
       'Widget "distribution-bar" for AE (Analysis_kri0001): it has no breakdown configuration.',
-      'Widget "distributon-bar" for IE (Analysis_kri0014): it is not a registered widget.',
       'Breakdown "Denominator:eligibilty_status" for the card "Misspelt section": IE (Analysis_kri0014) has no such breakdown configured.',
-      'Breakdown "Numerator:nope" for the card "Misspelt joint": IE (Analysis_kri0014) has no such breakdown configured.',
+      null,
       null,
     ]);
-    expect(cards.map((c) => Boolean(c.def))).toEqual([false, false, false, false, false, false, false, true]);
+    expect(cards.map((c) => Boolean(c.def))).toEqual([false, false, false, false, true, true]);
     expect(warn.mock.calls.map(([text]) => text)).toEqual(reasons(cards).filter(Boolean).map((t) => `[gsm.dash] ${t}`));
   });
 
-  it('12.01: a breakdown card on a metric that declares no widget, or another one, shows why (#12)', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const none = metric('kri0014', { Abbreviation: 'IE' });
-    const other = metric('kri0014', { Abbreviation: 'IE', Widget: 'kri-summary' });
-    const spec = { id: 'a', widget: 'distribution-bar', metric: 'kri0014', title: 'Eligibility Status', section: 'Denominator:eligibility_status' };
-    expect(reasons(resolve([spec], { metrics: [none] }))).toEqual(['Widget "distribution-bar" for the card "Eligibility Status": IE (Analysis_kri0014) declares no widget.']);
-    expect(reasons(resolve([spec], { metrics: [other] }))).toEqual(['Widget "distribution-bar" for the card "Eligibility Status": IE (Analysis_kri0014) declares the widget "kri-summary".']);
+  it('12.01: the panel configuration declares a metric\'s widgets: a breakdown draws whatever widget the catalog entry names, or none (#12)', () => {
+    const spec = panelsOf(['kri0014', breakdown('a', 'Eligibility Status', 'Denominator:eligibility_status')]);
+    for (const Widget of [undefined, 'kri-summary', 'distribution-bar']) {
+      expect(reasons(resolve(spec, { metrics: [metric('kri0014', { Abbreviation: 'IE', Widget })] }))).toEqual([null]);
+    }
   });
 
-  it('10.10: a valid card keeps its order, takes its title, and passes exactly its section or joint table to the widget, with the metric\'s options (#10)', () => {
-    const deaths = metric('kri0015', { Abbreviation: 'DTH90', Metric: 'Early Deaths (90 days)', Widget: 'distribution-bar', WidgetConfig: { topN: 3 } });
-    const joint = { rows: 'Numerator:death_window', columns: ['Numerator:window_eligibility', 'Numerator:window_treatment_related'] };
+  it('10.10: a valid widget keeps its order and panel, takes its title, and passes exactly its section to the widget, with the metric\'s options and the categories it leaves out (#10)', () => {
+    const deaths = metric('kri0015', { Abbreviation: 'DTH90', Metric: 'Early Deaths (90 days)', WidgetConfigs: { 'distribution-bar': { topN: 3 } } });
     const cards = resolve(
       [
-        { id: 'one', widget: 'distribution-bar', metric: 'kri0014', title: 'Eligibility Status', section: 'Denominator:eligibility_status' },
-        { id: 'two', widget: 'kri-summary', metric: 'kri0002' },
-        { id: 'three', widget: 'distribution-bar', metric: 'kri0014', title: 'Eligibility I/E Criteria', section: 'Numerator:ietestcd_concat' },
-        { id: 'four', widget: 'distribution-bar', metric: 'kri0015', title: 'Premature Death Summary', joint },
+        { id: 'first', title: 'First', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: [flags, breakdown('one', 'Eligibility Status', 'Denominator:eligibility_status', { bar: true })] }, { metric: 'kri0002', widgets: [flags] }] },
+        { id: 'second', title: 'Second', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: [breakdown('four', 'Time Window', 'Numerator:death_window', { exclude: ['≤30 days'] })] }] },
       ],
       { metrics: [ie, ae, sae, deaths] },
     );
-    expect(cards.map((c) => [c.spec.id, c.title, c.def?.name, c.config])).toEqual([
-      ['one', 'Eligibility Status', 'distribution-bar', { only: ['Denominator:eligibility_status'] }],
-      ['two', 'SAE Reporting Rate', 'kri-summary', undefined],
-      ['three', 'Eligibility I/E Criteria', 'distribution-bar', { only: ['Numerator:ietestcd_concat'] }],
-      ['four', 'Premature Death Summary', 'distribution-bar', { topN: 3, joint }],
+    expect(cards.map((c) => [c.spec.id, c.spec.panel, c.title, c.def?.name, c.config, c.spec.bar ?? false])).toEqual([
+      ['kri0014', 'first', 'Eligibility', 'kri-summary', undefined, false],
+      ['one', 'first', 'Eligibility Status', 'distribution-bar', { only: ['Denominator:eligibility_status'] }, true],
+      ['kri0002', 'first', 'SAE Reporting Rate', 'kri-summary', undefined, false],
+      ['four', 'second', 'Time Window', 'distribution-bar', { topN: 3, only: ['Numerator:death_window'], exclude: ['≤30 days'] }, false],
     ]);
   });
 
-  it('12.01: a card whose metric isn\'t site-level shows why, rather than disappearing (#12)', () => {
+  it('12.01: a widget whose metric isn\'t site-level shows why, rather than disappearing (#12)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const study = metric('ctq0001', { Abbreviation: 'SF', GroupLevel: 'Study', Widget: 'distribution-bar' });
-    const cards = resolve([{ id: 'a', widget: 'distribution-bar', metric: 'ctq0001', title: 'Screening' }], { metrics: [study], visible: [] });
+    const study = metric('ctq0001', { Abbreviation: 'SF', GroupLevel: 'Study' });
+    const cards = resolve(panelsOf(['ctq0001', breakdown('a', 'Screening', 'Denominator:drv_study_disposition')]), { metrics: [study], visible: [] });
     expect(reasons(cards)).toEqual(['Metric "ctq0001" for the card "Screening": it is a Study-level metric, and the study page shows site-level metrics only.']);
   });
 
-  it('32.03: a card whose metric the portfolio hides is left out, and a KRI configured as hidden by default is marked (#32)', () => {
+  it('32.03: a widget whose metric the portfolio hides is left out, and a metric configured as hidden by default is marked (#32)', () => {
     const hiddenSae = { ...sae, WidgetConfigs: { 'kri-summary': { hidden: true } } };
-    const cards = resolve(
-      [
-        { id: 'ae', widget: 'kri-summary', metric: 'kri0001' },
-        { id: 'sae', widget: 'kri-summary', metric: 'kri0002' },
-        { id: 'ie', widget: 'distribution-bar', metric: 'kri0014', section: 'Denominator:eligibility_status' },
-      ],
-      { metrics: [ie, ae, hiddenSae], visible: [ae, hiddenSae] },
-    );
+    const cards = resolve(panelsOf(['kri0001', flags], ['kri0002', flags], ['kri0014', flags, breakdown('ie', 'Eligibility Status', 'Denominator:eligibility_status')]), { metrics: [ie, ae, hiddenSae], visible: [ae, hiddenSae] });
     expect(cards.map((c) => [c.spec.id, c.hidden])).toEqual([
-      ['ae', false],
-      ['sae', true],
+      ['kri0001', false],
+      ['kri0002', true],
     ]);
   });
 });

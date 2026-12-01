@@ -1,8 +1,8 @@
 // @ts-check
 // Distribution widget configuration per metric (keyed by gsm metric ID): business labels for each
 // Source × Variable section (`of` names the population its total counts, as in "% of 366 enrolled", #48), which variables are
-// statuses (coloured) rather than reasons (uncoloured), and top-N collapsing. `keepTopN` shows the top N however small
-// the card, and `ties: 'alphabetical'` orders equal counts by name (#19). In a joint-count table (#10), a section's
+// statuses (coloured) rather than reasons (uncoloured), and top-N collapsing. `ties: 'alphabetical'` orders equal counts
+// by name (#19). In a joint-count table (#10), a section's
 // `label` heads its rows or column group, and the rows' section's `total` heads their counts.
 // Labels never say "Numerator" or "Denominator". Status colours stay empty until the colour map is agreed (#18).
 
@@ -46,13 +46,13 @@ export const DISTRIBUTION_CONFIG = {
   kri0004: {
     statusVariables: [],
     sections: {
-      'Numerator:dvdecod': { title: 'Top 5 categories', of: 'deviations', topN: 5, keepTopN: true, ties: 'alphabetical' },
+      'Numerator:dvdecod': { title: 'Top 5 categories', of: 'deviations', topN: 5, ties: 'alphabetical' },
     },
   },
   kri0003: {
     statusVariables: [],
     sections: {
-      'Numerator:dvdecod': { title: 'Top 5 categories', of: 'deviations', topN: 5, keepTopN: true, ties: 'alphabetical' },
+      'Numerator:dvdecod': { title: 'Top 5 categories', of: 'deviations', topN: 5, ties: 'alphabetical' },
     },
   },
   kri0012: {
