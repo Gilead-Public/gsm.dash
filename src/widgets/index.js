@@ -8,6 +8,9 @@ import './threshold-list.js';
 import './viz/viz-bar.js';
 import './viz/viz-scatter.js';
 import './viz/viz-timeseries.js';
+// gsm.viz roadmap widgets (gsm.roadmap#618): the card headers and the breakdown cards.
+import './viz/viz-metric-overview.js';
+import './viz/viz-metric-distribution.js';
 
 export { registerWidget, resolveWidget, missingLayers, listWidgets, getWidget } from './registry.js';
 export { resolveData } from './resolve.js';

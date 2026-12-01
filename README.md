@@ -137,8 +137,12 @@ To share a build for feedback without releasing it: every CI run that passes als
   drill-in panel with these as tabs, across the grid after the card (#32);
   CTQ cards have none (#35). Each adapter guards the gsm.viz call and
   degrades to a labeled placeholder if a chart cannot run in widget mode.
-  gsm.viz 2.3.0 is vendored under `public/vendor/` (see its README) until
-  it ships as an ESM package.
+  The card headers' value and n / N are drawn by gsm.viz metricOverview
+  (Gilead-Public/gsm.viz#622), and the breakdown cards by metricDistribution
+  (Gilead-Public/gsm.viz#623), falling back to `distribution-bar` if gsm.viz
+  fails; the catalog and cards still name `distribution-bar`. A demo build of
+  gsm.viz (2.4.1-dev.693ba87, dev with both PRs) is vendored under
+  `public/vendor/` (see its README) until it ships as an ESM package.
 
 ### Known gsm.viz widget-mode gaps (to raise upstream)
 

@@ -1,13 +1,14 @@
 // @ts-check
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { attachHoverTooltip, metricTip } from '../app/tooltip.js';
-import { cardValue, cardValueTip } from '../app/card-value.js';
+import { cardValueTip } from '../app/card-value.js';
+import { renderCardValue } from '../widgets/viz/viz-metric-overview.js';
 import { esc } from '../util/format.js';
 import { configProblems, problemText, resolveView } from '../app/references.js';
 import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
 import { combineCards, studyCards } from '../app/study-cards.js';
-import { COMBINED_CARDS, COMBINED_LABELS } from '../config/study-cards.js';
+import { CARD_RENDERERS, COMBINED_CARDS, COMBINED_LABELS } from '../config/study-cards.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
 import { getWidget } from '../widgets/index.js';
@@ -223,22 +224,18 @@ export function VisitScrubber({ dates, visit, date, goToVisit }) {
 }
 
 /**
- * The card's value at the study's latest snapshot and its n / N, on the header's right (#48). Its hover names what n
- * and N count.
+ * The card's value at the study's latest snapshot and its n / N, on the header's right (#48), drawn by gsm.viz
+ * metricOverview (Gilead-Public/gsm.viz#622). Its hover names what n and N count.
  * @param {{ metric: any, store: any, studyId: string }} props
  */
 function CardValue({ metric, store, studyId }) {
-  const study = store.studyRollup(studyId, store.latestDate(studyId), metric.MetricID);
-  const value = cardValue(metric, study);
-  return (
-    <div className="card-value" data-tip={cardValueTip(metric, study) ?? undefined}>
-      <span className="card-rate">
-        <b className="big">{value.rate}</b>
-        {value.unit ? <span className="unit">{value.unit}</span> : null}
-      </span>
-      <span className="card-nd">{`${value.n} / ${value.N}`}</span>
-    </div>
-  );
+  const date = store.latestDate(studyId);
+  const study = store.studyRollup(studyId, date, metric.MetricID);
+  const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useLayoutEffect(() => {
+    if (ref.current) renderCardValue(ref.current, { metric, study, studyId, date: date ?? null });
+  }, [metric, study?.Numerator, study?.Denominator, study?.Metric, studyId, date]);
+  return <div className="card-value" data-tip={cardValueTip(metric, study) ?? undefined} ref={ref} />;
 }
 
 /**
@@ -283,6 +280,9 @@ function ChartsToggle({ metric, open, store, label = 'Charts' }) {
   );
 }
 
+/** The widget that draws a card bound to `def` (src/config/study-cards.js CARD_RENDERERS), or `def` itself. */
+const rendererOf = (/** @type {any} */ def) => (def && CARD_RENDERERS[def.name] && getWidget(CARD_RENDERERS[def.name])) || def;
+
 /**
  * One card: its header; its one widget or the reason it can't show it; and a footer with the breakdown's notes, the
  * detailed-report link and, on a standard KRI, the Charts drill-in.
@@ -296,7 +296,7 @@ export function Card({ card, open, store, studyId, version }) {
     <div className={kri ? 'tile card kri' : 'tile card'} data-card={spec.id} data-metric-id={metric?.MetricID}>
       <CardHead card={card} store={store} studyId={studyId} />
       {def ? (
-        <Widget className="tile-body" def={def} metricId={metric.MetricID} config={config} store={store} studyId={studyId} version={version} onResult={(result) => setNotes((result?.notes ?? []).join('\n'))} />
+        <Widget className="tile-body" def={rendererOf(def)} metricId={metric.MetricID} config={config} store={store} studyId={studyId} version={version} onResult={(result) => setNotes((result?.notes ?? []).join('\n'))} />
       ) : (
         <div className="tile-body">{problem ? <ProblemNote problem={problem} what="card" /> : null}</div>
       )}

@@ -12,6 +12,14 @@
 /** @typedef {{ metric: string, section: string, categories: string[] }} LeadSpec */
 /** @typedef {{ id: string, widget: string, metric: string, title?: string, section?: string, exclude?: string[], lead?: LeadSpec, joint?: { rows: string, columns: string[] } }} CardSpec */
 
+/**
+ * The widget that draws a card bound to a catalog widget. The catalog, the cards and their checks keep naming
+ * `distribution-bar` (the data contract); its cards are drawn by gsm.viz metricDistribution (Gilead-Public/gsm.viz#623),
+ * which falls back to distribution-bar if gsm.viz fails.
+ * @type {Record<string, string>}
+ */
+export const CARD_RENDERERS = { 'distribution-bar': 'viz-metric-distribution' };
+
 /** @type {CardSpec[]} */
 export const STUDY_CARDS = [
   { id: 'eligibility-status', widget: 'distribution-bar', metric: 'kri0014', title: 'Eligibility Status', section: 'Denominator:eligibility_status' },
