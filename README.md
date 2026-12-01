@@ -133,7 +133,14 @@ To share a build for feedback without releasing it: every CI run that passes als
   tile views are retired (#35): a catalog entry's `Widgets`, or a `Widget` or
   `WidgetConfigs` naming Details, Trend over time, a flag view or Report link,
   is listed in the page's notice. The joint-count table that premature
-  deaths' three breakdowns replaced is kept in the widget, unwired.
+  deaths' three breakdowns replaced is kept in the widget, unwired. A study
+  document may carry its own `panels` in this shape (#52,
+  `schemas/study-document.schema.json`), which replaces the default: a block
+  that isn't in that shape is refused with the document, and one naming an
+  unknown metric or breakdown, a widget type reserved for later (`time-series`,
+  `table`) or the same widget id twice opens with a placeholder for each and
+  a line in the page's notice, which also lists a repeated panel id. Each
+  panel shows the widgets of its own entry.
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts
   as widgets (`viz-bar`, `viz-scatter`, `viz-timeseries`), fed by the same
   site-level rows, group metadata, bounds and snapshot history the contract

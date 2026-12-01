@@ -332,6 +332,50 @@ describe('reading the injected document in the page', () => {
     }
   });
 
+  it('52.07: a document may carry its own panels, which the builder passes through and the page accepts, reserved widget types and a breakdown without a title included (#52)', () => {
+    const panels = [
+      { id: 'one', title: 'One', layout: 'wide', metrics: [{ metric: 'kri0014', label: 'IE', widgets: [{ type: 'flag-status' }, { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:eligibility_status', exclude: ['Eligible'], bar: true }] }] },
+      { id: 'two', title: 'Two', metrics: [{ metric: 'nope', widgets: [{ type: 'time-series', id: 'trend' }, { type: 'table', id: 'summary', title: 'Summary' }, { type: 'distribution', id: 'untitled', section: 'Numerator:x' }] }] },
+    ];
+    const built = buildStudyDocument({ ...data, panels }, data.manifest.studies[0].StudyID);
+    expect(built.panels).toEqual(panels);
+    expect(buildStudyDocument(data, data.manifest.studies[0].StudyID)).not.toHaveProperty('panels');
+    const result = readStudyDocument(JSON.stringify(built));
+    expect(result).toMatchObject({ ok: true });
+    expect(result.ok && result.doc.panels).toEqual(panels);
+  });
+
+  it('52.08: refuses panels that are not in the configuration\'s shape (#52)', () => {
+    const validate = schemaValidator();
+    const widget = { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:eligibility_status' };
+    const panel = (more = {}, metric = {}, w = widget) => [{ id: 'one', title: 'One', metrics: [{ metric: 'kri0014', widgets: [w], ...metric }], ...more }];
+    const bad = {
+      'not a list': { id: 'one' },
+      'an empty list': [],
+      'a panel without a title': [{ id: 'one', metrics: [{ metric: 'kri0014', widgets: [widget] }] }],
+      'a panel without metrics': [{ id: 'one', title: 'One', metrics: [] }],
+      'an unknown layout': panel({ layout: 'bars' }),
+      'an unknown panel field': panel({ charts: true }),
+      'a metric without widgets': panel({}, { widgets: [] }),
+      'an unknown metric field': panel({}, { hidden: true }),
+      'an unknown widget type': panel({}, {}, { type: 'pie', id: 'x' }),
+      'a breakdown without a section': panel({}, {}, { type: 'distribution', id: 'status', title: 'Status' }),
+      'a section that names no source': panel({}, {}, { ...widget, section: 'eligibility_status' }),
+      'a flag-status widget with options': panel({}, {}, { type: 'flag-status', id: 'x' }),
+      'a breakdown without an id': panel({}, {}, { type: 'distribution', title: 'Status', section: 'Denominator:eligibility_status' }),
+      'a reserved widget with another field': panel({}, {}, { type: 'time-series', id: 'trend', metric: 'kri0014' }),
+      'a reserved widget without an id': panel({}, {}, { type: 'table' }),
+      'a blank id': panel({ id: ' ' }),
+    };
+    for (const [what, panels] of Object.entries(bad)) {
+      const d = { ...doc(), panels };
+      expect(validate(d), what).toBe(false);
+      const result = readStudyDocument(JSON.stringify(d));
+      expect(result.ok, what).toBe(false);
+      expect(!result.ok && result.errors.some((e) => e.startsWith('/panels')), what).toBe(true);
+    }
+  });
+
   it("refuses another study's snapshot, or snapshots that aren't the study's dates", () => {
     const other = doc();
     other.snapshots[0].StudyID = 'ELSEWHERE';

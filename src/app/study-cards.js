@@ -4,32 +4,15 @@
 import { DEFAULT_PANELS } from '../config/panels.js';
 import { distributionConfig } from '../config/distributions.js';
 import { kriSettings } from './kri-groups.js';
+import { panelCards, repeatedIds, widgetOptions } from './panel-widgets.js';
 import { resolveView, warnOnce } from './references.js';
 
 /** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
-/** @typedef {{ id: string, widget: string, metric: string, panel: string, title?: string, section?: string, exclude?: string[], bar?: boolean }} CardSpec */
+/** @typedef {import('./panel-widgets.js').CardSpec} CardSpec */
 /** @typedef {import('./references.js').Problem} Problem */
 /** @typedef {{ spec: CardSpec, title: string, metric: any, def: any, config: Record<string, unknown> | undefined, problem: Problem | null, kri: boolean, hidden: boolean }} Card */
 
-const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar' };
-
 const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find((m) => m.ID === id || m.MetricID === id);
-
-/**
- * Every widget the panels list, in page order, as a card: a flag-status widget takes its metric's id.
- * @param {PanelSpec[]} panels
- * @returns {CardSpec[]}
- */
-export const panelCards = (panels) =>
-  panels.flatMap((p) =>
-    p.metrics.flatMap((m) =>
-      m.widgets.map((w) =>
-        w.type === 'flag-status'
-          ? { id: m.metric, widget: WIDGETS[w.type], metric: m.metric, panel: p.id }
-          : { id: w.id, widget: WIDGETS[w.type], metric: m.metric, panel: p.id, title: w.title, section: w.section, ...(w.exclude && { exclude: w.exclude }), ...(w.bar && { bar: true }) },
-      ),
-    ),
-  );
 
 /**
  * The section a card names that its metric's breakdown configuration lacks.
@@ -37,7 +20,7 @@ export const panelCards = (panels) =>
  * @param {any} metric
  */
 function unknownSections(spec, metric) {
-  const known = Object.keys(distributionConfig(metric, metric.WidgetConfigs?.[spec.widget] ?? {})?.sections ?? {});
+  const known = Object.keys(distributionConfig(metric, widgetOptions(metric, spec.widget) ?? {})?.sections ?? {});
   return spec.section && !known.includes(spec.section) ? [spec.section] : [];
 }
 
@@ -52,9 +35,11 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
   const shown = new Set(visible.map((m) => m.MetricID));
   /** @type {Card[]} */
   const out = [];
-  for (const spec of panelCards(panels)) {
+  const catalog = [...metrics, ...inactive];
+  const repeated = new Set(repeatedIds(panels, catalog));
+  for (const spec of panelCards(panels, catalog)) {
     const metric = byId(metrics, spec.metric) ?? null;
-    const title = spec.title ?? metric?.Metric ?? spec.metric;
+    const title = spec.title ?? metric?.Metric ?? spec.label ?? spec.metric;
     const kri = spec.widget === 'kri-summary';
     const card = { spec, title, metric, def: null, config: undefined, problem: /** @type {Problem | null} */ (null), kri, hidden: false };
     const reference = `Metric "${spec.metric}" for the card "${title}"`;
@@ -71,10 +56,20 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
       continue;
     }
     if (!shown.has(metric.MetricID)) continue;
-    const own = metric.WidgetConfigs?.[spec.widget] ?? (spec.widget === metric.Widget ? metric.WidgetConfig : undefined);
-    card.config = spec.section ? { ...own, only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) } : own;
     card.hidden = kriSettings(metric).hidden;
-    const view = resolveView(spec.widget, metric, card.config);
+    if (!spec.widget || repeated.has(spec.id)) {
+      card.problem = {
+        reference: `Widget "${spec.id}" for the card "${title}"`,
+        reason: spec.widget ? 'its id is used more than once in the panel configuration' : `widgets of type "${spec.type}" are not available yet`,
+      };
+      warnOnce(card.problem);
+      out.push(card);
+      continue;
+    }
+    const { widget } = spec;
+    const own = /** @type {any} */ (widgetOptions(metric, widget));
+    card.config = spec.section ? { ...own, only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) } : own;
+    const view = resolveView(widget, metric, card.config);
     const missing = view.def && !kri ? unknownSections(spec, metric) : [];
     if (view.problem) card.problem = view.problem;
     else if (missing.length) {
@@ -89,7 +84,7 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
   return out;
 }
 
-/** @typedef {{ key: string, label: string | null, metric: any, cards: Card[] }} Block */
+/** @typedef {{ key: string, place: string, label: string | null, metric: any, cards: Card[] }} Block */
 /** @typedef {{ id: string, title: string, layout: string, wide: boolean, bars: boolean, category: boolean, blocks: Block[] }} Item */
 
 /**
@@ -107,16 +102,16 @@ export function arrangePanels(cards, panels, { layouts = {}, combine = true } = 
   /** @type {Item[]} */
   const items = [];
   const alone = (/** @type {string} */ id, /** @type {string} */ title, /** @type {Block} */ block) => items.push({ id, title, layout: 'stacked', wide: false, bars: false, category: false, blocks: [{ ...block, label: null }] });
-  for (const p of panels) {
+  for (const [pi, p] of panels.entries()) {
     /** @type {Block[]} */
     const blocks = p.metrics
-      .map((m) => {
-        const own = cards.filter((c) => c.spec.panel === p.id && c.spec.metric === m.metric);
-        return { key: m.metric, label: m.label ?? null, metric: own.find((c) => c.metric)?.metric ?? null, cards: own };
+      .map((m, mi) => {
+        const own = cards.filter((c) => c.spec.place === `${pi}:${mi}`);
+        return { key: m.metric, place: `${pi}:${mi}`, label: m.label ?? null, metric: own.find((c) => c.metric)?.metric ?? null, cards: own };
       })
       .filter((b) => b.cards.length);
     if (!blocks.length) continue;
-    const layout = layouts[p.id] ?? p.layout;
+    const layout = (Object.hasOwn(layouts, p.id) ? layouts[p.id] : undefined) ?? p.layout ?? 'stacked';
     if (layout === 'separate') for (const b of blocks) for (const c of b.cards) alone(c.spec.id, c.title, { ...b, cards: [c] });
     else if (!combine && p.metrics.length > 1) for (const b of blocks) alone(`${p.id}:${b.key}`, b.metric?.Metric ?? b.label ?? b.key, b);
     else items.push({ id: p.id, title: p.title, layout, wide: layout === 'wide', bars: layout === 'bars', category: p.metrics.length > 1, blocks });

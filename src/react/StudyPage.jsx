@@ -121,7 +121,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
 
   const date = store.latestDate(studyId);
   const detail = store.state.detail;
-  const panels = DEFAULT_PANELS;
+  const panels = store.panels ?? DEFAULT_PANELS;
   const cards = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels });
   const hidden = cards.filter((c) => c.hidden);
   const items = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
@@ -136,7 +136,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
       <a href={back} className="back">
         ← Portfolio
       </a>
-      <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId })} />
+      <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId, panels })} />
       <div className="dd-head">
         <span className="study mono">{study.StudyID}</span>
         {study.params.nickname ? <span className="study nick">{study.params.nickname}</span> : null}
@@ -153,10 +153,10 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
         </span>
       </div>
       <div className="tiles cards" ref={grid}>
-        {items.map((item) => {
+        {items.map((item, i) => {
           const opened = charts ? item.blocks.flatMap((b) => b.cards).find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
           return (
-            <Fragment key={item.id}>
+            <Fragment key={`${i}:${item.id}`}>
               <Panel item={item} opened={opened} {...shared} />
               {opened ? <DetailPanel metric={opened.metric} store={store} studyId={studyId} version={version} /> : null}
             </Fragment>
@@ -285,8 +285,8 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
   const labelOf = (/** @type {any} */ metric) => blocks.find((b) => b.metric === metric)?.label ?? metric.Metric;
   // A part that can't draw is named by its card's title.
   const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
-  const part = (/** @type {import('../app/study-cards.js').Card} */ card) => (
-    <section key={card.spec.id} className={card.kri ? 'panel-part kri' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
+  const part = (/** @type {import('../app/study-cards.js').Card} */ card, /** @type {number} */ i) => (
+    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
       {titled(card) ? <div className="part-title">{card.title}</div> : null}
       {card.def ? (
         <Widget
@@ -325,7 +325,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
         {single
           ? single.cards.map(part)
           : blocks.map((b) => (
-              <section key={b.key} className="panel-block" data-block={b.key} data-metric-id={b.metric?.MetricID}>
+              <section key={b.place} className="panel-block" data-block={b.key} data-metric-id={b.metric?.MetricID}>
                 <div className="part-head">
                   <span className="name" data-tip={b.metric ? metricTip(b.metric) : undefined}>
                     {b.metric?.Metric ?? b.label ?? b.key}
@@ -339,8 +339,8 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
       <div className="tile-foot">
         <NotesMarker notes={notes} />
         {toggles.length > 1 ? <span className="foot-lab">Charts</span> : null}
-        {toggles.map((c) => (
-          <ChartsToggle key={c.spec.id} metric={c.metric} open={opened === c} store={store} label={toggles.length > 1 ? labelOf(c.metric) : 'Charts'} />
+        {toggles.map((c, i) => (
+          <ChartsToggle key={`${i}:${c.spec.id}`} metric={c.metric} open={opened === c} store={store} label={toggles.length > 1 ? labelOf(c.metric) : 'Charts'} />
         ))}
         {single && links.length ? (
           <a className="report-link" href={links[0].href} target="_blank" rel="noopener">
@@ -351,7 +351,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
           <span className="foot-links">
             <span className="foot-lab">Reports</span>
             {links.map(({ block, href }) => (
-              <a key={block.key} className="report-link" data-report-for={block.key} href={href} target="_blank" rel="noopener" aria-label={`${block.metric.Metric}: detailed report`}>
+              <a key={block.place} className="report-link" data-report-for={block.key} href={href} target="_blank" rel="noopener" aria-label={`${block.metric.Metric}: detailed report`}>
                 {block.label ?? block.metric.Metric} ↗
               </a>
             ))}

@@ -1,0 +1,57 @@
+// @ts-check
+// The widgets a panel configuration lists (#52), flattened to one card each.
+
+/** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
+/** @typedef {{ id: string, widget: string | null, type: string, metric: string, panel: string, place: string, title?: string, label?: string, section?: string, exclude?: string[], bar?: boolean }} CardSpec */
+
+/** The widget each configured type draws; a type without one is reserved for later. @type {Record<string, string>} */
+const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar' };
+
+const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find((m) => m.ID === id || m.MetricID === id);
+
+/**
+ * Every widget the panels list, in page order, as a card. `place` is the configured entry it belongs to, its panel's
+ * and its metric's positions, so two entries that name the same panel id or metric stay apart. A flag-status widget
+ * takes its metric's id: the catalog's ID where the catalog has the metric, however the entry names it.
+ * @param {PanelSpec[]} panels
+ * @param {any[]} [catalog]
+ * @returns {CardSpec[]}
+ */
+export const panelCards = (panels, catalog = []) =>
+  panels.flatMap((p, pi) =>
+    p.metrics.flatMap((m, mi) =>
+      (m.widgets ?? []).map((/** @type {any} */ w) => {
+        const base = { widget: WIDGETS[w.type] ?? null, type: w.type, metric: m.metric, panel: p.id, place: `${pi}:${mi}`, ...(m.label && { label: m.label }) };
+        if (w.type === 'flag-status') return { ...base, id: byId(catalog, m.metric)?.ID ?? m.metric };
+        return { ...base, id: w.id, ...(w.title && { title: w.title }), ...(w.section && { section: w.section }), ...(w.exclude && { exclude: w.exclude }), ...(w.bar && { bar: true }) };
+      }),
+    ),
+  );
+
+/**
+ * Widget ids the panels use more than once. Two flag-status widgets for one catalog metric share an id.
+ * @param {PanelSpec[]} panels
+ * @param {any[]} [catalog]
+ */
+export function repeatedIds(panels, catalog = []) {
+  const ids = panelCards(panels, catalog).map((c) => c.id);
+  return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+}
+
+/**
+ * Panel ids the configuration uses more than once.
+ * @param {Array<{ id?: string }>} panels
+ */
+export function repeatedPanels(panels) {
+  const ids = panels.map((p) => p.id);
+  return [...new Set(ids.filter((id, i) => id != null && ids.indexOf(id) !== i))];
+}
+
+/**
+ * The options a metric's catalog entry gives a widget: its `WidgetConfigs` entry, or the older `WidgetConfig` when the
+ * entry's `Widget` names that widget.
+ * @param {any} metric
+ * @param {string | null} widget
+ * @returns {Record<string, any> | undefined}
+ */
+export const widgetOptions = (metric, widget) => (widget == null ? undefined : (metric?.WidgetConfigs?.[widget] ?? (widget === metric?.Widget ? metric.WidgetConfig : undefined)));

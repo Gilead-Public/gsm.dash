@@ -1,9 +1,10 @@
 // @ts-check
 // Unknown and inapplicable references fail visibly (#12): no widget is swapped for another. Shared by both study
 // page hosts, so the wording and the rules are the same in each.
-import { DISTRIBUTION_CONFIG } from '../config/distributions.js';
+import { DISTRIBUTION_CONFIG, distributionConfig } from '../config/distributions.js';
 import { DEFAULT_PANELS } from '../config/panels.js';
 import { esc } from '../util/format.js';
+import { repeatedIds, repeatedPanels, widgetOptions } from './panel-widgets.js';
 import { reportLinkProblem } from './report-links.js';
 import { getWidget, resolveWidget } from '../widgets/registry.js';
 import { DETAIL_TABS, EXEC_ALLOW_LIST } from './study-page-spec.js';
@@ -50,7 +51,7 @@ export const RETIRED_VIEWS = ['scalar-tile', 'trend-mini', 'flag-dist', 'bar-out
  * card shows them. The built-in page widgets and drill-in tabs are code, not runtime configuration, so they are
  * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship.
  * @param {any[]} catalog Every catalog metric, shown or not.
- * @param {{ breakdowns?: Record<string, unknown>, panels?: Array<{ metrics: Array<{ metric: string }> }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
+ * @param {{ breakdowns?: Record<string, unknown>, panels?: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
  * @returns {Problem[]}
  */
 export function configProblems(
@@ -72,6 +73,19 @@ export function configProblems(
   }
   for (const metric of new Set(panels.flatMap((p) => p.metrics.map((m) => m.metric)))) {
     if (!ids.has(metric)) problems.push({ reference: `Metric "${metric}" in the study page's panels`, reason: 'it is not in the metric catalog' });
+  }
+  for (const id of repeatedPanels(panels)) problems.push({ reference: `Panel "${id}" in the study page's panels`, reason: 'its id is used more than once' });
+  for (const id of repeatedIds(/** @type {any} */ (panels), catalog)) problems.push({ reference: `Widget "${id}" in the study page's panels`, reason: 'its id is used more than once' });
+  for (const m of panels.flatMap((p) => p.metrics)) {
+    const metric = catalog.find((c) => c.ID === m.metric || c.MetricID === m.metric);
+    for (const w of m.widgets ?? []) {
+      const reference = `Widget "${w.id}" in the study page's panels`;
+      if (!['flag-status', 'distribution'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
+      if (w.type !== 'distribution' || !metric) continue;
+      const sections = distributionConfig(metric, widgetOptions(metric, 'distribution-bar') ?? {})?.sections;
+      if (!sections) problems.push({ reference, reason: `${metric.Abbreviation} (${metric.MetricID}) has no breakdown configuration` });
+      else if (!(String(w.section) in sections)) problems.push({ reference: `Breakdown "${w.section}" in the study page's panels`, reason: `${metric.Abbreviation} (${metric.MetricID}) has no such breakdown configured` });
+    }
   }
   for (const m of catalog) {
     if (m.Widget == null || RETIRED_VIEWS.includes(m.Widget)) continue;

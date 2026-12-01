@@ -164,3 +164,166 @@ test('52.06: the default study page, light and dark, for visual comparison with 
     await evidence.shot(page, `${theme}, the default panels`);
   }
 });
+
+const FLAGS = { type: 'flag-status' };
+/** Opens the study's report with `panels` in its document. */
+const openWith = (/** @type {import('./fixtures/app.js').App} */ app, /** @type {any[]} */ panels) => app.openReport(study.StudyID, { document: (/** @type {any} */ doc) => void (doc.panels = panels) });
+
+test('52.07: a study document\'s panels replace the default: other panels, metrics and widgets render from the document alone, with their values (#52)', async ({ app, page }) => {
+  await styleFromStart(page, ROOM_FOR_EVERY_BAR);
+  const criteria = { id: 'criteria-only', title: 'Criteria', metric: 'kri0014', section: 'Numerator:ietestcd_concat' };
+  const late = { id: 'late-deaths', title: 'Deaths after day 30', metric: 'kri0015', section: 'Numerator:death_window', exclude: ['≤30 days'] };
+  await openWith(app, [
+    {
+      id: 'mixed',
+      title: 'Safety and eligibility',
+      layout: 'wide',
+      metrics: [
+        { metric: 'kri0002', label: 'SAE', widgets: [FLAGS] },
+        { metric: 'kri0014', label: 'Eligibility', widgets: [{ type: 'distribution', id: criteria.id, title: criteria.title, section: criteria.section }, FLAGS] },
+      ],
+    },
+    { id: 'deaths', title: 'Late deaths', metrics: [{ metric: 'kri0015', widgets: [{ type: 'distribution', id: late.id, title: late.title, section: late.section, exclude: late.exclude }] }] },
+  ]);
+  await page.locator('.tiles.cards > .card.panel').first().waitFor();
+  const name = (/** @type {string} */ id) => metricOf(id).Metric;
+  const mid = (/** @type {string} */ id) => metricOf(id).MetricID;
+  expect(await panelsShown(page)).toEqual([
+    {
+      id: 'mixed',
+      title: 'Safety and eligibility',
+      wide: true,
+      headerValue: false,
+      metrics: [
+        { metric: mid('kri0002'), name: name('kri0002'), value: true, widgets: ['kri0002'] },
+        { metric: mid('kri0014'), name: name('kri0014'), value: true, widgets: ['criteria-only', 'kri0014'] },
+      ],
+    },
+    { id: 'deaths', title: 'Late deaths', wide: false, headerValue: true, metrics: [{ metric: mid('kri0015'), name: null, value: false, widgets: ['late-deaths'] }] },
+  ]);
+  for (const id of ['kri0002', 'kri0014']) {
+    expect(await card(page, id).locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim())), `${id}: sites by flag`).toEqual(expectedFlags(id));
+  }
+  expect(await rowsOf(page, criteria.id), 'the criteria').toEqual(expectedRows(/** @type {any} */ (criteria)));
+  const lateRows = expectedRows(/** @type {any} */ (late));
+  expect(lateRows.some((r) => r.startsWith('≤30 days')), 'the excluded category is left out of the expectation').toBe(false);
+  expect(await rowsOf(page, late.id), 'late deaths, without the excluded category').toEqual(lateRows);
+  const deaths = valueOf(page, late.id);
+  expect([await deaths.locator('.big').innerText(), await deaths.locator('.card-nd').innerText()], 'the one-metric panel\'s header value').toEqual(Object.values(expectedValue('kri0015')));
+  await expect(page.locator('.config-notice, .ref-problem'), 'nothing to report').toHaveCount(0);
+});
+
+test('52.08: a panels block that isn\'t in the configuration\'s shape is refused with the document: the report shows its error state and no panel (#52)', async ({ app, page }) => {
+  for (const [what, panels] of /** @type {Array<[string, any]>} */ ([
+    ['an unknown layout', [{ id: 'one', title: 'One', layout: 'bars', metrics: [{ metric: 'kri0014', widgets: [FLAGS] }] }]],
+    ['a breakdown without a section', [{ id: 'one', title: 'One', metrics: [{ metric: 'kri0014', widgets: [{ type: 'distribution', id: 'x', title: 'X' }] }] }]],
+    ['an empty list', []],
+  ])) {
+    await page.goto('about:blank');
+    await openWith(app, panels);
+    await expect(page.locator('.report-error'), what).toBeVisible();
+    await expect(page.locator('.report-error'), `${what}: the error names the block`).toContainText('/panels');
+    await expect(page.locator('.card.panel'), `${what}: no panel`).toHaveCount(0);
+  }
+});
+
+test('52.09: a well-formed panels block naming an unknown metric, an unknown breakdown, a reserved widget type, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference, the notice lists every one, each panel keeps its own widgets, and every other widget draws (#52)', async ({ app, page }) => {
+  const status = { type: 'distribution', title: 'Status', section: 'Denominator:eligibility_status' };
+  const ie = metricOf('kri0014');
+  await app.openReport(
+    study.StudyID,
+    {
+      document: (/** @type {any} */ doc) =>
+        void (doc.panels = [
+          { id: 'unknown', title: 'Unknown metric', metrics: [{ metric: 'kri9999', widgets: [FLAGS, { ...status, id: 'lost' }] }] },
+          {
+            id: 'mixed',
+            title: 'Eligibility',
+            metrics: [
+              {
+                metric: 'kri0014',
+                widgets: [FLAGS, { ...status, id: 'good' }, { type: 'distribution', id: 'nope', title: 'No such breakdown', section: 'Numerator:nope' }, { type: 'time-series', id: 'trend', title: 'Over time' }, { ...status, id: 'twice' }, { ...status, id: 'twice', title: 'Status again' }],
+              },
+            ],
+          },
+          // Two panels with one id, the second repeating the first's metric: each keeps its own widgets.
+          { id: 'again', title: 'First', metrics: [{ metric: 'kri0002', widgets: [FLAGS] }, { metric: 'kri0015', widgets: [{ type: 'distribution', id: 'window', section: 'Numerator:death_window' }] }] },
+          { id: 'again', title: 'Second', metrics: [{ metric: 'kri0015', widgets: [{ type: 'distribution', id: 'related', title: 'Relatedness', section: 'Numerator:treatment_related' }] }] },
+          // The same metric as `mixed`, named by its MetricID: a second flag-status widget for it.
+          { id: 'alias', title: 'Alias', metrics: [{ metric: ie.MetricID, widgets: [FLAGS] }] },
+        ]),
+    },
+    '#charts=on',
+  );
+  await page.locator('.tiles.cards > .card.panel').first().waitFor();
+  const problems = await page.locator('.panel-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-title')?.textContent?.trim() ?? null, e.querySelector('.ref-problem')?.textContent?.replace(/\s+/g, ' ').trim() ?? null]));
+  const cant = (/** @type {string} */ text) => `Can't show this card. ${text}`;
+  const twiceFlag = cant(`Widget "kri0014" for the card "${ie.Metric}": its id is used more than once in the panel configuration.`);
+  expect(problems).toEqual([
+    ['kri9999', 'kri9999', cant('Metric "kri9999" for the card "kri9999": it is not in the metric catalog.')],
+    ['lost', 'Status', cant('Metric "kri9999" for the card "Status": it is not in the metric catalog.')],
+    ['kri0014', ie.Metric, twiceFlag],
+    ['good', null, null],
+    ['nope', 'No such breakdown', cant(`Breakdown "Numerator:nope" for the card "No such breakdown": ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`)],
+    ['trend', 'Over time', cant('Widget "trend" for the card "Over time": widgets of type "time-series" are not available yet.')],
+    ['twice', 'Status', cant('Widget "twice" for the card "Status": its id is used more than once in the panel configuration.')],
+    ['twice', 'Status again', cant('Widget "twice" for the card "Status again": its id is used more than once in the panel configuration.')],
+    ['kri0002', null, null],
+    ['window', null, null],
+    ['related', null, null],
+    ['kri0014', ie.Metric, twiceFlag],
+  ]);
+  expect(await page.locator('.config-notice li').allInnerTexts(), 'the notice lists every kind').toEqual([
+    'Metric "kri9999" in the study page\'s panels: it is not in the metric catalog.',
+    'Panel "again" in the study page\'s panels: its id is used more than once.',
+    'Widget "twice" in the study page\'s panels: its id is used more than once.',
+    'Widget "kri0014" in the study page\'s panels: its id is used more than once.',
+    `Breakdown "Numerator:nope" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`,
+    'Widget "trend" in the study page\'s panels: widgets of type "time-series" are not available yet.',
+  ]);
+  const seen = await panelsShown(page);
+  expect(seen.filter((p) => p.id === 'again').map((p) => [p.title, p.metrics.map((m) => m.widgets)]), 'two panels with one id each keep their own widgets').toEqual([['First', [['kri0002'], ['window']]], ['Second', [['related']]]]);
+  expect(await card(page, 'kri0002').locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim())), 'a valid flag bar draws').toEqual(expectedFlags('kri0002'));
+  expect(await rowsOf(page, 'good'), 'the valid breakdown draws').toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0014', section: status.section })));
+  expect(await rowsOf(page, 'window'), 'a breakdown without a title draws').toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:death_window' })));
+  const value = valueOf(page, 'good');
+  expect([await value.locator('.big').innerText(), await value.locator('.card-nd').innerText()], 'the panel keeps its metric\'s value').toEqual(Object.values(expectedValue('kri0014')));
+  await expect(page.locator('.card.panel[data-panel="unknown"] > .tile-head .card-value'), 'no value for the unknown metric').toHaveCount(0);
+  // The metric with two flag-status widgets offers no Charts, so no click can open two drill-ins.
+  const toggles = page.locator('[data-detail-metric]');
+  expect(await toggles.evaluateAll((els) => els.map((e) => e.getAttribute('data-detail-metric'))), 'Charts only for the one valid flag-status widget').toEqual([metricOf('kri0002').MetricID]);
+  await toggles.first().click();
+  await expect(page.locator('.tiles.cards > .detail'), 'one drill-in').toHaveCount(1);
+});
+
+test('52.09: a panel that lists one metric twice keeps each entry\'s widgets and links, also after Show more reveals a metric hidden by default ahead of them (#52)', async ({ app, page }) => {
+  const [ae, deaths] = [metricOf('kri0001'), metricOf('kri0015')];
+  await app.openReport(study.StudyID, {
+    document: (/** @type {any} */ doc) => {
+      const m = doc.metrics.find((/** @type {any} */ x) => x.ID === 'kri0001');
+      m.WidgetConfigs = { ...m.WidgetConfigs, 'kri-summary': { hidden: true } };
+      doc.panels = [
+        {
+          id: 'p',
+          title: 'Repeats',
+          metrics: [
+            { metric: 'kri0001', label: 'AE', widgets: [FLAGS] },
+            { metric: 'kri0015', label: 'By window', widgets: [{ type: 'distribution', id: 'window', section: 'Numerator:death_window' }] },
+            { metric: 'kri0015', label: 'By relatedness', widgets: [{ type: 'distribution', id: 'related', section: 'Numerator:treatment_related' }] },
+          ],
+        },
+      ];
+    },
+  });
+  await page.locator('.tiles.cards > .card.panel').first().waitFor();
+  const blocks = () => page.locator('.card.panel[data-panel="p"] .panel-block').evaluateAll((els) => els.map((b) => [b.getAttribute('data-metric-id'), [...b.querySelectorAll('.panel-part')].map((x) => x.getAttribute('data-card'))]));
+  const links = () => page.locator('.card.panel[data-panel="p"] > .tile-foot a.report-link').evaluateAll((els) => els.map((a) => a.textContent?.trim()));
+  const twice = [[deaths.MetricID, ['window']], [deaths.MetricID, ['related']]];
+  expect(deaths.ReportLink, 'the fixture gives the repeated metric a report link').toBeTruthy();
+  expect([await blocks(), await links()], 'before: the hidden metric is out, each entry has its block and link').toEqual([twice, ['By window ↗', 'By relatedness ↗']]);
+  await page.locator('[data-kri-expand]').click();
+  await expect(card(page, 'kri0001').locator('.flag-bar')).toBeVisible();
+  expect([await blocks(), await links()], 'after: three blocks in the configured order, and the same two links').toEqual([[[ae.MetricID, ['kri0001']], ...twice], ['By window ↗', 'By relatedness ↗']]);
+  expect(await rowsOf(page, 'window')).toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:death_window' })));
+  expect(await rowsOf(page, 'related')).toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:treatment_related' })));
+});

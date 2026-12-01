@@ -33,7 +33,8 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
   });
 
   describe('arranging cards into panels (#52)', () => {
-    const card = (/** @type {string} */ id, /** @type {string} */ panel, /** @type {string} */ metric) => /** @type {any} */ ({ spec: { id, panel, metric }, title: `${id} title`, metric: { MetricID: metric, Metric: `${metric} name` } });
+    const PLACE = /** @type {Record<string, string>} */ ({ A: '0:0', B: '1:0', C: '1:1', D: '2:0' });
+    const card = (/** @type {string} */ id, /** @type {string} */ panel, /** @type {string} */ metric) => /** @type {any} */ ({ spec: { id, panel, metric, place: PLACE[metric] }, title: `${id} title`, metric: { MetricID: metric, Metric: `${metric} name` } });
     const panels = /** @type {any[]} */ ([
       { id: 'one', title: 'One', layout: 'wide', metrics: [{ metric: 'A', widgets: [] }] },
       { id: 'two', title: 'Two', layout: 'stacked', metrics: [{ metric: 'B', label: 'b', widgets: [] }, { metric: 'C', label: 'c', widgets: [] }] },
@@ -52,6 +53,26 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     it('52.04: a metric with no card on the page has no block, a panel with none is left out, and a category panel with one metric left stays a category panel (#52)', () => {
       const left = cards.filter((c) => !['B', 'D'].includes(c.metric.MetricID));
       expect(shape(arrangePanels(left, panels))).toEqual(['one[wide] A+a1+a2', 'two[stacked category] C']);
+    });
+
+    it('52.09: two panels with one id, or one metric listed twice in a panel, each keep the widgets of their own entry, and a panel without a layout is Stacked (#52)', () => {
+      const twice = /** @type {any[]} */ ([
+        { id: 'x', title: 'First', metrics: [{ metric: 'A', widgets: [] }, { metric: 'A', widgets: [] }] },
+        { id: 'x', title: 'Second', layout: 'wide', metrics: [{ metric: 'A', widgets: [] }] },
+      ]);
+      const at = (/** @type {string} */ id, /** @type {string} */ place) => /** @type {any} */ ({ spec: { id, panel: 'x', metric: 'A', place }, title: id, metric: { MetricID: 'A', Metric: 'A name' } });
+      const items = arrangePanels([at('a', '0:0'), at('b', '0:1'), at('c', '1:0')], twice);
+      expect(items.map((i) => [i.title, i.layout, i.wide, i.blocks.map((b) => b.cards.map((c) => c.spec.id))])).toEqual([['First', 'stacked', false, [['a'], ['b']]], ['Second', 'wide', true, [['c']]]]);
+    });
+
+    it('10.13: a panel whose id is a name every object has, such as constructor, keeps its configured layout unless an override names it (#10)', () => {
+      const odd = /** @type {any[]} */ (['constructor', 'toString', '__proto__'].map((id) => ({ id, title: id, layout: 'wide', metrics: [{ metric: 'A', widgets: [] }] })));
+      const at = (/** @type {number} */ i) => /** @type {any} */ ({ spec: { id: `w${i}`, panel: odd[i].id, metric: 'A', place: `${i}:0` }, title: 'w', metric: { MetricID: 'A', Metric: 'A name' } });
+      const own = [0, 1, 2].map(at);
+      for (const layouts of [undefined, {}, Object.fromEntries([['other', 'stacked']])]) {
+        expect(arrangePanels(own, odd, layouts && { layouts }).map((i) => [i.layout, i.wide])).toEqual([['wide', true], ['wide', true], ['wide', true]]);
+      }
+      expect(arrangePanels(own, odd, { layouts: { constructor: 'stacked' } }).map((i) => i.layout)).toEqual(['stacked', 'wide', 'wide']);
     });
 
     it('10.13: an Admin layout overrides the panel\'s own: Bars marks it, Separate gives each widget a panel of its own titled as the widget, and with none set the configured layout stays (#10)', () => {

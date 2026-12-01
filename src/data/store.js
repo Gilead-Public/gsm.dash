@@ -89,6 +89,8 @@ export class PortfolioStore extends EventTarget {
     this.historyStudies = manifest.studies;
     this.generated = manifest.generated;
     this.reportBase = manifest.reportBase ?? null;
+    /** A study document's own panels (#52), or null for the default. @type {import('../config/panels.js').PanelSpec[] | null} */
+    this.panels = null;
     if (summary) {
       this.#summary = indexSummary(summary, manifest.studies);
       // Off-cycle studies are left out of every current figure; the cycle notice names them (#14).

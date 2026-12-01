@@ -15,7 +15,9 @@ import { AdminMenu } from './AdminPanel.jsx';
 /** @param {import('./document.js').StudyDocument} doc */
 function storeFor(doc) {
   const manifest = { generated: doc.generated, reportBase: doc.reportBase, metrics: doc.metrics, studies: [doc.study] };
-  return new PortfolioStore({ manifest, snapshots: doc.snapshots });
+  const store = new PortfolioStore({ manifest, snapshots: doc.snapshots });
+  store.panels = doc.panels ?? null;
+  return store;
 }
 
 /** @param {import('./document.js').PortfolioDocument} doc */

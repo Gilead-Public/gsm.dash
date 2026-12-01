@@ -133,6 +133,67 @@ describe('the study page\'s cards (#12, #32)', () => {
     expect(warn.mock.calls.map(([text]) => text)).toEqual(reasons(cards).filter(Boolean).map((t) => `[gsm.dash] ${t}`));
   });
 
+  it('52.09: a widget of a reserved type, or whose id is used twice, shows why in place of the widget, and the notice lists both (#52)', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const panels = panelsOf(
+      ['kri0014', flags, breakdown('status', 'Eligibility Status', 'Denominator:eligibility_status'), { type: 'time-series', id: 'trend', title: 'Ineligibility over time' }],
+      ['kri0001', flags, { type: 'table', id: 'summary' }],
+      ['kri0014', breakdown('status', 'Status again', 'Denominator:eligibility_status')],
+    );
+    const cards = resolve(panels);
+    expect(cards.map((c) => [c.spec.id, Boolean(c.def), c.problem ? problemText(c.problem) : null])).toEqual([
+      ['kri0014', true, null],
+      ['status', false, 'Widget "status" for the card "Eligibility Status": its id is used more than once in the panel configuration.'],
+      ['trend', false, 'Widget "trend" for the card "Ineligibility over time": widgets of type "time-series" are not available yet.'],
+      ['kri0001', true, null],
+      ['summary', false, 'Widget "summary" for the card "AE Reporting Rate": widgets of type "table" are not available yet.'],
+      ['status', false, 'Widget "status" for the card "Status again": its id is used more than once in the panel configuration.'],
+    ]);
+    expect(configProblems([ie, ae, sae], { ...NONE, panels }).map(problemText)).toEqual([
+      'Widget "status" in the study page\'s panels: its id is used more than once.',
+      'Widget "trend" in the study page\'s panels: widgets of type "time-series" are not available yet.',
+      'Widget "summary" in the study page\'s panels: widgets of type "table" are not available yet.',
+    ]);
+  });
+
+  it('52.09: two flag-status widgets for one metric share an id however each names it, and the notice also lists a repeated panel id, an unknown breakdown and a breakdown on a metric without any (#52)', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const panels = [
+      { id: 'p', title: 'P', metrics: [{ metric: 'kri0014', widgets: [flags, breakdown('nope', 'Nope', 'Numerator:nope')] }] },
+      { id: 'p', title: 'P again', metrics: [{ metric: 'Analysis_kri0014', widgets: [flags] }, { metric: 'kri0001', widgets: [breakdown('none', 'None', 'Numerator:x')] }] },
+    ];
+    const cards = resolve(panels);
+    expect(cards.map((c) => [c.spec.id, c.spec.place, Boolean(c.def), c.problem ? problemText(c.problem) : null])).toEqual([
+      ['kri0014', '0:0', false, 'Widget "kri0014" for the card "Eligibility": its id is used more than once in the panel configuration.'],
+      ['nope', '0:0', false, 'Breakdown "Numerator:nope" for the card "Nope": IE (Analysis_kri0014) has no such breakdown configured.'],
+      ['kri0014', '1:0', false, 'Widget "kri0014" for the card "Eligibility": its id is used more than once in the panel configuration.'],
+      ['none', '1:1', false, 'Widget "distribution-bar" for AE (Analysis_kri0001): it has no breakdown configuration.'],
+    ]);
+    expect(configProblems([ie, ae, sae], { ...NONE, panels }).map(problemText)).toEqual([
+      'Panel "p" in the study page\'s panels: its id is used more than once.',
+      'Widget "kri0014" in the study page\'s panels: its id is used more than once.',
+      'Breakdown "Numerator:nope" in the study page\'s panels: IE (Analysis_kri0014) has no such breakdown configured.',
+      'Widget "none" in the study page\'s panels: AE (Analysis_kri0001) has no breakdown configuration.',
+    ]);
+  });
+
+  it('52.09: a section the catalog entry defines through its older `WidgetConfig` is known to the widget, its placeholder check and the notice alike (#52)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const custom = metric('kri0014', { Abbreviation: 'IE', Metric: 'Eligibility', Widget: 'distribution-bar', WidgetConfig: { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } } } });
+    const panels = panelsOf(['kri0014', breakdown('custom', 'Custom', 'Numerator:custom_reason'), breakdown('status', 'Status', 'Denominator:eligibility_status')]);
+    const cards = resolve(panels, { metrics: [custom] });
+    expect(cards.map((c) => [c.spec.id, Boolean(c.def), c.problem, c.config])).toEqual([
+      ['custom', true, null, { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } }, only: ['Numerator:custom_reason'] }],
+      ['status', true, null, { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } }, only: ['Denominator:eligibility_status'] }],
+    ]);
+    expect(configProblems([custom], { ...NONE, panels })).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+    // Without the entry naming the widget, the older options aren't its own, and the section is unknown everywhere.
+    const other = { ...custom, Widget: 'kri-summary' };
+    expect(resolve(panels, { metrics: [other] }).map((c) => Boolean(c.def))).toEqual([false, true]);
+    expect(configProblems([other], { ...NONE, panels }).map(problemText)).toEqual(['Breakdown "Numerator:custom_reason" in the study page\'s panels: IE (Analysis_kri0014) has no such breakdown configured.']);
+  });
+
   it('12.01: the panel configuration declares a metric\'s widgets: a breakdown draws whatever widget the catalog entry names, or none (#12)', () => {
     const spec = panelsOf(['kri0014', breakdown('a', 'Eligibility Status', 'Denominator:eligibility_status')]);
     for (const Widget of [undefined, 'kri-summary', 'distribution-bar']) {

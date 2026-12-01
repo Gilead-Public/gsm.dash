@@ -77,7 +77,7 @@ test.describe('references that fail visibly', () => {
     const ip = metricOf('kri0019');
     const warnings = await openWith(app, page, (metrics) => metrics.filter((m) => m.ID !== ip.ID));
     await expectPlaceholder(page, warnings, 'ip-status', 'IP Status', `Metric "${ip.ID}" for the card "IP Status": it is not in the metric catalog.`);
-    await expectPlaceholder(page, warnings, ip.ID, ip.ID, `Metric "${ip.ID}" for the card "${ip.ID}": it is not in the metric catalog.`);
+    await expectPlaceholder(page, warnings, ip.ID, 'IP status', `Metric "${ip.ID}" for the card "IP status": it is not in the metric catalog.`);
     await expectNothingOffered(page);
     const notice = [`Metric "${ip.ID}" in the breakdown configuration: it is not in the metric catalog.`, `Metric "${ip.ID}" in the study page's panels: it is not in the metric catalog.`];
     await expect(page.locator('.config-notice li')).toHaveText(notice);
@@ -90,7 +90,7 @@ test.describe('references that fail visibly', () => {
       /** @type {Meta} */ (metrics.find((m) => m.ID === ip.ID)).Active = false;
     });
     await expectPlaceholder(page, warnings, 'ip-status', 'IP Status', `Metric "${ip.ID}" for the card "IP Status": it is inactive.`);
-    await expectPlaceholder(page, warnings, ip.ID, ip.ID, `Metric "${ip.ID}" for the card "${ip.ID}": it is inactive.`);
+    await expectPlaceholder(page, warnings, ip.ID, 'IP status', `Metric "${ip.ID}" for the card "IP status": it is inactive.`);
     await expectNothingOffered(page);
     await expect(page.locator('.config-notice')).toHaveCount(0);
   });
