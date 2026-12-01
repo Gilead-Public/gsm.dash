@@ -5,7 +5,7 @@
 import { expect, readData, test } from './fixtures/app.js';
 import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
-import { card, ROOM_FOR_EVERY_BAR, SEPARATE, styleFromStart, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, ROOM_FOR_EVERY_BAR, SEPARATE, styleFromStart, TRACKER_CARDS } from './fixtures/tiles.js';
 import { chooseAdmin } from './fixtures/controls.js';
 import { layout } from './fixtures/card-layout.js';
 import { pooled } from '../test/qual/pooling.js';
@@ -261,7 +261,7 @@ test('10.13: Separate shows each card on its own; in every layout the cards shar
 });
 
 test('10.14: with Metric panels set to Every metric, each other metric with several cards shows them in one Stacked panel titled with its name, a KRI part keeping its flag bar and Charts button, and no pair of similar KRIs takes a KRI in a panel; by default there are only the two panels (#10)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID, undefined, '#panels=all');
+  await app.openStudy(study.StudyID, undefined, `#panels=all&${CHARTS}`);
   const panels = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) =>
     els.map((e) => [e.getAttribute('data-panel'), e.getAttribute('data-layout'), e.querySelector(':scope > .tile-head .name')?.textContent?.trim(), [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card'))]),
   );

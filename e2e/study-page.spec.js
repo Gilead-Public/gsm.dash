@@ -2,7 +2,7 @@
 // Characterization of the study page, written against its markup contract (class names and data attributes): one
 // card per widget the tracker requests (#10, #32), the visit scrubber and the standard KRIs' chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
-import { card, SEPARATE, shownCards, tile, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, SEPARATE, shownCards, tile, TRACKER_CARDS } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta & { Metric: string }} MetricMeta */
@@ -78,7 +78,7 @@ test.describe('study page behaviour', () => {
 
   test('12.02: the chart panel opens across the grid after its standard KRI\'s card, switches tabs, and closes (#12)', async ({ app, page }) => {
     await page.goto('about:blank');
-    await app.openStudy(study.StudyID, undefined, SEPARATE);
+    await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${CHARTS}`);
     const id = metricOf('kri0001').MetricID;
     const more = tile(page, id).locator('button[data-detail-metric]');
     await expect(page.locator('.detail')).toHaveCount(0);
@@ -151,7 +151,7 @@ function trackCharts() {
 
 test('12.02: switching the drill-in between cards and between chart tabs leaves one live gsm.viz chart per chart shown (#12)', async ({ app, page }) => {
   await page.addInitScript(trackCharts);
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
   const charts = () => page.evaluate(() => ({ live: /** @type {any} */ (window).__liveCharts(), shown: document.querySelectorAll('.viz canvas').length }));
   await page.locator('button[data-detail-metric]').first().click();
   await expect.poll(charts, 'drill-in opened').toEqual({ live: 1, shown: 1 });

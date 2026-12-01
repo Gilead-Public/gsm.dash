@@ -1,5 +1,5 @@
 state: default (reports)
-dom: sha256 a0304a9387396fa6e1f7ce0b9230f5ecf628c787fb1ef6328d46898c3dabc0b8 (64983 characters)
+dom: sha256 a58b3292f972c382eaf1d9fc34d0d8044b18b36636ff424467405606bd6a9509 (63405 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -165,9 +165,6 @@ accessibility:
   - listitem: Amber 5.9% (1)
   - listitem: Green 94.1% (16)
   - listitem: No flag 0.0% (0)
-- text: Charts
-- button "Important PD ▾"
-- button "Non-important PD ▾"
 - text: Adverse events AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2
 - list "Sites by flag":
   - listitem: Red 23.5% (4)
@@ -180,17 +177,12 @@ accessibility:
   - listitem: Amber 35.3% (6)
   - listitem: Green 64.7% (11)
   - listitem: No flag 0.0% (0)
-- text: Charts
-- button "AE ▾"
-- button "SAE ▾"
 - text: Lab abnormalities G3+ Lab Abnormality Rate 5.0% 873 / 17,509
 - list "Sites by flag":
   - listitem: Red 5.9% (1)
   - listitem: Amber 17.6% (3)
   - listitem: Green 76.5% (13)
   - listitem: No flag 0.0% (0)
-- text: Charts
-- button "Lab abnormalities ▾"
 - text: Queries Query Rate 5.2% 13,649 / 260,521
 - list "Sites by flag":
   - listitem: Red 11.8% (2)
@@ -203,9 +195,6 @@ accessibility:
   - listitem: Amber 11.8% (2)
   - listitem: Green 88.2% (15)
   - listitem: No flag 0.0% (0)
-- text: Charts
-- button "Queries ▾"
-- button "Delayed queries ▾"
 - text: Data entry and changes Delayed Data Entry Rate 10.4% 3,297 / 31,612
 - list "Sites by flag":
   - listitem: Red 5.9% (1)
@@ -218,6 +207,3 @@ accessibility:
   - listitem: Amber 0.0% (0)
   - listitem: Green 100.0% (17)
   - listitem: No flag 0.0% (0)
-- text: Charts
-- button "Data entry ▾"
-- button "Data change ▾"

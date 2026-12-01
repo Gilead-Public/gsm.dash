@@ -5,7 +5,7 @@
 // panel with the series and values its gsm.viz chart draws, and any open tooltip. Chart contents are recorded from the
 // chart's data rather than its pixels, which differ by platform.
 import { readData, test } from './fixtures/app.js';
-import { card, ROOM_FOR_EVERY_BAR, styleFromStart } from './fixtures/tiles.js';
+import { card, CHARTS, ROOM_FOR_EVERY_BAR, styleFromStart } from './fixtures/tiles.js';
 import { domLine, expectRecorded } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').TestInfo} TestInfo */
@@ -137,6 +137,8 @@ test.describe('the study page against its recorded baseline', () => {
   test('12.02: the study page matches its baseline at its defaults and with the drill-in panel on each tab (#12)', async ({ app, page }, testInfo) => {
     await app.openStudy(study.StudyID);
     await expectState(page, testInfo, app.artifact, 'default');
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
     await page.locator('button[data-detail-metric="Analysis_kri0001"]').click();
     for (const tab of ['Bar chart', 'Scatter plot', 'Over time']) {
       await page.locator('.detail').getByRole('tab', { name: tab }).click();

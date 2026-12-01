@@ -1,5 +1,5 @@
 state: drill-in-over-time (reports)
-dom: sha256 66e65530467c9638975030d989709ec8773bd9fe7cd19b810087acee2a05de85 (66477 characters)
+dom: sha256 19d3b8827ce558695563a3ccfd3ed080559401ab9e68cfd71ff8f3830daa14c5 (66487 characters)
 tooltip: none
 drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   type undefined; labels: 2026-02-28 | 2026-03-31 | 2026-04-30 | 2026-05-31 | 2026-06-30
@@ -57,7 +57,7 @@ cards:
   kri0011 · Analysis_kri0011: flags 4
 accessibility:
 - link "← Portfolio":
-  - /url: ./portfolio.html
+  - /url: ./portfolio.html#charts=on
 - text: "STUDY001 ATLAS-1 Virology · Dermatology · P2 · Active · Product A Latest snapshot: 2026-06-30 Eligibility 3.7% 37 / 988"
 - group "Eligibility breakdowns":
   - region "Eligibility status, % of 988 enrolled":

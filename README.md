@@ -84,7 +84,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
   as a popover or side panel, a heatmap legend, whether similar KRI cards
-  are combined, on by default, and the study page's panels (#46). Enrolled, the
+  are combined, on by default, the Charts drill-in, off by default, and the
+  study page's panels (#46). Enrolled, the
   Population band's one column, is the summary's `ParticipantCount`, summed
   over the row's studies; screened shows in the hovers. The study page
   is one grid of same-size cards, one per widget the tracker requests, in its
@@ -141,9 +142,10 @@ To share a build for feedback without releasing it: every CI run that passes als
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts
   as widgets (`viz-bar`, `viz-scatter`, `viz-timeseries`), fed by the same
   site-level rows, group metadata, bounds and snapshot history the contract
-  already carries. On the study page each standard KRI's card opens a Charts
-  drill-in panel with these as tabs, across the grid after the card (#32);
-  CTQ cards have none (#35). Each adapter guards the gsm.viz call and
+  already carries. With the Admin panel's Charts on (#46; off by default),
+  each standard KRI's card on the study page opens a Charts drill-in panel
+  with these as tabs, across the grid after the card (#32); CTQ cards have
+  none (#35). Each adapter guards the gsm.viz call and
   degrades to a labeled placeholder if a chart cannot run in widget mode.
   gsm.viz 2.3.0 is vendored under `public/vendor/` (see its README) until
   it ships as an ESM package.

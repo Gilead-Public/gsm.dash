@@ -5,11 +5,11 @@ import { COMBINED_CARDS, PANELS } from '../src/config/study-cards.js';
 import { renderKriSummary } from '../src/widgets/kri-summary.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
-  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', deaths: 'stacked', eligibility: 'wide', panels: 'two' };
+  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'stacked', eligibility: 'wide', panels: 'two' };
 
   it('46.01: reads each setting, its default when missing or unknown (#46)', () => {
     expect(readAdmin(new URLSearchParams(''))).toEqual(defaults);
-    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&combine=off&deaths=bars&eligibility=separate&panels=all'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', deaths: 'bars', eligibility: 'separate', panels: 'all' });
+    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&combine=off&charts=on&deaths=bars&eligibility=separate&panels=all'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', eligibility: 'separate', panels: 'all' });
     expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1'))).toEqual(defaults);
   });
 

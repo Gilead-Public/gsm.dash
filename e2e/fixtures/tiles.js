@@ -12,6 +12,9 @@ export const card = (page, id) => page.locator(`.card[data-card="${id}"], .card-
 /** The address settings that give every card the tracker requests a card of its own, for tests of a card on its own (#10, #32). */
 export const SEPARATE = '#combine=off&deaths=separate&eligibility=separate';
 
+/** The address setting that turns the Charts drill-in on (#46), which is off by default. */
+export const CHARTS = 'charts=on';
+
 /**
  * A metric's cards: one for a standard KRI, one per breakdown it shows otherwise, or their parts of a combined card (#32)
  * or a panel (#10).

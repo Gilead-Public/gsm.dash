@@ -1,5 +1,5 @@
 state: drill-in-bar-chart (reports)
-dom: sha256 d6b4179d4835be2c4ae4c1c214bea486bc3323b61d80e178dc92e8896a4575db (66475 characters)
+dom: sha256 b47ad94bd9b62388194d5e98969ef450e362be95e1604d969283b01f0d6329b8 (66485 characters)
 tooltip: none
 drill-in: AE · Bar chart · gsm.viz · barChart · AE: charts 1
   type undefined; labels: SITE0007 | SITE0006 | SITE0016 | SITE0004 | SITE0011 | SITE0013 | SITE0017 | SITE0008 | SITE0002 | SITE0015 | SITE0010 | SITE0012 | SITE0003 | SITE0001 | SITE0005 | SITE0009 | SITE0014
@@ -48,7 +48,7 @@ cards:
   kri0011 · Analysis_kri0011: flags 4
 accessibility:
 - link "← Portfolio":
-  - /url: ./portfolio.html
+  - /url: ./portfolio.html#charts=on
 - text: "STUDY001 ATLAS-1 Virology · Dermatology · P2 · Active · Product A Latest snapshot: 2026-06-30 Eligibility 3.7% 37 / 988"
 - group "Eligibility breakdowns":
   - region "Eligibility status, % of 988 enrolled":

@@ -1,5 +1,5 @@
 state: drill-in-scatter-plot (reports)
-dom: sha256 28d521f6b703cb6c5858f4192f17c9b7c109fc20343a8ca8a0f0972d0b8413f9 (66478 characters)
+dom: sha256 c0f6c18acd2350ebf2a0387be1dca0d7a8441ed5e28b53f470f8b032cd400d41 (66488 characters)
 tooltip: none
 drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
   type undefined; labels: 
@@ -56,7 +56,7 @@ cards:
   kri0011 · Analysis_kri0011: flags 4
 accessibility:
 - link "← Portfolio":
-  - /url: ./portfolio.html
+  - /url: ./portfolio.html#charts=on
 - text: "STUDY001 ATLAS-1 Virology · Dermatology · P2 · Active · Product A Latest snapshot: 2026-06-30 Eligibility 3.7% 37 / 988"
 - group "Eligibility breakdowns":
   - region "Eligibility status, % of 988 enrolled":

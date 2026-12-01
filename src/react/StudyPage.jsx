@@ -73,10 +73,10 @@ function ConfigNotice({ problems }) {
 }
 
 /**
- * @param {{ store: any, studyId: string, back: string, combine?: boolean, layouts?: Record<string, string> }} props `back` is the portfolio's address, with the
+ * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string> }} props `back` is the portfolio's address, with the
  *   view it was left in; `combine` shows similar KRIs in one card (#32).
  */
-export function StudyPage({ store, studyId, back, combine = false, layouts = {} }) {
+export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {} }) {
   const version = useStore(store);
   const root = useRef(/** @type {HTMLDivElement | null} */ (null));
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -94,7 +94,7 @@ export function StudyPage({ store, studyId, back, combine = false, layouts = {} 
   const asOf = store.state.asOf;
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${PANELS.map((p) => layouts[p.setting]).join('|')}|${layouts.panels}`;
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${PANELS.map((p) => layouts[p.setting]).join('|')}|${layouts.panels}`;
   committing.current = true;
 
   // A widget redrawn on its own, or a grid that changes width, may change the height the cards need. Within the page's
@@ -133,7 +133,7 @@ export function StudyPage({ store, studyId, back, combine = false, layouts = {} 
         Show more
       </button>
     ) : null;
-  const shared = { store, studyId, version };
+  const shared = { store, studyId, version, charts };
   const items = arrangeCards(shown, {
     panels: PANELS.map((p) => ({ ...p, layout: layouts[p.setting] ?? 'separate' })),
     everyMetric: layouts.panels === 'all',
@@ -165,7 +165,7 @@ export function StudyPage({ store, studyId, back, combine = false, layouts = {} 
       <div className="tiles cards" ref={grid}>
         {items.map((item) => {
           const group = item.cards;
-          const opened = group.find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID);
+          const opened = charts ? group.find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
           return (
             <Fragment key={group.map((card) => card.spec.id).join('+')}>
               {item.kind === 'panel' ? (
@@ -175,7 +175,7 @@ export function StudyPage({ store, studyId, back, combine = false, layouts = {} 
               ) : (
                 <Card card={group[0]} open={opened === group[0]} {...shared} />
               )}
-              {opened ? <DetailPanel metric={opened.metric} {...shared} /> : null}
+              {opened ? <DetailPanel metric={opened.metric} store={store} studyId={studyId} version={version} /> : null}
               {group.includes(shown[lastKri]) ? expand : null}
             </Fragment>
           );
@@ -297,9 +297,9 @@ function ChartsToggle({ metric, open, store, label = 'Charts' }) {
 /**
  * One card: its header; its one widget or the reason it can't show it; and a footer with the breakdown's notes, the
  * detailed-report link and, on a standard KRI, the Charts drill-in.
- * @param {{ card: import('../app/study-cards.js').Card, open: boolean, store: any, studyId: string, version: number }} props
+ * @param {{ card: import('../app/study-cards.js').Card, open: boolean, store: any, studyId: string, version: number, charts?: boolean }} props
  */
-export function Card({ card, open, store, studyId, version }) {
+export function Card({ card, open, store, studyId, version, charts = false }) {
   const { spec, metric, def, config, problem, kri } = card;
   const link = metric ? reportLink(metric, store.reportBase, location.href, studyId) : null;
   const [notes, setNotes] = useState('');
@@ -313,7 +313,7 @@ export function Card({ card, open, store, studyId, version }) {
       )}
       <div className="tile-foot">
         <NotesMarker notes={notes ? notes.split('\n') : []} />
-        {kri && def ? <ChartsToggle metric={metric} open={open} store={store} /> : null}
+        {charts && kri && def ? <ChartsToggle metric={metric} open={open} store={store} /> : null}
         {link ? (
           <a className="report-link" href={link} target="_blank" rel="noopener">
             Detailed report ↗
@@ -327,9 +327,9 @@ export function Card({ card, open, store, studyId, version }) {
 /**
  * Similar standard KRIs in one card, on by default (#32): a compact header names them, and each is a row, its name and
  * value above its flag bar. One footer holds each one's Charts toggle and, where configured, its detailed-report link.
- * @param {{ cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number }} props
+ * @param {{ cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number, charts?: boolean }} props
  */
-function CombinedCard({ cards, opened, store, studyId, version }) {
+function CombinedCard({ cards, opened, store, studyId, version, charts = false }) {
   const title = COMBINED_CARDS.find((c) => c.cards[0] === cards[0].spec.id)?.title ?? cards.map((c) => c.title).join(' · ');
   const links = cards.flatMap((card) => {
     const href = card.metric ? reportLink(card.metric, store.reportBase, location.href, studyId) : null;
@@ -358,10 +358,12 @@ function CombinedCard({ cards, opened, store, studyId, version }) {
         ))}
       </div>
       <div className="tile-foot">
-        <span className="foot-lab">Charts</span>
-        {cards.map((card) =>
-          card.def ? <ChartsToggle key={card.spec.id} metric={card.metric} open={opened === card} store={store} label={COMBINED_LABELS[card.spec.id] ?? card.title} /> : null,
-        )}
+        {charts ? <span className="foot-lab">Charts</span> : null}
+        {charts
+          ? cards.map((card) =>
+              card.def ? <ChartsToggle key={card.spec.id} metric={card.metric} open={opened === card} store={store} label={COMBINED_LABELS[card.spec.id] ?? card.title} /> : null,
+            )
+          : null}
         {links.length ? (
           <span className="foot-links">
             <span className="foot-lab">Reports</span>
@@ -382,9 +384,9 @@ function CombinedCard({ cards, opened, store, studyId, version }) {
  * drawing its own widget, and one footer with the parts' notes, the metric's detailed-report link and Charts for a KRI
  * part. A part keeps its card's state: one that can't draw shows its card's title above its message. Parts keep their
  * breakdowns' top N, and the cards grow to fit.
- * @param {{ panel: import('../app/study-cards.js').PanelSpec, cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number }} props
+ * @param {{ panel: import('../app/study-cards.js').PanelSpec, cards: import('../app/study-cards.js').Card[], opened: any, store: any, studyId: string, version: number, charts?: boolean }} props
  */
-function Panel({ panel, cards, opened, store, studyId, version }) {
+function Panel({ panel, cards, opened, store, studyId, version, charts = false }) {
   const [parts, setParts] = useState(/** @type {Record<string, { notes: string, state: string }>} */ ({}));
   const metric = cards.find((c) => c.metric)?.metric ?? null;
   const link = metric ? reportLink(metric, store.reportBase, location.href, studyId) : null;
@@ -425,7 +427,7 @@ function Panel({ panel, cards, opened, store, studyId, version }) {
       </div>
       <div className="tile-foot">
         <NotesMarker notes={shown} />
-        {cards.filter((c) => c.kri && c.def).map((c) => (
+        {(charts ? cards.filter((c) => c.kri && c.def) : []).map((c) => (
           <ChartsToggle key={c.spec.id} metric={c.metric} open={opened === c} store={store} />
         ))}
         {link ? (

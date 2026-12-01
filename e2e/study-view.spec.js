@@ -8,7 +8,7 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { latestSnapshot, pooled } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -247,7 +247,7 @@ test('48.08: the study page\'s header, card grid and card headers, for visual co
   await evidence.shot(page, 'a card\'s notes');
 });
 
-test('48.09: at 3, 4 and 5 columns, with the default panels, with a Side by side panel that leaves a row\'s last place empty, and with a Charts panel open, the cards read in the tracker\'s order across and down the grid (#48)', async ({ app, page }) => {
+test('48.09: at 3, 4 and 5 columns, with the default panels, with a Side by side panel that leaves a row\'s last place empty, and, with Charts on, with a Charts panel open, the cards read in the tracker\'s order across and down the grid (#48)', async ({ app, page }) => {
   /** The grid's items in reading order, top row first and left to right, by their place in the page. */
   const reading = () =>
     page.locator('.tiles.cards > *').evaluateAll((els) =>
@@ -260,7 +260,7 @@ test('48.09: at 3, 4 and 5 columns, with the default panels, with a Side by side
   for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=wide']])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
-    await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}`);
+    await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}&${CHARTS}`);
     const count = await page.locator('.tiles.cards > *').count();
     expect(await reading(), `${perrow} columns${more}`).toEqual([...Array(count).keys()]);
     await page.locator('[data-detail-metric]').first().click();

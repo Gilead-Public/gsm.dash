@@ -2,7 +2,7 @@
 // #35: prototype features no requirement backs are gone from both reports. Each check looks for the feature both by
 // what a user sees (its text or accessible name) and by its old markup, so a renamed copy can't slip through.
 import { expect, readData, test } from './fixtures/app.js';
-import { SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
+import { CHARTS, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 import { chooseView, closeControls, control, openOnly } from './fixtures/controls.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -78,7 +78,7 @@ test('35.01: the portfolio has no change log link and no "not site-level" note; 
 
 test('35.02: the study report has no Randomize or play button, no STANDARD / CUSTOM badge on cards or in the Charts panel, no metadata line and no comparison line (#35)', async ({ app, page }) => {
   for (const id of [study.StudyID, 'STUDY006']) {
-    await app.openStudy(id);
+    await app.openStudy(id, undefined, `#${CHARTS}`);
     await expect(page.getByRole('button', { name: /randomi[sz]e/i }), `${id}: Randomize`).toHaveCount(0);
     await expect(page.getByRole('button', { name: /play|pause/i }), `${id}: play`).toHaveCount(0);
     await expect(page.locator('[data-randomize-views], [data-play], .kind'), `${id}: old markup`).toHaveCount(0);
@@ -100,7 +100,7 @@ test('35.02: the study report has no Randomize or play button, no STANDARD / CUS
 test('35.04: both reports without the removed features, for visual comparison with this issue\'s Scope (#35)', async ({ app, page, evidence }) => {
   await app.open();
   await evidence.shot(page, 'portfolio');
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
   await page.locator(`button[data-detail-metric="${KRI}"]`).click();
   await expect(page.locator('.detail')).toBeVisible();
   await evidence.shot(page, 'study, Charts panel open');
@@ -162,7 +162,7 @@ test('35.06: clicking a site in a chart highlights nothing: no site chip, and no
     });
     /** @type {any} */ (window).__charts = made;
   });
-  await app.openStudy(FLAGGED);
+  await app.openStudy(FLAGGED, undefined, `#${CHARTS}`);
   // gsm.viz sets its canvas's cursor as the pointer passes over marks; that hover cue is not a selection.
   const state = () =>
     page.evaluate(() => ({
@@ -219,12 +219,15 @@ test('35.06: clicking a site in a chart highlights nothing: no site chip, and no
   await expect(page.locator('.sitechip, [data-clear-site], .is-sel, .is-dim')).toHaveCount(0);
 });
 
-test('35.07: CTQ cards have no Charts button or panel, and each standard KRI\'s card keeps its Charts drill-in (#35)', async ({ app, page }) => {
+test('35.07: CTQ cards have no Charts button or panel, with Charts on or off, and with Charts on each standard KRI\'s card has its Charts drill-in (#35)', async ({ app, page }) => {
   await app.openStudy(study.StudyID);
-  const toggles = await page.locator('[data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort());
-  expect(toggles, 'by default, a Charts toggle per standard KRI, combined or not').toEqual(portfolio.metrics.filter((/** @type {any} */ m) => TRACKER_CARDS.some((c) => c.kind === 'kri' && c.metric === m.ID)).map((/** @type {any} */ m) => m.MetricID).sort());
+  await expect(page.locator('[data-detail-metric], .detail'), 'Charts off, the default: no Charts button or panel').toHaveCount(0);
   await page.goto('about:blank');
-  await app.openStudy(study.StudyID, undefined, SEPARATE);
+  await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
+  const toggles = await page.locator('[data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort());
+  expect(toggles, 'Charts on: a Charts toggle per standard KRI, combined or not').toEqual(portfolio.metrics.filter((/** @type {any} */ m) => TRACKER_CARDS.some((c) => c.kind === 'kri' && c.metric === m.ID)).map((/** @type {any} */ m) => m.MetricID).sort());
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${CHARTS}`);
   const ctq = page.locator('.card:not(.kri)');
   expect(await ctq.count()).toBe(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
   await expect(ctq.locator('button[data-detail-metric]')).toHaveCount(0);

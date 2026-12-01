@@ -4,7 +4,7 @@
 import { expect, readData, test } from './fixtures/app.js';
 import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
-import { SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { CHARTS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -17,8 +17,8 @@ const shown = catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', deaths: 'stacked', eligibility: 'wide', panels: 'two' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', deaths: 'bars', eligibility: 'separate', panels: 'all' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'stacked', eligibility: 'wide', panels: 'two' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', eligibility: 'separate', panels: 'all' };
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -59,7 +59,7 @@ test('46.01: the Admin button on both reports opens the panel with its settings 
     await open();
     await page.locator('#header-controls [data-open="admin"]').click();
     await expect(page.locator('.admin-pop')).toBeVisible();
-    expect(await page.locator('.admin-pop .ctl > label').allTextContents()).toEqual(['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Premature deaths', 'Eligibility', 'Metric panels']);
+    expect(await page.locator('.admin-pop .ctl > label').allTextContents()).toEqual(['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Eligibility', 'Metric panels']);
     expect(await adminShown(page)).toEqual(DEFAULTS);
     expect(await applied(page)).toEqual({ theme: 'auto', perrow: '4' });
     await closeControls(page);
@@ -272,7 +272,7 @@ test('32.09: by default each pair of similar KRIs shares one card the size of an
   const alone = await kriShown(page);
 
   await page.goto('about:blank');
-  await app.openStudy(study, withLinks, PANELS_OFF);
+  await app.openStudy(study, withLinks, `${PANELS_OFF}&${CHARTS}`);
   const titles = ['Protocol deviations', 'Adverse events', 'Lab abnormalities', 'Queries', 'Data entry and changes'];
   expect(await combinedShown(page), 'on by default').toEqual(PAIRS.map((ids, i) => ({ title: titles[i], ids, stacked: true, aligned: true, oneCard: true, charts: ids.map(metricOf) })));
   expect(await kriShown(page), 'each KRI\'s name, value, sites by flag and their shares and counts, combined').toEqual(alone);
@@ -343,7 +343,7 @@ async function darkStates(page, app) {
   await app.openStudy(study, undefined, '#theme=dark&deaths=bars&eligibility=bars');
   await check('study report, the panels drawn as bars');
   await page.goto('about:blank');
-  await app.openStudy(study, undefined, '#theme=dark');
+  await app.openStudy(study, undefined, `#theme=dark&${CHARTS}`);
   await check('study report');
   await page.locator('.card .card-value').first().hover();
   await check('study report, a value hover');
@@ -362,6 +362,27 @@ async function darkStates(page, app) {
   }
   return { found, charts };
 }
+
+
+test('46.08: by default no card or panel on the study page has a Charts button or a chart panel, in any layout; with Charts on, each standard KRI has its button, which opens its charts, and off takes them away again (#46)', async ({ app, page }) => {
+  const kris = TRACKER_CARDS.filter((c) => c.kind === 'kri').map((c) => /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === c.metric)).MetricID).sort();
+  for (const hash of ['', SEPARATE, '#panels=all', '#deaths=wide&eligibility=bars']) {
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, hash);
+    await expect(page.locator('[data-detail-metric], .detail'), `${hash || 'default'}: no Charts`).toHaveCount(0);
+    await expect(page.locator('.tiles.cards').getByText('Charts', { exact: false }), `${hash || 'default'}: no Charts label`).toHaveCount(0);
+  }
+  // A drill-in left open in an address doesn't show while Charts is off.
+  await chooseAdmin(page, 'charts', 'on');
+  await closeControls(page);
+  expect(await page.locator('[data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort()), 'on: a button per standard KRI').toEqual(kris);
+  await page.locator(`[data-detail-metric="${kris[0]}"]`).click();
+  await expect(page.locator('.tiles.cards > .detail .viz canvas').first(), 'its charts open').toBeVisible();
+  expect(new URL(page.url()).hash, 'the address keeps the setting').toContain('charts=on');
+  await chooseAdmin(page, 'charts', 'off');
+  await closeControls(page);
+  await expect(page.locator('[data-detail-metric], .detail'), 'off again: the button and the open panel go').toHaveCount(0);
+});
 
 test('46.05: in the dark theme, on both reports, text has at least 4.5:1 against its surface, borders and bars 3:1, cell text 4.5:1 on each heat step, and each open chart\'s axis and legend text 4.5:1 against its surface (#46)', async ({ app, page }) => {
   test.setTimeout(120_000);
@@ -391,7 +412,7 @@ test('46.06: both reports in the dark theme, for visual comparison with this iss
   await page.locator('#header-controls [data-open="config"]').click();
   await evidence.shot(page, 'portfolio, Config open');
   await closeControls(page);
-  await app.openStudy(study, undefined, '#theme=dark');
+  await app.openStudy(study, undefined, `#theme=dark&${CHARTS}`);
   await evidence.shot(page, 'study report');
   const kri = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0001'));
   await page.locator(`[data-detail-metric="${kri.MetricID}"]`).click();

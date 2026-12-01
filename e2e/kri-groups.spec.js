@@ -5,7 +5,7 @@
 /** @typedef {MetricMeta & { ID: string, Metric: string }} Meta */
 import { pooled, shownMetrics } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { CHARTS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -259,7 +259,7 @@ test.describe('the standard KRIs\' cards', () => {
       portfolio: (p) => {
         p.metrics.find((/** @type {any} */ x) => x.ID === linked.ID).ReportLink = 'reports/ipd.html';
       },
-    }, SEPARATE);
+    }, `${SEPARATE}&${CHARTS}`);
     const kris = page.locator('.card.kri');
     await expect(kris).toHaveCount(KRIS.length);
     await expect(page.locator('.card.kri :is(.vbtn, .view-name, [data-view-step])')).toHaveCount(0);
