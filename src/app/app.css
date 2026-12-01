@@ -321,7 +321,7 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .tile.kri { gap: 6px; padding: 10px 12px; }
 /* #32: every card the same size; its header gives the value at the visit shown, n / N and a sparkline. */
 /* As many columns as fit at 320px or more, up to the Admin panel's cards per row (#46, #48), filling the row. */
-.tiles.cards { --card-h: 400px; grid-template-columns: repeat(auto-fill, minmax(max(320px, calc((100% - (var(--per-row, 4) - 1) * 12px) / var(--per-row, 4))), 1fr)); }
+.tiles.cards { grid-auto-flow: row; container-type: inline-size; --card-h: 400px; grid-template-columns: repeat(auto-fill, minmax(max(320px, calc((100% - (var(--per-row, 4) - 1) * 12px) / var(--per-row, 4))), 1fr)); }
 .tile.card { --pad-x: 14px; height: max(var(--card-h), var(--card-min, 0px)); padding: 0 var(--pad-x) 12px; }
 .tile.card.kri { --pad-x: 12px; padding-bottom: 10px; }
 /* Similar KRIs in one card, an Admin demo setting. A compact header names the group; the KRIs stack from the top, ruled
@@ -338,18 +338,30 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .part-head .name { padding-right: 10px; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .part-head .card-value { gap: 1px; padding-left: 10px; }
 .part-head .card-value .big { font-size: 15px; font-weight: 600; }
-.flag-bar { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; background: var(--panel-2); }
-.flag-bar i { display: block; flex: 0 1 0; cursor: help; }
-.flag-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: 12px; color: var(--ink-2); }
-.flag-key li { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-.flag-key i { width: 9px; height: 9px; border-radius: 2px; }
-.flag-key .v { color: var(--ink); font-variant-numeric: tabular-nums; }
+.flag-bar, .stack-bar { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; background: var(--panel-2); }
+.stack-bar { height: 12px; }
+.flag-bar i, .stack-bar i { display: block; flex: 0 1 0; cursor: help; }
+.flag-key, .stack-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: 12px; color: var(--ink-2); }
+.flag-key li, .stack-key li { display: flex; align-items: baseline; gap: 4px; }
+.flag-key i, .stack-key i { flex: none; width: 9px; height: 9px; border-radius: 2px; }
+.flag-key .lbl, .stack-key .lbl { overflow-wrap: anywhere; }
+.flag-key .v, .stack-key .v { flex: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tile-foot .foot-lab { font-size: 11.5px; color: var(--ink-2); margin-right: 2px; }
 .card-value { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-left: 12px; border-left: 1px solid var(--line-2); text-align: right; cursor: help; }
 .card-rate { display: flex; align-items: baseline; justify-content: flex-end; column-gap: 5px; white-space: nowrap; }
 .card-value .big { font-size: 24px; line-height: 1.25; }
 .card-rate .unit, .card-nd { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .flag-summary { display: flex; flex-direction: column; gap: 5px; }
+.dist-sec.stack, .stack-summary { display: flex; flex-direction: column; gap: 6px; }
+.panel > .tile-body.panel-parts { gap: 10px; }
+.panel-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.panel-part > .part-title { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.panel.wide > .tile-body.panel-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; align-content: start; }
+.panel.wide[data-parts="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
+@container (width < 652px) {
+  .tile.card.panel.wide { grid-column: auto; }
+  .panel.wide > .tile-body.panel-parts { display: flex; flex-direction: column; }
+}
 .kri-more { align-self: center; justify-self: start; font: inherit; font-size: 12px; padding: 6px 10px; border: 1px dashed var(--line-2); border-radius: 7px; background: none; color: var(--ink-2); cursor: pointer; }
 .tile .fbar { display: flex; gap: 2px; height: 7px; flex: 1; border-radius: 4px; overflow: hidden; }
 .tile .fbar i { display: block; height: 100%; border-radius: 2px; }

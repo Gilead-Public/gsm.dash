@@ -5,7 +5,7 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { countBy, expectedView } from '../test/qual/distributions.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 import { expect, readData, test } from './fixtures/app.js';
-import { ROOM_FOR_EVERY_BAR, styleFromStart, TRACKER_CARDS } from './fixtures/tiles.js';
+import { ROOM_FOR_EVERY_BAR, SEPARATE, styleFromStart, TRACKER_CARDS } from './fixtures/tiles.js';
 
 /**
  * @typedef {object} Metric A breakdown card: its metric's fields, the card's id and the one section it shows (#10).
@@ -215,13 +215,14 @@ const exactly = (value) => new RegExp(`^\\s*${value.replace(/[.*+?^${}()|[\]\\]/
 
 /**
  * Opens the study with cards tall enough for every breakdown's configured top-N, so the values below are compared in
- * full; how a breakdown fits a card of the shipped size is 32.08's (e2e/cards.spec.js).
- * @param {{ openStudy(studyId: string): Promise<void> }} app
+ * full; how a breakdown fits a card of the shipped size is 32.08's (e2e/cards.spec.js). Every card stands alone: the
+ * panels that group a metric's cards are 10.12's to 10.16's.
+ * @param {import('./fixtures/app.js').App} app
  * @param {Page} page
  */
 async function openStudy(app, page) {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
   await expect(body(page, configured[0]).locator('.dist')).toBeVisible();
 }
 
@@ -346,7 +347,7 @@ test.describe('Layout A distribution widget', () => {
         const meta = p.metrics.find((x) => x.ID === 'kri0014');
         meta.WidgetConfigs = { ...meta.WidgetConfigs, 'distribution-bar': { colours: { Eligible: 'rgb(21, 101, 192)', Ineligible: 'rgb(46, 125, 50)' } } };
       },
-    });
+    }, SEPARATE);
     const status = body(page, cardById('eligibility-status')).locator('.dist-sec[data-variable="eligibility_status"]');
     await expect(status.locator('.dist-row[data-category="Eligible"] .b')).toHaveCSS('background-color', 'rgb(21, 101, 192)');
     await expect(status.locator('.dist-row[data-category="Ineligible"] .b')).toHaveCSS('background-color', 'rgb(46, 125, 50)');
@@ -384,7 +385,7 @@ test.describe('Layout A distribution widget', () => {
       snapshot: (snap) => {
         if (snap.distributions) snap.distributions = snap.distributions.filter((d) => d.MetricID !== m.MetricID);
       },
-    });
+    }, SEPARATE);
     await expect(body(page, m)).toHaveAttribute('data-state', 'empty');
     const message = body(page, m).locator('[data-empty="no-rows"]');
     await expect(message).toBeVisible();
@@ -393,7 +394,7 @@ test.describe('Layout A distribution widget', () => {
 
   test('10.08: the rendered widgets, at the shipped card size, are captured for comparison with the Layout A design (visual comparison) (#10)', async ({ app, page, evidence }) => {
     // Not openStudy: the evidence shows what a user sees, not the room for every bar the value checks need.
-    await app.openStudy(study.StudyID);
+    await app.openStudy(study.StudyID, undefined, SEPARATE);
     for (const m of configured) await expect(body(page, m).locator('.dist')).toBeVisible();
     const cardHeight = await page.locator('.tiles.cards').evaluate((g) => getComputedStyle(g).getPropertyValue('--card-h').trim());
     expect(cardHeight, 'the card height in src/app/app.css').toBe('400px');

@@ -68,7 +68,8 @@ test.describe('study page behaviour', () => {
 
   test('hovering a card\'s title shows its metric\'s definition', async ({ page }) => {
     const metric = metricOf('kri0014');
-    await card(page, 'ie-criteria').locator('.tile-head .name').hover();
+    // By default, eligibility's cards share a panel (#10), its header naming the metric.
+    await page.locator('.card.panel[data-panel="eligibility"] > .tile-head .name').hover();
     const tip = page.locator('#gsm-tooltip');
     await expect(tip).toBeVisible();
     await expect(tip).toContainText(metric.Metric);
@@ -179,7 +180,7 @@ const ctqText = (page) => page.locator('.card:not(.kri)').evaluateAll((els) => e
 test.describe('site-flag counts on the study view', () => {
   test('11.01: no card outside the standard KRIs shows site-flag counts, a flag bar or a flag view, by default and when a catalog entry names flag views, which the notice lists (#11)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
-    await expect(page.locator('.card:not(.kri)')).toHaveCount(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
+    await expect(page.locator('.tiles.cards > .card:not(.kri, .panel), .card.panel .panel-part:not(.kri)'), 'every breakdown card, on its own or in a panel').toHaveCount(TRACKER_CARDS.filter((c) => c.kind !== 'kri').length);
     await expect(page.locator('.card.kri .flag-key li[data-flag]').first(), 'the standard KRIs still show theirs').toBeVisible();
     await expect(page.locator(CTQ_FLAG_MARKS)).toHaveCount(0);
     expect(await ctqText(page)).not.toMatch(FLAG_VIEW_TEXT);

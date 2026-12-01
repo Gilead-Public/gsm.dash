@@ -1,6 +1,7 @@
 import { registerWidget } from './registry.js';
 import { esc, fmtInt, fmtPct } from '../util/format.js';
-import { buildDistributionModel } from '../data/distributions.js';
+import { buildDistributionModel, NEUTRAL_COLOUR } from '../data/distributions.js';
+import { stackedBarHtml } from './stacked-bar.js';
 import { distributionConfig } from '../config/distributions.js';
 
 // Layout A distribution bars (design review 2026-11-09) from Reporting_Distributions. Reference
@@ -49,6 +50,44 @@ function sectionHtml(s) {
   </section>`;
 }
 
+// A section drawn as one bar (#10): accent shades by size, each at least 3:1 against the card and the bar's track in the
+// dark theme (#46).
+const SHADES = ['var(--accent)', 'color-mix(in srgb, var(--accent) 65%, var(--panel))', 'color-mix(in srgb, var(--accent) 55%, var(--ink))'];
+const GREY = 'color-mix(in srgb, var(--ink-3) 70%, var(--panel))';
+
+/**
+ * Each bar's colour when its section is drawn as one bar: a configured status colour wins; otherwise a status
+ * section's largest category is neutral and the rest take accent shades by size, a reason section's categories take
+ * them all, and "+ k more" and Not recorded are grey.
+ */
+function barColours(s, configured) {
+  const status = s.bars.some((b) => b.colour);
+  let step = 0;
+  return s.bars.map((b, i) => {
+    if (b.kind !== 'category') return GREY;
+    if (configured?.[b.category]) return configured[b.category];
+    if (status && i === 0) return NEUTRAL_COLOUR;
+    return SHADES[Math.min(step++, SHADES.length - 1)];
+  });
+}
+
+/** A section as one bar split by category, each segment as wide as its count, its values on a line beneath (#10). */
+function sectionBarHtml(s, configured) {
+  const colours = barColours(s, configured);
+  const segments = s.bars.map((b, i) => ({
+    key: b.category ?? b.kind,
+    label: b.label,
+    count: b.count,
+    colour: colours[i],
+    value: s.display === 'percent' ? `${fmtPct(b.percent)} (${fmtInt(b.count)})` : fmtInt(b.count),
+    tip: `<b>${esc(b.label)}</b>: ${fmtInt(b.count)} of ${fmtInt(s.total)}`,
+  }));
+  return `<section class="dist-sec stack" data-source="${esc(s.source)}" data-variable="${esc(s.variable)}" data-display="${s.display}" aria-label="${esc(`${s.title}, ${descriptor(s)}`)}">
+    <div class="sec-head" data-tip="${esc(headTip(s))}"><div class="sub-h">${esc(s.title)}</div><div class="dist-cols">${s.display === 'percent' ? '%' : 'n'}</div></div>
+    ${stackedBarHtml(segments, { wrap: 'stack-summary', bar: 'stack-bar', key: 'stack-key', label: `${s.title} by category`, name: 'category' })}
+  </section>`;
+}
+
 /** The notes a model's sections or joint table carry, each once, for the card's footer (#48). */
 const notesOf = (model) => [
   ...new Set([
@@ -84,11 +123,11 @@ const overflowsAcross = (el) => el.isConnected && el.clientWidth > 0 && el.scrol
  * `config.only` (section keys) or `config.joint` choose what a card shows (#10); the rest is the metric's
  * distribution configuration, merged over the shipped one. The card's header carries the metric's value and n / N
  * (#32). While the breakdown overflows its box, each section shows one bar fewer, the rest going into "+ k more",
- * down to one bar. A breakdown that then fits is marked `data-fits`; the host grows the cards for anything else. It
- * returns the breakdown's notes, which the card shows in its footer (#48).
+ * down to one bar. A breakdown that then fits is marked `data-fits`; the host grows the cards for anything else. In a
+ * panel (#10), `bar` draws each section as one bar. It returns the breakdown's notes, which the card shows in its footer (#48), and its state.
  */
 export function renderDistribution(el, data, config = {}) {
-  const { only = null, joint = null, exclude = null, ...options } = /** @type {any} */ (config);
+  const { only = null, joint = null, exclude = null, bar = false, ...options } = /** @type {any} */ (config);
   const merged = distributionConfig(data.metric, options);
   const draw = (maxBars) => {
     const model = buildDistributionModel({
@@ -104,7 +143,7 @@ export function renderDistribution(el, data, config = {}) {
       maxBars,
     });
     el.dataset.state = model.state;
-    el.innerHTML = html(model);
+    el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null);
     return model;
   };
   el.removeAttribute('data-tight');
@@ -113,17 +152,18 @@ export function renderDistribution(el, data, config = {}) {
   // Joint tables wider than the card may break their headings inside words, which they otherwise keep whole.
   if (model.joint && overflowsAcross(el)) el.toggleAttribute('data-tight', true);
   el.toggleAttribute('data-fits', Boolean(model.sections) && !overflows(el));
-  return { notes: model.state === 'ok' ? notesOf(model) : [] };
+  return { notes: model.state === 'ok' ? notesOf(model) : [], state: model.state };
 }
 
-function html(model) {
+/** @param {any} model @param {Record<string, string> | null} bars Colours configured for a section drawn as one bar, or null to draw bar lists. */
+function html(model, bars) {
   if (model.state === 'missing') return '<div class="dist"><div class="nd">No breakdowns are configured for this metric.</div></div>';
   const { name } = model.header;
   const body = model.state === 'empty'
     ? `<div class="nd" data-empty="${model.reason}">${EMPTY[model.reason]}</div>`
     : model.joint
       ? jointHtml(model.joint, `${name} by ${model.joint.rowLabel.toLowerCase()}`)
-      : model.sections.map(sectionHtml).join('');
+      : model.sections.map((s) => (bars ? sectionBarHtml(s, bars) : sectionHtml(s))).join('');
   return `<div class="dist" role="group" aria-label="${esc(`${name} breakdowns`)}">${body}</div>`;
 }
 

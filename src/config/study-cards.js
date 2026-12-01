@@ -29,6 +29,22 @@ export const STUDY_CARDS = [
 ];
 
 /**
+ * A metric's cards shown as one panel by default (#10), each card a part: the panel's title, the Admin setting that
+ * chooses its layout (Stacked, Side by side, Bars or Separate, #46), and the cards the Bars layout draws as one bar.
+ * @type {Array<{ id: string, title: string, setting: string, cards: string[], bars: string[] }>}
+ */
+export const PANELS = [
+  {
+    id: 'premature-deaths',
+    title: 'Premature Deaths',
+    setting: 'deaths',
+    cards: ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'],
+    bars: ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'],
+  },
+  { id: 'eligibility', title: 'Eligibility', setting: 'eligibility', cards: ['eligibility-status', 'ie-criteria'], bars: ['eligibility-status'] },
+];
+
+/**
  * Standard KRIs shown together in one card by default (#32), by card id, the top one first, with the card's title. A
  * KRI without a pair takes the same layout alone.
  */

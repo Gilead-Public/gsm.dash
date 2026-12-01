@@ -52,8 +52,8 @@ async function capture(page, name, artifact) {
         .filter(([, n]) => n)
         .map(([k, n]) => `${k} ${n}`)
         .join(', ') || 'no marks';
-    // A combined card (#32) is recorded KRI by KRI.
-    const tiles = [...el.querySelectorAll('.card:not(.combined), .card.combined .card-part')].map((t) => `${t.getAttribute('data-card')} · ${t.getAttribute('data-metric-id') ?? '-'}: ${drawn(t)}`);
+    // A combined card (#32) is recorded KRI by KRI, and a panel (#10) part by part.
+    const tiles = [...el.querySelectorAll('.card:not(.combined, .panel), .card.combined .card-part, .card.panel .panel-part')].map((t) => `${t.getAttribute('data-card')} · ${t.getAttribute('data-metric-id') ?? '-'}: ${drawn(t)}`);
     const detail = el.querySelector('.detail');
     const tip = document.getElementById('gsm-tooltip');
     const plain = (/** @type {unknown} */ v) => v === null || ['string', 'number', 'boolean'].includes(typeof v);

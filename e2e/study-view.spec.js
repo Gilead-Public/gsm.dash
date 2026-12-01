@@ -97,7 +97,7 @@ test('48.02: each card\'s header shows its title on the left and, behind a rule 
 });
 
 test('48.03: each card\'s value hover names n and N with the catalog\'s labels, N in the unit shown: per 28 days, 28-day periods of exposure with the exposure days beside them, never N in days; every number equals an independent computation (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
   const tip = page.locator('#gsm-tooltip');
   let per28 = 0;
   for (const c of TRACKER_CARDS) {
@@ -122,7 +122,7 @@ test('48.03: each card\'s value hover names n and N with the catalog\'s labels, 
 });
 
 test('48.04: each breakdown section\'s title and its unit, % or n, share a row, a long title included; hovering the row shows the title, the section\'s total and what each bar shows, the total being the header\'s N for a status section and its n for a reason section (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
   const tip = page.locator('#gsm-tooltip');
   const counted = { Numerator: 0, Denominator: 0 };
   for (const c of BREAKDOWNS) {
@@ -167,7 +167,7 @@ test('48.05: each status section\'s bars show a percentage and a count, both equ
 });
 
 test('48.06: a card with notes has a "* Notes" marker in its footer, whose hover and keyboard focus show them in full and blur or Escape hide; no note stays in the body, and a card without notes has no marker (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, SEPARATE);
   const tip = page.locator('#gsm-tooltip');
   let withNotes = 0;
   for (const c of BREAKDOWNS) {
@@ -208,7 +208,7 @@ test('48.06: a card with notes has a "* Notes" marker in its footer, whose hover
   expect(withNotes, 'cards with notes checked').toBeGreaterThan(0);
 });
 
-test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 320px cards that fit on a page at most 1,720px wide, every card the same size (#48)', async ({ app, page }) => {
+test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 320px cards that fit on a page at most 1,720px wide, every card the same height and, but a Side by side panel two columns wide, the same width (#48)', async ({ app, page }) => {
   for (const [width, perrow, columns] of /** @type {Array<[number, string | null, number]>} */ ([[1440, null, 4], [1440, '3', 3], [1440, '5', 4], [1920, '5', 5], [1920, null, 4], [1280, null, 3], [1000, null, 2]])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
@@ -216,16 +216,21 @@ test('48.07: each row holds the smaller of the Admin panel\'s maximum and the 32
     const seen = await page.locator('.tiles.cards').evaluate((grid) => {
       const cards = [...grid.querySelectorAll(':scope > .card')];
       const boxes = cards.map((c) => c.getBoundingClientRect());
+      const single = cards.filter((c) => !c.classList.contains('wide')).map((c) => c.getBoundingClientRect().width);
+      const gap = Number.parseFloat(getComputedStyle(grid).columnGap);
       return {
         columns: new Set(boxes.map((b) => Math.round(b.left))).size,
-        sizes: new Set(boxes.map((b) => `${b.width.toFixed(1)}×${b.height.toFixed(1)}`)).size,
-        width: Math.min(...boxes.map((b) => b.width)),
+        heights: new Set(boxes.map((b) => b.height.toFixed(1))).size,
+        widths: new Set(single.map((w) => w.toFixed(1))).size,
+        wide: cards.filter((c) => c.classList.contains('wide')).map((c) => Math.abs(c.getBoundingClientRect().width - (2 * single[0] + gap)) < 1),
+        width: Math.min(...single),
         page: /** @type {Element} */ (document.querySelector('.wrap')).getBoundingClientRect().width,
       };
     });
     const where = `${width}px, maximum ${perrow ?? 'default'}`;
     expect(seen.columns, where).toBe(columns);
-    expect(seen.sizes, `${where}: one card size`).toBe(1);
+    expect([seen.heights, seen.widths], `${where}: one card height, and one width for a single card`).toEqual([1, 1]);
+    expect(seen.wide, `${where}: the Side by side panel, two columns and the gap between them`).toEqual([true]);
     expect(seen.width, `${where}: at least 320px`).toBeGreaterThanOrEqual(320);
     expect(seen.page, `${where}: a page at most 1,720px wide`).toBeLessThanOrEqual(Math.min(width, 1720));
   }
@@ -235,9 +240,31 @@ test('48.08: the study page\'s header, card grid and card headers, for visual co
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.openStudy(study.StudyID);
   await evidence.shot(page, 'the study page at 1440px');
-  await card(page, BREAKDOWNS[0].id).locator('.tile-head .card-value').hover();
+  await page.locator('.card.panel[data-panel="eligibility"] > .tile-head .card-value').hover();
   await evidence.shot(page, 'a value hover');
   await page.mouse.move(0, 0);
-  await card(page, 'ie-criteria').locator('.tile-foot .notes').hover();
+  await page.locator('.card.panel[data-panel="eligibility"] > .tile-foot .notes').hover();
   await evidence.shot(page, 'a card\'s notes');
+});
+
+test('48.09: at 3, 4 and 5 columns, with the default panels, with a Side by side panel that leaves a row\'s last place empty, and with a Charts panel open, the cards read in the tracker\'s order across and down the grid (#48)', async ({ app, page }) => {
+  /** The grid's items in reading order, top row first and left to right, by their place in the page. */
+  const reading = () =>
+    page.locator('.tiles.cards > *').evaluateAll((els) =>
+      els
+        .map((e, i) => ({ i, r: e.getBoundingClientRect() }))
+        .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 1 ? a.r.top - b.r.top : a.r.left - b.r.left))
+        .map((x) => x.i),
+    );
+  // Side by side premature deaths can't share the first row's last place at 3 columns, which stays empty.
+  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=wide']])) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}`);
+    const count = await page.locator('.tiles.cards > *').count();
+    expect(await reading(), `${perrow} columns${more}`).toEqual([...Array(count).keys()]);
+    await page.locator('[data-detail-metric]').first().click();
+    await expect(page.locator('.tiles.cards > .detail')).toHaveCount(1);
+    expect(await reading(), `${perrow} columns${more}, Charts open`).toEqual([...Array(count + 1).keys()]);
+  }
 });

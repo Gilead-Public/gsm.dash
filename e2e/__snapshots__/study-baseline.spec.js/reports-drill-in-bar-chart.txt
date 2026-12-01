@@ -1,5 +1,5 @@
 state: drill-in-bar-chart (reports)
-dom: sha256 c163b457078f4eb687187674a5faaafc159cc4a1ca29b7f4288620ced076adbd (69130 characters)
+dom: sha256 d6b4179d4835be2c4ae4c1c214bea486bc3323b61d80e178dc92e8896a4575db (66475 characters)
 tooltip: none
 drill-in: AE · Bar chart · gsm.viz · barChart · AE: charts 1
   type undefined; labels: SITE0007 | SITE0006 | SITE0016 | SITE0004 | SITE0011 | SITE0013 | SITE0017 | SITE0008 | SITE0002 | SITE0015 | SITE0010 | SITE0012 | SITE0003 | SITE0001 | SITE0005 | SITE0009 | SITE0014
@@ -49,7 +49,7 @@ cards:
 accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html
-- text: "STUDY001 ATLAS-1 Virology · Dermatology · P2 · Active · Product A Latest snapshot: 2026-06-30 Eligibility Status 3.7% 37 / 988"
+- text: "STUDY001 ATLAS-1 Virology · Dermatology · P2 · Active · Product A Latest snapshot: 2026-06-30 Eligibility 3.7% 37 / 988"
 - group "Eligibility breakdowns":
   - region "Eligibility status, % of 988 enrolled":
     - text: Eligibility status %
@@ -57,7 +57,6 @@ accessibility:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 2.3%, 23 of 988"': Ineligible 2.3% (23)
       - 'listitem "Potentially Ineligible: 1.4%, 14 of 988"': Potentially Ineligible 1.4% (14)
-- text: Eligibility I/E Criteria 3.7% 37 / 988
 - group "Eligibility breakdowns":
   - region "Top I/E criteria not met, n of 37 ineligible":
     - text: Top I/E criteria not met n
@@ -70,21 +69,19 @@ accessibility:
       - 'listitem "+ 3 more: 12 of 37"': + 3 more 12
       - 'listitem "Not recorded: 3 of 37"': Not recorded 3
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 37. Not recorded: the source value was blank."': "* Notes"
-- text: Premature Deaths – Time Window 1.6% 16 / 988
+- text: Premature Deaths 1.6% 16 / 988
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by time from randomisation, n of 16 deaths":
     - text: Deaths by time from randomisation n
     - list:
       - 'listitem "31–90 days: 10 of 16"': 31–90 days 10
       - 'listitem "≤30 days: 6 of 16"': ≤30 days 6
-- text: Premature Deaths – Eligibility 1.6% 16 / 988
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by eligibility, n of 16 deaths":
     - text: Deaths by eligibility n
     - list:
       - 'listitem "Eligible: 13 of 16"': Eligible 13
       - 'listitem "Ineligible: 3 of 16"': Ineligible 3
-- text: Premature Deaths – Relatedness 1.6% 16 / 988
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by relatedness to treatment, n of 16 deaths":
     - text: Deaths by relatedness to treatment n

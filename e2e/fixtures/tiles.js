@@ -3,21 +3,22 @@
 /** @typedef {import('@playwright/test').Page} Page */
 
 /**
- * A card by its id in the card list (src/config/study-cards.js), or its part of a combined card (#32).
+ * A card by its id in the card list (src/config/study-cards.js), or its part of a combined card (#32) or a panel (#10).
  * @param {Page} page
  * @param {string} id
  */
-export const card = (page, id) => page.locator(`.card[data-card="${id}"], .card-part[data-card="${id}"]`);
+export const card = (page, id) => page.locator(`.card[data-card="${id}"], .card-part[data-card="${id}"], .panel-part[data-card="${id}"]`);
 
-/** The address setting that gives every standard KRI its own card, for tests of a card on its own (#32). */
-export const SEPARATE = '#combine=off';
+/** The address settings that give every card the tracker requests a card of its own, for tests of a card on its own (#10, #32). */
+export const SEPARATE = '#combine=off&deaths=separate&eligibility=separate';
 
 /**
- * A metric's cards: one for a standard KRI, or its part of a combined card (#32); one per breakdown it shows otherwise.
+ * A metric's cards: one for a standard KRI, one per breakdown it shows otherwise, or their parts of a combined card (#32)
+ * or a panel (#10).
  * @param {Page} page
  * @param {string} metricId
  */
-export const tile = (page, metricId) => page.locator(`.card[data-metric-id="${metricId}"], .card-part[data-metric-id="${metricId}"]`);
+export const tile = (page, metricId) => page.locator(`.card:not(.panel)[data-metric-id="${metricId}"], .card-part[data-metric-id="${metricId}"], .panel-part[data-metric-id="${metricId}"]`);
 
 /**
  * The cards the tracker requests, in its order (gsm.roadmap#617, as #10 and #32 specify them): written out here rather
@@ -43,12 +44,13 @@ export const TRACKER_CARDS = [
 ];
 
 /**
- * The cards shown, in page order, a combined card's KRIs in its place (#32): id, title and metric ID.
+ * The cards shown, in page order, a combined card's KRIs (#32) and a panel's parts (#10) in its place: id, title and
+ * metric ID.
  * @param {Page} page
  */
 export const shownCards = (page) =>
-  page.locator('.tiles.cards > .card:not(.combined), .tiles.cards > .card.combined .card-part').evaluateAll((els) =>
-    els.map((c) => [c.getAttribute('data-card'), (c.querySelector(':scope > .tile-head .name, :scope > .part-head .name')?.textContent ?? '').trim(), c.getAttribute('data-metric-id')]),
+  page.locator('.tiles.cards > .card:not(.combined, .panel), .tiles.cards > .card.combined .card-part, .tiles.cards > .card.panel .panel-part').evaluateAll((els) =>
+    els.map((c) => [c.getAttribute('data-card'), (c.querySelector(':scope > .tile-head .name, :scope > .part-head .name, :scope > .part-title')?.textContent ?? '').trim(), c.getAttribute('data-metric-id')]),
   );
 
 /**
@@ -56,7 +58,7 @@ export const shownCards = (page) =>
  * @param {Page} page
  */
 export const cardMetrics = async (page) =>
-  [...new Set(await page.locator('#app .card[data-metric-id], #app .card-part[data-metric-id]').evaluateAll((els) => els.map((t) => t.getAttribute('data-metric-id') ?? '')))].sort();
+  [...new Set(await page.locator('#app .card[data-metric-id], #app .card-part[data-metric-id], #app .panel-part[data-metric-id]').evaluateAll((els) => els.map((t) => t.getAttribute('data-metric-id') ?? '')))].sort();
 
 /**
  * Of the given metrics, those the tracker gives a card: what a study report can show of them (#32).

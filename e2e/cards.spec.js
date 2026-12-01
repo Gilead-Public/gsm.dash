@@ -88,7 +88,7 @@ test.describe('cards of one size, with nothing clipped', () => {
         for (const m of p.metrics) if (['kri0004', 'kri0002', 'kri0011'].includes(m.ID)) m.Metric += long;
         p.metrics = p.metrics.filter((/** @type {any} */ m) => m.ID !== 'kri0009');
       },
-    });
+    }, '#deaths=separate&eligibility=separate');
     await expect(page.locator('.card-part[data-card="kri0009"] .ref-problem')).toBeVisible();
     await expect(page.locator('.card.combined')).toHaveCount(5);
     for (const width of [1280, 1000, 1920]) {

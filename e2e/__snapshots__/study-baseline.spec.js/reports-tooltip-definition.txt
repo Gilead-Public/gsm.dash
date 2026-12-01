@@ -1,5 +1,5 @@
 state: tooltip-definition (reports)
-dom: sha256 6d280f1920aa54b6c085bb039384648a0cf31aad609402c45d921abca5bc98af (67435 characters)
+dom: sha256 92f9cd54e3a28e48c49bb77b71c697bc1fd1cdbf7502a5f27c29a74aa0702713 (64780 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
@@ -28,7 +28,7 @@ cards:
 accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html
-- text: "STUDY006 FALCON-2 Immunology · Respiratory · P1 · Enrolling · Product F Latest snapshot: 2026-06-30 Eligibility Status 3.5% 31 / 879"
+- text: "STUDY006 FALCON-2 Immunology · Respiratory · P1 · Enrolling · Product F Latest snapshot: 2026-06-30 Eligibility 3.5% 31 / 879"
 - group "Eligibility breakdowns":
   - region "Eligibility status, % of 879 enrolled":
     - text: Eligibility status %
@@ -36,7 +36,6 @@ accessibility:
       - 'listitem "Eligible: 96.5%, 848 of 879"': Eligible 96.5% (848)
       - 'listitem "Ineligible: 1.8%, 16 of 879"': Ineligible 1.8% (16)
       - 'listitem "Potentially Ineligible: 1.7%, 15 of 879"': Potentially Ineligible 1.7% (15)
-- text: Eligibility I/E Criteria 3.5% 31 / 879
 - group "Eligibility breakdowns":
   - region "Top I/E criteria not met, n of 31 ineligible":
     - text: Top I/E criteria not met n
@@ -49,21 +48,19 @@ accessibility:
       - 'listitem "+ 3 more: 11 of 31"': + 3 more 11
       - 'listitem "Not recorded: 2 of 31"': Not recorded 2
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 31. Not recorded: the source value was blank."': "* Notes"
-- text: Premature Deaths – Time Window 2.6% 23 / 879
+- text: Premature Deaths 2.6% 23 / 879
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by time from randomisation, n of 23 deaths":
     - text: Deaths by time from randomisation n
     - list:
       - 'listitem "31–90 days: 13 of 23"': 31–90 days 13
       - 'listitem "≤30 days: 10 of 23"': ≤30 days 10
-- text: Premature Deaths – Eligibility 2.6% 23 / 879
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by eligibility, n of 23 deaths":
     - text: Deaths by eligibility n
     - list:
       - 'listitem "Eligible: 19 of 23"': Eligible 19
       - 'listitem "Ineligible: 4 of 23"': Ineligible 4
-- text: Premature Deaths – Relatedness 2.6% 23 / 879
 - group "Early Deaths (90 days) breakdowns":
   - region "Deaths by relatedness to treatment, n of 23 deaths":
     - text: Deaths by relatedness to treatment n

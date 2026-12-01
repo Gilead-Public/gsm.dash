@@ -108,7 +108,7 @@ test('35.04: both reports without the removed features, for visual comparison wi
 
 const FLAGGED = 'STUDY006';
 
-test('35.05: no study card has a view pager or an "i" icon, and each shows one widget, or one per KRI on a combined card; there is no All tiles menu and no Group by category control, and only the tracker\'s widgets have cards (#35)', async ({ app, page }) => {
+test('35.05: no study card has a view pager or an "i" icon, and each shows one widget, or one per part on a combined card or panel; there is no All tiles menu and no Group by category control, and only the tracker\'s widgets have cards (#35)', async ({ app, page }) => {
   for (const id of [study.StudyID, FLAGGED]) {
     await app.openStudy(id, undefined, SEPARATE);
     const cards = page.locator('.card');
@@ -125,12 +125,12 @@ test('35.05: no study card has a view pager or an "i" icon, and each shows one w
     const bodies = await cards.locator('.tile-body').evaluateAll((els) => els.map((el) => [...el.children].map((c) => c.className)));
     for (const [i, kids] of bodies.entries()) expect(kids, `${id}: card ${i + 1} shows one widget`).toHaveLength(1);
 
-    // By default, similar KRIs share a card (#32): one widget per KRI.
+    // By default, similar KRIs share a card (#32) and a metric's cards a panel (#10): one widget per KRI or part.
     await page.goto('about:blank');
     await app.openStudy(id);
     await expect(page.locator('.card.combined'), `${id}: combined cards`).not.toHaveCount(0);
     const parts = await page
-      .locator('.tiles.cards > .card:not(.combined) > .tile-body, .card.combined .card-part > .part-body')
+      .locator('.tiles.cards > .card:not(.combined, .panel) > .tile-body, .card.combined .card-part > .part-body, .card.panel .panel-part > .part-body')
       .evaluateAll((els) => els.map((el) => [el.closest('[data-card]')?.getAttribute('data-card'), el.children.length]));
     expect(parts.sort(), `${id}: one widget per card or per KRI`).toEqual(TRACKER_CARDS.map((c) => [c.id, 1]).sort());
   }

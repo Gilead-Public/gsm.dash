@@ -109,3 +109,44 @@ export function combineCards(cards, pairs) {
   }
   return items;
 }
+
+/** @typedef {{ id: string, title: string, layout: string, bars: string[] }} PanelSpec */
+/** @typedef {{ kind: 'card' | 'combined', cards: Card[] } | { kind: 'panel', panel: PanelSpec, cards: Card[] }} Item */
+
+/**
+ * The grid's items in page order (#10, #32). A configured panel not set to Separate forms when two or more of its cards
+ * are on the page, in its first card's place; with Every metric, so does each other metric's set of cards, Stacked and
+ * titled with the metric's name. Similar KRIs are then combined from the cards left, when combining is on; every other
+ * card stands alone.
+ * @param {Card[]} cards
+ * @param {{ panels: Array<PanelSpec & { cards: string[] }>, everyMetric?: boolean, combined?: Array<{ cards: string[] }> | null }} options
+ * @returns {Item[]}
+ */
+export function arrangeCards(cards, { panels, everyMetric = false, combined = null }) {
+  const at = new Map(cards.map((c, i) => [c.spec.id, i]));
+  const first = (/** @type {Card[]} */ group) => Math.min(...group.map((c) => /** @type {number} */ (at.get(c.spec.id))));
+  const configured = new Set(panels.flatMap((p) => p.cards));
+  const taken = new Set();
+  /** @type {Array<{ index: number, item: Item }>} */
+  const placed = [];
+  const form = (/** @type {PanelSpec} */ panel, /** @type {Card[]} */ members) => {
+    if (members.length < 2) return;
+    for (const c of members) taken.add(c.spec.id);
+    placed.push({ index: first(members), item: { kind: 'panel', panel, cards: members } });
+  };
+  for (const p of panels) {
+    if (p.layout !== 'separate') form({ id: p.id, title: p.title, layout: p.layout, bars: p.bars }, cards.filter((c) => p.cards.includes(c.spec.id)));
+  }
+  if (everyMetric) {
+    /** @type {Map<string, Card[]>} */
+    const byMetric = new Map();
+    for (const c of cards) if (c.metric && !configured.has(c.spec.id)) byMetric.set(c.metric.MetricID, [...(byMetric.get(c.metric.MetricID) ?? []), c]);
+    for (const [id, members] of byMetric) form({ id, title: members[0].metric.Metric, layout: 'stacked', bars: [] }, members);
+  }
+  const rest = cards.filter((c) => !taken.has(c.spec.id));
+  for (const group of combined ? combineCards(rest, combined.map((c) => c.cards)) : rest.map((c) => [c])) {
+    const whole = Boolean(combined?.some((c) => c.cards.length === group.length && c.cards.every((id, i) => group[i].spec.id === id)));
+    placed.push({ index: first(group), item: { kind: whole ? 'combined' : 'card', cards: group } });
+  }
+  return placed.sort((a, b) => a.index - b.index).map((p) => p.item);
+}
