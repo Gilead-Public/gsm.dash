@@ -54,16 +54,19 @@ panels:
             title: Premature Deaths – Time Window
             section: Numerator:drv_premature_death_status
             bar: true
+            hidden: true
           - type: distribution
             id: premature-deaths-eligibility
             title: Premature Deaths – Eligibility
             section: Numerator:drv_eligibility_status
             bar: true
+            hidden: true
           - type: distribution
             id: premature-deaths-related
             title: Premature Deaths – Relatedness
             section: Numerator:drv_treatment_related_death
             bar: true
+            hidden: true
   - id: ip-treatment
     title: IP and treatment
     layout: wide

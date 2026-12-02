@@ -117,7 +117,7 @@ const expectedGrid = (out = [], separate = false) =>
     return metrics.length ? [`${p.id}: ${metrics.flatMap((m) => m.widgets).join(' ')}`] : [];
   });
 
-/** The widgets the default page shows; with `SEPARATE` the premature death breakdowns show too (#46). */
+/** The widgets the default page shows; with `SEPARATE` the hidden breakdowns show too (#46). */
 const SHOWN_BY_DEFAULT = new Set(DEFAULT_CARDS.map((c) => c.id));
 
 /** The nine standard KRIs, in page order: the metrics of the Protocol deviations, Safety, and EDC and queries panels. */

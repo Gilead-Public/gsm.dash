@@ -365,10 +365,10 @@ test('10.16: each panel layout, light and dark, for visual comparison with the 2
   for (const theme of ['light', 'dark']) {
     for (const [label, layouts] of [
       ['the defaults: Premature Deaths Stacked with its table, Eligibility Side by side', ''],
-      ['both Stacked, the premature death breakdowns shown', `deaths=stacked&${SHOWN}&eligibility=stacked`],
-      ['both Side by side, the premature death breakdowns shown', `deaths=wide&${SHOWN}&eligibility=wide`],
-      ['both Bars, the premature death breakdowns shown', `deaths=bars&${SHOWN}&eligibility=bars`],
-      ['both Separate, the premature death breakdowns shown', `deaths=separate&${SHOWN}&eligibility=separate`],
+      ['both Stacked, Optional breakdowns shown', `deaths=stacked&${SHOWN}&eligibility=stacked`],
+      ['both Side by side, Optional breakdowns shown', `deaths=wide&${SHOWN}&eligibility=wide`],
+      ['both Bars, Optional breakdowns shown', `deaths=bars&${SHOWN}&eligibility=bars`],
+      ['both Separate, Optional breakdowns shown', `deaths=separate&${SHOWN}&eligibility=separate`],
     ]) {
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, `#theme=${theme}${layouts ? `&${layouts}` : ''}`);

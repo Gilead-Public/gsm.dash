@@ -107,15 +107,11 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
 }
 
 /**
- * The cards without the breakdowns a summary table in the panel `panelId` summarises: those of a metric whose table
- * there draws. The Admin panel's Premature death breakdowns, Hidden (#46). Other metrics' breakdowns stay.
+ * The cards without the breakdowns the panels mark hidden, in any panel: the Admin panel's Optional breakdowns,
+ * Hidden (#46, #52).
  * @param {Card[]} cards
- * @param {string} panelId
  */
-export function hideBreakdowns(cards, panelId) {
-  const tabled = new Set(cards.filter((c) => c.spec.panel === panelId && c.spec.type === 'table' && c.def).map((c) => c.spec.metric));
-  return cards.filter((c) => !(c.spec.panel === panelId && c.spec.type === 'distribution' && tabled.has(c.spec.metric)));
-}
+export const withoutOptional = (cards) => cards.filter((c) => !c.spec.optional);
 
 /** @typedef {{ key: string, place: string, label: string | null, metric: any, cards: Card[] }} Block */
 /** @typedef {{ id: string, title: string, layout: string, wide: boolean, bars: boolean, category: boolean, blocks: Block[] }} Item */

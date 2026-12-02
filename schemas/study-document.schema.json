@@ -105,7 +105,8 @@
             "title": { "$ref": "#/$defs/text" },
             "section": { "$ref": "#/$defs/section" },
             "exclude": { "type": "array", "items": { "type": "string" } },
-            "bar": { "description": "Drawn as one bar under the Bars layout (#10).", "type": "boolean" }
+            "bar": { "description": "Drawn as one bar under the Bars layout (#10).", "type": "boolean" },
+            "hidden": { "description": "Left out of its panel until the Admin panel's Optional breakdowns shows it (#46).", "type": "boolean" }
           }
         },
         {

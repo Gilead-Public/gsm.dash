@@ -3,9 +3,9 @@
 // takes the saved one, silently. Views are kept per reports folder, so another portfolio neither sees nor changes them;
 // the Admin settings stay in the address only. Every storage call is guarded: a browser that refuses storage leaves
 // the reports working from the address alone.
-import { ADMIN_SETTINGS } from './admin-settings.js';
+import { ADMIN_SETTINGS, RETIRED_ADMIN_KEYS } from './admin-settings.js';
 
-const ADMIN_KEYS = new Set(ADMIN_SETTINGS.map(([key]) => key));
+const ADMIN_KEYS = new Set([...ADMIN_SETTINGS.map(([key]) => key), ...RETIRED_ADMIN_KEYS]);
 
 /** @param {string} pathname The page's path; its folder names the portfolio. */
 export const viewKey = (pathname) => `gsm.dash:view:${pathname.replace(/[^/]*$/, '')}`;

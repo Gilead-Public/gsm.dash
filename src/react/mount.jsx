@@ -75,7 +75,7 @@ function StudyReport({ store, studyId }) {
   return (
     <>
       {host && createPortal(<AdminMenu admin={admin} onChange={change} panels={store.panels} />, host)}
-      <StudyPage store={store} studyId={studyId} back={`./portfolio.html${location.hash}`} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} deathParts={admin.deathparts === 'shown'} />
+      <StudyPage store={store} studyId={studyId} back={`./portfolio.html${location.hash}`} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} />
     </>
   );
 }

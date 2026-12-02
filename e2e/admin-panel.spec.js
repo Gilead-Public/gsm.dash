@@ -17,13 +17,14 @@ const shown = catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', deathparts: 'hidden', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', deathparts: 'shown', eligibility: 'separate' };
-/** The layout settings, which show only on a study report whose panels include their panel (#46). */
-const LAYOUT_SETTINGS = ['deaths', 'eligibility'];
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' };
+/** The panel settings, which show only on a study report whose panels they act on (#46). */
+const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
+const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
 /** @param {Record<string, string>} settings */
-const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !LAYOUT_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Premature death breakdowns', 'Eligibility'];
+const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
+const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -60,7 +61,7 @@ const portfolioShown = (page) => page.locator('#app > .layout').waitFor();
 const studyShown = (page, id) => page.locator(`#app > [data-study="${id}"] .card`).first().waitFor();
 
 test('46.01: the Admin button on both reports opens the panel with its settings at their defaults; a changed setting survives a reload, a study link and its back link, and Reset restores the defaults (#46)', async ({ app, page }) => {
-  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !['Premature deaths', 'Eligibility'].includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS, DEFAULTS]])) {
+  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !PANEL_LABELS.includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS, DEFAULTS]])) {
     await open();
     await page.locator('#header-controls [data-open="admin"]').click();
     await expect(page.locator('.admin-pop')).toBeVisible();
@@ -70,7 +71,7 @@ test('46.01: the Admin button on both reports opens the panel with its settings 
     await closeControls(page);
   }
 
-  await app.open(`#${new URLSearchParams(Object.entries(CHANGED).filter(([k]) => LAYOUT_SETTINGS.includes(k)))}`);
+  await app.open(`#${new URLSearchParams(Object.entries(CHANGED).filter(([k]) => PANEL_SETTINGS.includes(k)))}`);
   for (const [key, value] of Object.entries(onPortfolio(CHANGED))) await chooseAdmin(page, key, value);
   expect(adminParams(address(page))).toEqual(CHANGED);
   const left = page.url();
@@ -122,7 +123,7 @@ test('46.01: Admin settings changed on a study report survive its reload and its
   expect(await control(page, 'select[data-heatmap]').inputValue()).toBe('rate');
 });
 
-test('46.10: a study report names each layout setting\'s default for its panel\'s layout in the study\'s own panels, the first one\'s when two share the id, whose choice then changes both; it leaves out a setting whose panel it lacks, the portfolio leaves out both, and the address keeps them for the reports\' links (#46)', async ({ app, page }) => {
+test('46.10: a study report names each layout setting\'s default for its panel\'s layout in the study\'s own panels, the first one\'s when two share the id, whose choice then changes both; it leaves out a layout setting whose panel it lacks, and Optional breakdowns when nothing is hidden; the portfolio leaves out all three, and the address keeps them for the reports\' links (#46)', async ({ app, page }) => {
   const LAYOUTS = ['Stacked', 'Side by side', 'Bars', 'Separate'];
   const choices = (/** @type {string} */ key) => page.locator(`.admin-pop button[data-admin="${key}"]`).allTextContents();
   const labels = () => page.locator('.admin-pop .ctl > label').allTextContents();
@@ -131,23 +132,23 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   await app.openStudy(study);
   expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Side by side)', ...LAYOUTS]]);
 
-  await app.open('#deaths=bars&eligibility=separate');
-  expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !['Premature deaths', 'Eligibility'].includes(l)));
+  await app.open('#deaths=bars&optional=shown&eligibility=separate');
+  expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !PANEL_LABELS.includes(l)));
   await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
   await studyShown(page, study);
-  expect(await adminShown(page), 'its study link carries them').toMatchObject({ deaths: 'bars', eligibility: 'separate' });
+  expect(await adminShown(page), 'its study link carries them').toMatchObject({ deaths: 'bars', optional: 'shown', eligibility: 'separate' });
 
   const deaths = (/** @type {string} */ layout) => ({ id: 'premature-deaths', title: `Deaths ${layout}`, layout, metrics: [{ metric: 'kri0015', widgets: [{ type: 'distribution', id: `window-${layout}`, title: 'Window', section: 'Numerator:drv_premature_death_status' }] }] });
   await page.goto('about:blank');
-  await app.openReport(study, { document: (/** @type {any} */ doc) => void (doc.panels = [deaths('wide'), deaths('stacked')]) }, '#eligibility=separate');
+  await app.openReport(study, { document: (/** @type {any} */ doc) => void (doc.panels = [deaths('wide'), deaths('stacked')]) }, '#optional=shown&eligibility=separate');
   await page.locator('.tiles.cards > .card.panel').first().waitFor();
-  expect(await labels(), 'no Eligibility panel, so no Eligibility setting').toEqual(LABELS.filter((l) => l !== 'Eligibility'));
+  expect(await labels(), 'no Eligibility panel and nothing hidden, so neither setting').toEqual(LABELS.filter((l) => !['Optional breakdowns', 'Eligibility'].includes(l)));
   expect(await choices('deaths'), 'named for the first of the two panels').toEqual(['Default (Side by side)', ...LAYOUTS]);
   const layouts = () => page.locator('.card.panel[data-panel="premature-deaths"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-layout')));
   expect(await layouts()).toEqual(['wide', 'stacked']);
   await chooseAdmin(page, 'deaths', 'bars');
   expect(await layouts(), 'a choice changes both').toEqual(['bars', 'bars']);
-  expect([address(page).get('eligibility'), (await backLink()).get('eligibility')], 'the address and back link keep the setting left out').toEqual(['separate', 'separate']);
+  expect([address(page).get('eligibility'), (await backLink()).get('eligibility'), address(page).get('optional'), (await backLink()).get('optional')], 'the address and back link keep the settings left out').toEqual(['separate', 'separate', 'shown', 'shown']);
 });
 
 test('46.02: with Theme on Auto both reports follow the system\'s light or dark setting; Light and Dark override it (#46)', async ({ app, page }) => {

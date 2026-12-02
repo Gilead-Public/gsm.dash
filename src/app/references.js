@@ -51,9 +51,10 @@ export const RETIRED_VIEWS = ['scalar-tile', 'trend-mini', 'flag-dist', 'bar-out
  * card shows them. The built-in page widgets and drill-in tabs are code, not runtime configuration, so they are
  * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship. `panels` and
  * `breakdowns` are the study document's (#52). Only the panels select widgets (#12): a catalog `Widget` is listed when
- * it is unknown or retired, and whether a breakdown applies is judged on the widgets the panels request.
+ * it is unknown or retired, and whether a breakdown applies is judged on the widgets the panels request. A hidden
+ * breakdown's card isn't on the page until it's shown, so its metric being inactive or not site-level is listed too.
  * @param {any[]} catalog Every catalog metric, shown or not.
- * @param {{ breakdowns: Record<string, any>, panels: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} sources `studyId` fills the `{StudyID}` in report links.
+ * @param {{ breakdowns: Record<string, any>, panels: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string, hidden?: boolean, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} sources `studyId` fills the `{StudyID}` in report links.
  * @returns {Problem[]}
  */
 export function configProblems(
@@ -91,6 +92,10 @@ export function configProblems(
       const reference = `Widget "${w.id}" in the study page's panels`;
       if (!['flag-status', 'distribution', 'table'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
       if (!['distribution', 'table'].includes(w.type) || !metric) continue;
+      if (w.hidden && (metric.Active === false || metric.GroupLevel !== 'Site')) {
+        const why = metric.Active === false ? 'is inactive' : `is a ${metric.GroupLevel ?? 'non-site'}-level metric, and the study page shows site-level metrics only`;
+        problems.push({ reference, reason: `${metric.Abbreviation} (${metric.MetricID}) ${why}` });
+      }
       const sections = distributionConfig(metric, breakdowns, widgetOptions(metric, 'distribution-bar') ?? {}, catalog)?.sections;
       const named = w.type === 'table' ? tableSections(/** @type {any} */ (w)) : [w.section];
       const misshapen = w.type === 'table' ? tableProblem(/** @type {any} */ (w)) : null;

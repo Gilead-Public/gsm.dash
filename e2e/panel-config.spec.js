@@ -74,13 +74,13 @@ const rowsOf = (/** @type {Page} */ page, /** @type {string} */ id) =>
     .locator('.dist-row')
     .evaluateAll((rows) => rows.map((r) => `${r.querySelector('.lbl')?.textContent?.trim()} ${r.querySelector('.v')?.textContent?.replace(/\s+/g, ' ').trim()}`));
 
-test('52.01: by default the study page shows the configured panels in order, each with its metrics and each metric\'s widgets in order, the premature death breakdowns when the Admin panel shows them (#52)', async ({ app, page }) => {
+test('52.01: by default the study page shows the configured panels in order, each with its metrics and each metric\'s widgets in order, its hidden breakdowns when Optional breakdowns shows them (#52)', async ({ app, page }) => {
   const shown = new Set(DEFAULT_CARDS.map((c) => c.id));
   const want = (/** @type {boolean} */ all) =>
     DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, wide: p.layout === 'wide', metrics: p.metrics.map((m) => ({ metric: metricOf(m.metric).MetricID, widgets: m.widgets.filter((w) => all || shown.has(w)) })) }));
   const panels = async () => (await panelsShown(page)).map((p) => ({ id: p.id, title: p.title, wide: p.wide, metrics: p.metrics.map((m) => ({ metric: m.metric, widgets: m.widgets })) }));
   await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
-  expect(await panels(), 'the premature death breakdowns shown').toEqual(want(true));
+  expect(await panels(), 'Optional breakdowns shown').toEqual(want(true));
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
   expect(await panels(), 'by default').toEqual(want(false));
@@ -281,11 +281,64 @@ test('52.09: a metric with breakdowns under both its ID and its MetricID shows w
   await expect(card(page, 'study-disposition').locator('.dist-sec').first(), 'another metric\'s breakdown').toBeVisible();
 });
 
+test('52.11: a hidden breakdown isn\'t on the page by default; with Optional breakdowns Shown it appears in its configured place, in any panel; its configuration problem is in the notice either way, and its placeholder shows only when shown (#52)', async ({ app, page }) => {
+  const ie = metricOf('kri0014');
+  const breakdown = (/** @type {string} */ id, /** @type {string} */ section, more = {}) => ({ type: 'distribution', id, title: id, section, ...more });
+  const panels = [
+    { id: 'eligibility', title: 'Eligibility', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: [breakdown('status', 'Denominator:drv_eligibility_status', { hidden: true }), breakdown('criteria', 'Numerator:ietestcd'), breakdown('nope', 'Numerator:nope', { hidden: true })] }] },
+    { id: 'safety', title: 'Safety', metrics: [{ metric: 'kri0001', widgets: [FLAGS] }, { metric: 'kri0015', widgets: [breakdown('window', 'Numerator:drv_premature_death_status', { hidden: true })] }] },
+    { id: 'other', title: 'Other', metrics: [{ metric: 'kri0013', widgets: [breakdown('inactive', 'Numerator:x', { hidden: true }), breakdown('inactive-typo', 'Numerator:xx', { hidden: true })] }, { metric: 'qtl0001', widgets: [breakdown('study-level', 'Numerator:y', { hidden: true })] }] },
+  ];
+  const inactive = metricOf('kri0013');
+  const studyLevel = metricOf('qtl0001');
+  const notice = [
+    `Breakdown "Numerator:nope" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`,
+    `Widget "inactive" in the study page's panels: ${inactive.Abbreviation} (${inactive.MetricID}) is inactive.`,
+    `Widget "inactive-typo" in the study page's panels: ${inactive.Abbreviation} (${inactive.MetricID}) is inactive.`,
+    `Breakdown "Numerator:xx" in the study page's panels: ${inactive.Abbreviation} (${inactive.MetricID}) has no such breakdown configured.`,
+    `Widget "study-level" in the study page's panels: ${studyLevel.Abbreviation} (${studyLevel.MetricID}) is a Study-level metric, and the study page shows site-level metrics only.`,
+  ];
+  const change = (/** @type {any} */ doc) => {
+    doc.panels = panels;
+    Object.assign(doc.breakdowns, { kri0013: { sections: { 'Numerator:x': {} } }, qtl0001: { sections: { 'Numerator:y': {} } } });
+  };
+  const parts = () => page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => [e.getAttribute('data-panel'), [...e.querySelectorAll('.panel-part')].map((x) => x.getAttribute('data-card'))]));
+  for (const [hash, want] of /** @type {Array<[string, any[]]>} */ ([
+    ['', [['eligibility', ['criteria']], ['safety', ['kri0001']]]],
+    [`#${SHOWN}`, [['eligibility', ['status', 'criteria', 'nope']], ['safety', ['kri0001', 'window']], ['other', ['inactive', 'inactive-typo', 'study-level']]]],
+  ])) {
+    const what = hash ? 'shown' : 'by default';
+    await page.goto('about:blank');
+    await app.openReport(study.StudyID, { document: change }, hash);
+    await page.locator('.tiles.cards > .card.panel').first().waitFor();
+    expect(await parts(), `${what}: each panel's parts in their configured places`).toEqual(want);
+    expect(await page.locator('.config-notice li').allInnerTexts(), `${what}: the notice`).toEqual(notice);
+    await expect(page.locator('.ref-problem'), `${what}: the placeholders`).toHaveCount(hash ? 4 : 0);
+  }
+  await expect(card(page, 'nope').locator('.ref-problem')).toContainText(`Breakdown "Numerator:nope" for the card "nope"`);
+  await expect(card(page, 'status').locator('.dist-sec').first(), 'a hidden breakdown draws once shown').toBeVisible();
+});
+
+test('52.09: a hidden breakdown naming an unknown section is listed in the notice by default, and shows its placeholder once Optional breakdowns shows it (#52)', async ({ app, page }) => {
+  const ie = metricOf('kri0014');
+  const change = (/** @type {any} */ doc) => void doc.panels.find((/** @type {any} */ p) => p.id === 'eligibility').metrics[0].widgets.push({ type: 'distribution', id: 'typo', title: 'Typo', section: 'Numerator:ietestcdd', hidden: true });
+  const listed = `Breakdown "Numerator:ietestcdd" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`;
+  for (const hash of ['', `#${SHOWN}`]) {
+    await page.goto('about:blank');
+    await app.openReport(study.StudyID, { document: change }, hash);
+    await page.locator('.tiles.cards > .card.panel').first().waitFor();
+    expect(await page.locator('.config-notice li').allInnerTexts(), hash || 'by default').toEqual([listed]);
+    await expect(card(page, 'typo').locator('.ref-problem'), hash || 'by default').toHaveCount(hash ? 1 : 0);
+  }
+  await expect(card(page, 'typo').locator('.ref-problem')).toContainText('Breakdown "Numerator:ietestcdd" for the card "Typo"');
+});
+
 test('52.08: a panels block that isn\'t in the configuration\'s shape is refused with the document: the report shows its error state and no panel (#52)', async ({ app, page }) => {
   for (const [what, panels] of /** @type {Array<[string, any]>} */ ([
     ['an unknown layout', [{ id: 'one', title: 'One', layout: 'bars', metrics: [{ metric: 'kri0014', widgets: [FLAGS] }] }]],
     ['a breakdown without a section', [{ id: 'one', title: 'One', metrics: [{ metric: 'kri0014', widgets: [{ type: 'distribution', id: 'x', title: 'X' }] }] }]],
     ['an empty list', []],
+    ['a hidden that is not a boolean', [{ id: 'one', title: 'One', metrics: [{ metric: 'kri0014', widgets: [{ type: 'distribution', id: 'x', title: 'X', section: 'Denominator:drv_eligibility_status', hidden: 'false' }] }] }]],
   ])) {
     await page.goto('about:blank');
     await openWith(app, panels);

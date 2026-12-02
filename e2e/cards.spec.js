@@ -235,7 +235,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       },
     };
     for (const [hash, separate] of /** @type {Array<[string, boolean]>} */ ([[`#${SHOWN}`, false], [SEPARATE, true]])) {
-      const what = separate ? 'own cards' : 'as configured, the premature death breakdowns shown';
+      const what = separate ? 'own cards' : 'as configured, Optional breakdowns shown';
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
       await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();

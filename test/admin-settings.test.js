@@ -5,12 +5,12 @@ import { arrangePanels } from '../src/app/study-cards.js';
 import { renderKriSummary } from '../src/widgets/kri-summary.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
-  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', deathparts: 'hidden', eligibility: 'auto' };
+  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
 
   it('46.01: reads each setting, its default when missing or unknown (#46)', () => {
     expect(readAdmin(new URLSearchParams(''))).toEqual(defaults);
-    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&combine=off&charts=on&deaths=bars&deathparts=shown&eligibility=separate'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', deathparts: 'shown', eligibility: 'separate' });
-    expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1&deathparts=yes'))).toEqual(defaults);
+    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&combine=off&charts=on&deaths=bars&optional=shown&eligibility=separate'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' });
+    expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1&optional=yes'))).toEqual(defaults);
   });
 
   it('46.01: rewrites only its own settings, leaving every other param as it was (#46)', () => {
@@ -29,8 +29,20 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
     expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
     for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);
-    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'perrow', 'cfgpanel', 'legend', 'combine', 'charts', 'deathparts']);
+    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'perrow', 'cfgpanel', 'legend', 'combine', 'charts']);
     expect(readAdmin(new URLSearchParams('deaths=bars&eligibility=separate')), 'read whether shown or not').toMatchObject({ deaths: 'bars', eligibility: 'separate' });
+  });
+
+  it('46.10: Optional breakdowns shows only where the panels mark a breakdown hidden, in any panel; the address keeps its value either way (#46)', () => {
+    const has = (panels) => shownSettings(panels).some(([key]) => key === 'optional');
+    const panel = (...widgets) => ({ id: 'p', title: 'P', metrics: [{ metric: 'kri0014', widgets }] });
+    const breakdown = (more = {}) => ({ type: 'distribution', id: 'b', title: 'B', section: 'Numerator:ietestcd', ...more });
+    expect(has(readStudyView().panels), 'the example').toBe(true);
+    expect(has([panel(breakdown({ hidden: true }))]), 'any panel').toBe(true);
+    expect(has([panel(breakdown(), { type: 'flag-status' })]), 'nothing hidden').toBe(false);
+    expect(has([panel(breakdown({ hidden: false }))]), 'hidden: false').toBe(false);
+    for (const none of [null, undefined, []]) expect(has(none), String(none)).toBe(false);
+    expect(readAdmin(new URLSearchParams('optional=shown')).optional).toBe('shown');
   });
 
   it('32.01: a KRI\'s flag bar has a segment for each flag with sites, as wide as its count, whose hover gives its count of all sites; the line under it gives every flag\'s share and count, No flag included (#32)', () => {

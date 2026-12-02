@@ -6,7 +6,7 @@ import { esc } from '../util/format.js';
 import { configProblems, problemText, resolveView } from '../app/references.js';
 import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
-import { arrangePanels, hideBreakdowns, studyCards } from '../app/study-cards.js';
+import { arrangePanels, studyCards, withoutOptional } from '../app/study-cards.js';
 import { ADMIN_LAYOUTS } from '../app/admin-settings.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
@@ -71,11 +71,11 @@ function ConfigNotice({ problems }) {
 }
 
 /**
- * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, deathParts?: boolean }} props `back` is the portfolio's address, with the
+ * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean }} props `back` is the portfolio's address, with the
  *   view it was left in; `combine` keeps a panel's metrics together (#32); `layouts` holds the Admin panel's layout
  *   overrides by setting (#46).
  */
-export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, deathParts = false }) {
+export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false }) {
   const version = useStore(store);
   const root = useRef(/** @type {HTMLDivElement | null} */ (null));
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -93,7 +93,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const asOf = store.state.asOf;
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${deathParts}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}`;
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}`;
   committing.current = true;
 
   // A widget redrawn on its own, or a grid that changes width, may change the height the cards need. Within the page's
@@ -124,7 +124,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const panels = store.panels ?? [];
   const breakdowns = store.breakdowns ?? {};
   const configured = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels, breakdowns });
-  const cards = deathParts ? configured : hideBreakdowns(configured, ADMIN_LAYOUTS.deaths);
+  const cards = optional ? configured : withoutOptional(configured);
   const hidden = cards.filter((c) => c.hidden);
   const items = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
     layouts: Object.fromEntries(Object.entries(ADMIN_LAYOUTS).map(([setting, id]) => [id, layouts[setting] === 'auto' ? undefined : layouts[setting]])),

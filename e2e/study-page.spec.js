@@ -21,7 +21,7 @@ const study = /** @type {StudyEntry} */ (studies.find((s) => s.snapshots.length 
 const cardless = metricOf('ctq0002');
 /**
  * The widgets as they should read, in page order: each id, no title of its own while it can draw, and its metric. With
- * `SEPARATE`, every configured widget; by default, all but the premature death breakdowns (#46).
+ * `SEPARATE`, every configured widget; by default, all but the hidden breakdowns (#46).
  */
 const EXPECTED = TRACKER_CARDS.map((c) => [c.id, '', metricOf(c.metric).MetricID]);
 const BY_DEFAULT = DEFAULT_CARDS.map((c) => [c.id, '', metricOf(c.metric).MetricID]);

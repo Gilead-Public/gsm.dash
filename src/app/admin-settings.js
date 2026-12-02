@@ -20,22 +20,30 @@ export const ADMIN_SETTINGS = [
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
   ['deaths', 'auto', LAYOUTS],
-  ['deathparts', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
+  ['optional', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
   ['eligibility', 'auto', LAYOUTS],
 ];
 
+/** Admin parameters no longer read (#46): neither a setting nor part of the portfolio's view. */
+export const RETIRED_ADMIN_KEYS = ['deathparts'];
+
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', deathparts: 'Premature death breakdowns', eligibility: 'Eligibility' };
+export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility' };
+
+/** Whether the panels mark any breakdown hidden (#52). @param {PanelSpec[] | null | undefined} panels */
+const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m) => (m.widgets ?? []).some((w) => w.type === 'distribution' && w.hidden)));
 
 /**
  * The settings the Admin panel shows. A layout setting shows only when the study's panels include its panel, its
- * default named for that panel's layout (the first's, when two share the id); the portfolio, which has no panels,
- * shows none. The address keeps a hidden setting's value either way.
+ * default named for that panel's layout (the first's, when two share the id), and Optional breakdowns only when they
+ * mark a breakdown hidden; the portfolio, which has no panels, shows none of the three. The address keeps a setting's
+ * value either way.
  * @param {PanelSpec[] | null | undefined} panels
  * @returns {Setting[]}
  */
 export function shownSettings(panels) {
   return ADMIN_SETTINGS.flatMap(([key, fallback, choices]) => {
+    if (key === 'optional') return hidesBreakdowns(panels) ? [[key, fallback, choices]] : [];
     if (!Object.hasOwn(ADMIN_LAYOUTS, key)) return [[key, fallback, choices]];
     const panel = panels?.find((p) => p.id === ADMIN_LAYOUTS[key]);
     if (!panel) return [];

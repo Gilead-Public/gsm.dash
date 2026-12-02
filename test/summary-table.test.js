@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { generatePortfolio, METRICS } from '../scripts/generate-example-data.mjs';
 import { summaryTable } from '../src/data/summary-table.js';
 import { renderSummaryTable } from '../src/widgets/summary-table.js';
-import { hideBreakdowns, studyCards } from '../src/app/study-cards.js';
+import '../src/widgets/index.js';
+import { studyCards, withoutOptional } from '../src/app/study-cards.js';
 import { configProblems } from '../src/app/references.js';
 import { expectedTable } from './qual/summary-table.js';
 import { readStudyView } from '../scripts/study-view.mjs';
@@ -134,33 +135,67 @@ describe('a summary table\'s other shapes and states (#10)', () => {
   });
 });
 
-describe('the premature death breakdowns beside a summary table (#46, #52)', () => {
-  const cards = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, breakdowns: EXAMPLE.breakdowns, panels: EXAMPLE.panels });
-  const ids = (list) => list.filter((c) => c.spec.panel === 'premature-deaths').map((c) => c.spec.id);
+describe('breakdowns the panels mark hidden (#46, #52)', () => {
+  const resolve = (panels) => studyCards({ metrics: METRICS, inactive: [], visible: METRICS, breakdowns: EXAMPLE.breakdowns, panels });
+  const ids = (list) => list.map((c) => c.spec.id);
 
-  it('46.09: Hidden leaves out the breakdowns of a panel that has a summary table, and nothing else (#46)', () => {
-    expect(ids(cards)).toEqual(['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
-    const hidden = hideBreakdowns(cards, 'premature-deaths');
-    expect(ids(hidden)).toEqual(['premature-deaths-summary']);
-    expect(hidden.filter((c) => c.spec.panel !== 'premature-deaths')).toEqual(cards.filter((c) => c.spec.panel !== 'premature-deaths'));
+  it('46.09: Hidden leaves out exactly the breakdowns the panels mark hidden, in any panel, beside a table or not (#46)', () => {
+    const cards = resolve(EXAMPLE.panels);
+    const marked = cards.filter((c) => c.spec.optional).map((c) => c.spec.id);
+    expect(marked, 'the example marks the Premature Deaths breakdowns').toEqual(['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
+    expect(ids(withoutOptional(cards))).toEqual(ids(cards).filter((id) => !marked.includes(id)));
+    const unmarked = EXAMPLE.panels.map((p) => ({ ...p, metrics: p.metrics.map((m) => ({ ...m, widgets: m.widgets.map(({ hidden, ...w }) => w) })) }));
+    expect(ids(withoutOptional(resolve(unmarked))), 'without the mark, a breakdown beside a table stays').toEqual(ids(resolve(unmarked)));
+    const status = { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status', hidden: true };
+    const elsewhere = [{ id: 'eligibility', title: 'Eligibility', metrics: [{ metric: 'kri0014', widgets: [{ type: 'distribution', id: 'criteria', title: 'Criteria', section: 'Numerator:ietestcd' }, status] }] }];
+    expect(ids(withoutOptional(resolve(elsewhere))), 'a panel without a table').toEqual(['criteria']);
   });
 
-  it('46.09: a Premature Deaths panel without a summary table keeps its breakdowns when they are hidden (#46)', () => {
-    const panels = EXAMPLE.panels.map((p) => (p.id === 'premature-deaths' ? { ...p, metrics: p.metrics.map((m) => ({ ...m, widgets: m.widgets.filter((w) => w.type !== 'table') })) } : p));
-    const own = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, breakdowns: EXAMPLE.breakdowns, panels });
-    expect(ids(hideBreakdowns(own, 'premature-deaths'))).toEqual(['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
+  it('52.11: a breakdown configured hidden is marked on its card, which keeps its place, its options and any problem; a flag status or table is never marked (#52)', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const panels = [{ id: 'eligibility', title: 'Eligibility', metrics: [{ metric: 'kri0014', widgets: [
+      { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status', hidden: true },
+      { type: 'distribution', id: 'nope', title: 'Nope', section: 'Numerator:nope', hidden: true },
+      { type: 'distribution', id: 'criteria', title: 'Criteria', section: 'Numerator:ietestcd', hidden: false },
+    ] }] }];
+    const cards = resolve(panels);
+    expect(cards.map((c) => [c.spec.id, c.spec.optional ?? false, Boolean(c.def), c.problem?.reason ?? null])).toEqual([
+      ['status', true, true, null],
+      ['nope', true, false, 'IE (Analysis_kri0014) has no such breakdown configured'],
+      ['criteria', false, true, null],
+    ]);
+    expect(resolve(EXAMPLE.panels).filter((c) => c.spec.type !== 'distribution').every((c) => !c.spec.optional)).toBe(true);
+    expect(configProblems(METRICS, { panels, breakdowns: EXAMPLE.breakdowns, page: 'https://example.org/dash/index.html' }).map((p) => p.reference), 'the notice lists a hidden breakdown\'s problem').toEqual(['Breakdown "Numerator:nope" in the study page\'s panels']);
   });
 
-  it('46.09: a table that can\'t draw doesn\'t hide its panel\'s breakdowns; in a panel of several metrics, a drawing table hides only its own metric\'s (#46)', () => {
-    const panelWith = (/** @type {any} */ table) => EXAMPLE.panels.map((p) => (p.id === 'premature-deaths' ? { ...p, metrics: p.metrics.map((m) => ({ ...m, widgets: m.widgets.map((w) => (w.type === 'table' ? table : w)) })) } : p));
-    const broken = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, breakdowns: EXAMPLE.breakdowns, panels: panelWith({ ...SPEC, rows: { ...SPEC.rows, section: 'Numerator:nothing_here' } }) });
-    expect(ids(hideBreakdowns(broken, 'premature-deaths'))).toEqual(['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
-    const window = { type: 'distribution', id: 'window', title: 'Window', section: 'Numerator:drv_premature_death_status' };
-    const two = [{ id: 'premature-deaths', title: 'Deaths and eligibility', metrics: [{ metric: 'kri0015', widgets: [SPEC, window] }, { metric: 'kri0014', widgets: [{ type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status' }] }] }];
-    const both = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, breakdowns: EXAMPLE.breakdowns, panels: two });
-    expect(hideBreakdowns(both, 'premature-deaths').map((c) => c.spec.id), 'the table\'s own breakdown out, the other metric\'s kept').toEqual(['premature-deaths-summary', 'status']);
+  it('52.11: the notice lists a hidden breakdown whose metric is inactive or not site-level, as its card would, though its section is configured, and still lists an unknown section of one; a shown one\'s card says what the metric is instead (#52)', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const breakdowns = { ...EXAMPLE.breakdowns, kri0013: { sections: { 'Numerator:x': {} } }, qtl0001: { sections: { 'Numerator:y': {} } } };
+    const widget = (id, section, hidden) => ({ type: 'distribution', id, title: id, section, ...(hidden && { hidden }) });
+    const panelsOf = (hidden) => [{ id: 'other', title: 'Other', metrics: [{ metric: 'kri0013', widgets: [widget('inactive', 'Numerator:x', hidden), widget('inactive-typo', 'Numerator:xx', hidden)] }, { metric: 'qtl0001', widgets: [widget('study-level', 'Numerator:y', hidden)] }] }];
+    const inactive = METRICS.find((m) => m.ID === 'kri0013');
+    const study = METRICS.find((m) => m.ID === 'qtl0001');
+    expect([inactive.Active, study.GroupLevel], 'the example catalog').toEqual([false, 'Study']);
+    const notice = (hidden) => configProblems(METRICS, { panels: panelsOf(hidden), breakdowns, page: 'https://example.org/dash/index.html' }).map((p) => `${p.reference}: ${p.reason}`);
+    const typo = `Breakdown "Numerator:xx" in the study page's panels: ${inactive.Abbreviation} (${inactive.MetricID}) has no such breakdown configured`;
+    expect(notice(true)).toEqual([
+      `Widget "inactive" in the study page's panels: ${inactive.Abbreviation} (${inactive.MetricID}) is inactive`,
+      `Widget "inactive-typo" in the study page's panels: ${inactive.Abbreviation} (${inactive.MetricID}) is inactive`,
+      typo,
+      `Widget "study-level" in the study page's panels: ${study.Abbreviation} (${study.MetricID}) is a Study-level metric, and the study page shows site-level metrics only`,
+    ]);
+    expect(notice(false), 'shown, their cards say what the metric is; the unknown section is still listed (#12)').toEqual([typo]);
+    const active = METRICS.filter((m) => m.Active !== false);
+    const cards = studyCards({ metrics: active, inactive: METRICS.filter((m) => m.Active === false), visible: active, breakdowns, panels: panelsOf(true) });
+    expect(cards.map((c) => [c.spec.id, c.spec.optional, c.problem?.reason])).toEqual([
+      ['inactive', true, 'it is inactive'],
+      ['inactive-typo', true, 'it is inactive'],
+      ['study-level', true, 'it is a Study-level metric, and the study page shows site-level metrics only'],
+    ]);
   });
+});
 
+describe('a summary table\'s configuration (#52)', () => {
   it('52.10: a table whose rows give a different number of labels and categories shows a placeholder saying so, which the notice lists (#52)', () => {
     const odd = { ...SPEC, id: 'odd', rows: { ...SPEC.rows, labels: ['only one'] } };
     const panels = [{ id: 'deaths', title: 'Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: [odd] }] }];

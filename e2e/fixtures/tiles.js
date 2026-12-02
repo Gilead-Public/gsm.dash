@@ -26,11 +26,11 @@ export const panelOf = (page, id) => page.locator(`.tiles.cards > .card.panel:ha
 export const valueOf = (page, id) =>
   page.locator(`.panel-block:has(.panel-part[data-card="${id}"]) > .part-head .card-value, .card.panel:not(.category):has(.panel-part[data-card="${id}"]) > .tile-head .card-value`);
 
-/** The address setting that shows the premature death breakdowns below their summary table (#46), hidden by default. */
-export const SHOWN = 'deathparts=shown';
+/** The address setting that shows the breakdowns the panels mark hidden: the Admin panel's Optional breakdowns (#46). */
+export const SHOWN = 'optional=shown';
 
 /**
- * The address settings that give each premature-death and eligibility widget a card of its own, the premature death
+ * The address settings that give each premature-death and eligibility widget a card of its own, the hidden
  * breakdowns shown, and each metric of a panel with several a panel of its own (#10, #32, #46).
  */
 export const SEPARATE = `#combine=off&deaths=separate&${SHOWN}&eligibility=separate`;
@@ -82,8 +82,8 @@ export const DEFAULT_PANELS = [
 /** The summary tables of the default panels (#10), by id: the title shown above one that can't draw. */
 const TABLES = { 'premature-deaths-summary': 'Premature deaths summary' };
 
-/** The breakdowns shown only when the Admin panel shows them (#46): those beside a summary table. */
-const BESIDE_TABLE = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
+/** The breakdowns the example's panels mark hidden, shown only with the Admin panel's Optional breakdowns (#46, #52). */
+const HIDDEN = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
 
 /** @type {Record<string, { title: string, section: string, exclude?: string[] }>} */
 const BREAKDOWNS = {
@@ -105,8 +105,8 @@ const BREAKDOWNS = {
 /**
  * Every widget of the default panels, in page order. `kind` is what it shows: `kri` is a flag-status widget (its
  * metric's sites by flag), `table` a summary table, `bars` a breakdown, with the `section` it shows ('Source:Variable')
- * and any categories it leaves out (`exclude`). `panel` is its panel's id. `shownBy` marks a breakdown the default page
- * shows only with the Admin panel's Premature death breakdowns Shown (#46).
+ * and any categories it leaves out (`exclude`). `panel` is its panel's id. `shownBy` marks a breakdown the panels mark
+ * hidden, which the page shows only with the Admin panel's Optional breakdowns Shown (#46).
  * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri' | 'table', section: string, exclude?: string[], shownBy?: string }>}
  */
 export const TRACKER_CARDS = DEFAULT_PANELS.flatMap((p) =>
@@ -114,7 +114,7 @@ export const TRACKER_CARDS = DEFAULT_PANELS.flatMap((p) =>
     m.widgets.map((id) => {
       if (id === m.metric) return { id, title: '', metric: m.metric, panel: p.id, kind: /** @type {const} */ ('kri'), section: '' };
       if (id in TABLES) return { id, title: TABLES[/** @type {keyof typeof TABLES} */ (id)], metric: m.metric, panel: p.id, kind: /** @type {const} */ ('table'), section: '' };
-      return { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id], ...(BESIDE_TABLE.includes(id) && { shownBy: SHOWN }) };
+      return { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id], ...(HIDDEN.includes(id) && { shownBy: SHOWN }) };
     }),
   ),
 );

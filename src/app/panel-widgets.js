@@ -2,7 +2,7 @@
 // The widgets a panel configuration lists (#52), flattened to one card each.
 
 /** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
-/** @typedef {{ id: string, widget: string | null, type: string, metric: string, panel: string, place: string, title?: string, label?: string, section?: string, exclude?: string[], bar?: boolean, table?: import('../data/summary-table.js').TableSpec }} CardSpec */
+/** @typedef {{ id: string, widget: string | null, type: string, metric: string, panel: string, place: string, title?: string, label?: string, section?: string, exclude?: string[], bar?: boolean, optional?: boolean, table?: import('../data/summary-table.js').TableSpec }} CardSpec */
 
 /** The widget each configured type draws; a type without one is reserved for later. @type {Record<string, string>} */
 const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar', table: 'summary-table' };
@@ -12,7 +12,8 @@ const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find(
 /**
  * Every widget the panels list, in page order, as a card. `place` is the configured entry it belongs to, its panel's
  * and its metric's positions, so two entries that name the same panel id or metric stay apart. A flag-status widget
- * takes its metric's id: the catalog's ID where the catalog has the metric, however the entry names it.
+ * takes its metric's id: the catalog's ID where the catalog has the metric, however the entry names it. A breakdown
+ * configured `hidden` is `optional`, since a card's own `hidden` means its metric starts hidden (#32).
  * @param {PanelSpec[]} panels
  * @param {any[]} [catalog]
  * @returns {CardSpec[]}
@@ -24,7 +25,7 @@ export const panelCards = (panels, catalog = []) =>
         const base = { widget: WIDGETS[w.type] ?? null, type: w.type, metric: m.metric, panel: p.id, place: `${pi}:${mi}`, ...(m.label && { label: m.label }) };
         if (w.type === 'flag-status') return { ...base, id: byId(catalog, m.metric)?.ID ?? m.metric };
         if (w.type === 'table') return { ...base, id: w.id, ...(w.title && { title: w.title }), table: { rows: w.rows, columns: w.columns, ...(w.about && { about: w.about }) } };
-        return { ...base, id: w.id, ...(w.title && { title: w.title }), ...(w.section && { section: w.section }), ...(w.exclude && { exclude: w.exclude }), ...(w.bar && { bar: true }) };
+        return { ...base, id: w.id, ...(w.title && { title: w.title }), ...(w.section && { section: w.section }), ...(w.exclude && { exclude: w.exclude }), ...(w.bar && { bar: true }), ...(w.hidden && { optional: true }) };
       }),
     ),
   );

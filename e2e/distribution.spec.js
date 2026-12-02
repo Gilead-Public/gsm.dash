@@ -464,7 +464,7 @@ test.describe('Layout A distribution widget', () => {
     expect(shares, 'status bars checked').toBeGreaterThan(0);
   });
 
-  test('10.10: with both panels set to Separate and the premature death breakdowns shown, each of their widgets appears once on its own card: eligibility status then criteria; the summary table, then time window, eligibility and relatedness (#10)', async ({ app, page }) => {
+  test('10.10: with both panels set to Separate and Optional breakdowns shown, each of their widgets appears once on its own card: eligibility status then criteria; the summary table, then time window, eligibility and relatedness (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     const order = (await shownCards(page)).map(([id, , metric]) => [id, metric]);
     for (const c of TRACKER_CARDS.filter((x) => x.kind === 'table')) {

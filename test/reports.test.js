@@ -440,6 +440,7 @@ describe('reading the injected document in the page', () => {
       'a table byRow that names no source': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] }, columns: [{ label: 'Some', byRow: 'z' }] }),
       'a table column with another field': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] }, columns: [{ label: 'All', colour: 'red' }] }),
       'a blank id': panel({ id: ' ' }),
+      'a hidden that is not a boolean': panel({}, {}, { ...widget, hidden: 'false' }),
     };
     for (const [what, panels] of Object.entries(bad)) {
       const d = { ...doc(), panels };

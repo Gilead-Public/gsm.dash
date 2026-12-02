@@ -43,6 +43,12 @@ describe('the portfolio view saved in the browser', () => {
     expect(openingParams(p('ramp=teal&expand=1'), saved, currentParams).toString(), 'only retired params: no view').toBe('filter.phase=P1&view=compact');
   });
 
+  it('treats the retired deathparts parameter as an Admin one: no view of its own, left out of a saved view, so the saved view still opens', () => {
+    const saved = p('filter.phase=P1&hide=Analysis_kri0001');
+    expect([hasView(p('deathparts=shown')), viewParams(p('deathparts=shown&group=phase')).toString()]).toEqual([false, 'group=phase']);
+    expect(openingParams(p('deathparts=shown'), saved, currentParams).toString()).toBe('filter.phase=P1&hide=Analysis_kri0001&deathparts=shown');
+  });
+
   it('works from the address alone when the browser refuses storage', () => {
     expect(() => writeView(refusing, 'k', p('filter.phase=P1'), '')).not.toThrow();
     expect(readView(refusing, 'k')).toBeNull();
