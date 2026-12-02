@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DISTRIBUTION_SPECS, distributionRows, seedOf, simulateRecords } from './example-distributions.mjs';
 import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { buildSummary } from './portfolio-summary.mjs';
+import { EXAMPLE_STUDY_VIEW, readStudyView } from './study-view.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'data');
 const SCHEMA_VERSION = '1.0.0';
@@ -391,14 +392,16 @@ export function generatePortfolio() {
   return { manifest, snapshots, summary: buildSummary(manifest, snapshots, cycle), records };
 }
 
-/** Writes the example data (manifest, portfolio summary, configuration and one file per study snapshot) into `outDir`, replacing what was there. */
-export function writeExampleData(outDir = OUT) {
+/** Writes the example data (manifest, portfolio summary, configuration, study view and one file per study snapshot) into `outDir`, replacing what was there. */
+export function writeExampleData(outDir = OUT, viewFile = EXAMPLE_STUDY_VIEW) {
+  const view = readStudyView(viewFile);
   const { manifest, snapshots, summary } = generatePortfolio();
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'portfolio.json'), JSON.stringify(manifest, null, 1));
   writeFileSync(join(outDir, 'summary.json'), JSON.stringify(summary));
   writeFileSync(join(outDir, 'config.json'), JSON.stringify({ groups: EXAMPLE_GROUPS }, null, 1));
+  writeFileSync(join(outDir, 'study-view.json'), JSON.stringify(view, null, 1));
   for (const snap of snapshots) {
     const dir = join(outDir, 'studies', snap.StudyID);
     mkdirSync(dir, { recursive: true });

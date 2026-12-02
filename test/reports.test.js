@@ -9,6 +9,7 @@ import { EXAMPLE_GROUPS, writeExampleData } from '../scripts/generate-example-da
 import { assertNoImports, flatten, packagePage, readData, REPORTS } from '../scripts/package-reports.mjs';
 import { inject, PLACEHOLDER } from '../scripts/inject.mjs';
 import { buildStudyDocument } from '../scripts/study-document.mjs';
+import { readStudyView } from '../scripts/study-view.mjs';
 import { buildPortfolioDocument } from '../scripts/portfolio-document.mjs';
 import { readPortfolioDocument, readStudyDocument } from '../src/react/document.js';
 
@@ -254,6 +255,33 @@ describe('the portfolio document', () => {
     expect(() => buildPortfolioDocument({ ...data, config: { groups: [{ name: 'A', metrics: [a], hidden: true }, { name: 'B', metrics: [b] }] } })).not.toThrow();
   });
 
+  it('every study report\'s document carries the example study view\'s panels and breakdowns, and passes its schema', () => {
+    const view = readStudyView();
+    const written = readData(dir);
+    expect(written.view, 'study-view.json in the example data').toStrictEqual(view);
+    const validate = schemaValidator();
+    const docs = REPORTS.find((r) => r.template === 'study.html').reports(written);
+    expect(docs).toHaveLength(data.manifest.studies.length);
+    for (const [file, doc] of docs) {
+      expect(doc.panels, file).toStrictEqual(view.panels);
+      expect(doc.breakdowns, file).toStrictEqual(view.breakdowns);
+      expect(validate(doc), file).toBe(true);
+    }
+  });
+
+  it('a study view\'s other keys reach no study document', () => {
+    const written = readData(dir);
+    const view = { ...written.view, title: 'Elsewhere', manifest: { ...written.manifest, metrics: [] }, schemaVersion: '0.0.0' };
+    const docs = REPORTS.find((r) => r.template === 'study.html').reports({ ...written, view });
+    expect(docs.map(([file]) => file)).toEqual(written.manifest.studies.map((s) => `${s.StudyID}.html`));
+    for (const [file, doc] of docs) {
+      expect(doc, file).not.toHaveProperty('title');
+      expect(doc.metrics, file).toEqual(written.manifest.metrics);
+      expect(doc.schemaVersion, file).not.toBe('0.0.0');
+      expect(Object.keys(doc).filter((k) => !['panels', 'breakdowns'].includes(k)), file).toEqual(Object.keys(buildStudyDocument(written, written.manifest.studies[0].StudyID)));
+    }
+  });
+
   it('16.01: the portfolio report\'s document is written with the configuration from config.json in the data folder, and without one when there is none (#16)', () => {
     expect(readData(dir).config, 'the example data\'s own').toEqual({ groups: EXAMPLE_GROUPS });
     const withConfig = mkdtempSync(join(tmpdir(), 'gsm-dash-config-'));
@@ -379,6 +407,34 @@ describe('reading the injected document in the page', () => {
       const result = readStudyDocument(JSON.stringify(d));
       expect(result.ok, what).toBe(false);
       expect(!result.ok && result.errors.some((e) => e.startsWith('/panels')), what).toBe(true);
+    }
+  });
+
+  it('52.08: refuses breakdown options that are not in the configuration\'s shape (#52)', () => {
+    const validate = schemaValidator();
+    const metric = (more = {}, section = {}) => ({ kri0014: { sections: { 'Denominator:drv_eligibility_status': { title: 'Status', ...section } }, ...more } });
+    const bad = {
+      'not an object': [],
+      'a metric without sections': { kri0014: { statusVariables: [] } },
+      'a blank metric key': { ' ': { sections: {} } },
+      'an unknown metric field': metric({ hidden: true }),
+      'status variables that are not a list': metric({ statusVariables: 'drv_eligibility_status' }),
+      'a colour that is not text': metric({ colours: { Eligible: 1 } }),
+      'a top N of zero': metric({ topN: 0 }),
+      'a section that names no source': { kri0014: { sections: { drv_eligibility_status: { title: 'Status' } } } },
+      'an unknown section field': metric({}, { colour: 'red' }),
+      'a fractional top N': metric({}, { topN: 2.5 }),
+      'an unknown tie order': metric({}, { ties: 'random' }),
+      'a label that is not text': metric({}, { labels: { Y: true } }),
+      'a blank name that is blank': metric({}, { blank: ' ' }),
+    };
+    expect(validate({ ...doc(), breakdowns: metric({ statusVariables: ['drv_eligibility_status'], colours: { Eligible: '#888' }, topN: 3 }, { of: 'enrolled', topN: 2, ties: 'alphabetical', labels: { Y: 'Yes' }, blank: 'Unknown' }) }), 'every field').toBe(true);
+    for (const [what, breakdowns] of Object.entries(bad)) {
+      const d = { ...doc(), breakdowns };
+      expect(validate(d), what).toBe(false);
+      const result = readStudyDocument(JSON.stringify(d));
+      expect(result.ok, what).toBe(false);
+      expect(!result.ok && result.errors.some((e) => e.startsWith('/breakdowns')), what).toBe(true);
     }
   });
 

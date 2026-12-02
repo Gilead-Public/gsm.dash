@@ -6,6 +6,10 @@
 // Variables are gsm.roadmap#617's production columns. Labels never say "Numerator" or "Denominator". Status colours stay
 // empty until the colour map is agreed (#18).
 
+/** @typedef {{ title?: string, of?: string, topN?: number, ties?: 'alphabetical', labels?: Record<string, string>, blank?: string }} SectionConfig */
+/** @typedef {{ statusVariables?: string[], colours?: Record<string, string>, topN?: number, sections: Record<string, SectionConfig> }} BreakdownConfig */
+
+/** @type {Record<string, BreakdownConfig>} */
 export const DISTRIBUTION_CONFIG = {
   kri0006: {
     statusVariables: ['drv_study_disposition'],

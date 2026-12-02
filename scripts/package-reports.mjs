@@ -2,8 +2,8 @@
 // Packages each page Astro built into a single-file template (scripts and styles inline, the data placeholder left
 // in place), then writes the reports by injecting their data documents: one per study, and the portfolio.
 // Usage: node scripts/package-reports.mjs <out dir> [data dir]   (after `astro build`)
-// The data dir holds portfolio.json, summary.json and the study files, and may hold config.json: the portfolio's
-// defaults (#16).
+// The data dir holds portfolio.json, summary.json and the study files, and may hold config.json, the portfolio's
+// defaults (#16), and study-view.json, the `panels` and `breakdowns` every study document carries (#52).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,7 +92,7 @@ export async function packagePage(dist, page) {
  * @type {Array<{ template: string, reports: (data: ReturnType<typeof readData>) => Array<[string, unknown]> }>}
  */
 export const REPORTS = [
-  { template: 'study.html', reports: (data) => data.manifest.studies.map((/** @type {any} */ { StudyID }) => [`${StudyID}.html`, buildStudyDocument(data, StudyID)]) },
+  { template: 'study.html', reports: (data) => data.manifest.studies.map((/** @type {any} */ { StudyID }) => [`${StudyID}.html`, buildStudyDocument({ ...data, panels: data.view?.panels, breakdowns: data.view?.breakdowns }, StudyID)]) },
   { template: 'portfolio.html', reports: (data) => [['portfolio.html', buildPortfolioDocument(data)]] },
 ];
 
@@ -100,7 +100,9 @@ export const REPORTS = [
 export function readData(dir) {
   /** @param {string} path */
   const read = (path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
-  return { manifest: read('portfolio.json'), summary: read('summary.json'), read, config: existsSync(join(dir, 'config.json')) ? read('config.json') : undefined };
+  /** @param {string} file */
+  const optional = (file) => (existsSync(join(dir, file)) ? read(file) : undefined);
+  return { manifest: read('portfolio.json'), summary: read('summary.json'), read, config: optional('config.json'), view: optional('study-view.json') };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

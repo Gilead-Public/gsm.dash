@@ -41,6 +41,37 @@
         }
       }
     },
+    "breakdowns": {
+      "description": "Each metric's breakdown options (#10, #52), keyed by catalog metric: which variables are statuses and their colours, a top N, and per section its title, what its total counts, top N, tie order and category names.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/text" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["sections"],
+        "additionalProperties": false,
+        "properties": {
+          "statusVariables": { "description": "Variables whose categories are statuses, and coloured.", "type": "array", "items": { "$ref": "#/$defs/text" } },
+          "colours": { "description": "A status category's colour, by category.", "type": "object", "additionalProperties": { "$ref": "#/$defs/text" } },
+          "topN": { "$ref": "#/$defs/topN" },
+          "sections": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/section" },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": { "$ref": "#/$defs/text" },
+                "of": { "description": "What the section's total counts, as in \"% of 366 enrolled\".", "$ref": "#/$defs/text" },
+                "topN": { "$ref": "#/$defs/topN" },
+                "ties": { "description": "Equal counts in alphabetical order; without it, in the rows' order.", "const": "alphabetical" },
+                "labels": { "description": "The name a category shows, by category.", "type": "object", "additionalProperties": { "$ref": "#/$defs/text" } },
+                "blank": { "description": "The blank category's name; a named blank isn't footnoted.", "$ref": "#/$defs/text" }
+              }
+            }
+          }
+        }
+      }
+    },
     "study": {
       "type": "object",
       "required": ["StudyID", "params", "snapshots"],
@@ -60,6 +91,7 @@
   "$defs": {
     "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "section": { "description": "A breakdown, as Source:Variable.", "type": "string", "pattern": "^(Numerator|Denominator):.+$" },
+    "topN": { "description": "How many categories show before the rest collapse into \"+ k more\".", "type": "integer", "minimum": 1 },
     "widget": {
       "oneOf": [
         { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "const": "flag-status" } } },

@@ -17,6 +17,7 @@ function storeFor(doc) {
   const manifest = { generated: doc.generated, reportBase: doc.reportBase, metrics: doc.metrics, studies: [doc.study] };
   const store = new PortfolioStore({ manifest, snapshots: doc.snapshots });
   store.panels = doc.panels ?? null;
+  store.breakdowns = doc.breakdowns ?? null;
   return store;
 }
 

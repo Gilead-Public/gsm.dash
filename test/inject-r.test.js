@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { writeExampleData } from '../scripts/generate-example-data.mjs';
-import { REPORTS } from '../scripts/package-reports.mjs';
+import { readData, REPORTS } from '../scripts/package-reports.mjs';
 import { PLACEHOLDER } from '../scripts/inject.mjs';
 
 // 27.03: the base R injector against the Node one. Each runs as its command, on files, and the two outputs are compared
@@ -26,8 +26,7 @@ beforeAll(() => {
   if (!found) throw new Error('Rscript is not on the PATH; 27.03 needs R installed to compare the R injector');
   rscript = realpathSync(found);
   writeExampleData(join(dir, 'data'));
-  const read = (path) => JSON.parse(readFileSync(join(dir, 'data', path), 'utf8'));
-  data = { manifest: read('portfolio.json'), summary: read('summary.json'), read };
+  data = readData(join(dir, 'data'));
   mkdirSync(join(dir, 'rtmp'));
 });
 
@@ -80,6 +79,7 @@ describe('the R injector', () => {
   it('27.03: writes the same bytes as the Node injector for every example report document (#27)', () => {
     const documents = REPORTS.flatMap(({ reports }) => reports(data));
     expect(documents.length).toBe(data.manifest.studies.length + 1);
+    expect(documents.filter(([, doc]) => doc.panels && doc.breakdowns), 'study documents with the example study view').toHaveLength(data.manifest.studies.length);
     for (const [, doc] of documents) expectSameInjection(TEMPLATE, JSON.stringify(doc));
   }, 120_000);
 
