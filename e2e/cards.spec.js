@@ -3,11 +3,13 @@
 // test/qual/, never from src/.
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { card, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
+
+/** The breakdown options every example study document carries (examples/study-view.yaml). */
+const BREAKDOWNS = readData('study-view.json').breakdowns;
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -15,7 +17,7 @@ const studies = portfolio.studies;
 const study = studies[0];
 /** @param {string} id */
 const metricOf = (id) => portfolio.metrics.find((/** @type {any} */ m) => m.ID === id);
-const CONFIG = /** @type {Record<string, any>} */ (DISTRIBUTION_CONFIG);
+const CONFIG = /** @type {Record<string, any>} */ (BREAKDOWNS);
 
 /** The panels whose layout the Admin panel can set to Separate (#46). */
 const SEPARABLE = ['eligibility', 'premature-deaths'];

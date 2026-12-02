@@ -1,8 +1,7 @@
 // @ts-check
 // Unknown and inapplicable references fail visibly (#12): no widget is swapped for another. Shared by both study
 // page hosts, so the wording and the rules are the same in each.
-import { DISTRIBUTION_CONFIG, distributionConfig } from '../config/distributions.js';
-import { DEFAULT_PANELS } from '../config/panels.js';
+import { breakdownKeys, distributionConfig } from '../config/distributions.js';
 import { esc } from '../util/format.js';
 import { repeatedIds, repeatedPanels, widgetOptions } from './panel-widgets.js';
 import { reportLinkProblem } from './report-links.js';
@@ -50,27 +49,36 @@ export const RETIRED_VIEWS = ['scalar-tile', 'trend-mini', 'flag-dist', 'bar-out
  * References in configuration that no card can show: metric IDs the catalog doesn't have, view options for widgets
  * that don't exist, and the catalog inputs the tile pager used (#35). A card's own references are checked where the
  * card shows them. The built-in page widgets and drill-in tabs are code, not runtime configuration, so they are
- * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship.
+ * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship. `panels` and
+ * `breakdowns` are the study document's (#52). Only the panels select widgets (#12): a catalog `Widget` is listed when
+ * it is unknown or retired, and whether a breakdown applies is judged on the widgets the panels request.
  * @param {any[]} catalog Every catalog metric, shown or not.
- * @param {{ breakdowns?: Record<string, unknown>, panels?: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
+ * @param {{ breakdowns: Record<string, any>, panels: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} sources `studyId` fills the `{StudyID}` in report links.
  * @returns {Problem[]}
  */
 export function configProblems(
   catalog,
   {
-    breakdowns = DISTRIBUTION_CONFIG,
-    panels = DEFAULT_PANELS,
+    breakdowns,
+    panels,
     detailTabs = DETAIL_TABS,
     reportBase = null,
     page = globalThis.location?.href ?? '',
     studyId = '',
-  } = {},
+  },
 ) {
   const ids = new Set(catalog.flatMap((m) => [m.ID, m.MetricID]));
   /** @type {Problem[]} */
   const problems = [];
   for (const id of Object.keys(breakdowns)) {
     if (!ids.has(id)) problems.push({ reference: `Metric "${id}" in the breakdown configuration`, reason: 'it is not in the metric catalog' });
+  }
+  const twice = new Set();
+  for (const m of catalog) {
+    const keys = breakdownKeys(breakdowns, m, catalog);
+    if (keys.length < 2) continue;
+    twice.add(m);
+    problems.push({ reference: `Breakdowns of ${m.Abbreviation} (${m.MetricID})`, reason: `they are configured twice, as ${keys.map((k) => `"${k}"`).join(' and ')}` });
   }
   for (const metric of new Set(panels.flatMap((p) => p.metrics.map((m) => m.metric)))) {
     if (!ids.has(metric)) problems.push({ reference: `Metric "${metric}" in the study page's panels`, reason: 'it is not in the metric catalog' });
@@ -83,17 +91,18 @@ export function configProblems(
       const reference = `Widget "${w.id}" in the study page's panels`;
       if (!['flag-status', 'distribution', 'table'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
       if (!['distribution', 'table'].includes(w.type) || !metric) continue;
-      const sections = distributionConfig(metric, widgetOptions(metric, 'distribution-bar') ?? {})?.sections;
+      const sections = distributionConfig(metric, breakdowns, widgetOptions(metric, 'distribution-bar') ?? {}, catalog)?.sections;
       const named = w.type === 'table' ? tableSections(/** @type {any} */ (w)) : [w.section];
       const misshapen = w.type === 'table' ? tableProblem(/** @type {any} */ (w)) : null;
       if (misshapen) problems.push({ reference, reason: misshapen });
+      if (twice.has(metric)) continue;
       if (!sections) problems.push({ reference, reason: `${metric.Abbreviation} (${metric.MetricID}) has no breakdown configuration` });
       else for (const key of named) if (!Object.hasOwn(sections, String(key))) problems.push({ reference: `Breakdown "${key}" in the study page's panels`, reason: `${metric.Abbreviation} (${metric.MetricID}) has no such breakdown configured` });
     }
   }
   for (const m of catalog) {
     if (m.Widget == null || RETIRED_VIEWS.includes(m.Widget)) continue;
-    const { reason } = resolveWidget(m.Widget, EXEC_ALLOW_LIST, m, m.WidgetConfigs?.[m.Widget] ?? m.WidgetConfig ?? {});
+    const { reason } = resolveWidget(m.Widget, EXEC_ALLOW_LIST);
     if (reason) problems.push({ reference: `Widget "${m.Widget}" in the catalog entry of ${m.Abbreviation} (${m.MetricID})`, reason });
   }
   for (const m of catalog) {

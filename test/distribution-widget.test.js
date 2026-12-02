@@ -1,13 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { generatePortfolio, METRICS } from '../scripts/generate-example-data.mjs';
 import { buildDistributionModel, NEUTRAL_COLOUR, NOT_RECORDED, sumSitesToStudy } from '../src/data/distributions.js';
-import { DISTRIBUTION_CONFIG, distributionConfig } from '../src/config/distributions.js';
+import { distributionConfig } from '../src/config/distributions.js';
+import { readStudyView } from '../scripts/study-view.mjs';
 import { descriptor, renderDistribution } from '../src/widgets/distribution-bar.js';
 import { categoryName, countBy, expectedView, studyTotals } from './qual/distributions.js';
 
 const { manifest, snapshots, records } = generatePortfolio();
+const BREAKDOWNS = readStudyView().breakdowns;
+/** Draws a breakdown as a card does: its metric's example options, with the card's own merged over them as the catalog's are. */
+const renderCard = (el, data, config = {}) => {
+  const { only, exclude, bar, ...more } = config;
+  return renderDistribution(el, data, { ...distributionConfig(data.metric, BREAKDOWNS, more), only, exclude, bar });
+};
 const latest = manifest.studies.map((s) => snapshots.find((x) => x.StudyID === s.StudyID && x.SnapshotDate === s.snapshots.at(-1)));
-const configured = METRICS.filter((m) => DISTRIBUTION_CONFIG[m.ID]);
+const configured = METRICS.filter((m) => BREAKDOWNS[m.ID]);
 const rowsFor = (snap, metric) => snap.distributions.filter((d) => d.MetricID === metric.MetricID);
 const studyRow = (snap, metric) => {
   const sites = snap.results.filter((r) => r.GroupLevel === 'Site' && r.MetricID === metric.MetricID);
@@ -97,7 +104,7 @@ describe('displayed values in the model', () => {
       for (const m of configured) {
         const rows = rowsFor(snap, m);
         const study = studyRow(snap, m);
-        const config = distributionConfig(m);
+        const config = distributionConfig(m, BREAKDOWNS);
         const result = buildDistributionModel({ rows, metric: m, study, config });
         expect(result.state).toBe('ok');
         expect(viewOf(result.sections), `${snap.StudyID} ${m.ID}`).toEqual(expectedOf(expectedView(rows, config)));
@@ -111,7 +118,7 @@ describe('displayed values in the model', () => {
     for (const snap of latest) {
       for (const m of configured) {
         const study = studyRow(snap, m);
-        const { header } = buildDistributionModel({ rows: rowsFor(snap, m), metric: m, study, config: distributionConfig(m) });
+        const { header } = buildDistributionModel({ rows: rowsFor(snap, m), metric: m, study, config: distributionConfig(m, BREAKDOWNS) });
         expect(header).toEqual({ name: m.Metric, numerator: study.Numerator, denominator: study.Denominator, percent: study.Numerator / study.Denominator });
       }
     }
@@ -172,7 +179,7 @@ describe('one value per bar', () => {
       site('A', 'Eligible', 6, 30, { MetricID: ie.MetricID, Source: 'Denominator', Variable: 'drv_eligibility_status' }),
     ];
     const el = { innerHTML: '', dataset: {}, removeAttribute() {}, toggleAttribute() {}, isConnected: false, clientHeight: 0, scrollHeight: 0 };
-    renderDistribution(el, { metric: ie, distributions: ieRows, study: null, siteRows: [] }, {});
+    renderCard(el, { metric: ie, distributions: ieRows, study: null, siteRows: [] }, {});
     expect([...el.innerHTML.matchAll(/<div class="dist-cols">([^<]*)<\/div>/g)].map((m) => m[1])).toEqual(['n', '%']);
     const decode = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const tips = [...el.innerHTML.matchAll(/class="sec-head" data-tip="([^"]*)"/g)].map((m) => decode(m[1]).replace(/<br>/g, '|').replace(/<[^>]+>/g, ''));
@@ -206,7 +213,7 @@ describe('status colours', () => {
     const disposition = METRICS.find((m) => m.ID === 'kri0007-2');
     const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
     const rows = odd.map((r) => ({ ...r, MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
-    renderDistribution(el, { metric: disposition, distributions: rows, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], bar: true });
+    renderCard(el, { metric: disposition, distributions: rows, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], bar: true });
     expect(el.innerHTML).toContain('>constructor<');
     expect(el.innerHTML).not.toMatch(/function|native code/);
   });
@@ -216,7 +223,7 @@ describe('status colours', () => {
     const background = (count, rows) => {
       const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
       const sent = rows.map(([Category, Count]) => site('A', Category, Count, 100, { MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
-      renderDistribution(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], bar: true });
+      renderCard(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], bar: true });
       return el.innerHTML.match(new RegExp(`data-count="${count}" style="flex-grow: ${count}; background: ([^"]+)"`))?.[1];
     };
     const ongoing = [['Y', 40], [NOT_RECORDED, 60]];
@@ -230,7 +237,7 @@ describe('status colours', () => {
     const sent = [['Y', 40], [NOT_RECORDED, 60]].map(([Category, Count]) => site('A', Category, Count, 100, { MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
     const draw = (/** @type {object} */ options) => {
       const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
-      renderDistribution(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], ...options });
+      renderCard(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], ...options });
       return el.innerHTML;
     };
     const ongoing = (/** @type {string} */ html) => html.match(/title="Treatment ongoing: 60 of 100"[\s\S]*?background:([^"]+)"/)?.[1];
@@ -320,7 +327,7 @@ describe('category names (#10)', () => {
   const related = [['Y', 5], [NOT_RECORDED, 3]].map(([c, n]) => site('A', c, n, 8, { MetricID: deaths.MetricID, Variable: 'drv_treatment_related_death' }));
   const draw = (config) => {
     const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
-    renderDistribution(el, { metric: deaths, distributions: related, study: null, siteRows: [] }, { only: ['Numerator:drv_treatment_related_death'], ...config });
+    renderCard(el, { metric: deaths, distributions: related, study: null, siteRows: [] }, { only: ['Numerator:drv_treatment_related_death'], ...config });
     return el.innerHTML;
   };
 
@@ -349,7 +356,7 @@ describe('a card\'s one breakdown (#10)', () => {
 
   it('10.10: a card naming one section gets exactly that section, and a section with no rows is empty (#10)', () => {
     for (const snap of latest) {
-      const build = (only) => buildDistributionModel({ rows: rowsFor(snap, ie), metric: ie, study: studyRow(snap, ie), config: distributionConfig(ie), only });
+      const build = (only) => buildDistributionModel({ rows: rowsFor(snap, ie), metric: ie, study: studyRow(snap, ie), config: distributionConfig(ie, BREAKDOWNS), only });
       for (const key of ['Denominator:drv_eligibility_status', 'Numerator:ietestcd']) {
         const m = build([key]);
         expect(m.sections.map((s) => `${s.source}:${s.variable}`), `${snap.StudyID} ${key}`).toEqual([key]);
@@ -364,7 +371,7 @@ describe('a card\'s one breakdown (#10)', () => {
       const sets = [...records].filter(([k]) => k.startsWith(`${snap.StudyID}|${snap.SnapshotDate}|`) && k.endsWith(`|${deaths.MetricID}`)).map(([, v]) => v.records);
       expect(sets.length, snap.StudyID).toBeGreaterThan(0);
       for (const variable of ['drv_premature_death_status', 'drv_eligibility_status', 'drv_treatment_related_death']) {
-        const { sections } = buildDistributionModel({ rows: rowsFor(snap, deaths), metric: deaths, study: studyRow(snap, deaths), config: distributionConfig(deaths), only: [`Numerator:${variable}`] });
+        const { sections } = buildDistributionModel({ rows: rowsFor(snap, deaths), metric: deaths, study: studyRow(snap, deaths), config: distributionConfig(deaths, BREAKDOWNS), only: [`Numerator:${variable}`] });
         expect(sections, `${snap.StudyID} ${variable}`).toHaveLength(1);
         const shown = sections[0].bars.filter((b) => b.count > 0).map((b) => [b.category ?? NOT_RECORDED, b.count]);
         const want = [...countBy(sets, variable)].map(([category, n]) => [category ?? NOT_RECORDED, n]);
@@ -408,30 +415,30 @@ describe('a breakdown in its card (#32)', () => {
     const status = ['Eligible', 'Ineligible'].map((c, i) => site('A', c, [40, 10][i], 50, { MetricID: ie.MetricID, Source: 'Denominator', Variable: 'drv_eligibility_status' }));
     const values = (el) => [...el.innerHTML.matchAll(/<span class="v">(.*?)<\/span>\s*<\/div>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
     const statusBox = box(400);
-    renderDistribution(statusBox, { ...data, distributions: status }, { only: ['Denominator:drv_eligibility_status'] });
+    renderCard(statusBox, { ...data, distributions: status }, { only: ['Denominator:drv_eligibility_status'] });
     expect(values(statusBox)).toEqual(['80.0% (40)', '20.0% (10)']);
     const reasonBox = box(400);
-    renderDistribution(reasonBox, data, { only });
+    renderCard(reasonBox, data, { only });
     expect(values(reasonBox)).toEqual(['20', '19', '18', '17', '16', '42', '2']);
   });
 
   it('48.06: the widget leaves its notes out of the card body and hands them to the card (#48)', () => {
     const el = box(400);
-    const { notes } = renderDistribution(el, data, { only });
+    const { notes } = renderCard(el, data, { only });
     expect(notes).toEqual(['A participant can fall in more than one category, so the counts add up to more than 50.', 'Not recorded: the source value was blank.']);
     expect(el.innerHTML).not.toMatch(/dist-note|participant can fall|source value was blank/);
   });
 
   it('32.08: a breakdown shows its whole top-N, then "+ k more" and "Not recorded", however little room its box has (#32)', () => {
     for (const el of [box(400), box(100), box(20), box(20, false), box(0)]) {
-      renderDistribution(el, data, { only });
+      renderCard(el, data, { only });
       expect(shown(el)).toEqual(['IN01', 'IN02', 'IN03', 'IN04', 'EX01', '+ 3 more', NOT_RECORDED]);
     }
   });
 
   it('10.05: the widget has no header of its own: the card\'s header gives the value and n / N (#10)', () => {
     const el = box(400);
-    renderDistribution(el, data, { only });
+    renderCard(el, data, { only });
     expect(el.innerHTML).not.toMatch(/dist-head|dist-pct|dist-nd/);
     expect(el.innerHTML).not.toContain('10 / 50');
   });
@@ -440,8 +447,8 @@ describe('a breakdown in its card (#32)', () => {
 describe('the top protocol-deviation categories (#19)', () => {
   const pd = METRICS.find((m) => m.ID === 'kri0004');
   const at = (GroupID, Category, Count, Total) => site(GroupID, Category, Count, Total, { MetricID: pd.MetricID, Variable: 'dvdecod' });
-  const build = (rows) => buildDistributionModel({ rows, metric: pd, study: { Numerator: 40, Denominator: 4000 }, config: distributionConfig(pd) });
-  const expected = (rows) => expectedView(rows, DISTRIBUTION_CONFIG.kri0004)[0].bars.map((b) => [b.label, b.count]);
+  const build = (rows) => buildDistributionModel({ rows, metric: pd, study: { Numerator: 40, Denominator: 4000 }, config: distributionConfig(pd, BREAKDOWNS) });
+  const expected = (rows) => expectedView(rows, BREAKDOWNS.kri0004)[0].bars.map((b) => [b.label, b.count]);
   const shown = (model) => model.sections[0].bars.map((b) => [b.label, b.count]);
 
   it('19.01: the top 5 by count, summed over sites, equal the independent expectation, a tie at the cut going to the alphabetically first category whatever the rows\' order (#19)', () => {

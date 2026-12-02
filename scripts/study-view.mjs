@@ -14,11 +14,21 @@ const KEYS = ['panels', 'breakdowns'];
  * @returns {{ panels: any[], breakdowns: Record<string, any> }}
  */
 export function readStudyView(file = EXAMPLE_STUDY_VIEW) {
-  const view = parse(readFileSync(file, 'utf8')) ?? {};
-  const unknown = Object.keys(view).filter((k) => !KEYS.includes(k));
-  if (unknown.length) throw new Error(`${file}: unknown keys ${unknown.join(', ')}; a study view has ${KEYS.join(' and ')}`);
+  return checkStudyView(parse(readFileSync(file, 'utf8')), file);
+}
+
+/**
+ * A study view with exactly its two blocks, each of its type; throws, naming `source`, otherwise.
+ * @param {any} view
+ * @param {string} source
+ * @returns {{ panels: any[], breakdowns: Record<string, any> }}
+ */
+export function checkStudyView(view, source) {
   const isMap = (/** @type {unknown} */ v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-  if (!Array.isArray(view.panels)) throw new Error(`${file}: \`panels\` must be a list of panels`);
-  if (!isMap(view.breakdowns)) throw new Error(`${file}: \`breakdowns\` must be a map of metrics`);
+  if (!isMap(view)) throw new Error(`${source}: \`panels\` must be a list of panels`);
+  const unknown = Object.keys(view).filter((k) => !KEYS.includes(k));
+  if (unknown.length) throw new Error(`${source}: unknown keys ${unknown.join(', ')}; a study view has ${KEYS.join(' and ')}`);
+  if (!Array.isArray(view.panels)) throw new Error(`${source}: \`panels\` must be a list of panels`);
+  if (!isMap(view.breakdowns)) throw new Error(`${source}: \`breakdowns\` must be a map of metrics`);
   return { panels: view.panels, breakdowns: view.breakdowns };
 }

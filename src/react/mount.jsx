@@ -74,7 +74,7 @@ function StudyReport({ store, studyId }) {
   const host = document.getElementById('header-controls');
   return (
     <>
-      {host && createPortal(<AdminMenu admin={admin} onChange={change} />, host)}
+      {host && createPortal(<AdminMenu admin={admin} onChange={change} panels={store.panels} />, host)}
       <StudyPage store={store} studyId={studyId} back={`./portfolio.html${location.hash}`} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} deathParts={admin.deathparts === 'shown'} />
     </>
   );

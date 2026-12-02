@@ -93,7 +93,7 @@ test.describe('references that fail visibly', () => {
     await expect(page.locator('.config-notice')).toHaveCount(0);
   });
 
-  test('12.01: a catalog widget that is unknown or doesn\'t apply, options for an unknown widget, and the catalog inputs the tile pager used, are listed in the notice above the study page, and log a warning (#12)', async ({ app, page }) => {
+  test('12.01: a catalog widget that is unknown, options for an unknown widget, and the catalog inputs the tile pager used, are listed in the notice above the study page, and log a warning; a catalog widget naming breakdowns the study doesn\'t configure isn\'t, since only the panels select widgets (#12)', async ({ app, page }) => {
     const warnings = await openWith(app, page, (metrics) => {
       const m = /** @type {Meta} */ (metrics.find((x) => x.ID === cardless.ID));
       Object.assign(m, { Widget: 'trend-mini', Widgets: ['link-out'], WidgetConfigs: { 'scalar-tyle': { flags: true }, 'link-out': { label: 'report' } } });
@@ -103,7 +103,6 @@ test.describe('references that fail visibly', () => {
     const where = `${cardless.Abbreviation} (${cardless.MetricID})`;
     const retired = 'tile views are retired, and each card shows one widget.';
     const texts = [
-      `Widget "distribution-bar" in the catalog entry of ${unconfigured.Abbreviation} (${unconfigured.MetricID}): it has no breakdown configuration.`,
       `Widget "distributon-bar" in the catalog entry of ${typo.Abbreviation} (${typo.MetricID}): it is not a registered widget.`,
       `Widget "scalar-tyle" in the view options of ${where}: it is not a registered widget.`,
       `Views "link-out" in the catalog entry of ${where}: ${retired}`,
@@ -112,6 +111,9 @@ test.describe('references that fail visibly', () => {
     ];
     await expect(page.locator('.config-notice li')).toHaveText(texts);
     for (const text of texts) expect(warnings).toContain(`[gsm.dash] ${text}`);
+    const unconfiguredWidget = `catalog entry of ${unconfigured.Abbreviation} (${unconfigured.MetricID})`;
+    expect(warnings.filter((w) => w.includes(unconfiguredWidget)), 'no warning for the catalog\'s distribution-bar').toEqual([]);
+    await expect(page.locator('.config-notice li', { hasText: unconfiguredWidget }), 'nor a notice').toHaveCount(0);
     await expect(page.locator(`.tiles.cards [data-metric-id="${cardless.MetricID}"]`)).toHaveCount(0);
     await expect(page.locator('.ref-problem')).toHaveCount(0);
   });

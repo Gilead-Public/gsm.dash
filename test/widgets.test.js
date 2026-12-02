@@ -12,7 +12,7 @@ describe('widget registry + allow-list resolution', () => {
   const plain = { MetricID: 'Analysis_kri0007', ID: 'kri0007', Abbreviation: 'TDSC' };
 
   it('resolves registered widgets whose dataSpec the host allows', () => {
-    expect(resolveWidget('distribution-bar', EXEC, configured)).toMatchObject({ reason: null });
+    expect(resolveWidget('distribution-bar', EXEC, configured, { sections: { 'Numerator:sf_reason': {} } })).toMatchObject({ reason: null });
     expect(resolveWidget('threshold-list', EXEC).def.name).toBe('threshold-list');
   });
 
@@ -27,8 +27,8 @@ describe('widget registry + allow-list resolution', () => {
     expect(resolveWidget('test-listings-widget', [...EXEC, 'listings']).def.name).toBe('test-listings-widget');
   });
 
-  it('refuses a widget that does not apply to the metric: breakdowns without a configuration', () => {
-    expect(resolveWidget('distribution-bar', EXEC, plain)).toEqual({ def: null, reason: 'it has no breakdown configuration' });
+  it('refuses a widget that does not apply to the metric: breakdowns without options for it', () => {
+    expect(resolveWidget('distribution-bar', EXEC, plain, { only: ['Numerator:x'] })).toEqual({ def: null, reason: 'it has no breakdown configuration' });
   });
 
   it('missingLayers names exactly the disallowed layers', () => {

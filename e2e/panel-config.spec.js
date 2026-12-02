@@ -2,11 +2,13 @@
 // #52: the study page's panels follow a configuration, panel → metrics → widgets, whose default is gsm.roadmap#617's
 // widget configuration. The expected default is written out in fixtures/tiles.js, and every value is recomputed here
 // from the fixture's rows.
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { layout } from './fixtures/card-layout.js';
 import { card, DEFAULT_CARDS, DEFAULT_PANELS, ROOM_FOR_EVERY_BAR, SHOWN, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+
+/** The breakdown options every example study document carries (examples/study-view.yaml). */
+const BREAKDOWNS = readData('study-view.json').breakdowns;
 /** @typedef {import('@playwright/test').Page} Page */
 
 const portfolio = readData('portfolio.json');
@@ -62,7 +64,7 @@ function expectedFlags(/** @type {string} */ id) {
 /** A breakdown's rows as a user reads them, from the fixture and configuration only (test/qual/distributions.js). */
 function expectedRows(/** @type {(typeof TRACKER_CARDS)[number]} */ c) {
   const rows = snapshot.distributions.filter((/** @type {any} */ d) => d.MetricID === metricOf(c.metric).MetricID && `${d.Source}:${d.Variable}` === c.section && !(c.exclude ?? []).includes(d.Category));
-  const [section] = expectedView(rows, /** @type {any} */ (DISTRIBUTION_CONFIG)[c.metric]);
+  const [section] = expectedView(rows, /** @type {any} */ (BREAKDOWNS)[c.metric]);
   return section.bars
     .map((/** @type {any} */ b) => `${b.label} ${section.display === 'percent' ? `${pct(b.percent)} (${int(b.count)})` : int(b.count)}`);
 }
@@ -174,7 +176,7 @@ const FLAGS = { type: 'flag-status' };
 /** Opens the study's report with `panels` in its document. */
 const openWith = (/** @type {import('./fixtures/app.js').App} */ app, /** @type {any[]} */ panels) => app.openReport(study.StudyID, { document: (/** @type {any} */ doc) => void (doc.panels = panels) });
 
-test('52.07: a study document\'s panels replace the default: other panels, metrics and widgets render from the document alone, with their values (#52)', async ({ app, page }) => {
+test('52.07: a study document\'s panels, with no built-in panels behind them: other panels, metrics and widgets render as the document gives them, with their values (#52)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   const criteria = { id: 'criteria-only', title: 'Criteria', metric: 'kri0014', section: 'Numerator:ietestcd' };
   const late = { id: 'late-deaths', title: 'Deaths after day 30', metric: 'kri0015', section: 'Numerator:drv_premature_death_status', exclude: ['Premature Death (1-30 days)'] };
@@ -216,6 +218,67 @@ test('52.07: a study document\'s panels replace the default: other panels, metri
   const deaths = valueOf(page, late.id);
   expect([await deaths.locator('.big').innerText(), await deaths.locator('.card-nd').innerText()], 'the one-metric panel\'s header value').toEqual(Object.values(expectedValue('kri0015')));
   await expect(page.locator('.config-notice, .ref-problem'), 'nothing to report').toHaveCount(0);
+});
+
+test('52.07: breakdowns come from the document alone: a metric the example has none for draws from an entry keyed by its MetricID, with the catalog\'s options over it, and a metric whose entry the document leaves out shows why (#52)', async ({ app, page }) => {
+  await styleFromStart(page, ROOM_FOR_EVERY_BAR);
+  const section = 'Denominator:drv_study_disposition';
+  const ae = metricOf('kri0001');
+  const ie = metricOf('kri0014');
+  const disposition = metricOf('kri0006');
+  const breakdown = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ s) => ({ type: 'distribution', id, title, section: s });
+  await app.openReport(study.StudyID, {
+    document: (/** @type {any} */ doc) => {
+      doc.breakdowns[ae.MetricID] = doc.breakdowns.kri0006;
+      delete doc.breakdowns.kri0014;
+      doc.metrics.find((/** @type {any} */ m) => m.ID === 'kri0001').WidgetConfigs = { 'distribution-bar': { sections: { [section]: { title: 'Disposition, from the catalog', of: 'enrolled' } } } };
+      const latest = doc.snapshots.find((/** @type {any} */ x) => x.distributions?.length);
+      latest.distributions.push(...latest.distributions.filter((/** @type {any} */ r) => r.MetricID === disposition.MetricID).map((/** @type {any} */ r) => ({ ...r, MetricID: ae.MetricID })));
+      doc.panels = [
+        { id: 'ae', title: 'AE', metrics: [{ metric: 'kri0001', widgets: [breakdown('ae-disposition', 'AE disposition', section)] }] },
+        { id: 'disposition', title: 'Disposition', metrics: [{ metric: 'kri0006', widgets: [breakdown('study-disposition', 'Study disposition', section)] }] },
+        { id: 'eligibility', title: 'Eligibility', metrics: [{ metric: 'kri0014', widgets: [breakdown('eligibility-status', 'Eligibility Status', 'Denominator:drv_eligibility_status')] }] },
+      ];
+    },
+  });
+  await card(page, 'ae-disposition').locator('.dist-sec').waitFor();
+  expect(await rowsOf(page, 'study-disposition'), 'the copied entry\'s own metric draws').not.toEqual([]);
+  expect(await rowsOf(page, 'ae-disposition'), 'the same rows as the metric whose entry and rows it copies').toEqual(await rowsOf(page, 'study-disposition'));
+  expect(await card(page, 'ae-disposition').locator('.dist-sec .sub-h').textContent(), 'the catalog\'s title over the document\'s').toBe('Disposition, from the catalog');
+  expect(await card(page, 'study-disposition').locator('.dist-sec .sub-h').textContent()).toBe(BREAKDOWNS.kri0006.sections[section].title);
+  await expect(card(page, 'eligibility-status').locator('.ref-problem'), 'no built-in options behind the document').toContainText(`${ie.Abbreviation} (${ie.MetricID}): it has no breakdown configuration`);
+  expect(await page.locator('.config-notice li').allInnerTexts(), 'the widget the panels request, not the catalog\'s, which selects nothing (#12)').toEqual([
+    `Widget "eligibility-status" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no breakdown configuration.`,
+  ]);
+});
+
+test('52.08: a document without panels or without breakdowns, or with breakdowns not in the configuration\'s shape, is refused: the report shows its error state, naming the block, and no panel (#52)', async ({ app, page }) => {
+  for (const [what, change, named] of /** @type {Array<[string, (doc: any) => void, string]>} */ ([
+    ['no panels', (doc) => void delete doc.panels, "required property 'panels'"],
+    ['no breakdowns', (doc) => void delete doc.breakdowns, "required property 'breakdowns'"],
+    ['a section that names no source', (doc) => void (doc.breakdowns.kri0014.sections.drv_eligibility_status = { title: 'Status' }), '/breakdowns'],
+    ['an unknown section field', (doc) => void (doc.breakdowns.kri0014.sections['Denominator:drv_eligibility_status'].colour = 'red'), '/breakdowns'],
+  ])) {
+    await page.goto('about:blank');
+    await app.openReport(study.StudyID, { document: change });
+    await expect(page.locator('.report-error'), what).toBeVisible();
+    await expect(page.locator('.report-error'), `${what}: the error names the block`).toContainText(named);
+    await expect(page.locator('.card.panel'), `${what}: no panel`).toHaveCount(0);
+  }
+});
+
+test('52.09: a metric with breakdowns under both its ID and its MetricID shows why on each of its breakdowns, the notice lists it once, and the rest of the page draws (#52)', async ({ app, page }) => {
+  const ie = metricOf('kri0014');
+  await app.openReport(study.StudyID, { document: (/** @type {any} */ doc) => void (doc.breakdowns[ie.MetricID] = doc.breakdowns.kri0014) });
+  await page.locator('.tiles.cards > .card.panel').first().waitFor();
+  const twice = `Breakdowns of ${ie.Abbreviation} (${ie.MetricID})`;
+  const why = `they are configured twice, as "kri0014" and "${ie.MetricID}"`;
+  for (const id of ['eligibility-status', 'ie-criteria']) {
+    const { title } = /** @type {{ title: string }} */ (TRACKER_CARDS.find((c) => c.id === id));
+    await expect(card(page, id).locator('.ref-problem'), id).toContainText(`${twice} for the card "${title}": ${why}.`);
+  }
+  expect(await page.locator('.config-notice li').allInnerTexts()).toEqual([`${twice}: ${why}.`]);
+  await expect(card(page, 'study-disposition').locator('.dist-sec').first(), 'another metric\'s breakdown').toBeVisible();
 });
 
 test('52.08: a panels block that isn\'t in the configuration\'s shape is refused with the document: the report shows its error state and no panel (#52)', async ({ app, page }) => {

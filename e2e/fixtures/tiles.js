@@ -46,8 +46,9 @@ export const CHARTS = 'charts=on';
 export const tile = (page, metricId) => page.locator(`.panel-part[data-metric-id="${metricId}"]`);
 
 /**
- * The default panels, in page order (gsm.roadmap#617's widget configuration, as #52 gives it): written out here rather
- * than read from the configuration, so a change to it fails the tests. Each metric lists its widgets' ids in order;
+ * The example study view's panels (examples/study-view.yaml), which every example study document carries, in page
+ * order (gsm.roadmap#617's widget configuration, as #52 gives it): written out here rather than read from the file, so a
+ * change to it fails the tests. Each metric lists its widgets' ids in order;
  * a standard KRI's flag-status widget takes the metric's own id, and only the standard KRIs have one (#11).
  * @type {Array<{ id: string, title: string, layout: 'stacked' | 'wide', metrics: Array<{ metric: string, widgets: string[] }> }>}
  */

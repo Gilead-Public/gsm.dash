@@ -6,6 +6,9 @@ import '../src/widgets/index.js';
 import { cardRate, cardValue } from '../src/app/card-value.js';
 import { kriFlags } from '../src/widgets/kri-summary.js';
 import { pooled, shownMetrics } from './qual/pooling.js';
+import { readStudyView } from '../scripts/study-view.mjs';
+
+const EXAMPLE = readStudyView();
 
 const { manifest, snapshots } = generatePortfolio();
 const files = new Map(
@@ -20,7 +23,7 @@ const siteRowsAt = (snapshot, metric) => snapshot.results.filter((r) => r.GroupL
 
 describe('the study page\'s cards in order (#32)', () => {
   const inactive = manifest.metrics.filter((m) => m.Active === false);
-  const cards = (metrics) => studyCards({ metrics, inactive, visible: metrics });
+  const cards = (metrics) => studyCards({ metrics, inactive, visible: metrics, ...EXAMPLE });
 
   it('32.03: by default the cards follow the panel configuration\'s order, a standard KRI\'s flag status then its breakdowns, each once (#32)', () => {
     const all = cards(shown);

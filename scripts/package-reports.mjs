@@ -3,7 +3,7 @@
 // in place), then writes the reports by injecting their data documents: one per study, and the portfolio.
 // Usage: node scripts/package-reports.mjs <out dir> [data dir]   (after `astro build`)
 // The data dir holds portfolio.json, summary.json and the study files, and may hold config.json, the portfolio's
-// defaults (#16), and study-view.json, the `panels` and `breakdowns` every study document carries (#52).
+// defaults (#16). Study reports need study-view.json, the `panels` and `breakdowns` every study document carries (#52).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,7 @@ import { init, parse } from 'es-module-lexer';
 import { buildStudyDocument } from './study-document.mjs';
 import { buildPortfolioDocument } from './portfolio-document.mjs';
 import { inject, PLACEHOLDER } from './inject.mjs';
+import { checkStudyView } from './study-view.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const ASTRO_DIST = join(ROOT, 'dist/astro');
@@ -92,17 +93,51 @@ export async function packagePage(dist, page) {
  * @type {Array<{ template: string, reports: (data: ReturnType<typeof readData>) => Array<[string, unknown]> }>}
  */
 export const REPORTS = [
-  { template: 'study.html', reports: (data) => data.manifest.studies.map((/** @type {any} */ { StudyID }) => [`${StudyID}.html`, buildStudyDocument({ ...data, panels: data.view?.panels, breakdowns: data.view?.breakdowns }, StudyID)]) },
+  {
+    template: 'study.html',
+    reports: (data) => {
+      if (!data.view) throw new Error('the data folder has no study-view.json, whose panels and breakdowns every study report needs');
+      const { panels, breakdowns } = data.view;
+      return data.manifest.studies.map((/** @type {any} */ { StudyID }) => [`${StudyID}.html`, buildStudyDocument({ ...data, panels, breakdowns }, StudyID)]);
+    },
+  },
   { template: 'portfolio.html', reports: (data) => [['portfolio.html', buildPortfolioDocument(data)]] },
 ];
 
-/** @param {string} dir */
+/**
+ * The data folder's inputs. A study-view.json that's there must hold both blocks, each of its type.
+ * @param {string} dir
+ */
 export function readData(dir) {
   /** @param {string} path */
   const read = (path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
   /** @param {string} file */
   const optional = (file) => (existsSync(join(dir, file)) ? read(file) : undefined);
-  return { manifest: read('portfolio.json'), summary: read('summary.json'), read, config: optional('config.json'), view: optional('study-view.json') };
+  const view = optional('study-view.json');
+  return { manifest: read('portfolio.json'), summary: read('summary.json'), read, config: optional('config.json'), view: view === undefined ? undefined : checkStudyView(view, join(dir, 'study-view.json')) };
+}
+
+/**
+ * Writes every report into `out`, replacing what was there. Every document is built first, so data that can't make
+ * one (no study view, say) leaves `out` as it was.
+ * @param {string} out
+ * @param {ReturnType<typeof readData>} data
+ * @param {(template: string) => string} templateOf The packaged template's HTML.
+ * @returns {number} how many reports it wrote
+ */
+export function writeReports(out, data, templateOf) {
+  const built = REPORTS.map(({ template, reports }) => ({ template, docs: reports(data) }));
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  let written = 0;
+  for (const { template, docs } of built) {
+    const html = templateOf(template);
+    for (const [file, doc] of docs) {
+      writeFileSync(join(out, file), inject(html, JSON.stringify(doc)));
+      written++;
+    }
+  }
+  return written;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -115,16 +150,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(join(TEMPLATES, page), html);
     console.log(`Packaged ${page} (${(html.length / 1e3).toFixed(0)} kB; inlined ${inlined.join(', ')})`);
   }
-  const data = readData(dataDir);
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  let written = 0;
-  for (const { template, reports } of REPORTS) {
-    const html = readFileSync(join(TEMPLATES, template), 'utf8');
-    for (const [file, doc] of reports(data)) {
-      writeFileSync(join(out, file), inject(html, JSON.stringify(doc)));
-      written++;
-    }
-  }
+  const written = writeReports(out, readData(dataDir), (template) => readFileSync(join(TEMPLATES, template), 'utf8'));
   console.log(`Wrote ${written} reports to ${out}`);
 }

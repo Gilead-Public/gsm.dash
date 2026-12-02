@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { init } from 'es-module-lexer';
 import { EXAMPLE_GROUPS, writeExampleData } from '../scripts/generate-example-data.mjs';
-import { assertNoImports, flatten, packagePage, readData, REPORTS } from '../scripts/package-reports.mjs';
+import { assertNoImports, flatten, packagePage, readData, REPORTS, writeReports } from '../scripts/package-reports.mjs';
 import { inject, PLACEHOLDER } from '../scripts/inject.mjs';
 import { buildStudyDocument } from '../scripts/study-document.mjs';
 import { readStudyView } from '../scripts/study-view.mjs';
@@ -25,7 +25,8 @@ beforeAll(async () => {
     if (!parsed.has(path)) parsed.set(path, JSON.parse(readFileSync(join(dir, path), 'utf8')));
     return parsed.get(path);
   };
-  data = { manifest: read('portfolio.json'), summary: read('summary.json'), read };
+  const { panels, breakdowns } = read('study-view.json');
+  data = { manifest: read('portfolio.json'), summary: read('summary.json'), read, panels, breakdowns };
 });
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -269,6 +270,30 @@ describe('the portfolio document', () => {
     }
   });
 
+  it('refuses data without a whole study view before it replaces any reports, and reads a study-view.json only with both blocks', () => {
+    const { view, ...written } = readData(dir);
+    const out = mkdtempSync(join(tmpdir(), 'gsm-dash-out-'));
+    const other = mkdtempSync(join(tmpdir(), 'gsm-dash-data-'));
+    const template = `<html><script type="application/json" id="gsm-data">${PLACEHOLDER}</script></html>`;
+    try {
+      writeFileSync(join(out, 'earlier.html'), 'earlier');
+      expect(() => writeReports(out, written, () => template), 'no study view').toThrow(/no study-view\.json/);
+      expect(() => writeReports(out, { ...written, view: /** @type {any} */ ({ panels: view.panels }) }, () => template), 'no breakdowns').toThrow(/panels and breakdowns/);
+      expect(readFileSync(join(out, 'earlier.html'), 'utf8'), 'the earlier reports stay').toBe('earlier');
+      expect(writeReports(out, readData(dir), () => template)).toBe(data.manifest.studies.length + 1);
+      expect(existsSync(join(out, 'earlier.html')), 'replaced once every document is built').toBe(false);
+
+      for (const file of ['portfolio.json', 'summary.json']) writeFileSync(join(other, file), readFileSync(join(dir, file)));
+      for (const [what, bad, error] of [['panels as a map', { panels: {}, breakdowns: {} }, /`panels` must be a list/], ['no breakdowns', { panels: [] }, /`breakdowns` must be a map/], ['another key', { panels: [], breakdowns: {}, cards: [] }, /unknown keys cards/]]) {
+        writeFileSync(join(other, 'study-view.json'), JSON.stringify(bad));
+        expect(() => readData(other), what).toThrow(error);
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+      rmSync(other, { recursive: true, force: true });
+    }
+  });
+
   it('a study view\'s other keys reach no study document', () => {
     const written = readData(dir);
     const view = { ...written.view, title: 'Elsewhere', manifest: { ...written.manifest, metrics: [] }, schemaVersion: '0.0.0' };
@@ -278,7 +303,7 @@ describe('the portfolio document', () => {
       expect(doc, file).not.toHaveProperty('title');
       expect(doc.metrics, file).toEqual(written.manifest.metrics);
       expect(doc.schemaVersion, file).not.toBe('0.0.0');
-      expect(Object.keys(doc).filter((k) => !['panels', 'breakdowns'].includes(k)), file).toEqual(Object.keys(buildStudyDocument(written, written.manifest.studies[0].StudyID)));
+      expect(Object.keys(doc), file).toEqual(Object.keys(buildStudyDocument(data, written.manifest.studies[0].StudyID)));
     }
   });
 
@@ -360,17 +385,32 @@ describe('reading the injected document in the page', () => {
     }
   });
 
-  it('52.07: a document may carry its own panels, which the builder passes through and the page accepts, a reserved widget type, a summary table and a breakdown without a title included (#52)', () => {
+  it('52.07: a document carries its own panels and breakdowns, which the builder passes through and the page accepts, a reserved widget type, a summary table, a breakdown without a title and an entry keyed by MetricID included; the builder refuses to write a document without either (#52)', () => {
     const panels = [
       { id: 'one', title: 'One', layout: 'wide', metrics: [{ metric: 'kri0014', label: 'IE', widgets: [{ type: 'flag-status' }, { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status', exclude: ['Eligible'], bar: true }] }] },
       { id: 'two', title: 'Two', metrics: [{ metric: 'nope', widgets: [{ type: 'time-series', id: 'trend' }, { type: 'table', id: 'summary', title: 'Summary', rows: { section: 'Numerator:x', title: 'Window', categories: ['a', 'b'], labels: ['A', 'B'] }, columns: [{ label: 'All' }, { label: 'Some', total: { section: 'Numerator:y', category: 'Y' }, byRow: 'Numerator:z' }] }, { type: 'distribution', id: 'untitled', section: 'Numerator:x' }] }] },
     ];
-    const built = buildStudyDocument({ ...data, panels }, data.manifest.studies[0].StudyID);
+    const breakdowns = { Analysis_kri0014: { sections: { 'Denominator:drv_eligibility_status': { title: 'Status', of: 'enrolled' } } }, nope: { statusVariables: [], sections: { 'Numerator:x': {} } } };
+    const id = data.manifest.studies[0].StudyID;
+    const built = buildStudyDocument({ ...data, panels, breakdowns }, id);
     expect(built.panels).toEqual(panels);
-    expect(buildStudyDocument(data, data.manifest.studies[0].StudyID)).not.toHaveProperty('panels');
+    expect(built.breakdowns).toEqual(breakdowns);
     const result = readStudyDocument(JSON.stringify(built));
     expect(result).toMatchObject({ ok: true });
     expect(result.ok && result.doc.panels).toEqual(panels);
+    expect(result.ok && result.doc.breakdowns).toEqual(breakdowns);
+    for (const missing of ['panels', 'breakdowns']) expect(() => buildStudyDocument({ ...data, [missing]: undefined }, id), missing).toThrow(/panels and breakdowns/);
+  });
+
+  it('52.08: refuses a document without panels or without breakdowns (#52)', () => {
+    const validate = schemaValidator();
+    for (const missing of ['panels', 'breakdowns']) {
+      const d = doc();
+      delete d[missing];
+      expect(validate(d), missing).toBe(false);
+      const result = readStudyDocument(JSON.stringify(d));
+      expect(!result.ok && result.errors.some((e) => e.includes(`required property '${missing}'`)), missing).toBe(true);
+    }
   });
 
   it('52.08: refuses panels that are not in the configuration\'s shape (#52)', () => {

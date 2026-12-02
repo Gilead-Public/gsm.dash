@@ -89,9 +89,9 @@ export class PortfolioStore extends EventTarget {
     this.historyStudies = manifest.studies;
     this.generated = manifest.generated;
     this.reportBase = manifest.reportBase ?? null;
-    /** A study document's own panels (#52), or null for the default. @type {import('../config/panels.js').PanelSpec[] | null} */
+    /** A study document's panels (#52), or null on the portfolio. @type {import('../config/panels.js').PanelSpec[] | null} */
     this.panels = null;
-    /** A study document's breakdown options (#52), or null. @type {Record<string, import('../config/distributions.js').BreakdownConfig> | null} */
+    /** A study document's breakdown options (#52), or null on the portfolio. @type {Record<string, import('../config/distributions.js').BreakdownConfig> | null} */
     this.breakdowns = null;
     if (summary) {
       this.#summary = indexSummary(summary, manifest.studies);

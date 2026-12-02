@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readAdmin, writeAdmin } from '../src/app/admin-settings.js';
+import { readAdmin, shownSettings, writeAdmin } from '../src/app/admin-settings.js';
+import { readStudyView } from '../scripts/study-view.mjs';
 import { arrangePanels } from '../src/app/study-cards.js';
 import { renderKriSummary } from '../src/widgets/kri-summary.js';
 
@@ -18,6 +19,18 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect([...params]).toEqual([['group', 'phase'], ['collapse', 'P1'], ['filter.study', 'STUDY001'], ['hide', 'a'], ['hide', 'b'], ['perrow', '5'], ['legend', 'on']]);
     writeAdmin(params, defaults);
     expect(params.toString()).toBe('group=phase&collapse=P1&filter.study=STUDY001&hide=a&hide=b');
+  });
+
+  it('46.10: a layout setting shows where the panels include its panel, its default named for the first such panel\'s layout, and nowhere without panels; the address keeps its value either way (#46)', () => {
+    const shown = (panels) => Object.fromEntries(shownSettings(panels).map(([key, , choices]) => [key, choices[0][1]]));
+    const layouts = (panels) => { const s = shown(panels); return [s.deaths ?? null, s.eligibility ?? null]; };
+    const panel = (id, layout) => ({ id, title: id, ...(layout && { layout }), metrics: [{ metric: 'kri0015', widgets: [{ type: 'flag-status' }] }] });
+    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Side by side)']);
+    expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
+    expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
+    for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);
+    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'perrow', 'cfgpanel', 'legend', 'combine', 'charts', 'deathparts']);
+    expect(readAdmin(new URLSearchParams('deaths=bars&eligibility=separate')), 'read whether shown or not').toMatchObject({ deaths: 'bars', eligibility: 'separate' });
   });
 
   it('32.01: a KRI\'s flag bar has a segment for each flag with sites, as wide as its count, whose hover gives its count of all sites; the line under it gives every flag\'s share and count, No flag included (#32)', () => {

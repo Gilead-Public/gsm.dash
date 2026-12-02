@@ -1,10 +1,12 @@
 // @ts-check
 // #19: the top protocol-deviation categories (tracker widgets 10 and 11), in the Protocol deviations panel at its shipped size. Expected bars come
 // from test/qual/distributions.js over the snapshot's rows, never from src/.
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { card, panelOf, shownCards } from './fixtures/tiles.js';
+
+/** The breakdown options every example study document carries (examples/study-view.yaml). */
+const BREAKDOWNS = readData('study-view.json').breakdowns;
 /** @typedef {import('@playwright/test').Page} Page */
 
 const portfolio = readData('portfolio.json');
@@ -12,7 +14,7 @@ const study = portfolio.studies[0];
 const snapshot = readData(study.files[study.snapshots.at(-1)]);
 /** @param {string} id */
 const metricOf = (id) => portfolio.metrics.find((/** @type {any} */ m) => m.ID === id);
-const CONFIG = /** @type {Record<string, any>} */ (DISTRIBUTION_CONFIG);
+const CONFIG = /** @type {Record<string, any>} */ (BREAKDOWNS);
 const PD = [
   { id: 'important-pd-categories', metric: 'kri0004' },
   { id: 'non-important-pd-categories', metric: 'kri0003' },

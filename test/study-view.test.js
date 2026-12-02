@@ -5,14 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { EXAMPLE_STUDY_VIEW, readStudyView } from '../scripts/study-view.mjs';
 import { writeExampleData } from '../scripts/generate-example-data.mjs';
-import { DEFAULT_PANELS } from '../src/config/panels.js';
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 
 describe('the example study view', () => {
-  it('holds exactly the built-in panels and breakdown options', () => {
-    expect(readStudyView()).toStrictEqual({ panels: DEFAULT_PANELS, breakdowns: DISTRIBUTION_CONFIG });
-  });
-
   it('reads the same as YAML 1.1, which R reads, as it does as YAML 1.2', () => {
     const text = readFileSync(EXAMPLE_STUDY_VIEW, 'utf8');
     expect(parse(text, { version: '1.1' })).toStrictEqual(parse(text));

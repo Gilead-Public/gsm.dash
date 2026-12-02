@@ -6,6 +6,9 @@ import { studyCards } from '../src/app/study-cards.js';
 import { cardValueTip } from '../src/app/card-value.js';
 import { sparkline } from '../src/charts/sparkline.js';
 import { pooled, shownMetrics } from './qual/pooling.js';
+import { readStudyView } from '../scripts/study-view.mjs';
+
+const EXAMPLE = readStudyView();
 
 const portfolio = generatePortfolio();
 const { manifest, snapshots } = portfolio;
@@ -15,7 +18,7 @@ const files = new Map(
 const read = (path) => files.get(path);
 const shown = shownMetrics(manifest.metrics);
 const inactive = manifest.metrics.filter((m) => m.Active === false);
-const metrics = [...new Map(studyCards({ metrics: shown, inactive, visible: shown }).map((c) => [c.metric.ID, c.metric])).values()];
+const metrics = [...new Map(studyCards({ metrics: shown, inactive, visible: shown, ...EXAMPLE }).map((c) => [c.metric.ID, c.metric])).values()];
 
 /** The path's y coordinates, scaled so its lowest point is 0 and its highest 1. */
 function shape(d) {

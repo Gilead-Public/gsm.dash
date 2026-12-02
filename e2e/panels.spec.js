@@ -3,12 +3,14 @@
 // Admin panel chooses (#46). Parts are compared with the widgets on their own and with independent pooling; layouts
 // are read from what is drawn, and the colour rule is restated here from the issue's Scope.
 import { expect, readData, test } from './fixtures/app.js';
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { card, panelOf, ROOM_FOR_EVERY_BAR, SEPARATE, SHOWN, styleFromStart, TRACKER_CARDS } from './fixtures/tiles.js';
 import { chooseAdmin } from './fixtures/controls.js';
 import { layout } from './fixtures/card-layout.js';
 import { pooled } from '../test/qual/pooling.js';
+
+/** The breakdown options every example study document carries (examples/study-view.yaml). */
+const BREAKDOWNS = readData('study-view.json').breakdowns;
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {{ top: number, bottom: number, left: number, right: number, width: number, height: number }} Box */
 
@@ -123,8 +125,8 @@ const barOf = (page, id) =>
 function expectedSegments(id) {
   const c = /** @type {(typeof TRACKER_CARDS)[number]} */ (TRACKER_CARDS.find((x) => x.id === id));
   const rows = snapshot.distributions.filter((/** @type {any} */ d) => d.MetricID === metricOf(c.metric).MetricID && `${d.Source}:${d.Variable}` === c.section);
-  const [section] = expectedView(rows, /** @type {any} */ (DISTRIBUTION_CONFIG)[c.metric]);
-  const names = Object.entries(/** @type {any} */ (DISTRIBUTION_CONFIG)[c.metric].sections[c.section].labels ?? {});
+  const [section] = expectedView(rows, /** @type {any} */ (BREAKDOWNS)[c.metric]);
+  const names = Object.entries(/** @type {any} */ (BREAKDOWNS)[c.metric].sections[c.section].labels ?? {});
   const category = (/** @type {string} */ label) => names.find(([, name]) => name === label)?.[0] ?? label;
   return section.bars.filter((/** @type {any} */ b) => b.count > 0).map((/** @type {any} */ b) => ({ category: b.kind === 'category' ? category(b.label) : b.kind, count: b.count }));
 }

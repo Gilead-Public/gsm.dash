@@ -2,7 +2,6 @@ import { registerWidget } from './registry.js';
 import { esc, fmtInt, fmtPct } from '../util/format.js';
 import { buildDistributionModel, entryFor, NEUTRAL_COLOUR } from '../data/distributions.js';
 import { stackedBarHtml } from './stacked-bar.js';
-import { distributionConfig } from '../config/distributions.js';
 
 // Layout A distribution bars (design review 2026-11-09) from Reporting_Distributions. Reference
 // implementation for the gsm.viz metric distribution widget (Gilead-Public/gsm.viz#619).
@@ -93,15 +92,15 @@ function sectionBarHtml(s, configured) {
 const notesOf = (model) => [...new Set(model.sections.flatMap((s) => s.footnotes.map((f) => FOOTNOTES[f](s))))];
 
 /**
- * `config.only` (section keys) chooses what a card shows (#10); the rest is the metric's
- * distribution configuration, merged over the shipped one. The card's header carries the metric's value and n / N
+ * `config.only` (section keys) chooses what a card shows (#10); the rest is the metric's breakdown options, from the
+ * study document with the catalog's merged over them (#52), and without `sections` the metric has none. The card's header carries the metric's value and n / N
  * (#32). Each section shows its whole top N, whatever room the card has: the host grows the cards to fit. In a panel
  * (#10), `bar` draws each section as one bar. It returns the breakdown's notes, which the card shows in its footer
  * (#48), and its state.
  */
 export function renderDistribution(el, data, config = {}) {
   const { only = null, exclude = null, bar = false, ...options } = /** @type {any} */ (config);
-  const merged = distributionConfig(data.metric, options);
+  const merged = options.sections ? options : null;
   const model = buildDistributionModel({ rows: data.distributions, metric: data.metric, study: data.study, siteRows: data.siteRows, config: merged, groupId: options.groupId ?? null, only, exclude });
   el.dataset.state = model.state;
   el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null);
@@ -123,6 +122,6 @@ registerWidget({
   label: 'Breakdowns',
   version: '0.1.0',
   dataSpec: { results: 'self', distributions: 'self' },
-  appliesTo: (metric, config) => (distributionConfig(metric, config) ? null : 'it has no breakdown configuration'),
+  appliesTo: (_metric, config) => (config?.sections ? null : 'it has no breakdown configuration'),
   render: renderDistribution,
 });

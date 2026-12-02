@@ -1,11 +1,13 @@
 // @ts-check
 /** @typedef {import('@playwright/test').Locator} Locator */
 /** @typedef {import('@playwright/test').Page} Page */
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { countBy, expectedView } from '../test/qual/distributions.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 import { expect, readData, test } from './fixtures/app.js';
 import { card, panelOf, ROOM_FOR_EVERY_BAR, SEPARATE, shownCards, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+
+/** The breakdown options every example study document carries (examples/study-view.yaml). */
+const BREAKDOWNS = readData('study-view.json').breakdowns;
 
 /**
  * @typedef {object} Metric A breakdown: its metric's fields, the widget's id and the one section it shows (#10).
@@ -55,7 +57,7 @@ import { card, panelOf, ROOM_FOR_EVERY_BAR, SEPARATE, shownCards, styleFromStart
 const portfolio = readData('portfolio.json');
 const study = portfolio.studies[0];
 const snapshot = readData(study.files[study.snapshots.at(-1)]);
-const CONFIG = /** @type {Record<string, { statusVariables?: string[]; sections: Record<string, { title?: string; topN?: number; of?: string }> }>} */ (DISTRIBUTION_CONFIG);
+const CONFIG = /** @type {Record<string, { statusVariables?: string[]; sections: Record<string, { title?: string; topN?: number; of?: string }> }>} */ (BREAKDOWNS);
 /** @type {Metric[]} */
 const configured = TRACKER_CARDS.filter((c) => c.kind === 'bars').map((c) => ({
   ...portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric),

@@ -5,9 +5,10 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DISTRIBUTION_SPECS, distributionRows, seedOf, simulateRecords } from './example-distributions.mjs';
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { buildSummary } from './portfolio-summary.mjs';
 import { EXAMPLE_STUDY_VIEW, readStudyView } from './study-view.mjs';
+
+const EXAMPLE_BREAKDOWNS = readStudyView().breakdowns;
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'data');
 const SCHEMA_VERSION = '1.0.0';
@@ -102,7 +103,7 @@ export const METRICS = GLOSSARY.map((g, i) => ({
   ...(g.req && { RequirementID: g.req }),
   ...(g.note && { Note: g.note }),
   Definition: null, // the tracker's Definition column is empty (open question Q2)
-  ...(DISTRIBUTION_CONFIG[g.id] && { Widget: 'distribution-bar' }),
+  ...(Object.hasOwn(EXAMPLE_BREAKDOWNS, g.id) && { Widget: 'distribution-bar' }),
   ...(g.abbr === 'DTH90' && { ReportLink: 'https://gilead-biostats.github.io/gsm.kri/' }),
   // generator-only; stripped before writing
   base: g.base,

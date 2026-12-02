@@ -4,7 +4,6 @@
 // footer marker; and the grid holds up to the Admin panel's cards per row. Expected values come from test/qual/.
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
-import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { latestSnapshot, pooled } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
@@ -17,7 +16,8 @@ const study = studies[0];
 const snapshot = readData(study.files[latestSnapshot(study)]);
 /** @param {string} id */
 const metricOf = (id) => portfolio.metrics.find((/** @type {any} */ m) => m.ID === id);
-const CONFIG = /** @type {Record<string, any>} */ (DISTRIBUTION_CONFIG);
+/** The breakdown options every example study document carries (examples/study-view.yaml). */
+const CONFIG = /** @type {Record<string, any>} */ (readData('study-view.json').breakdowns);
 const BREAKDOWNS = TRACKER_CARDS.filter((c) => c.kind === 'bars');
 const CATEGORY = DEFAULT_PANELS.filter((p) => p.metrics.length > 1);
 /** The panels the Admin panel's Separate splits by widget (#46); every other panel splits by metric with Combine off. */

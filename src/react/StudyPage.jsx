@@ -7,7 +7,7 @@ import { configProblems, problemText, resolveView } from '../app/references.js';
 import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
 import { arrangePanels, hideBreakdowns, studyCards } from '../app/study-cards.js';
-import { ADMIN_LAYOUTS, DEFAULT_PANELS } from '../config/panels.js';
+import { ADMIN_LAYOUTS } from '../app/admin-settings.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
 
@@ -121,8 +121,9 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
 
   const date = store.latestDate(studyId);
   const detail = store.state.detail;
-  const panels = store.panels ?? DEFAULT_PANELS;
-  const configured = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels });
+  const panels = store.panels ?? [];
+  const breakdowns = store.breakdowns ?? {};
+  const configured = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels, breakdowns });
   const cards = deathParts ? configured : hideBreakdowns(configured, ADMIN_LAYOUTS.deaths);
   const hidden = cards.filter((c) => c.hidden);
   const items = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
@@ -137,7 +138,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
       <a href={back} className="back">
         ← Portfolio
       </a>
-      <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId, panels })} />
+      <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId, panels, breakdowns })} />
       <div className="dd-head">
         <span className="study mono">{study.StudyID}</span>
         {study.params.nickname ? <span className="study nick">{study.params.nickname}</span> : null}

@@ -1,14 +1,14 @@
 // @ts-check
 // The study page's panels, resolved against the catalog: each configured widget as a card that shows what it can, or
 // why it can't (#12), and the cards arranged into the grid's panels.
-import { DEFAULT_PANELS } from '../config/panels.js';
-import { distributionConfig } from '../config/distributions.js';
+import { breakdownKeys, distributionConfig } from '../config/distributions.js';
 import { kriSettings } from './kri-groups.js';
 import { panelCards, repeatedIds, widgetOptions } from './panel-widgets.js';
 import { tableProblem, tableSections } from '../data/summary-table.js';
 import { resolveView, warnOnce } from './references.js';
 
 /** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
+/** @typedef {Record<string, import('../config/distributions.js').BreakdownConfig>} Breakdowns */
 /** @typedef {import('./panel-widgets.js').CardSpec} CardSpec */
 /** @typedef {import('./references.js').Problem} Problem */
 /** @typedef {{ spec: CardSpec, title: string, metric: any, def: any, config: Record<string, unknown> | undefined, problem: Problem | null, kri: boolean, hidden: boolean }} Card */
@@ -16,12 +16,14 @@ import { resolveView, warnOnce } from './references.js';
 const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find((m) => m.ID === id || m.MetricID === id);
 
 /**
- * The sections a card names that its metric's breakdown configuration lacks.
+ * The sections a card names that its metric's breakdown options lack.
  * @param {CardSpec} spec
  * @param {any} metric
+ * @param {Breakdowns} breakdowns
+ * @param {any[]} catalog
  */
-function unknownSections(spec, metric) {
-  const known = Object.keys(distributionConfig(metric, widgetOptions(metric, 'distribution-bar') ?? {})?.sections ?? {});
+function unknownSections(spec, metric, breakdowns, catalog) {
+  const known = Object.keys(distributionConfig(metric, breakdowns, widgetOptions(metric, 'distribution-bar') ?? {}, catalog)?.sections ?? {});
   const named = spec.table ? tableSections(spec.table) : spec.section ? [spec.section] : [];
   return named.filter((k) => !known.includes(k));
 }
@@ -29,11 +31,12 @@ function unknownSections(spec, metric) {
 /**
  * Each card in order, with its metric and either the widget to render or the problem to show in its place. A card
  * whose metric the portfolio hides (#27) is left out; one whose metric is unknown or inactive shows why. A metric set
- * to start hidden (#32) marks every one of its cards `hidden`.
- * @param {{ metrics: any[], inactive: any[], visible: any[], panels?: PanelSpec[] }} input
+ * to start hidden (#32) marks every one of its cards `hidden`. A breakdown or table takes its metric's options from
+ * `breakdowns`, and shows why when the metric has an entry under both its names (#12).
+ * @param {{ metrics: any[], inactive: any[], visible: any[], panels: PanelSpec[], breakdowns: Breakdowns }} input
  * @returns {Card[]}
  */
-export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS }) {
+export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
   const shown = new Set(visible.map((m) => m.MetricID));
   /** @type {Card[]} */
   const out = [];
@@ -43,7 +46,8 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
     const metric = byId(metrics, spec.metric) ?? null;
     const title = spec.title ?? metric?.Metric ?? spec.label ?? spec.metric;
     const kri = spec.widget === 'kri-summary';
-    const card = { spec, title, metric, def: null, config: undefined, problem: /** @type {Problem | null} */ (null), kri, hidden: false };
+    /** @type {Card} */
+    const card = { spec, title, metric, def: null, config: undefined, problem: null, kri, hidden: false };
     const reference = `Metric "${spec.metric}" for the card "${title}"`;
     if (!metric) {
       card.problem = { reference, reason: byId(inactive, spec.metric) ? 'it is inactive' : 'it is not in the metric catalog' };
@@ -70,10 +74,21 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
     }
     const { widget } = spec;
     const own = /** @type {any} */ (widgetOptions(metric, widget));
+    const twice = kri ? [] : breakdownKeys(breakdowns, metric, catalog);
+    if (twice.length > 1) {
+      card.problem = {
+        reference: `Breakdowns of ${metric.Abbreviation} (${metric.MetricID}) for the card "${title}"`,
+        reason: `they are configured twice, as ${twice.map((k) => `"${k}"`).join(' and ')}`,
+      };
+      warnOnce(card.problem);
+      out.push(card);
+      continue;
+    }
     if (spec.table) card.config = { ...own, title, table: spec.table };
-    else card.config = spec.section ? { ...own, only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) } : own;
+    else if (spec.section) card.config = { ...distributionConfig(metric, breakdowns, own ?? {}, catalog), only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) };
+    else card.config = own;
     const view = resolveView(widget, metric, card.config);
-    const missing = view.def && !kri ? unknownSections(spec, metric) : [];
+    const missing = view.def && !kri ? unknownSections(spec, metric, breakdowns, catalog) : [];
     const misshapen = spec.table && view.def ? tableProblem(spec.table) : null;
     if (view.problem) card.problem = view.problem;
     else if (misshapen) {

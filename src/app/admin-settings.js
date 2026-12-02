@@ -1,22 +1,17 @@
 // @ts-check
 // The Admin panel's settings (#46), a demo tool. They live in the address only, so a reload and the links between
 // reports carry them in any browser; removing the panel means removing this module, AdminPanel.jsx and their CSS.
-import { ADMIN_LAYOUTS, DEFAULT_PANELS } from '../config/panels.js';
+/** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
+/** @typedef {[string, string, Array<[string, string]>]} Setting [param, default, choices] */
+
+/** The panel each layout setting overrides (#46, #10), by its id in the study's panels. @type {Record<string, string>} */
+export const ADMIN_LAYOUTS = { deaths: 'premature-deaths', eligibility: 'eligibility' };
 
 const NAMES = { stacked: 'Stacked', wide: 'Side by side', bars: 'Bars', separate: 'Separate' };
+/** @type {Array<[string, string]>} */
+const LAYOUTS = [['auto', 'Default'], ...Object.entries(NAMES)];
 
-/**
- * A panel's layouts (#10). The first, the default, is the one its configuration gives, named as the default panels set
- * it; a study's own panels may set another.
- * @param {string} setting
- * @returns {Array<[string, string]>}
- */
-const layouts = (setting) => {
-  const configured = /** @type {keyof typeof NAMES} */ (DEFAULT_PANELS.find((p) => p.id === ADMIN_LAYOUTS[setting])?.layout ?? 'stacked');
-  return [['auto', `Default (${NAMES[configured]})`], ...Object.entries(NAMES)];
-};
-
-/** @type {Array<[string, string, Array<[string, string]>]>} [param, default, choices] */
+/** @type {Setting[]} */
 export const ADMIN_SETTINGS = [
   ['theme', 'auto', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]],
   ['perrow', '4', [['3', '3'], ['4', '4'], ['5', '5']]],
@@ -24,13 +19,30 @@ export const ADMIN_SETTINGS = [
   ['legend', 'off', [['off', 'Off'], ['on', 'On']]],
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
-  ['deaths', 'auto', layouts('deaths')],
+  ['deaths', 'auto', LAYOUTS],
   ['deathparts', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
-  ['eligibility', 'auto', layouts('eligibility')],
+  ['eligibility', 'auto', LAYOUTS],
 ];
 
 /** @type {Record<string, string>} */
 export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', deathparts: 'Premature death breakdowns', eligibility: 'Eligibility' };
+
+/**
+ * The settings the Admin panel shows. A layout setting shows only when the study's panels include its panel, its
+ * default named for that panel's layout (the first's, when two share the id); the portfolio, which has no panels,
+ * shows none. The address keeps a hidden setting's value either way.
+ * @param {PanelSpec[] | null | undefined} panels
+ * @returns {Setting[]}
+ */
+export function shownSettings(panels) {
+  return ADMIN_SETTINGS.flatMap(([key, fallback, choices]) => {
+    if (!Object.hasOwn(ADMIN_LAYOUTS, key)) return [[key, fallback, choices]];
+    const panel = panels?.find((p) => p.id === ADMIN_LAYOUTS[key]);
+    if (!panel) return [];
+    const named = /** @type {Array<[string, string]>} */ (choices.map(([value, label]) => [value, value === 'auto' ? `Default (${NAMES[panel.layout ?? 'stacked']})` : label]));
+    return [[key, fallback, named]];
+  });
+}
 
 /**
  * The settings an address holds; a missing or unknown value is the setting's default.
