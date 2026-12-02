@@ -21,7 +21,8 @@ function rng(seed) {
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
 }
-const R = rng(53);
+/** The example data's random stream, restarted by every `generatePortfolio` call so each call gives the same data. */
+let R = rng(53);
 
 // The CTQ Oversight Dashboard metric glossary (gsm.roadmap#53 design
 // artifact): names, numerator/denominator text, display rule and status come
@@ -360,6 +361,7 @@ function generateDistributions(study, snapshotDate, snapIndex, metrics, results,
 }
 
 export function generatePortfolio() {
+  R = rng(53);
   const studies = generateStudies();
   // Bounds are single-snapshot by design (Reporting_Bounds). Distributions follow them: latest snapshot only, which
   // keeps the example data small until #617 says whether history is published.

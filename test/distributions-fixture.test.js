@@ -111,7 +111,7 @@ describe('simulated distributions for the #617 metrics', () => {
     }
   });
 
-  it('IP status\'s dosed statuses each equal their treatment disposition code\'s count at every site, and together the dosed metrics\' denominator (gsm.mapping#198\'s IP treatment status)', () => {
+  it('IP status\'s dosed statuses each equal their treatment disposition code\'s count at every site, and together the dosed metrics\' denominator (gsm.mapping\'s IP treatment status)', () => {
     const results = resultIndex();
     const code = { 'Premature treatment discontinuation': 'N', 'Potential premature treatment discontinuation': 'Potential No', 'Treatment complete per protocol': 'Y', 'Treatment ongoing': 'Not recorded' };
     const count = (rows, category) => rows.filter((r) => r.Category === category).reduce((a, r) => a + r.Count, 0);
@@ -202,6 +202,12 @@ describe('simulated distributions for the #617 metrics', () => {
       expect(new Set(mine.filter((r) => r.Category !== 'Not recorded').map((r) => r.Category)), key).toEqual(new Set(labels));
       for (const label of labels) expect(mine.some((r) => r.Category === label && r.Count > 0), `${key} ${label}`).toBe(true);
     }
+  });
+
+  it('generating the example data twice gives the same data, so a recount in any test sees the records the build used', () => {
+    const again = generatePortfolio();
+    expect(JSON.stringify([again.manifest, again.snapshots])).toBe(JSON.stringify([manifest, snapshots]));
+    expect([...again.records.keys()]).toEqual([...records.keys()]);
   });
 
   it('uses the production metric IDs from the pipeline requirement', () => {
