@@ -1,9 +1,20 @@
 // @ts-check
 // The Admin panel's settings (#46), a demo tool. They live in the address only, so a reload and the links between
 // reports carry them in any browser; removing the panel means removing this module, AdminPanel.jsx and their CSS.
+import { ADMIN_LAYOUTS, DEFAULT_PANELS } from '../config/panels.js';
 
-/** A panel's layouts (#10), or the one its configuration gives. @type {Array<[string, string]>} */
-const LAYOUTS = [['auto', 'As configured'], ['stacked', 'Stacked'], ['wide', 'Side by side'], ['bars', 'Bars'], ['separate', 'Separate']];
+const NAMES = { stacked: 'Stacked', wide: 'Side by side', bars: 'Bars', separate: 'Separate' };
+
+/**
+ * A panel's layouts (#10). The first, the default, is the one its configuration gives, named as the default panels set
+ * it; a study's own panels may set another.
+ * @param {string} setting
+ * @returns {Array<[string, string]>}
+ */
+const layouts = (setting) => {
+  const configured = /** @type {keyof typeof NAMES} */ (DEFAULT_PANELS.find((p) => p.id === ADMIN_LAYOUTS[setting])?.layout ?? 'stacked');
+  return [['auto', `Default (${NAMES[configured]})`], ...Object.entries(NAMES)];
+};
 
 /** @type {Array<[string, string, Array<[string, string]>]>} [param, default, choices] */
 export const ADMIN_SETTINGS = [
@@ -13,9 +24,9 @@ export const ADMIN_SETTINGS = [
   ['legend', 'off', [['off', 'Off'], ['on', 'On']]],
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
-  ['deaths', 'auto', LAYOUTS],
+  ['deaths', 'auto', layouts('deaths')],
   ['deathparts', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
-  ['eligibility', 'auto', LAYOUTS],
+  ['eligibility', 'auto', layouts('eligibility')],
 ];
 
 /** @type {Record<string, string>} */

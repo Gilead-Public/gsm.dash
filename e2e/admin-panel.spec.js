@@ -61,6 +61,11 @@ test('46.01: the Admin button on both reports opens the panel with its settings 
     await expect(page.locator('.admin-pop')).toBeVisible();
     expect(await page.locator('.admin-pop .ctl > label').allTextContents()).toEqual(['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Premature death breakdowns', 'Eligibility']);
     expect(await adminShown(page)).toEqual(DEFAULTS);
+    const choices = (/** @type {string} */ key) => page.locator(`.admin-pop button[data-admin="${key}"]`).allTextContents();
+    expect([await choices('deaths'), await choices('eligibility')], 'each layout setting\'s default names the layout it gives').toEqual([
+      ['Default (Stacked)', 'Stacked', 'Side by side', 'Bars', 'Separate'],
+      ['Default (Side by side)', 'Stacked', 'Side by side', 'Bars', 'Separate'],
+    ]);
     expect(await applied(page)).toEqual({ theme: 'auto', perrow: '4' });
     await closeControls(page);
   }
