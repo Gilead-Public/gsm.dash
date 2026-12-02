@@ -2,7 +2,7 @@
 // Characterization of the study page, written against its markup contract (class names and data attributes): the
 // panels the configuration lists (#10, #32), the visit scrubber and the chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
-import { card, CHARTS, panelOf, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, DEFAULT_CARDS, panelOf, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta & { Metric: string }} MetricMeta */
@@ -19,8 +19,12 @@ const most = Math.max(...studies.map((s) => s.snapshots.length));
 const study = /** @type {StudyEntry} */ (studies.find((s) => s.snapshots.length < most));
 /** A shown metric without a card. */
 const cardless = metricOf('ctq0002');
-/** The widgets as they should read, in page order: each id, no title of its own while it can draw, and its metric. */
+/**
+ * The widgets as they should read, in page order: each id, no title of its own while it can draw, and its metric. With
+ * `SEPARATE`, every configured widget; by default, all but the premature death breakdowns (#46).
+ */
 const EXPECTED = TRACKER_CARDS.map((c) => [c.id, '', metricOf(c.metric).MetricID]);
+const BY_DEFAULT = DEFAULT_CARDS.map((c) => [c.id, '', metricOf(c.metric).MetricID]);
 
 /**
  * The open chart panel's chart: its caption, whether a canvas was painted, and any error placeholder.
@@ -53,12 +57,12 @@ test.describe('study page behaviour', () => {
     for (const hash of ['', SEPARATE]) {
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
-      expect(await shownCards(page), hash ? 'each widget or metric on its own panel' : 'by default, as configured').toEqual(EXPECTED);
+      expect(await shownCards(page), hash ? 'each widget or metric on its own panel' : 'by default, as configured').toEqual(hash ? EXPECTED : BY_DEFAULT);
       await expect(page.locator('.config-notice')).toHaveCount(0);
       await expect(page.locator('.ref-problem')).toHaveCount(0);
-      for (const c of TRACKER_CARDS) {
+      for (const c of hash ? TRACKER_CARDS : DEFAULT_CARDS) {
         const body = card(page, c.id).locator('.part-body');
-        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li' }[c.kind];
+        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li', table: '.sum-table tbody tr' }[c.kind];
         await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
       }
     }
@@ -194,7 +198,7 @@ test.describe('site-flag counts on the study view', () => {
     const kris = TRACKER_CARDS.filter((c) => c.kind === 'kri');
     /** @param {string} what */
     const expectFlagStatusOnly = async (what) => {
-      await expect(page.locator('.card.panel .panel-part:not(.kri)'), `${what}: every breakdown`).toHaveCount(TRACKER_CARDS.length - kris.length);
+      await expect(page.locator('.card.panel .panel-part:not(.kri)'), `${what}: every breakdown and table`).toHaveCount(DEFAULT_CARDS.length - kris.length);
       await expect(page.locator('.card.panel .panel-part.kri'), `${what}: every flag-status widget`).toHaveCount(kris.length);
       for (const c of kris) {
         await expect(card(page, c.id).locator('.flag-bar'), `${what}: ${c.id}'s one flag bar`).toHaveCount(1);
@@ -229,7 +233,7 @@ test.describe('site-flag counts on the study view', () => {
 
   test('11.04: the default study view, for visual comparison with the default its Scope describes (#11)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
-    expect(await shownCards(page), 'every widget of the default panels (#32)').toEqual(EXPECTED);
+    expect(await shownCards(page), 'every widget of the default panels (#32)').toEqual(BY_DEFAULT);
     expect(await strayFlagMarks(page)).toEqual([]);
   });
 });

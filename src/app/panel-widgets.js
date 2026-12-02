@@ -2,10 +2,10 @@
 // The widgets a panel configuration lists (#52), flattened to one card each.
 
 /** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
-/** @typedef {{ id: string, widget: string | null, type: string, metric: string, panel: string, place: string, title?: string, label?: string, section?: string, exclude?: string[], bar?: boolean }} CardSpec */
+/** @typedef {{ id: string, widget: string | null, type: string, metric: string, panel: string, place: string, title?: string, label?: string, section?: string, exclude?: string[], bar?: boolean, table?: import('../data/summary-table.js').TableSpec }} CardSpec */
 
 /** The widget each configured type draws; a type without one is reserved for later. @type {Record<string, string>} */
-const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar' };
+const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar', table: 'summary-table' };
 
 const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find((m) => m.ID === id || m.MetricID === id);
 
@@ -23,6 +23,7 @@ export const panelCards = (panels, catalog = []) =>
       (m.widgets ?? []).map((/** @type {any} */ w) => {
         const base = { widget: WIDGETS[w.type] ?? null, type: w.type, metric: m.metric, panel: p.id, place: `${pi}:${mi}`, ...(m.label && { label: m.label }) };
         if (w.type === 'flag-status') return { ...base, id: byId(catalog, m.metric)?.ID ?? m.metric };
+        if (w.type === 'table') return { ...base, id: w.id, ...(w.title && { title: w.title }), table: { rows: w.rows, columns: w.columns, ...(w.about && { about: w.about }) } };
         return { ...base, id: w.id, ...(w.title && { title: w.title }), ...(w.section && { section: w.section }), ...(w.exclude && { exclude: w.exclude }), ...(w.bar && { bar: true }) };
       }),
     ),

@@ -1,7 +1,7 @@
 // @ts-check
 // One study's report data: the metric catalog, its manifest entry and all its snapshots.
 
-export const STUDY_DOCUMENT_SCHEMA_VERSION = '2.2.0';
+export const STUDY_DOCUMENT_SCHEMA_VERSION = '2.3.0';
 
 /**
  * @param {{ manifest: any, read: (path: string) => any, title?: string, panels?: any[] }} data `read` returns a parsed

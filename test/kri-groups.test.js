@@ -22,18 +22,18 @@ describe('the study page\'s cards in order (#32)', () => {
   const inactive = manifest.metrics.filter((m) => m.Active === false);
   const cards = (metrics) => studyCards({ metrics, inactive, visible: metrics });
 
-  it('32.03: by default the cards follow the panel configuration\'s order, each metric\'s flag status then its breakdowns, each once (#32)', () => {
+  it('32.03: by default the cards follow the panel configuration\'s order, a standard KRI\'s flag status then its breakdowns, each once (#32)', () => {
     const all = cards(shown);
     expect(all.map((c) => c.spec.id)).toEqual([
-      'kri0014', 'eligibility-status', 'ie-criteria',
-      'kri0015', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related',
-      'kri0019', 'ip-status', 'kri0007-2', 'treatment-disposition', 'treatment-discontinuation-reasons',
-      'kri0006', 'study-disposition',
-      'kri0012', 'screening-disposition', 'screen-failure-reasons',
+      'eligibility-status', 'ie-criteria',
+      'premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related',
+      'ip-status', 'treatment-disposition', 'treatment-discontinuation-reasons',
+      'study-disposition',
+      'screening-disposition', 'screen-failure-reasons',
       'kri0004', 'important-pd-categories', 'kri0003', 'non-important-pd-categories',
       'kri0001', 'kri0002', 'kri0005', 'kri0008', 'kri0009', 'kri0010', 'kri0011',
     ]);
-    expect(all.filter((c) => c.kri).map((c) => c.metric.ID).sort()).toEqual([...KRIS, 'kri0014', 'kri0015', 'kri0019', 'kri0007-2', 'kri0006', 'kri0012'].sort());
+    expect(all.filter((c) => c.kri).map((c) => c.metric.ID).sort(), 'flag status for the standard KRIs only (#11)').toEqual([...KRIS].sort());
     expect(all.every((c) => c.def && !c.problem), 'every configured widget resolves').toBe(true);
   });
 

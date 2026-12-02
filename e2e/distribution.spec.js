@@ -462,22 +462,26 @@ test.describe('Layout A distribution widget', () => {
     expect(shares, 'status bars checked').toBeGreaterThan(0);
   });
 
-  test('10.10: with both panels set to Separate, each of their breakdowns appears once on its own card: eligibility status then criteria; time window, eligibility then relatedness (#10)', async ({ app, page }) => {
+  test('10.10: with both panels set to Separate and the premature death breakdowns shown, each of their widgets appears once on its own card: eligibility status then criteria; the summary table, then time window, eligibility and relatedness (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     const order = (await shownCards(page)).map(([id, , metric]) => [id, metric]);
-    for (const c of TRACKER_CARDS.filter((x) => x.kind !== 'kri')) {
+    for (const c of TRACKER_CARDS.filter((x) => x.kind === 'table')) {
+      expect(order.filter(([id]) => id === c.id), c.id).toHaveLength(1);
+      await expect(card(page, c.id).locator('> .part-body table'), c.id).toBeVisible();
+    }
+    for (const c of TRACKER_CARDS.filter((x) => x.kind === 'bars')) {
       expect(order.filter(([id]) => id === c.id), c.id).toHaveLength(1);
       const shown = card(page, c.id).locator('> .part-body');
       const keys = (/** @type {string} */ sel) => shown.locator(sel).evaluateAll((els) => els.map((e) => `${e.getAttribute('data-source')}:${e.getAttribute('data-variable')}`));
       expect(await keys('.dist-sec'), c.id).toEqual([c.section]);
       await expect(shown.locator('.dist-sec'), c.id).toBeVisible();
     }
-    const breakdowns = order.filter(([id]) => TRACKER_CARDS.some((c) => c.id === id && c.kind !== 'kri'));
+    const breakdowns = order.filter(([id]) => TRACKER_CARDS.some((c) => c.id === id && c.kind === 'bars'));
     const at = (/** @type {string} */ id) => breakdowns.findIndex(([x]) => x === id);
     expect(at('treatment-disposition'), 'widget 5: IP status, then treatment disposition').toBe(at('ip-status') + 1);
     expect([breakdowns[at('ip-status')][1], breakdowns[at('treatment-disposition')][1]]).toEqual(['Analysis_kri0019', 'Analysis_kri0007-2']);
     const eligibility = ['eligibility-status', 'ie-criteria'];
-    const deaths = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
+    const deaths = ['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
     const panels = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => ({ panel: e.getAttribute('data-panel'), metric: e.getAttribute('data-metric-id'), parts: [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card')) })));
     const cardAt = (/** @type {string} */ id) => panels.findIndex((p) => p.panel === id);
     for (const [ids, metric] of /** @type {Array<[string[], string]>} */ ([[eligibility, 'Analysis_kri0014'], [deaths, 'Analysis_kri0015']])) {

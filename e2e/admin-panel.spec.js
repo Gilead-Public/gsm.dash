@@ -4,7 +4,7 @@
 import { expect, readData, test } from './fixtures/app.js';
 import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
-import { card, CHARTS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -17,8 +17,8 @@ const shown = catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', eligibility: 'separate' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', deathparts: 'hidden', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', deathparts: 'shown', eligibility: 'separate' };
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -59,7 +59,7 @@ test('46.01: the Admin button on both reports opens the panel with its settings 
     await open();
     await page.locator('#header-controls [data-open="admin"]').click();
     await expect(page.locator('.admin-pop')).toBeVisible();
-    expect(await page.locator('.admin-pop .ctl > label').allTextContents()).toEqual(['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Eligibility']);
+    expect(await page.locator('.admin-pop .ctl > label').allTextContents()).toEqual(['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Premature death breakdowns', 'Eligibility']);
     expect(await adminShown(page)).toEqual(DEFAULTS);
     expect(await applied(page)).toEqual({ theme: 'auto', perrow: '4' });
     await closeControls(page);
@@ -294,7 +294,7 @@ test('32.09: by default the standard KRIs show in the category panels, in the co
   await page.goto('about:blank');
   await app.openStudy(study, withLinks, `#${CHARTS}`);
   expect(await categoryShown(page), 'on by default').toEqual(
-    CATEGORY.map((p) => ({ id: p.id, title: p.title, layout: p.layout, ids: p.metrics.map((m) => m.metric), arranged: true, aligned: true, oneCard: true, charts: p.metrics.map((m) => metricOf(m.metric)) })),
+    CATEGORY.map((p) => ({ id: p.id, title: p.title, layout: p.layout, ids: p.metrics.map((m) => m.metric), arranged: true, aligned: true, oneCard: true, charts: p.metrics.filter((m) => m.widgets.includes(m.metric)).map((m) => metricOf(m.metric)) })),
   );
   const combined = await kriShown(page);
   expect(combined, 'each metric\'s name, value, n / N, sites by flag and their shares and counts, combined').toEqual(alone);
@@ -495,7 +495,7 @@ test('46.07: neither report shows a metric status tag, a planned hover, muted pl
   // rewrite of an old View included), and an Admin change there doesn't bring it back.
   const hidden = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0005')).MetricID;
   await app.openStudy(study, undefined, `#statuses=Released&hide=${hidden}&theme=dark&view=details&cell=custom`);
-  await expect(page.locator('.tiles.cards > .card.panel .panel-part'), 'every card shown but the hidden metric\'s').toHaveCount(TRACKER_CARDS.filter((c) => c.metric !== 'kri0005').length);
+  await expect(page.locator('.tiles.cards > .card.panel .panel-part'), 'every card shown but the hidden metric\'s').toHaveCount(DEFAULT_CARDS.filter((c) => c.metric !== 'kri0005').length);
   const kept = `hide=${hidden}&theme=dark&view=custom`;
   expect(new URL(page.url()).hash, 'the study report\'s address').toBe(`#${kept}`);
   expect(await page.locator('#app a.back').getAttribute('href'), 'its back link').toBe(`./portfolio.html#${kept}`);
@@ -504,7 +504,7 @@ test('46.07: neither report shows a metric status tag, a planned hover, muted pl
   expect(await page.locator('#app a.back').getAttribute('href'), 'its back link after an Admin change').toBe(`./portfolio.html#${kept}&perrow=3`);
   await page.goto('about:blank');
   await app.openStudy(study, undefined, '#statuses=Released');
-  await expect(page.locator('.tiles.cards > .card.panel .panel-part'), 'every card shown').toHaveCount(TRACKER_CARDS.length);
+  await expect(page.locator('.tiles.cards > .card.panel .panel-part'), 'every card shown').toHaveCount(DEFAULT_CARDS.length);
   expect(new URL(page.url()).hash, 'the statuses parameter alone, removed').toBe('');
   await page.locator('.card .tile-head .name').first().hover();
   expect(await statusTraces(page), 'the study report').toEqual([]);
@@ -521,7 +521,7 @@ test('a study report opened at an address with the retired panels parameter remo
       widgets: [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card')),
     })),
   );
-  expect(panels).toEqual(DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, layout: p.layout, widgets: p.metrics.flatMap((m) => m.widgets) })));
+  expect(panels).toEqual(DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, layout: p.layout, widgets: DEFAULT_CARDS.filter((c) => c.panel === p.id).map((c) => c.id) })));
   await page.goto('about:blank');
   await app.openStudy(study, undefined, '#panels=all');
   expect(new URL(page.url()).hash, 'the panels parameter alone, removed').toBe('');

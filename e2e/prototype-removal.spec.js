@@ -2,7 +2,7 @@
 // #35: prototype features no requirement backs are gone from both reports. Each check looks for the feature both by
 // what a user sees (its text or accessible name) and by its old markup, so a renamed copy can't slip through.
 import { expect, readData, test } from './fixtures/app.js';
-import { CHARTS, DEFAULT_PANELS, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
+import { CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 import { chooseView, closeControls, control, openOnly } from './fixtures/controls.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -123,7 +123,9 @@ const panelWidgets = (page) =>
   );
 
 test('35.05: no study card has a view pager or an "i" icon, and each panel shows only the widgets its configuration lists, each once; there is no All tiles menu and no Group by category control, and no other widget has a card (#35)', async ({ app, page }) => {
-  const listed = TRACKER_CARDS.map((c) => [c.id, '', portfolio.metrics.find((/** @type {any} */ x) => x.ID === c.metric).MetricID]);
+  const row = (/** @type {(typeof TRACKER_CARDS)[number]} */ c) => [c.id, '', portfolio.metrics.find((/** @type {any} */ x) => x.ID === c.metric).MetricID];
+  const listed = TRACKER_CARDS.map(row);
+  const byDefault = DEFAULT_CARDS.map(row);
   for (const id of [study.StudyID, FLAGGED]) {
     await app.openStudy(id, undefined, SEPARATE);
     expect(await shownCards(page), `${id}: the configuration's widgets only, each once`).toEqual(listed);
@@ -136,14 +138,15 @@ test('35.05: no study card has a view pager or an "i" icon, and each panel shows
       expect([c.bodies, c.drawn], `${id}: ${c.panel} shows one widget per part`).toEqual([c.widgets.length, c.widgets.map(() => 1)]);
     }
 
-    // By default each panel holds the widgets its configuration lists, in order, and there is no other card.
+    // By default each panel holds the widgets its configuration lists, in order, but for the premature death
+    // breakdowns the Admin panel shows (#46), and there is no other card.
     await page.goto('about:blank');
     await app.openStudy(id);
     await expect(page.locator('.card.panel.category'), `${id}: panels with several metrics`).not.toHaveCount(0);
-    expect(await shownCards(page), `${id}, default: the configuration's widgets only, each once`).toEqual(listed);
+    expect(await shownCards(page), `${id}, default: the configuration's widgets only, each once`).toEqual(byDefault);
     expect(await panelWidgets(page), `${id}: each panel's widgets, one per part`).toEqual(
       DEFAULT_PANELS.map((p) => {
-        const widgets = p.metrics.flatMap((m) => m.widgets);
+        const widgets = DEFAULT_CARDS.filter((c) => c.panel === p.id).map((c) => c.id);
         return { panel: p.id, widgets, drawn: widgets.map(() => 1), bodies: widgets.length };
       }),
     );
@@ -239,7 +242,7 @@ test('35.07: no breakdown has a Charts button or panel of its own, with Charts o
   const metrics = flagStatus.map((c) => portfolio.metrics.find((/** @type {any} */ m) => m.ID === c.metric));
   const inParts = page.locator('.panel-part, .panel-block');
   await app.openStudy(study.StudyID);
-  await expect(page.locator('.panel-part:not(.kri)'), 'every breakdown').toHaveCount(TRACKER_CARDS.length - flagStatus.length);
+  await expect(page.locator('.panel-part:not(.kri)'), 'every breakdown and table').toHaveCount(DEFAULT_CARDS.length - flagStatus.length);
   await expect(page.locator('[data-detail-metric], .detail'), 'Charts off, the default: no Charts button or panel').toHaveCount(0);
   await expect(page.locator('.study-page').getByRole('button', { name: /charts/i }), 'Charts off: no button named for charts').toHaveCount(0);
   await page.goto('about:blank');
@@ -250,12 +253,16 @@ test('35.07: no breakdown has a Charts button or panel of its own, with Charts o
   await expect(inParts.locator('[data-detail-metric]'), 'Charts on: none in a widget or a metric\'s block').toHaveCount(0);
   await expect(inParts.getByRole('button', { name: /charts/i })).toHaveCount(0);
 
-  // With each widget of two panels on its own card, a breakdown's card has no Charts button.
+  // With each widget of two panels on its own card, a breakdown's or table's card has no Charts button.
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${CHARTS}`);
   const alone = page.locator('.card.panel:not(:has(.panel-part.kri))');
-  expect(await alone.count(), 'the premature-death and eligibility breakdowns, each alone').toBe(5);
-  await expect(alone.locator('.panel-part:not(.kri)')).toHaveCount(5);
+  const flagged = new Set(flagStatus.map((c) => c.metric));
+  const without = TRACKER_CARDS.filter((c) => !flagged.has(c.metric));
+  const apart = without.filter((c) => ['premature-deaths', 'eligibility'].includes(c.panel));
+  const others = new Set(without.filter((c) => !apart.includes(c)).map((c) => c.metric));
+  expect(await alone.count(), 'each premature-death and eligibility widget alone, and each other metric without flag status on its own panel').toBe(apart.length + others.size);
+  await expect(alone.locator('.panel-part:not(.kri)')).toHaveCount(without.length);
   await expect(alone.locator('button[data-detail-metric]')).toHaveCount(0);
   await expect(alone.getByRole('button', { name: /charts/i })).toHaveCount(0);
   await expect(inParts.locator('[data-detail-metric]')).toHaveCount(0);

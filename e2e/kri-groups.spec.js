@@ -5,7 +5,7 @@
 /** @typedef {MetricMeta & { ID: string, Metric: string }} Meta */
 import { pooled, shownMetrics } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, CHARTS, DEFAULT_PANELS, panelOf, SEPARATE, shownCards, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, shownCards, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -13,6 +13,8 @@ const studies = portfolio.studies;
 /** @type {Meta[]} */
 const shown = /** @type {Meta[]} */ (shownMetrics(portfolio.metrics));
 const KRIS = TRACKER_CARDS.filter((c) => c.kind === 'kri').map((c) => c.metric);
+/** Every metric with a widget on the default page. */
+const METRICS = [...new Set(TRACKER_CARDS.map((c) => c.metric))];
 const study = studies[0];
 /** @param {string} id */
 const metricOf = (id) => /** @type {Meta} */ (shown.find((m) => m.ID === id));
@@ -109,11 +111,14 @@ const SEPARABLE = ['eligibility', 'premature-deaths'];
  */
 const expectedGrid = (out = [], separate = false) =>
   DEFAULT_PANELS.flatMap((p) => {
-    const metrics = p.metrics.filter((m) => !out.includes(m.metric));
+    const metrics = p.metrics.filter((m) => !out.includes(m.metric)).map((m) => ({ ...m, widgets: m.widgets.filter((w) => separate || SHOWN_BY_DEFAULT.has(w)) }));
     if (separate && SEPARABLE.includes(p.id)) return metrics.flatMap((m) => m.widgets.map((w) => `${w}: ${w}`));
     if (separate && p.metrics.length > 1) return metrics.map((m) => `${p.id}:${m.metric}: ${m.widgets.join(' ')}`);
     return metrics.length ? [`${p.id}: ${metrics.flatMap((m) => m.widgets).join(' ')}`] : [];
   });
+
+/** The widgets the default page shows; with `SEPARATE` the premature death breakdowns show too (#46). */
+const SHOWN_BY_DEFAULT = new Set(DEFAULT_CARDS.map((c) => c.id));
 
 /** The nine standard KRIs, in page order: the metrics of the Protocol deviations, Safety, and EDC and queries panels. */
 const STANDARD = ['kri0004', 'kri0003', 'kri0001', 'kri0002', 'kri0005', 'kri0008', 'kri0009', 'kri0010', 'kri0011'];
@@ -168,7 +173,7 @@ test.describe('the flag-status widgets', () => {
         compared++;
       }
     }
-    expect(KRIS).toHaveLength(15);
+    expect(KRIS, 'the standard KRIs, the only metrics with flag status (#11)').toHaveLength(9);
     expect(compared).toBe(2 * KRIS.length);
   });
 
@@ -228,7 +233,7 @@ test.describe('the flag-status widgets', () => {
       await app.openStudy(study.StudyID, undefined, hash);
       const what = hash || 'default';
       expect(await gridOf(page), what).toEqual(expectedGrid([], separate));
-      expect((await shownCards(page)).map(([id]) => id), `${what}: each widget once, in order`).toEqual(TRACKER_CARDS.map((c) => c.id));
+      expect((await shownCards(page)).map(([id]) => id), `${what}: each widget once, in order`).toEqual((separate ? TRACKER_CARDS : DEFAULT_CARDS).map((c) => c.id));
       for (const id of KRIS) await expect(page.locator(`.panel-part.kri[data-metric-id="${metricOf(id).MetricID}"]`), `${what}: ${id}`).toHaveCount(1);
       await expect(page.locator('input[data-group-cat], .dd-row, .kri-group, .rowlab'), what).toHaveCount(0);
       await expect(page.getByText(/group by category/i), what).toHaveCount(0);
@@ -280,7 +285,7 @@ test.describe('the flag-status widgets', () => {
   });
 
   test('32.04: with every standard KRI hidden by default and every other metric hidden from the portfolio, only the expand control is shown, and it reveals the standard KRIs with their breakdowns (#32)', async ({ app, page }) => {
-    const others = KRIS.filter((id) => !STANDARD.includes(id));
+    const others = METRICS.filter((id) => !STANDARD.includes(id));
     expect(others).toHaveLength(6);
     const hash = `${SEPARATE}&${others.map((id) => `hide=${metricOf(id).MetricID}`).join('&')}`;
     await app.openStudy(study.StudyID, configure(Object.fromEntries(STANDARD.map((id) => [id, { hidden: true }]))), hash);
@@ -298,7 +303,7 @@ test.describe('the flag-status widgets', () => {
         p.metrics.find((/** @type {any} */ x) => x.ID === linked.ID).ReportLink = 'reports/ipd.html';
       },
     };
-    const configured = KRIS.filter((id) => id === linked.ID || /** @type {any} */ (metricOf(id)).ReportLink);
+    const configured = METRICS.filter((id) => id === linked.ID || /** @type {any} */ (metricOf(id)).ReportLink);
     await app.openStudy(study.StudyID, withLink, `${SEPARATE}&${CHARTS}`);
     await expect(page.locator('.panel-part.kri')).toHaveCount(KRIS.length);
     await expect(page.locator('.card.panel :is(.vbtn, .view-name, [data-view-step])')).toHaveCount(0);
@@ -339,7 +344,7 @@ test.describe('the flag-status widgets', () => {
     await app.openStudy(study.StudyID, withLink, `#${CHARTS}`);
     await expect(page.locator('.card.panel :is(.vbtn, .view-name, [data-view-step])')).toHaveCount(0);
     await expect(page.locator('.card.panel a.report-link')).toHaveCount(configured.length);
-    for (const id of configured) await expect(panelOf(page, id).locator('> .tile-foot a.report-link'), id).toHaveCount(1);
+    for (const id of configured) await expect(page.locator(`.tiles.cards > .card.panel:has(.panel-part[data-metric-id="${metricOf(id).MetricID}"]) > .tile-foot a.report-link`), id).toHaveCount(1);
     const link = panelOf(page, linked.ID).locator(`> .tile-foot a.report-link[data-report-for="${linked.ID}"]`);
     await expect(link).toBeVisible();
     expect(await userSees(link), 'the link can be seen').toBe(true);

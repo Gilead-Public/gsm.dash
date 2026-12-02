@@ -8,7 +8,7 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { latestSnapshot, pooled } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, CHARTS, DEFAULT_PANELS, panelOf, SEPARATE, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
@@ -127,7 +127,7 @@ test('48.03: each metric\'s value hover names n and N with the catalog\'s labels
   await app.openStudy(study.StudyID);
   const tip = page.locator('#gsm-tooltip');
   let per28 = 0;
-  for (const c of TRACKER_CARDS) {
+  for (const c of DEFAULT_CARDS) {
     const m = metricOf(c.metric);
     const p = pooled(readData, [study], m.MetricID, null);
     const isPer28 = m.Display === 'per_28d';
@@ -150,7 +150,7 @@ test('48.03: each metric\'s value hover names n and N with the catalog\'s labels
 });
 
 test('48.04: each breakdown section\'s title and its unit, % or n, share a row, a long title included; hovering the row shows the title, the section\'s total and what each bar shows, the total being the header\'s N for a status section and its n for a reason section, or more for the I/E criteria, which count criteria not met (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
   const tip = page.locator('#gsm-tooltip');
   const counted = { Numerator: 0, Denominator: 0 };
   for (const c of BREAKDOWNS) {
@@ -179,7 +179,7 @@ test('48.04: each breakdown section\'s title and its unit, % or n, share a row, 
 });
 
 test('48.05: each status section\'s bars show a percentage and a count, both equal to an independent recount; reason sections show counts only (#48)', async ({ app, page }) => {
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
   let status = 0;
   for (const c of BREAKDOWNS) {
     const want = sectionFor(c);
@@ -246,7 +246,7 @@ test('48.06: a card with notes has a "* Notes" marker in its footer, whose hover
     expect([withNotes > 0, without > 0], `${where}: cards with notes and without checked`).toEqual([true, true]);
   };
   await app.openStudy(study.StudyID);
-  await check('by default', DEFAULT_PANELS.map((p) => ({ widget: p.metrics[0].widgets[0], breakdowns: BREAKDOWNS.filter((c) => c.panel === p.id) })));
+  await check('by default', DEFAULT_PANELS.map((p) => ({ widget: p.metrics[0].widgets[0], breakdowns: BREAKDOWNS.filter((c) => c.panel === p.id && !c.shownBy) })));
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, undefined, SEPARATE);
   await check(
@@ -307,14 +307,14 @@ test('48.09: at 3, 4 and 5 columns, with a Side by side panel that leaves a row\
         .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 1 ? a.r.top - b.r.top : a.r.left - b.r.left))
         .map((x) => x.i),
     );
-  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=stacked&eligibility=stacked']])) {
+  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '3', '&deaths=wide'], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=stacked&eligibility=stacked']])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}&${CHARTS}`);
     const count = await page.locator('.tiles.cards > *').count();
     expect(await reading(), `${perrow} columns${more}`).toEqual([...Array(count).keys()]);
     expect(await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel'))), `${perrow} columns${more}: the configuration's order`).toEqual(DEFAULT_PANELS.map((p) => p.id));
-    if (perrow === '3' && !more) {
+    if (more === '&deaths=wide') {
       // Two Side by side panels can't share a row of three, so the first row's last place stays empty.
       const [first, second] = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.slice(0, 2).map((e) => ({ wide: e.classList.contains('wide'), top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom })));
       expect([first.wide, second.wide, second.top >= first.bottom - 1], 'the first row holds one Side by side panel and an empty place').toEqual([true, true, true]);

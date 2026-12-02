@@ -90,12 +90,15 @@ To share a build for feedback without releasing it: every CI run that passes als
   over the row's studies; screened shows in the hovers. The study page
   is one grid of panels at the study's latest snapshot (#48), as the panel
   configuration lists them: each holds one metric or several related ones,
-  and each metric its widgets, a flag bar of its sites and its breakdowns.
-  A panel with one metric gives its value and n / N in its header; one with
-  several gives each metric's beside its name. A panel is one card wide
-  (Stacked) or two (Side by side), and every card has one height. The Admin
-  panel can override the two panels' layouts (Stacked, Side by side, Bars or
-  Separate) and give each metric of a panel a panel of its own.
+  and each metric its widgets: its breakdowns, or for premature deaths a
+  summary table of them (#10), and for a standard KRI a flag bar of its sites
+  (#11). A panel with one
+  metric gives its value and n / N in its header; one with several gives each
+  metric's beside its name. A panel is one card wide (Stacked) or two (Side by
+  side), and every card has one height. The Admin panel can override the two
+  panels' layouts (Stacked, Side by side, Bars or Separate), show the premature
+  death breakdowns below their table, and give each metric of a panel a panel
+  of its own.
   A breakdown names its total, its notes sit behind a footer marker, and
   it shows its whole top N, then "+ k more" and "Not recorded"; every card
   grows to fit, so nothing is clipped. Breakdowns read gsm.roadmap#617's
@@ -124,7 +127,8 @@ To share a build for feedback without releasing it: every CI run that passes als
 - `src/config/panels.js` — the **study page's panels**, by default
   gsm.roadmap#617's widget configuration: each panel's title, layout and
   metrics, and each metric's widgets in order, a flag-status widget and its
-  breakdowns, each naming the one section it shows. The configuration
+  breakdowns, each naming the one section it shows, or a summary table of a
+  section's categories (`src/data/summary-table.js`). The configuration
   declares a metric's widgets; the catalog's `WidgetConfigs` carry their
   options. A widget whose metric is unknown or inactive, which doesn't apply
   to its metric, or which names an unknown section shows a placeholder (#12).
@@ -136,8 +140,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   document may carry its own `panels` in this shape (#52,
   `schemas/study-document.schema.json`), which replaces the default: a block
   that isn't in that shape is refused with the document, and one naming an
-  unknown metric or breakdown, a widget type reserved for later (`time-series`,
-  `table`) or the same widget id twice opens with a placeholder for each and
+  unknown metric or breakdown, a widget type reserved for later (`time-series`)
+  or the same widget id twice opens with a placeholder for each and
   a line in the page's notice, which also lists a repeated panel id. Each
   panel shows the widgets of its own entry.
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts

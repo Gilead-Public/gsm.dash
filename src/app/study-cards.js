@@ -5,6 +5,7 @@ import { DEFAULT_PANELS } from '../config/panels.js';
 import { distributionConfig } from '../config/distributions.js';
 import { kriSettings } from './kri-groups.js';
 import { panelCards, repeatedIds, widgetOptions } from './panel-widgets.js';
+import { tableProblem, tableSections } from '../data/summary-table.js';
 import { resolveView, warnOnce } from './references.js';
 
 /** @typedef {import('../config/panels.js').PanelSpec} PanelSpec */
@@ -15,13 +16,14 @@ import { resolveView, warnOnce } from './references.js';
 const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find((m) => m.ID === id || m.MetricID === id);
 
 /**
- * The section a card names that its metric's breakdown configuration lacks.
+ * The sections a card names that its metric's breakdown configuration lacks.
  * @param {CardSpec} spec
  * @param {any} metric
  */
 function unknownSections(spec, metric) {
-  const known = Object.keys(distributionConfig(metric, widgetOptions(metric, spec.widget) ?? {})?.sections ?? {});
-  return spec.section && !known.includes(spec.section) ? [spec.section] : [];
+  const known = Object.keys(distributionConfig(metric, widgetOptions(metric, 'distribution-bar') ?? {})?.sections ?? {});
+  const named = spec.table ? tableSections(spec.table) : spec.section ? [spec.section] : [];
+  return named.filter((k) => !known.includes(k));
 }
 
 /**
@@ -68,11 +70,16 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
     }
     const { widget } = spec;
     const own = /** @type {any} */ (widgetOptions(metric, widget));
-    card.config = spec.section ? { ...own, only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) } : own;
+    if (spec.table) card.config = { ...own, title, table: spec.table };
+    else card.config = spec.section ? { ...own, only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) } : own;
     const view = resolveView(widget, metric, card.config);
     const missing = view.def && !kri ? unknownSections(spec, metric) : [];
+    const misshapen = spec.table && view.def ? tableProblem(spec.table) : null;
     if (view.problem) card.problem = view.problem;
-    else if (missing.length) {
+    else if (misshapen) {
+      card.problem = { reference: `Widget "${spec.id}" for the card "${title}"`, reason: misshapen };
+      warnOnce(card.problem);
+    } else if (missing.length) {
       card.problem = {
         reference: `Breakdown ${missing.map((k) => `"${k}"`).join(', ')} for the card "${title}"`,
         reason: `${metric.Abbreviation} (${metric.MetricID}) has no such breakdown configured`,
@@ -82,6 +89,17 @@ export function studyCards({ metrics, inactive, visible, panels = DEFAULT_PANELS
     out.push(card);
   }
   return out;
+}
+
+/**
+ * The cards without the breakdowns a summary table in the panel `panelId` summarises: those of a metric whose table
+ * there draws. The Admin panel's Premature death breakdowns, Hidden (#46). Other metrics' breakdowns stay.
+ * @param {Card[]} cards
+ * @param {string} panelId
+ */
+export function hideBreakdowns(cards, panelId) {
+  const tabled = new Set(cards.filter((c) => c.spec.panel === panelId && c.spec.type === 'table' && c.def).map((c) => c.spec.metric));
+  return cards.filter((c) => !(c.spec.panel === panelId && c.spec.type === 'distribution' && tabled.has(c.spec.metric)));
 }
 
 /** @typedef {{ key: string, place: string, label: string | null, metric: any, cards: Card[] }} Block */

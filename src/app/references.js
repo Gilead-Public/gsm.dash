@@ -6,6 +6,7 @@ import { DEFAULT_PANELS } from '../config/panels.js';
 import { esc } from '../util/format.js';
 import { repeatedIds, repeatedPanels, widgetOptions } from './panel-widgets.js';
 import { reportLinkProblem } from './report-links.js';
+import { tableProblem, tableSections } from '../data/summary-table.js';
 import { getWidget, resolveWidget } from '../widgets/registry.js';
 import { DETAIL_TABS, EXEC_ALLOW_LIST } from './study-page-spec.js';
 
@@ -51,7 +52,7 @@ export const RETIRED_VIEWS = ['scalar-tile', 'trend-mini', 'flag-dist', 'bar-out
  * card shows them. The built-in page widgets and drill-in tabs are code, not runtime configuration, so they are
  * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship.
  * @param {any[]} catalog Every catalog metric, shown or not.
- * @param {{ breakdowns?: Record<string, unknown>, panels?: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
+ * @param {{ breakdowns?: Record<string, unknown>, panels?: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} [sources] `studyId` fills the `{StudyID}` in report links.
  * @returns {Problem[]}
  */
 export function configProblems(
@@ -80,11 +81,14 @@ export function configProblems(
     const metric = catalog.find((c) => c.ID === m.metric || c.MetricID === m.metric);
     for (const w of m.widgets ?? []) {
       const reference = `Widget "${w.id}" in the study page's panels`;
-      if (!['flag-status', 'distribution'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
-      if (w.type !== 'distribution' || !metric) continue;
+      if (!['flag-status', 'distribution', 'table'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
+      if (!['distribution', 'table'].includes(w.type) || !metric) continue;
       const sections = distributionConfig(metric, widgetOptions(metric, 'distribution-bar') ?? {})?.sections;
+      const named = w.type === 'table' ? tableSections(/** @type {any} */ (w)) : [w.section];
+      const misshapen = w.type === 'table' ? tableProblem(/** @type {any} */ (w)) : null;
+      if (misshapen) problems.push({ reference, reason: misshapen });
       if (!sections) problems.push({ reference, reason: `${metric.Abbreviation} (${metric.MetricID}) has no breakdown configuration` });
-      else if (!(String(w.section) in sections)) problems.push({ reference: `Breakdown "${w.section}" in the study page's panels`, reason: `${metric.Abbreviation} (${metric.MetricID}) has no such breakdown configured` });
+      else for (const key of named) if (!Object.hasOwn(sections, String(key))) problems.push({ reference: `Breakdown "${key}" in the study page's panels`, reason: `${metric.Abbreviation} (${metric.MetricID}) has no such breakdown configured` });
     }
   }
   for (const m of catalog) {

@@ -61,14 +61,14 @@ async function expectPlaceholder(page, warnings, id, title, text) {
 }
 
 /**
- * The footer of the panel holding the unknown or inactive IP metric's widgets offers Charts for the panel's other
- * metric alone, and no report link.
+ * The footer of the panel holding the unknown or inactive IP metric's widgets offers nothing for it: no Charts button,
+ * which only a standard KRI has (#11), and no report link.
  * @param {Page} page
  */
 async function expectNothingOffered(page) {
   const foot = panelOf(page, 'ip-status').locator('> .tile-foot');
-  await expect(foot.locator('[data-detail-metric]').first()).toBeVisible();
-  expect(await foot.locator('[data-detail-metric]').evaluateAll((els) => els.map((e) => e.getAttribute('data-detail-metric'))), 'Charts for the other metric only').toEqual([metricOf('kri0007-2').MetricID]);
+  await expect(foot).toBeVisible();
+  await expect(foot.locator(`[data-detail-metric="${metricOf('kri0019').MetricID}"]`)).toHaveCount(0);
   await expect(foot.locator('a')).toHaveCount(0);
 }
 
@@ -77,7 +77,6 @@ test.describe('references that fail visibly', () => {
     const ip = metricOf('kri0019');
     const warnings = await openWith(app, page, (metrics) => metrics.filter((m) => m.ID !== ip.ID));
     await expectPlaceholder(page, warnings, 'ip-status', 'IP Status', `Metric "${ip.ID}" for the card "IP Status": it is not in the metric catalog.`);
-    await expectPlaceholder(page, warnings, ip.ID, 'IP status', `Metric "${ip.ID}" for the card "IP status": it is not in the metric catalog.`);
     await expectNothingOffered(page);
     const notice = [`Metric "${ip.ID}" in the breakdown configuration: it is not in the metric catalog.`, `Metric "${ip.ID}" in the study page's panels: it is not in the metric catalog.`];
     await expect(page.locator('.config-notice li')).toHaveText(notice);
@@ -90,7 +89,6 @@ test.describe('references that fail visibly', () => {
       /** @type {Meta} */ (metrics.find((m) => m.ID === ip.ID)).Active = false;
     });
     await expectPlaceholder(page, warnings, 'ip-status', 'IP Status', `Metric "${ip.ID}" for the card "IP Status": it is inactive.`);
-    await expectPlaceholder(page, warnings, ip.ID, 'IP status', `Metric "${ip.ID}" for the card "IP status": it is inactive.`);
     await expectNothingOffered(page);
     await expect(page.locator('.config-notice')).toHaveCount(0);
   });

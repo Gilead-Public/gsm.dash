@@ -1,7 +1,7 @@
 # Premature deaths summary table: technical specification
 
-_Draft, 2 Dec 2026. Not built yet; planned under gsm.dash #10. Source request: D004 of the study-level widget requests,
-discussed in Gilead-BioStats/ctq.wg#88._
+_2 Dec 2026. Built in gsm.dash under #10 and #52. Source request: D004 of the study-level widget requests, discussed in
+Gilead-BioStats/ctq.wg#88._
 
 ## Purpose
 
@@ -23,12 +23,14 @@ same widget type can draw other tables of the same shape.
 | 1–30 days | n (x.x%) | n (x.x%) or — | n (x.x%) or — |
 | 31–90 days | n (x.x%) | n (x.x%) or — | n (x.x%) or — |
 
-- It sits in the Premature Deaths panel, below the metric's value and flag bar. Its heading reads
-  "Premature deaths summary", with "n (% of N enrolled)" on the right.
+- It sits in the Premature Deaths panel, under the panel's header, which gives the metric's value and n / N. Its
+  heading reads "Premature deaths summary", with "n (% of N enrolled)" on the right.
 - Each cell shows a count of deaths and that count as a percentage of the study's enrolled participants, to one
   decimal.
 - The Total row comes first, in bold.
-- A cell reads "—" when the data for it isn't available. Its hover says the value isn't available by time window yet.
+- A cell reads "—" when the data for it isn't available. Its hover says why: a per-window value that isn't
+  available by time window yet, or a column whose distribution this snapshot doesn't publish.
+- The heading's hover says what the table counts, and that the panel's n can differ (open question 2).
 - **Optional view, for now:** an Admin setting adds the three one-way breakdowns below the table (by window, by
   eligibility, by relatedness), each as a bar list.
 
@@ -123,8 +125,11 @@ The widget appears in the panel configuration (gsm.dash #52). The default config
   "type": "table",
   "id": "premature-deaths-summary",
   "title": "Premature deaths summary",
+  "about": "All deaths counts each death by its time window from enrolment. The panel's n counts deaths by days since randomisation, so the two can differ.",
   "rows": {
     "section": "Numerator:drv_premature_death_status",
+    "title": "Window",
+    "unavailable": "Not available by time window yet.",
     "categories": ["Premature Death (1-30 days)", "Premature Death (31-90 days)"],
     "labels": ["1–30 days", "31–90 days"]
   },
@@ -143,9 +148,14 @@ Once the derived columns are published, the last two columns each add a `byRow`:
 { "label": "Treatment related", "total": { … }, "byRow": "Numerator:drv_premature_death_window_related" }
 ```
 
-- `rows` fixes the window rows: which categories, in which order, and what they're called on the page.
-- A column with neither `total` nor `byRow` shows the rows' own counts, and its Total is their sum, as "All deaths" does.
-- `total` names the section and category a column's Total counts.
+- `rows` fixes the window rows: which categories, in which order, and what they're called on the page (`labels`, one
+  per category). Its `title` heads the rows' column, and `unavailable` is the hover of a per-window cell no published
+  distribution fills.
+- `about` is the heading's hover.
+- A column with neither `total` nor `byRow` shows the rows' own counts, and its Total is their sum, as "All deaths"
+  does.
+- `total` names the section and category a column's Total counts. A column with `byRow` and no `total` takes its Total
+  as the sum of its per-window cells.
 - `byRow` is optional. It names a distribution whose categories are the row categories. Omit it, or name one that
   isn't published, and those cells read "—".
 - A study can supply its own panel configuration in its data document. A `table` widget there is checked like any

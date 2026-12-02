@@ -332,10 +332,10 @@ describe('reading the injected document in the page', () => {
     }
   });
 
-  it('52.07: a document may carry its own panels, which the builder passes through and the page accepts, reserved widget types and a breakdown without a title included (#52)', () => {
+  it('52.07: a document may carry its own panels, which the builder passes through and the page accepts, a reserved widget type, a summary table and a breakdown without a title included (#52)', () => {
     const panels = [
       { id: 'one', title: 'One', layout: 'wide', metrics: [{ metric: 'kri0014', label: 'IE', widgets: [{ type: 'flag-status' }, { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status', exclude: ['Eligible'], bar: true }] }] },
-      { id: 'two', title: 'Two', metrics: [{ metric: 'nope', widgets: [{ type: 'time-series', id: 'trend' }, { type: 'table', id: 'summary', title: 'Summary' }, { type: 'distribution', id: 'untitled', section: 'Numerator:x' }] }] },
+      { id: 'two', title: 'Two', metrics: [{ metric: 'nope', widgets: [{ type: 'time-series', id: 'trend' }, { type: 'table', id: 'summary', title: 'Summary', rows: { section: 'Numerator:x', title: 'Window', categories: ['a', 'b'], labels: ['A', 'B'] }, columns: [{ label: 'All' }, { label: 'Some', total: { section: 'Numerator:y', category: 'Y' }, byRow: 'Numerator:z' }] }, { type: 'distribution', id: 'untitled', section: 'Numerator:x' }] }] },
     ];
     const built = buildStudyDocument({ ...data, panels }, data.manifest.studies[0].StudyID);
     expect(built.panels).toEqual(panels);
@@ -364,7 +364,13 @@ describe('reading the injected document in the page', () => {
       'a flag-status widget with options': panel({}, {}, { type: 'flag-status', id: 'x' }),
       'a breakdown without an id': panel({}, {}, { type: 'distribution', title: 'Status', section: 'Denominator:drv_eligibility_status' }),
       'a reserved widget with another field': panel({}, {}, { type: 'time-series', id: 'trend', metric: 'kri0014' }),
-      'a reserved widget without an id': panel({}, {}, { type: 'table' }),
+      'a reserved widget without an id': panel({}, {}, { type: 'time-series' }),
+      'a table without columns': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] } }),
+      'a table with no columns': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] }, columns: [] }),
+      'a table without row categories': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: [] }, columns: [{ label: 'All' }] }),
+      'a table total without its category': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] }, columns: [{ label: 'Some', total: { section: 'Numerator:y' } }] }),
+      'a table byRow that names no source': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] }, columns: [{ label: 'Some', byRow: 'z' }] }),
+      'a table column with another field': panel({}, {}, { type: 'table', id: 't', rows: { section: 'Numerator:x', categories: ['a'] }, columns: [{ label: 'All', colour: 'red' }] }),
       'a blank id': panel({ id: ' ' }),
     };
     for (const [what, panels] of Object.entries(bad)) {

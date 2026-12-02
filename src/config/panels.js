@@ -1,9 +1,12 @@
 // @ts-check
-// The study page's default panels: gsm.roadmap#617's widget configuration. A panel holds one metric or several
-// related ones, and each metric lists its widgets in order. A study document may supply its own list in this shape.
-// A flag-status widget takes its metric's id as its own; `bar` marks a breakdown the Bars layout draws as one bar.
+// The study page's default panels, after gsm.roadmap#617's widget configuration. A panel holds one metric or several
+// related ones, and each metric lists its widgets in order; only the standard KRIs show their sites by flag (#11). A
+// study document may supply its own list in this shape.
+// A flag-status widget takes its metric's id as its own; `bar` marks a breakdown the Bars layout draws as one bar. A
+// table summarises a metric's breakdowns (#10): its rows are a section's categories, each column counting them, or
+// taking per-row values from `byRow` and its Total from a `total` category or their sum.
 
-/** @typedef {{ type: 'flag-status' } | { type: 'distribution', id: string, title: string, section: string, exclude?: string[], bar?: boolean }} WidgetSpec */
+/** @typedef {{ type: 'flag-status' } | { type: 'distribution', id: string, title: string, section: string, exclude?: string[], bar?: boolean } | ({ type: 'table', id: string, title?: string } & import('../data/summary-table.js').TableSpec)} WidgetSpec */
 /** @typedef {{ metric: string, label?: string, widgets: WidgetSpec[] }} MetricSpec */
 /** @typedef {{ id: string, title: string, layout: 'stacked' | 'wide', metrics: MetricSpec[] }} PanelSpec */
 
@@ -23,7 +26,6 @@ export const DEFAULT_PANELS = [
       {
         metric: 'kri0014',
         widgets: [
-          flags,
           breakdown('eligibility-status', 'Eligibility Status', 'Denominator:drv_eligibility_status', { bar: true }),
           breakdown('ie-criteria', 'Eligibility I/E Criteria', 'Numerator:ietestcd'),
         ],
@@ -33,12 +35,29 @@ export const DEFAULT_PANELS = [
   {
     id: 'premature-deaths',
     title: 'Premature Deaths',
-    layout: 'wide',
+    layout: 'stacked',
     metrics: [
       {
         metric: 'kri0015',
         widgets: [
-          flags,
+          {
+            type: 'table',
+            id: 'premature-deaths-summary',
+            title: 'Premature deaths summary',
+            about: 'All deaths counts each death by its time window from enrolment. The panel\'s n counts deaths by days since randomisation, so the two can differ.',
+            rows: {
+              section: 'Numerator:drv_premature_death_status',
+              title: 'Window',
+              unavailable: 'Not available by time window yet.',
+              categories: ['Premature Death (1-30 days)', 'Premature Death (31-90 days)'],
+              labels: ['1–30 days', '31–90 days'],
+            },
+            columns: [
+              { label: 'All deaths' },
+              { label: 'Ineligible participants', total: { section: 'Numerator:drv_eligibility_status', category: 'Ineligible' } },
+              { label: 'Treatment related', total: { section: 'Numerator:drv_treatment_related_death', category: 'Y' } },
+            ],
+          },
           breakdown('premature-deaths-window', 'Premature Deaths – Time Window', 'Numerator:drv_premature_death_status', { bar: true }),
           breakdown('premature-deaths-eligibility', 'Premature Deaths – Eligibility', 'Numerator:drv_eligibility_status', { bar: true }),
           breakdown('premature-deaths-related', 'Premature Deaths – Relatedness', 'Numerator:drv_treatment_related_death', { bar: true }),
@@ -51,12 +70,11 @@ export const DEFAULT_PANELS = [
     title: 'IP and treatment',
     layout: 'wide',
     metrics: [
-      { metric: 'kri0019', label: 'IP status', widgets: [flags, breakdown('ip-status', 'IP Status', 'Denominator:ip_treatment_status')] },
+      { metric: 'kri0019', label: 'IP status', widgets: [breakdown('ip-status', 'IP Status', 'Denominator:ip_treatment_status')] },
       {
         metric: 'kri0007-2',
         label: 'Treatment',
         widgets: [
-          flags,
           breakdown('treatment-disposition', 'Treatment Disposition', 'Denominator:drv_drg_completion'),
           breakdown('treatment-discontinuation-reasons', 'Premature Treatment Discontinuation Reasons', 'Numerator:drv_premature_discontinuation_reason'),
         ],
@@ -67,7 +85,7 @@ export const DEFAULT_PANELS = [
     id: 'study-disposition',
     title: 'Study disposition',
     layout: 'stacked',
-    metrics: [{ metric: 'kri0006', widgets: [flags, breakdown('study-disposition', 'Study Disposition – Enrolled', 'Denominator:drv_study_disposition')] }],
+    metrics: [{ metric: 'kri0006', widgets: [breakdown('study-disposition', 'Study Disposition – Enrolled', 'Denominator:drv_study_disposition')] }],
   },
   {
     id: 'screening',
@@ -77,7 +95,6 @@ export const DEFAULT_PANELS = [
       {
         metric: 'kri0012',
         widgets: [
-          flags,
           breakdown('screening-disposition', 'Study Disposition – Screening', 'Denominator:drv_study_disposition'),
           breakdown('screen-failure-reasons', 'Screen Failure Reasons', 'Numerator:sf_reason'),
         ],

@@ -6,7 +6,7 @@
 import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, DEFAULT_PANELS, panelOf, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 
 const portfolio = readData('portfolio.json');
@@ -85,16 +85,17 @@ async function expectOneSize(page, where) {
  * @param {string} where
  * @param {boolean} [separate] Whether the page was opened with `SEPARATE`, where no panel is Side by side.
  * @param {Record<string, string>} [labels] The label that stands in for the name of a metric the catalog lacks.
+ * @param {typeof TRACKER_CARDS} [cards] The widgets shown: with `SEPARATE`, every one; otherwise the default page's.
  */
-async function expectFitted(page, where, separate = true, labels = {}) {
+async function expectFitted(page, where, separate = true, labels = {}, cards = separate ? TRACKER_CARDS : DEFAULT_CARDS) {
   const seen = await layout(page);
   expect(seen.cards, where).toBe(panelIds(separate).length);
   if (separate) expect(seen.sizes, `${where}: one card size`).toHaveLength(1);
   await expectOneSize(page, where);
   expect(seen.unseen, `${where}: text a user can't see`).toEqual([]);
   expect(seen.outside, `${where}: text outside its card or clipped`).toEqual([]);
-  expect(seen.parts.map((p) => p.id), where).toEqual(TRACKER_CARDS.map((c) => c.id));
-  for (const [i, c] of TRACKER_CARDS.entries()) {
+  expect(seen.parts.map((p) => p.id), where).toEqual(cards.map((c) => c.id));
+  for (const [i, c] of cards.entries()) {
     const p = seen.parts[i];
     const want = placed(c, separate, labels);
     expect(p.panel, `${where} ${c.id} panel`).toBe(want.panel);
@@ -231,8 +232,8 @@ test.describe('cards of one size, with nothing clipped', () => {
         for (const r of snap.distributions ?? []) if (reasons.includes(`${r.Source}:${r.Variable}`) && r.Category !== null && r.Category !== 'Not recorded') r.Category += long;
       },
     };
-    for (const [hash, separate] of /** @type {Array<[string, boolean]>} */ ([['', false], [SEPARATE, true]])) {
-      const what = hash ? 'own cards' : 'as configured';
+    for (const [hash, separate] of /** @type {Array<[string, boolean]>} */ ([[`#${SHOWN}`, false], [SEPARATE, true]])) {
+      const what = separate ? 'own cards' : 'as configured, the premature death breakdowns shown';
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
       await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();
@@ -245,7 +246,7 @@ test.describe('cards of one size, with nothing clipped', () => {
         await expect.poll(() => barsShown(page, b.id), `${what}: ${b.id}`).toBe(b.bars);
       }
       await expect.poll(() => panelOf(page, 'kri0001').evaluate((c) => c.getBoundingClientRect().height), `${what}: every card grew`).toBeGreaterThan(usual + 1);
-      await expectFitted(page, what, separate);
+      await expectFitted(page, what, separate, {}, TRACKER_CARDS);
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     }
   });

@@ -2,6 +2,7 @@
 // The study page's cards (#32):
 import './distribution-bar.js';
 import './kri-summary.js';
+import './summary-table.js';
 // Page-level widgets:
 import './threshold-list.js';
 // gsm.viz adapters — the standard KRI-report charts, wide format (drill-in panel).

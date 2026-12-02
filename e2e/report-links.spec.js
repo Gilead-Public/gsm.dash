@@ -19,7 +19,7 @@ const shown = /** @type {Meta[]} */ (/** @type {unknown} */ (shownMetrics(portfo
 const metricOf = (id) => /** @type {Meta} */ (shown.find((m) => m.ID === id));
 const example = /** @type {Meta} */ (shown.find((m) => m.ReportLink));
 // Three metrics on the study page with no link of their own; the second and third share a default panel.
-const [first, second, third] = TRACKER_CARDS.filter((c) => c.kind === 'kri').map((c) => metricOf(c.metric)).filter((m) => !m.ReportLink);
+const [first, second, third] = [...new Set(TRACKER_CARDS.map((c) => c.metric))].map(metricOf).filter((m) => !m.ReportLink);
 const BASE = 'https://reports.example.org/cod/study-reports/';
 
 /**

@@ -26,11 +26,14 @@ export const panelOf = (page, id) => page.locator(`.tiles.cards > .card.panel:ha
 export const valueOf = (page, id) =>
   page.locator(`.panel-block:has(.panel-part[data-card="${id}"]) > .part-head .card-value, .card.panel:not(.category):has(.panel-part[data-card="${id}"]) > .tile-head .card-value`);
 
+/** The address setting that shows the premature death breakdowns below their summary table (#46), hidden by default. */
+export const SHOWN = 'deathparts=shown';
+
 /**
- * The address settings that give each premature-death and eligibility widget a card of its own, and each metric of a
- * panel with several a panel of its own (#10, #32, #46).
+ * The address settings that give each premature-death and eligibility widget a card of its own, the premature death
+ * breakdowns shown, and each metric of a panel with several a panel of its own (#10, #32, #46).
  */
-export const SEPARATE = '#combine=off&deaths=separate&eligibility=separate';
+export const SEPARATE = `#combine=off&deaths=separate&${SHOWN}&eligibility=separate`;
 
 /** The address setting that turns the Charts drill-in on (#46), which is off by default. */
 export const CHARTS = 'charts=on';
@@ -45,23 +48,23 @@ export const tile = (page, metricId) => page.locator(`.panel-part[data-metric-id
 /**
  * The default panels, in page order (gsm.roadmap#617's widget configuration, as #52 gives it): written out here rather
  * than read from the configuration, so a change to it fails the tests. Each metric lists its widgets' ids in order;
- * its flag-status widget takes the metric's own id.
+ * a standard KRI's flag-status widget takes the metric's own id, and only the standard KRIs have one (#11).
  * @type {Array<{ id: string, title: string, layout: 'stacked' | 'wide', metrics: Array<{ metric: string, widgets: string[] }> }>}
  */
 export const DEFAULT_PANELS = [
-  { id: 'eligibility', title: 'Eligibility', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: ['kri0014', 'eligibility-status', 'ie-criteria'] }] },
-  { id: 'premature-deaths', title: 'Premature Deaths', layout: 'wide', metrics: [{ metric: 'kri0015', widgets: ['kri0015', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'] }] },
+  { id: 'eligibility', title: 'Eligibility', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: ['eligibility-status', 'ie-criteria'] }] },
+  { id: 'premature-deaths', title: 'Premature Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: ['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'] }] },
   {
     id: 'ip-treatment',
     title: 'IP and treatment',
     layout: 'wide',
     metrics: [
-      { metric: 'kri0019', widgets: ['kri0019', 'ip-status'] },
-      { metric: 'kri0007-2', widgets: ['kri0007-2', 'treatment-disposition', 'treatment-discontinuation-reasons'] },
+      { metric: 'kri0019', widgets: ['ip-status'] },
+      { metric: 'kri0007-2', widgets: ['treatment-disposition', 'treatment-discontinuation-reasons'] },
     ],
   },
-  { id: 'study-disposition', title: 'Study disposition', layout: 'stacked', metrics: [{ metric: 'kri0006', widgets: ['kri0006', 'study-disposition'] }] },
-  { id: 'screening', title: 'Screening', layout: 'stacked', metrics: [{ metric: 'kri0012', widgets: ['kri0012', 'screening-disposition', 'screen-failure-reasons'] }] },
+  { id: 'study-disposition', title: 'Study disposition', layout: 'stacked', metrics: [{ metric: 'kri0006', widgets: ['study-disposition'] }] },
+  { id: 'screening', title: 'Screening', layout: 'stacked', metrics: [{ metric: 'kri0012', widgets: ['screening-disposition', 'screen-failure-reasons'] }] },
   {
     id: 'protocol-deviations',
     title: 'Protocol deviations',
@@ -74,6 +77,12 @@ export const DEFAULT_PANELS = [
   { id: 'safety', title: 'Safety', layout: 'stacked', metrics: ['kri0001', 'kri0002', 'kri0005'].map((metric) => ({ metric, widgets: [metric] })) },
   { id: 'edc-queries', title: 'EDC and queries', layout: 'stacked', metrics: ['kri0008', 'kri0009', 'kri0010', 'kri0011'].map((metric) => ({ metric, widgets: [metric] })) },
 ];
+
+/** The summary tables of the default panels (#10), by id: the title shown above one that can't draw. */
+const TABLES = { 'premature-deaths-summary': 'Premature deaths summary' };
+
+/** The breakdowns shown only when the Admin panel shows them (#46): those beside a summary table. */
+const BESIDE_TABLE = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
 
 /** @type {Record<string, { title: string, section: string, exclude?: string[] }>} */
 const BREAKDOWNS = {
@@ -94,15 +103,23 @@ const BREAKDOWNS = {
 
 /**
  * Every widget of the default panels, in page order. `kind` is what it shows: `kri` is a flag-status widget (its
- * metric's sites by flag), `bars` a breakdown, with the `section` it shows ('Source:Variable') and any categories it
- * leaves out (`exclude`). `panel` is its panel's id.
- * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri', section: string, exclude?: string[] }>}
+ * metric's sites by flag), `table` a summary table, `bars` a breakdown, with the `section` it shows ('Source:Variable')
+ * and any categories it leaves out (`exclude`). `panel` is its panel's id. `shownBy` marks a breakdown the default page
+ * shows only with the Admin panel's Premature death breakdowns Shown (#46).
+ * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri' | 'table', section: string, exclude?: string[], shownBy?: string }>}
  */
 export const TRACKER_CARDS = DEFAULT_PANELS.flatMap((p) =>
   p.metrics.flatMap((m) =>
-    m.widgets.map((id) => (id === m.metric ? { id, title: '', metric: m.metric, panel: p.id, kind: /** @type {const} */ ('kri'), section: '' } : { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id] })),
+    m.widgets.map((id) => {
+      if (id === m.metric) return { id, title: '', metric: m.metric, panel: p.id, kind: /** @type {const} */ ('kri'), section: '' };
+      if (id in TABLES) return { id, title: TABLES[/** @type {keyof typeof TABLES} */ (id)], metric: m.metric, panel: p.id, kind: /** @type {const} */ ('table'), section: '' };
+      return { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id], ...(BESIDE_TABLE.includes(id) && { shownBy: SHOWN }) };
+    }),
   ),
 );
+
+/** The widgets the default page shows, in page order: every one but the breakdowns beside a summary table (#46). */
+export const DEFAULT_CARDS = TRACKER_CARDS.filter((c) => !c.shownBy);
 
 /**
  * The widgets shown, in page order: id, the title shown above a part that can't draw (otherwise empty), and metric ID.

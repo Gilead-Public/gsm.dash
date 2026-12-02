@@ -4,12 +4,12 @@ import { arrangePanels } from '../src/app/study-cards.js';
 import { renderKriSummary } from '../src/widgets/kri-summary.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
-  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', eligibility: 'auto' };
+  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', deathparts: 'hidden', eligibility: 'auto' };
 
   it('46.01: reads each setting, its default when missing or unknown (#46)', () => {
     expect(readAdmin(new URLSearchParams(''))).toEqual(defaults);
-    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&combine=off&charts=on&deaths=bars&eligibility=separate'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', eligibility: 'separate' });
-    expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1'))).toEqual(defaults);
+    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&combine=off&charts=on&deaths=bars&deathparts=shown&eligibility=separate'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', deathparts: 'shown', eligibility: 'separate' });
+    expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1&deathparts=yes'))).toEqual(defaults);
   });
 
   it('46.01: rewrites only its own settings, leaving every other param as it was (#46)', () => {

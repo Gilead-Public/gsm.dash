@@ -137,7 +137,7 @@ describe('the study page\'s cards (#12, #32)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const panels = panelsOf(
       ['kri0014', flags, breakdown('status', 'Eligibility Status', 'Denominator:drv_eligibility_status'), { type: 'time-series', id: 'trend', title: 'Ineligibility over time' }],
-      ['kri0001', flags, { type: 'table', id: 'summary' }],
+      ['kri0001', flags, { type: 'time-series', id: 'summary' }],
       ['kri0014', breakdown('status', 'Status again', 'Denominator:drv_eligibility_status')],
     );
     const cards = resolve(panels);
@@ -146,13 +146,13 @@ describe('the study page\'s cards (#12, #32)', () => {
       ['status', false, 'Widget "status" for the card "Eligibility Status": its id is used more than once in the panel configuration.'],
       ['trend', false, 'Widget "trend" for the card "Ineligibility over time": widgets of type "time-series" are not available yet.'],
       ['kri0001', true, null],
-      ['summary', false, 'Widget "summary" for the card "AE Reporting Rate": widgets of type "table" are not available yet.'],
+      ['summary', false, 'Widget "summary" for the card "AE Reporting Rate": widgets of type "time-series" are not available yet.'],
       ['status', false, 'Widget "status" for the card "Status again": its id is used more than once in the panel configuration.'],
     ]);
     expect(configProblems([ie, ae, sae], { ...NONE, panels }).map(problemText)).toEqual([
       'Widget "status" in the study page\'s panels: its id is used more than once.',
       'Widget "trend" in the study page\'s panels: widgets of type "time-series" are not available yet.',
-      'Widget "summary" in the study page\'s panels: widgets of type "table" are not available yet.',
+      'Widget "summary" in the study page\'s panels: widgets of type "time-series" are not available yet.',
     ]);
   });
 

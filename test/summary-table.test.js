@@ -1,0 +1,185 @@
+import { describe, it, expect } from 'vitest';
+import { generatePortfolio, METRICS } from '../scripts/generate-example-data.mjs';
+import { summaryTable } from '../src/data/summary-table.js';
+import { renderSummaryTable } from '../src/widgets/summary-table.js';
+import { DEFAULT_PANELS } from '../src/config/panels.js';
+import { hideBreakdowns, studyCards } from '../src/app/study-cards.js';
+import { configProblems } from '../src/app/references.js';
+import { expectedTable } from './qual/summary-table.js';
+
+const { manifest, snapshots } = generatePortfolio();
+const latest = manifest.studies.map((s) => snapshots.find((x) => x.StudyID === s.StudyID && x.SnapshotDate === s.snapshots.at(-1)));
+const deaths = METRICS.find((m) => m.ID === 'kri0015');
+const SPEC = DEFAULT_PANELS.flatMap((p) => p.metrics.flatMap((m) => m.widgets)).find((w) => w.type === 'table');
+const TABLE = { rows: SPEC.rows, columns: SPEC.columns, about: SPEC.about };
+const siteResults = (snap) => snap.results.filter((r) => r.GroupLevel === 'Site' && r.MetricID === deaths.MetricID);
+const studyOf = (results) => (results.length ? { Numerator: results.reduce((a, r) => a + r.Numerator, 0), Denominator: results.reduce((a, r) => a + r.Denominator, 0) } : null);
+const view = (model) => (model.state === 'ok' ? { columns: model.columns, rows: model.rows.map(({ label, cells }) => ({ label, cells })) } : { empty: model.reason });
+const build = (rows, results, table = TABLE) => summaryTable({ rows, study: studyOf(results), table });
+
+const row = (Variable, Category, Count, GroupID = 'S1') => ({ GroupID, GroupLevel: 'Site', MetricID: deaths.MetricID, Source: 'Numerator', Variable, Category, Count, Participants: Count, Total: 0 });
+const result = (Numerator, Denominator, GroupID = 'S1') => ({ GroupID, GroupLevel: 'Site', MetricID: deaths.MetricID, Numerator, Denominator });
+const W1 = 'Premature Death (1-30 days)';
+const W2 = 'Premature Death (31-90 days)';
+const sample = [
+  row('drv_premature_death_status', W1, 2),
+  row('drv_premature_death_status', W2, 3, 'S2'),
+  row('drv_premature_death_status', 'Not recorded', 4),
+  row('drv_eligibility_status', 'Ineligible', 1),
+  row('drv_eligibility_status', 'Eligible', 4, 'S2'),
+  row('drv_treatment_related_death', 'Y', 2, 'S2'),
+  row('drv_treatment_related_death', 'Not recorded', 3),
+];
+const counts = (model) => model.rows.map((r) => [r.label, ...r.cells.map((c) => c.count)]);
+
+describe('the premature deaths summary table (#10)', () => {
+  it('10.18: every cell, count and percentage of enrolled, equals an independent recount of each study\'s latest snapshot (#10)', () => {
+    let cells = 0;
+    for (const snap of latest) {
+      const rows = snap.distributions.filter((d) => d.MetricID === deaths.MetricID);
+      const results = siteResults(snap);
+      const got = view(build(rows, results));
+      expect(got, snap.StudyID).toEqual(expectedTable(rows, results, TABLE));
+      cells += got.rows?.flatMap((r) => r.cells).filter((c) => c.count != null).length ?? 0;
+    }
+    expect(cells).toBeGreaterThan(latest.length * 3);
+  });
+
+  it('10.18: the table draws its Total row first, each cell its count with its percentage of the population beside it (#10)', () => {
+    const el = { innerHTML: '', dataset: {} };
+    renderSummaryTable(el, { metric: deaths, distributions: sample, study: studyOf([result(5, 100), result(0, 100, 'S2')]) }, { title: 'Premature deaths summary', table: TABLE });
+    const rows = [...el.innerHTML.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map((m) => m[1].replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/^\||\|$/g, ''));
+    expect(rows).toEqual(['Window|All deaths|Ineligible participants|Treatment related', 'Total|5 |(2.5%)|1 |(0.5%)|2 |(1.0%)', '1–30 days|2 |(1.0%)|—|—', '31–90 days|3 |(1.5%)|—|—']);
+    expect(el.innerHTML).toContain('n (% of 200 enrolled)');
+  });
+
+  it('10.19: a per-window cell without a configured byRow reads "—" with its hover; a configured window or category no site reports counts 0; "Not recorded" never counts (#10)', () => {
+    const model = build(sample.filter((r) => r.Category !== W1), [result(5, 100)]);
+    expect(counts(model)).toEqual([['Total', 3, 1, 2], ['1–30 days', 0, null, null], ['31–90 days', 3, null, null]]);
+    const el = { innerHTML: '', dataset: {} };
+    renderSummaryTable(el, { metric: deaths, distributions: sample, study: null }, { table: TABLE });
+    expect(el.innerHTML).toMatch(/<td class="na" data-missing="by-row" data-tip="Not available by time window yet\."[^>]*>—<\/td>/);
+  });
+
+  it('10.19: with byRow configured, each per-window cell equals that distribution\'s count of its window (#10)', () => {
+    const table = { ...TABLE, columns: TABLE.columns.map((c, i) => (i === 1 ? { ...c, byRow: 'Numerator:window_ineligible' } : c)) };
+    const rows = [...sample, row('window_ineligible', W2, 1), row('window_ineligible', 'Not applicable', 4)];
+    expect(counts(build(rows, [result(5, 100)], table))).toEqual([['Total', 5, 1, 2], ['1–30 days', 2, 0, null], ['31–90 days', 3, 1, null]]);
+    expect(view(build(rows, [result(5, 100)], table))).toEqual(expectedTable(rows, [result(5, 100)], table));
+  });
+
+  it('10.19: a column whose distribution isn\'t published reads "—" throughout, its Total included (#10)', () => {
+    const model = build(sample.filter((r) => r.Variable !== 'drv_eligibility_status'), [result(5, 100)]);
+    expect(model.rows.map((r) => r.cells[1].count)).toEqual([null, null, null]);
+    expect(model.rows[0].cells.map((c) => c.count)).toEqual([5, null, 2]);
+  });
+
+  it('10.19: a study with no premature deaths shows 0 (0.0%) in every cell; without results the counts show alone; a snapshot without the metric\'s rows is empty (#10)', () => {
+    const none = build([], [result(0, 40), result(0, 60, 'S2')]);
+    expect(none.rows.flatMap((r) => r.cells)).toEqual(Array(9).fill({ count: 0, percent: 0 }));
+    expect(build(sample, []).rows.flatMap((r) => r.cells.map((c) => c.percent)).every((p) => p === null)).toBe(true);
+    expect(build([], [result(3, 100)])).toEqual({ state: 'empty', reason: 'no-rows' });
+    expect(build(undefined, [result(3, 100)])).toEqual({ state: 'empty', reason: 'not-published' });
+  });
+});
+
+describe('a summary table\'s other shapes and states (#10)', () => {
+  const html = (/** @type {any} */ data, /** @type {any} */ config) => {
+    const el = { innerHTML: '', dataset: {} };
+    renderSummaryTable(el, { metric: deaths, ...data }, config);
+    return el.innerHTML;
+  };
+  const tips = (/** @type {string} */ h) => [...h.matchAll(/<td class="na" data-missing="([^"]+)" data-tip="([^"]+)"/g)].map((m) => [m[1], m[2]]);
+
+  it('10.19: a column with byRow and no total takes its per-row cells from byRow and their sum as its Total (#10)', () => {
+    const table = { ...TABLE, columns: [{ label: 'Ineligible', byRow: 'Numerator:window_ineligible' }] };
+    const rows = [...sample, row('window_ineligible', W1, 1), row('window_ineligible', W2, 2, 'S2'), row('window_ineligible', 'Not applicable', 5)];
+    expect(counts(build(rows, [result(5, 100)], table))).toEqual([['Total', 3], ['1–30 days', 1], ['31–90 days', 2]]);
+    expect(view(build(rows, [result(5, 100)], table))).toEqual(expectedTable(rows, [result(5, 100)], table));
+    const unpublished = build(sample, [result(5, 100)], table);
+    expect(unpublished.rows.map((r) => [r.label, r.cells[0].count, r.cells[0].missing]), 'byRow not published: its Total not published, its windows not available yet').toEqual([['Total', null, 'not-published'], ['1–30 days', null, 'by-row'], ['31–90 days', null, 'by-row']]);
+    expect(view(unpublished)).toEqual(expectedTable(sample, [result(5, 100)], table));
+  });
+
+  it('10.19: an empty cell says why: a per-row value not available yet, in the table\'s own words or neutral ones, or a source not published in this snapshot, the Total included (#10)', () => {
+    const study = studyOf([result(5, 100)]);
+    const noEligibility = sample.filter((r) => r.Variable !== 'drv_eligibility_status');
+    expect(tips(html({ distributions: noEligibility, study }, { table: TABLE })), 'the unpublished column\'s Total, then the per-window cells').toEqual([
+      ['not-published', 'Not published in this snapshot.'],
+      ...Array(4).fill(['by-row', 'Not available by time window yet.']),
+    ]);
+    const noWindows = sample.filter((r) => r.Variable !== 'drv_premature_death_status');
+    expect(tips(html({ distributions: noWindows, study }, { table: TABLE })).filter(([why]) => why === 'not-published'), 'All deaths without its section: its Total and both windows').toHaveLength(3);
+    const plain = { ...TABLE, rows: { ...TABLE.rows, unavailable: undefined } };
+    expect(tips(html({ distributions: sample, study }, { table: plain })).map(([, tip]) => tip)).toEqual(Array(4).fill('Not available per row yet.'));
+    expect(view(build(noEligibility, [result(5, 100)]))).toEqual(expectedTable(noEligibility, [result(5, 100)], TABLE));
+  });
+
+  it('10.19: without results the cells show counts alone and the heading a plain n; the heading\'s hover says what the table counts (#10)', () => {
+    const bare = html({ distributions: sample, study: null }, { title: 'Premature deaths summary', table: TABLE });
+    expect(bare).not.toMatch(/class="vn"|%/);
+    expect(bare).toMatch(/<div class="dist-cols">n<\/div>/);
+    const head = html({ distributions: sample, study: studyOf([result(5, 100)]) }, { title: 'Premature deaths summary', table: TABLE }).match(/class="sec-head" data-tip="([^"]*)"/)?.[1] ?? '';
+    expect(head).toContain('n (% of 100 enrolled)');
+    expect(head).toContain('counts each death by its time window from enrolment');
+  });
+
+  it('10.19: rows at country or study level are not site rows: with none at a site, the table is empty, as its recount says (#10)', () => {
+    const country = sample.map((r) => ({ ...r, GroupLevel: 'Country' }));
+    expect(build(country, [result(5, 100)])).toEqual({ state: 'empty', reason: 'no-rows' });
+    expect(expectedTable(country, [result(5, 100)], TABLE)).toEqual({ empty: 'no-rows' });
+    expect(view(build([...country, ...sample], [result(5, 100)]))).toEqual(view(build(sample, [result(5, 100)])));
+  });
+});
+
+describe('the premature death breakdowns beside a summary table (#46, #52)', () => {
+  const cards = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels: DEFAULT_PANELS });
+  const ids = (list) => list.filter((c) => c.spec.panel === 'premature-deaths').map((c) => c.spec.id);
+
+  it('46.09: Hidden leaves out the breakdowns of a panel that has a summary table, and nothing else (#46)', () => {
+    expect(ids(cards)).toEqual(['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
+    const hidden = hideBreakdowns(cards, 'premature-deaths');
+    expect(ids(hidden)).toEqual(['premature-deaths-summary']);
+    expect(hidden.filter((c) => c.spec.panel !== 'premature-deaths')).toEqual(cards.filter((c) => c.spec.panel !== 'premature-deaths'));
+  });
+
+  it('46.09: a Premature Deaths panel without a summary table keeps its breakdowns when they are hidden (#46)', () => {
+    const panels = DEFAULT_PANELS.map((p) => (p.id === 'premature-deaths' ? { ...p, metrics: p.metrics.map((m) => ({ ...m, widgets: m.widgets.filter((w) => w.type !== 'table') })) } : p));
+    const own = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels });
+    expect(ids(hideBreakdowns(own, 'premature-deaths'))).toEqual(['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
+  });
+
+  it('46.09: a table that can\'t draw doesn\'t hide its panel\'s breakdowns; in a panel of several metrics, a drawing table hides only its own metric\'s (#46)', () => {
+    const panelWith = (/** @type {any} */ table) => DEFAULT_PANELS.map((p) => (p.id === 'premature-deaths' ? { ...p, metrics: p.metrics.map((m) => ({ ...m, widgets: m.widgets.map((w) => (w.type === 'table' ? table : w)) })) } : p));
+    const broken = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels: panelWith({ ...SPEC, rows: { ...SPEC.rows, section: 'Numerator:nothing_here' } }) });
+    expect(ids(hideBreakdowns(broken, 'premature-deaths'))).toEqual(['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']);
+    const window = { type: 'distribution', id: 'window', title: 'Window', section: 'Numerator:drv_premature_death_status' };
+    const two = [{ id: 'premature-deaths', title: 'Deaths and eligibility', metrics: [{ metric: 'kri0015', widgets: [SPEC, window] }, { metric: 'kri0014', widgets: [{ type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status' }] }] }];
+    const both = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels: two });
+    expect(hideBreakdowns(both, 'premature-deaths').map((c) => c.spec.id), 'the table\'s own breakdown out, the other metric\'s kept').toEqual(['premature-deaths-summary', 'status']);
+  });
+
+  it('52.10: a table whose rows give a different number of labels and categories shows a placeholder saying so, which the notice lists (#52)', () => {
+    const odd = { ...SPEC, id: 'odd', rows: { ...SPEC.rows, labels: ['only one'] } };
+    const panels = [{ id: 'deaths', title: 'Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: [odd] }] }];
+    const [card] = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels });
+    expect([card.def, card.problem?.reason]).toEqual([null, 'its rows give 1 label for 2 categories']);
+    expect(configProblems(METRICS, { panels }).map((p) => `${p.reference}: ${p.reason}`)).toContain('Widget "odd" in the study page\'s panels: its rows give 1 label for 2 categories');
+    const shapeless = [{ ...panels[0], metrics: [{ metric: 'kri0015', widgets: [{ type: 'table', id: 'bare' }] }] }];
+    const [bare] = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels: /** @type {any} */ (shapeless) });
+    expect(bare.problem?.reason, 'a table without rows or columns, from code: its placeholder, not an error').toBe('it has no table configuration');
+  });
+
+  it('52.10: a table naming a section the metric has no breakdown for shows a placeholder naming it, which the notice lists; an unpublished byRow is not a problem (#52)', () => {
+    const table = { ...SPEC, id: 'custom', columns: [...SPEC.columns.slice(0, 2), { label: 'Odd', total: { section: 'Numerator:nothing_here', category: 'Y' }, byRow: 'Numerator:not_yet' }] };
+    const panels = [{ id: 'deaths', title: 'Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: [table] }] }];
+    const [card] = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels });
+    expect(card.def).toBeNull();
+    expect(card.problem?.reference).toBe('Breakdown "Numerator:nothing_here" for the card "Premature deaths summary"');
+    const listed = configProblems(METRICS, { panels }).map((p) => p.reference);
+    expect(listed).toContain('Breakdown "Numerator:nothing_here" in the study page\'s panels');
+    expect(listed.some((r) => r.includes('not_yet'))).toBe(false);
+    const fine = studyCards({ metrics: METRICS, inactive: [], visible: METRICS, panels: [{ ...panels[0], metrics: [{ metric: 'kri0015', widgets: [SPEC] }] }] });
+    expect([fine[0].problem, fine[0].def?.name, fine[0].config.table]).toEqual([null, 'summary-table', TABLE]);
+  });
+});

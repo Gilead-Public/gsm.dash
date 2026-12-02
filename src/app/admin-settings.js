@@ -14,11 +14,12 @@ export const ADMIN_SETTINGS = [
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
   ['deaths', 'auto', LAYOUTS],
+  ['deathparts', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
   ['eligibility', 'auto', LAYOUTS],
 ];
 
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', eligibility: 'Eligibility' };
+export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', deathparts: 'Premature death breakdowns', eligibility: 'Eligibility' };
 
 /**
  * The settings an address holds; a missing or unknown value is the setting's default.

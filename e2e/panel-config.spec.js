@@ -6,7 +6,7 @@ import { DISTRIBUTION_CONFIG } from '../src/config/distributions.js';
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { layout } from './fixtures/card-layout.js';
-import { card, DEFAULT_PANELS, ROOM_FOR_EVERY_BAR, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+import { card, DEFAULT_CARDS, DEFAULT_PANELS, ROOM_FOR_EVERY_BAR, SHOWN, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
 const portfolio = readData('portfolio.json');
@@ -72,12 +72,16 @@ const rowsOf = (/** @type {Page} */ page, /** @type {string} */ id) =>
     .locator('.dist-row')
     .evaluateAll((rows) => rows.map((r) => `${r.querySelector('.lbl')?.textContent?.trim()} ${r.querySelector('.v')?.textContent?.replace(/\s+/g, ' ').trim()}`));
 
-test('52.01: by default the study page shows the configured panels in order, each with its metrics and each metric\'s widgets in order (#52)', async ({ app, page }) => {
+test('52.01: by default the study page shows the configured panels in order, each with its metrics and each metric\'s widgets in order, the premature death breakdowns when the Admin panel shows them (#52)', async ({ app, page }) => {
+  const shown = new Set(DEFAULT_CARDS.map((c) => c.id));
+  const want = (/** @type {boolean} */ all) =>
+    DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, wide: p.layout === 'wide', metrics: p.metrics.map((m) => ({ metric: metricOf(m.metric).MetricID, widgets: m.widgets.filter((w) => all || shown.has(w)) })) }));
+  const panels = async () => (await panelsShown(page)).map((p) => ({ id: p.id, title: p.title, wide: p.wide, metrics: p.metrics.map((m) => ({ metric: m.metric, widgets: m.widgets })) }));
+  await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
+  expect(await panels(), 'the premature death breakdowns shown').toEqual(want(true));
+  await page.goto('about:blank');
   await app.openStudy(study.StudyID);
-  const seen = await panelsShown(page);
-  expect(seen.map((p) => ({ id: p.id, title: p.title, wide: p.wide, metrics: p.metrics.map((m) => ({ metric: m.metric, widgets: m.widgets })) }))).toEqual(
-    DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, wide: p.layout === 'wide', metrics: p.metrics.map((m) => ({ metric: metricOf(m.metric).MetricID, widgets: m.widgets })) })),
-  );
+  expect(await panels(), 'by default').toEqual(want(false));
   const drawn = await page.locator('.panel-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-body')?.getAttribute('data-state') ?? (e.querySelector('.flag-bar') ? 'ok' : null), e.querySelectorAll('.ref-problem').length]));
   expect(drawn.filter(([, state, problems]) => state !== 'ok' || problems), 'every widget draws').toEqual([]);
   await expect(page.locator('.config-notice'), 'no configuration notice').toHaveCount(0);
@@ -86,16 +90,17 @@ test('52.01: by default the study page shows the configured panels in order, eac
 test('52.02: a panel with one metric shows its title, value and n / N in its header; a panel with several shows its title, and each metric\'s block its name, value and n / N above its widgets (#52)', async ({ app, page }) => {
   await app.openStudy(study.StudyID);
   const seen = await panelsShown(page);
+  const shownByDefault = new Set(DEFAULT_CARDS.map((c) => c.id));
   for (const [i, p] of DEFAULT_PANELS.entries()) {
     const several = p.metrics.length > 1;
     expect([seen[i].headerValue, seen[i].metrics.map((m) => [m.name, m.value])], p.id).toEqual([!several, p.metrics.map((m) => (several ? [metricOf(m.metric).Metric, true] : [null, false]))]);
     for (const m of p.metrics) {
-      const value = valueOf(page, m.metric);
+      const value = valueOf(page, /** @type {string} */ (m.widgets.find((w) => shownByDefault.has(w))));
       await expect(value, `${m.metric}: one value`).toHaveCount(1);
       const want = expectedValue(m.metric);
       expect([await value.locator('.big').innerText(), await value.locator('.card-nd').innerText()], `${m.metric}: value and n / N`).toEqual([want.big, want.nd]);
       const head = await value.evaluate((v) => /** @type {Element} */ (v.parentElement).getBoundingClientRect().bottom);
-      const first = await card(page, m.widgets[0]).evaluate((e) => e.getBoundingClientRect().top);
+      const first = await card(page, /** @type {string} */ (m.widgets.find((w) => shownByDefault.has(w)))).evaluate((e) => e.getBoundingClientRect().top);
       expect(first, `${m.metric}: its widgets below its heading`).toBeGreaterThanOrEqual(head - 1);
     }
   }
@@ -103,8 +108,9 @@ test('52.02: a panel with one metric shows its title, value and n / N in its hea
 
 test('52.03: in every panel, each flag bar\'s counts and shares and each breakdown\'s values equal independent computations from the fixture\'s rows (#52)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
-  await app.openStudy(study.StudyID);
+  await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
   for (const c of TRACKER_CARDS) {
+    if (c.kind === 'table') continue;
     if (c.kind === 'kri') {
       const key = await card(page, c.id).locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim()));
       expect(key, `${c.id}: sites by flag`).toEqual(expectedFlags(c.metric));
@@ -139,11 +145,11 @@ test('52.05: each panel takes its configured layout: Side by side spans two colu
   expect(new Set(at1440.map((b) => b.height)).size, 'one height').toBe(1);
   let seen = await layout(page);
   expect([seen.outside, seen.unseen], 'nothing clipped or unseen at 1440px').toEqual([[], []]);
-  // Side by side: a one-metric panel's breakdowns share a row under its flag bar; a panel of several puts its metrics side by side.
+  // Side by side: a one-metric panel's breakdowns share a row; a panel of several puts its metrics side by side.
   const tops = (/** @type {string[]} */ ids) => Promise.all(ids.map((id) => card(page, id).evaluate((e) => Math.round(e.getBoundingClientRect().top))));
-  const [flags, status, criteria] = await tops(['kri0014', 'eligibility-status', 'ie-criteria']);
-  expect([status === criteria, status > flags], 'eligibility: breakdowns in columns under the flag bar').toEqual([true, true]);
-  const [ip, treatment] = await tops(['kri0019', 'kri0007-2']);
+  const [status, criteria] = await tops(['eligibility-status', 'ie-criteria']);
+  expect(status, 'eligibility: its breakdowns in columns').toBe(criteria);
+  const [ip, treatment] = await tops(['ip-status', 'treatment-disposition']);
   expect(ip, 'IP and treatment: one metric per column').toBe(treatment);
 
   await page.setViewportSize({ width: 600, height: 900 });

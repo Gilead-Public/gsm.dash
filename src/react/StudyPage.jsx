@@ -6,7 +6,7 @@ import { esc } from '../util/format.js';
 import { configProblems, problemText, resolveView } from '../app/references.js';
 import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
-import { arrangePanels, studyCards } from '../app/study-cards.js';
+import { arrangePanels, hideBreakdowns, studyCards } from '../app/study-cards.js';
 import { ADMIN_LAYOUTS, DEFAULT_PANELS } from '../config/panels.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
@@ -71,11 +71,11 @@ function ConfigNotice({ problems }) {
 }
 
 /**
- * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string> }} props `back` is the portfolio's address, with the
+ * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, deathParts?: boolean }} props `back` is the portfolio's address, with the
  *   view it was left in; `combine` keeps a panel's metrics together (#32); `layouts` holds the Admin panel's layout
  *   overrides by setting (#46).
  */
-export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {} }) {
+export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, deathParts = false }) {
   const version = useStore(store);
   const root = useRef(/** @type {HTMLDivElement | null} */ (null));
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -93,7 +93,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const asOf = store.state.asOf;
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}`;
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${deathParts}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}`;
   committing.current = true;
 
   // A widget redrawn on its own, or a grid that changes width, may change the height the cards need. Within the page's
@@ -122,7 +122,8 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const date = store.latestDate(studyId);
   const detail = store.state.detail;
   const panels = store.panels ?? DEFAULT_PANELS;
-  const cards = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels });
+  const configured = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels });
+  const cards = deathParts ? configured : hideBreakdowns(configured, ADMIN_LAYOUTS.deaths);
   const hidden = cards.filter((c) => c.hidden);
   const items = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
     layouts: Object.fromEntries(Object.entries(ADMIN_LAYOUTS).map(([setting, id]) => [id, layouts[setting] === 'auto' ? undefined : layouts[setting]])),
@@ -286,7 +287,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
   // A part that can't draw is named by its card's title.
   const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
   const part = (/** @type {import('../app/study-cards.js').Card} */ card, /** @type {number} */ i) => (
-    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
+    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : card.spec.type === 'table' ? 'panel-part summary' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
       {titled(card) ? <div className="part-title">{card.title}</div> : null}
       {card.def ? (
         <Widget
@@ -312,7 +313,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
       className={`tile card panel${item.wide ? ' wide' : ''}${single ? '' : ' category'}`}
       data-panel={item.id}
       data-layout={item.layout}
-      data-columns={single ? single.cards.filter((c) => !c.kri).length : undefined}
+      data-columns={single ? single.cards.filter((c) => !c.kri && c.spec.type !== 'table').length : undefined}
       data-metric-id={single?.metric?.MetricID}
     >
       <div className="tile-head">

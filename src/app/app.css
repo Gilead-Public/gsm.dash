@@ -355,7 +355,7 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .panel.wide > .tile-body.panel-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; align-content: start; }
 .panel.wide[data-columns="1"] > .tile-body.panel-parts { grid-template-columns: minmax(0, 1fr); }
 .panel.wide[data-columns="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
-.panel.wide:not(.category) > .panel-parts > .panel-part.kri { grid-column: 1 / -1; }
+.panel.wide:not(.category) > .panel-parts > :is(.panel-part.kri, .panel-part.summary) { grid-column: 1 / -1; }
 @container (width < 652px) {
   .tile.card.panel.wide { grid-column: auto; }
   .panel.wide > .tile-body.panel-parts { display: flex; flex-direction: column; }
@@ -394,6 +394,17 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .tile.card > .tile-head { border-radius: 8px 8px 0 0; }
 .tile-head .name { font-size: 15px; color: var(--ink); font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .sub-h { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+
+/* a summary table of a metric's breakdowns (#10, widget 4) */
+.sum-table table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+.sum-table thead th:first-child { width: 28%; }
+.sum-table th, .sum-table td { padding: 5px 2px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.sum-table thead th { font-weight: 600; color: var(--ink-2); font-size: 11px; vertical-align: bottom; line-height: 1.25; white-space: normal; }
+.sum-table th[scope="row"], .sum-table thead th:first-child { text-align: left; }
+.sum-table th[scope="row"] { font-weight: 600; color: var(--ink); }
+.sum-table tr.total th, .sum-table tr.total td { font-weight: 600; color: var(--ink); }
+.sum-table td .vn { color: var(--ink-3); font-weight: 400; }
+.sum-table td.na { color: var(--ink-3); cursor: help; }
 
 /* card footer */
 .tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-top: 1px solid var(--line); padding-top: 7px; margin-top: 2px; }
