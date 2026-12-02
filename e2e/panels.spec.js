@@ -105,14 +105,17 @@ const barOf = (page, id) =>
 
 /**
  * The segments a card's bar should have, from the fixture and configuration only (test/qual/distributions.js): each
- * bar of its section with a count, named by its category, or by its kind for "+ k more" and Not recorded.
+ * bar of its section with a count, named by its category (the code a configured name stands for), or by its kind for
+ * "+ k more" and Not recorded.
  * @param {string} id
  */
 function expectedSegments(id) {
   const c = /** @type {(typeof TRACKER_CARDS)[number]} */ (TRACKER_CARDS.find((x) => x.id === id));
   const rows = snapshot.distributions.filter((/** @type {any} */ d) => d.MetricID === metricOf(c.metric).MetricID && `${d.Source}:${d.Variable}` === c.section);
   const [section] = expectedView(rows, /** @type {any} */ (DISTRIBUTION_CONFIG)[c.metric]);
-  return section.bars.filter((/** @type {any} */ b) => b.count > 0 && !(c.exclude ?? []).includes(b.label)).map((/** @type {any} */ b) => ({ category: b.kind === 'category' ? b.label : b.kind, count: b.count }));
+  const names = Object.entries(/** @type {any} */ (DISTRIBUTION_CONFIG)[c.metric].sections[c.section].labels ?? {});
+  const category = (/** @type {string} */ label) => names.find(([, name]) => name === label)?.[0] ?? label;
+  return section.bars.filter((/** @type {any} */ b) => b.count > 0).map((/** @type {any} */ b) => ({ category: b.kind === 'category' ? category(b.label) : b.kind, count: b.count }));
 }
 
 /**
@@ -129,6 +132,23 @@ function expectBar(bar, id, colours) {
   const room = bar.width - bar.gap * (want.length - 1);
   want.forEach((w, i) => expect(Math.abs(bar.segments[i].width - (w.count / total) * room), `${id}: ${w.category}'s width`).toBeLessThan(0.1));
   expect(bar.segments.map((s) => s.colour), `${id}: colours`).toEqual(colours);
+}
+
+/**
+ * Scope's colours for a card's bar: categories by size, a status section's largest neutral and the rest accent shades,
+ * a reason section's all accent shades; "+ k more" and Not recorded grey.
+ * @param {Awaited<ReturnType<typeof barOf>>} bar
+ * @param {string} id
+ * @param {boolean} status
+ */
+function scopeColours(bar, id, status) {
+  const want = expectedSegments(id);
+  const out = want.map(() => bar.rule.grey);
+  const bySize = want.map((w, i) => ({ w, i })).filter(({ w }) => w.category !== 'more' && w.category !== 'not-recorded').sort((a, b) => b.w.count - a.w.count || a.i - b.i);
+  bySize.forEach(({ i }, rank) => {
+    out[i] = status && rank === 0 ? bar.rule.neutral : bar.rule.shades[Math.min(status ? rank - 1 : rank, 2)];
+  });
+  return out;
 }
 
 /** @param {Page} page */
@@ -209,12 +229,10 @@ test('10.13: Bars draws each premature-death breakdown, and eligibility\'s statu
   await expect(card(page, 'ie-criteria').locator('.stack-bar'), 'the criteria stay a bar list').toHaveCount(0);
   for (const id of DEATHS) {
     const bar = await barOf(page, id);
-    // A reason section: accent shades by size.
-    expectBar(bar, id, bar.segments.map((_, i) => bar.rule.shades[Math.min(i, 2)]));
+    expectBar(bar, id, scopeColours(bar, id, false));
   }
   const status = await barOf(page, 'eligibility-status');
-  // A status section: the largest category neutral, the rest accent shades by size.
-  expectBar(status, 'eligibility-status', status.segments.map((_, i) => (i === 0 ? status.rule.neutral : status.rule.shades[Math.min(i - 1, 2)])));
+  expectBar(status, 'eligibility-status', scopeColours(status, 'eligibility-status', true));
 
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, {
@@ -233,7 +251,7 @@ test('10.13: in Bars at a narrow width, a category label longer than the card wr
   await page.setViewportSize({ width: 400, height: 900 });
   await app.openStudy(study.StudyID, {
     snapshot: (/** @type {any} */ snap) => {
-      for (const d of snap.distributions ?? []) if (d.MetricID === eligibility && d.Variable === 'eligibility_status' && d.Category === 'Ineligible') d.Category = LONG;
+      for (const d of snap.distributions ?? []) if (d.MetricID === eligibility && d.Variable === 'drv_eligibility_status' && d.Category === 'Ineligible') d.Category = LONG;
     },
   }, '#deaths=bars&eligibility=bars');
   const seen = await layout(page);
@@ -252,10 +270,17 @@ test('10.13: in Bars at a narrow width, a category label longer than the card wr
 });
 
 test('10.13: Separate shows each widget of the two panels, its flag-status widget included, in a panel of its own; in every layout the cards share one height, grow to fit a panel and clip nothing, and shrink back when the layout changes (#10)', async ({ app, page }) => {
+  // Criteria names long enough to wrap make the stacked Eligibility panel the tallest, whatever the other panels hold.
+  const criteria = metricOf('kri0014').MetricID;
+  const longNames = {
+    snapshot: (/** @type {any} */ snap) => {
+      for (const d of snap.distributions ?? []) if (d.MetricID === criteria && d.Variable === 'ietestcd' && d.Category !== 'Not recorded') d.Category = `${d.Category}: ${'a criterion whose name wraps over lines '.repeat(3)}`;
+    },
+  };
   let apart = 0;
   for (const hash of ['', '#deaths=stacked&eligibility=stacked', '#deaths=wide&eligibility=wide', '#deaths=bars&eligibility=bars', '#deaths=separate&eligibility=separate']) {
     await page.goto('about:blank');
-    await app.openStudy(study.StudyID, undefined, hash);
+    await app.openStudy(study.StudyID, longNames, hash);
     const seen = await layout(page);
     expect([seen.outside, seen.unseen], `${hash || 'default'}: nothing clipped or unseen`).toEqual([[], []]);
     const heights = await cardHeights(page);
@@ -279,7 +304,7 @@ test('10.13: Separate shows each widget of the two panels, its flag-status widge
   }
 
   await page.goto('about:blank');
-  await app.openStudy(study.StudyID, undefined, '#deaths=stacked&eligibility=stacked');
+  await app.openStudy(study.StudyID, longNames, '#deaths=stacked&eligibility=stacked');
   const [tall] = await cardHeights(page);
   expect(tall, 'eligibility stacked needs more than the cards need apart').toBeGreaterThan(apart + 1);
   await chooseAdmin(page, 'eligibility', 'separate');
@@ -290,7 +315,7 @@ test('10.13: Separate shows each widget of the two panels, its flag-status widge
 });
 
 test('10.15: in a panel, a part whose breakdown has no rows, or which has a configuration problem, shows its title above its message while the other parts draw (#10)', async ({ app, page }) => {
-  const [ie, sf] = [['kri0014', 'ietestcd_concat'], ['kri0012', 'sf_reason']].map(([id, variable]) => ({ metric: metricOf(id).MetricID, variable }));
+  const [ie, sf] = [['kri0014', 'ietestcd'], ['kri0012', 'sf_reason']].map(([id, variable]) => ({ metric: metricOf(id).MetricID, variable }));
   const overrides = {
     snapshot: (/** @type {any} */ snap) => {
       snap.distributions = (snap.distributions ?? []).filter((/** @type {any} */ d) => ![ie, sf].some((x) => d.MetricID === x.metric && d.Variable === x.variable));

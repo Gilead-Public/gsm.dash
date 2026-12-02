@@ -334,7 +334,7 @@ describe('reading the injected document in the page', () => {
 
   it('52.07: a document may carry its own panels, which the builder passes through and the page accepts, reserved widget types and a breakdown without a title included (#52)', () => {
     const panels = [
-      { id: 'one', title: 'One', layout: 'wide', metrics: [{ metric: 'kri0014', label: 'IE', widgets: [{ type: 'flag-status' }, { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:eligibility_status', exclude: ['Eligible'], bar: true }] }] },
+      { id: 'one', title: 'One', layout: 'wide', metrics: [{ metric: 'kri0014', label: 'IE', widgets: [{ type: 'flag-status' }, { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status', exclude: ['Eligible'], bar: true }] }] },
       { id: 'two', title: 'Two', metrics: [{ metric: 'nope', widgets: [{ type: 'time-series', id: 'trend' }, { type: 'table', id: 'summary', title: 'Summary' }, { type: 'distribution', id: 'untitled', section: 'Numerator:x' }] }] },
     ];
     const built = buildStudyDocument({ ...data, panels }, data.manifest.studies[0].StudyID);
@@ -347,7 +347,7 @@ describe('reading the injected document in the page', () => {
 
   it('52.08: refuses panels that are not in the configuration\'s shape (#52)', () => {
     const validate = schemaValidator();
-    const widget = { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:eligibility_status' };
+    const widget = { type: 'distribution', id: 'status', title: 'Status', section: 'Denominator:drv_eligibility_status' };
     const panel = (more = {}, metric = {}, w = widget) => [{ id: 'one', title: 'One', metrics: [{ metric: 'kri0014', widgets: [w], ...metric }], ...more }];
     const bad = {
       'not a list': { id: 'one' },
@@ -360,9 +360,9 @@ describe('reading the injected document in the page', () => {
       'an unknown metric field': panel({}, { hidden: true }),
       'an unknown widget type': panel({}, {}, { type: 'pie', id: 'x' }),
       'a breakdown without a section': panel({}, {}, { type: 'distribution', id: 'status', title: 'Status' }),
-      'a section that names no source': panel({}, {}, { ...widget, section: 'eligibility_status' }),
+      'a section that names no source': panel({}, {}, { ...widget, section: 'drv_eligibility_status' }),
       'a flag-status widget with options': panel({}, {}, { type: 'flag-status', id: 'x' }),
-      'a breakdown without an id': panel({}, {}, { type: 'distribution', title: 'Status', section: 'Denominator:eligibility_status' }),
+      'a breakdown without an id': panel({}, {}, { type: 'distribution', title: 'Status', section: 'Denominator:drv_eligibility_status' }),
       'a reserved widget with another field': panel({}, {}, { type: 'time-series', id: 'trend', metric: 'kri0014' }),
       'a reserved widget without an id': panel({}, {}, { type: 'table' }),
       'a blank id': panel({ id: ' ' }),

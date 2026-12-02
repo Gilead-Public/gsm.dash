@@ -24,8 +24,8 @@ export const DEFAULT_PANELS = [
         metric: 'kri0014',
         widgets: [
           flags,
-          breakdown('eligibility-status', 'Eligibility Status', 'Denominator:eligibility_status', { bar: true }),
-          breakdown('ie-criteria', 'Eligibility I/E Criteria', 'Numerator:ietestcd_concat'),
+          breakdown('eligibility-status', 'Eligibility Status', 'Denominator:drv_eligibility_status', { bar: true }),
+          breakdown('ie-criteria', 'Eligibility I/E Criteria', 'Numerator:ietestcd'),
         ],
       },
     ],
@@ -39,9 +39,9 @@ export const DEFAULT_PANELS = [
         metric: 'kri0015',
         widgets: [
           flags,
-          breakdown('premature-deaths-window', 'Premature Deaths – Time Window', 'Numerator:death_window', { bar: true }),
-          breakdown('premature-deaths-eligibility', 'Premature Deaths – Eligibility', 'Numerator:eligibility_status', { bar: true }),
-          breakdown('premature-deaths-related', 'Premature Deaths – Relatedness', 'Numerator:treatment_related', { bar: true }),
+          breakdown('premature-deaths-window', 'Premature Deaths – Time Window', 'Numerator:drv_premature_death_status', { bar: true }),
+          breakdown('premature-deaths-eligibility', 'Premature Deaths – Eligibility', 'Numerator:drv_eligibility_status', { bar: true }),
+          breakdown('premature-deaths-related', 'Premature Deaths – Relatedness', 'Numerator:drv_treatment_related_death', { bar: true }),
         ],
       },
     ],
@@ -51,7 +51,7 @@ export const DEFAULT_PANELS = [
     title: 'IP and treatment',
     layout: 'wide',
     metrics: [
-      { metric: 'kri0019', label: 'IP status', widgets: [flags, breakdown('ip-status', 'IP Status', 'Denominator:drv_ip_nonstarter_status', { exclude: ['Dosed'] })] },
+      { metric: 'kri0019', label: 'IP status', widgets: [flags, breakdown('ip-status', 'IP Status', 'Denominator:ip_treatment_status')] },
       {
         metric: 'kri0007-2',
         label: 'Treatment',

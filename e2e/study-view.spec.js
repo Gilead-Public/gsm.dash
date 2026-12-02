@@ -149,7 +149,7 @@ test('48.03: each metric\'s value hover names n and N with the catalog\'s labels
   expect(per28, 'per-28-day metrics checked').toBeGreaterThan(0);
 });
 
-test('48.04: each breakdown section\'s title and its unit, % or n, share a row, a long title included; hovering the row shows the title, the section\'s total and what each bar shows, the total being the header\'s N for a status section and its n for a reason section (#48)', async ({ app, page }) => {
+test('48.04: each breakdown section\'s title and its unit, % or n, share a row, a long title included; hovering the row shows the title, the section\'s total and what each bar shows, the total being the header\'s N for a status section and its n for a reason section, or more for the I/E criteria, which count criteria not met (#48)', async ({ app, page }) => {
   await app.openStudy(study.StudyID);
   const tip = page.locator('#gsm-tooltip');
   const counted = { Numerator: 0, Denominator: 0 };
@@ -170,7 +170,8 @@ test('48.04: each breakdown section\'s title and its unit, % or n, share a row, 
     const total = Number(lines[1].split(' ')[2].replace(/,/g, ''));
     expect(total, `${c.id}: the fixture's total`).toBe(want.Total);
     const [n, N] = (await valueOf(page, c.id).locator('.card-nd').innerText()).split(' / ').map((x) => Number(x.replace(/,/g, '')));
-    expect(total, `${c.id}: the header's ${want.display === 'percent' ? 'N' : 'n'}`).toBe(want.display === 'percent' ? N : n);
+    if (c.section === 'Numerator:ietestcd') expect(total, `${c.id}: criteria, at least one per ineligible participant`).toBeGreaterThanOrEqual(n);
+    else expect(total, `${c.id}: the header's ${want.display === 'percent' ? 'N' : 'n'}`).toBe(want.display === 'percent' ? N : n);
     await page.mouse.move(0, 0);
     counted[/** @type {'Numerator' | 'Denominator'} */ (want.Source)]++;
   }

@@ -112,9 +112,9 @@ describe('the study page\'s cards (#12, #32)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const cards = resolve(
       panelsOf(
-        ['kri0O14', breakdown('a', 'Typo', 'Denominator:eligibility_status')],
-        ['kri0013', breakdown('b', 'Inactive', 'Denominator:eligibility_status')],
-        ['kri0001', breakdown('d', 'No breakdown', 'Denominator:eligibility_status')],
+        ['kri0O14', breakdown('a', 'Typo', 'Denominator:drv_eligibility_status')],
+        ['kri0013', breakdown('b', 'Inactive', 'Denominator:drv_eligibility_status')],
+        ['kri0001', breakdown('d', 'No breakdown', 'Denominator:drv_eligibility_status')],
         ['kri0014', breakdown('f', 'Misspelt section', 'Denominator:eligibilty_status')],
         ['kri0014', flags],
         ['kri0001', flags],
@@ -136,9 +136,9 @@ describe('the study page\'s cards (#12, #32)', () => {
   it('52.09: a widget of a reserved type, or whose id is used twice, shows why in place of the widget, and the notice lists both (#52)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const panels = panelsOf(
-      ['kri0014', flags, breakdown('status', 'Eligibility Status', 'Denominator:eligibility_status'), { type: 'time-series', id: 'trend', title: 'Ineligibility over time' }],
+      ['kri0014', flags, breakdown('status', 'Eligibility Status', 'Denominator:drv_eligibility_status'), { type: 'time-series', id: 'trend', title: 'Ineligibility over time' }],
       ['kri0001', flags, { type: 'table', id: 'summary' }],
-      ['kri0014', breakdown('status', 'Status again', 'Denominator:eligibility_status')],
+      ['kri0014', breakdown('status', 'Status again', 'Denominator:drv_eligibility_status')],
     );
     const cards = resolve(panels);
     expect(cards.map((c) => [c.spec.id, Boolean(c.def), c.problem ? problemText(c.problem) : null])).toEqual([
@@ -180,11 +180,11 @@ describe('the study page\'s cards (#12, #32)', () => {
   it('52.09: a section the catalog entry defines through its older `WidgetConfig` is known to the widget, its placeholder check and the notice alike (#52)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const custom = metric('kri0014', { Abbreviation: 'IE', Metric: 'Eligibility', Widget: 'distribution-bar', WidgetConfig: { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } } } });
-    const panels = panelsOf(['kri0014', breakdown('custom', 'Custom', 'Numerator:custom_reason'), breakdown('status', 'Status', 'Denominator:eligibility_status')]);
+    const panels = panelsOf(['kri0014', breakdown('custom', 'Custom', 'Numerator:custom_reason'), breakdown('status', 'Status', 'Denominator:drv_eligibility_status')]);
     const cards = resolve(panels, { metrics: [custom] });
     expect(cards.map((c) => [c.spec.id, Boolean(c.def), c.problem, c.config])).toEqual([
       ['custom', true, null, { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } }, only: ['Numerator:custom_reason'] }],
-      ['status', true, null, { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } }, only: ['Denominator:eligibility_status'] }],
+      ['status', true, null, { topN: 2, sections: { 'Numerator:custom_reason': { title: 'Custom reasons' } }, only: ['Denominator:drv_eligibility_status'] }],
     ]);
     expect(configProblems([custom], { ...NONE, panels })).toEqual([]);
     expect(warn).not.toHaveBeenCalled();
@@ -195,7 +195,7 @@ describe('the study page\'s cards (#12, #32)', () => {
   });
 
   it('12.01: the panel configuration declares a metric\'s widgets: a breakdown draws whatever widget the catalog entry names, or none (#12)', () => {
-    const spec = panelsOf(['kri0014', breakdown('a', 'Eligibility Status', 'Denominator:eligibility_status')]);
+    const spec = panelsOf(['kri0014', breakdown('a', 'Eligibility Status', 'Denominator:drv_eligibility_status')]);
     for (const Widget of [undefined, 'kri-summary', 'distribution-bar']) {
       expect(reasons(resolve(spec, { metrics: [metric('kri0014', { Abbreviation: 'IE', Widget })] }))).toEqual([null]);
     }
@@ -205,16 +205,16 @@ describe('the study page\'s cards (#12, #32)', () => {
     const deaths = metric('kri0015', { Abbreviation: 'DTH90', Metric: 'Early Deaths (90 days)', WidgetConfigs: { 'distribution-bar': { topN: 3 } } });
     const cards = resolve(
       [
-        { id: 'first', title: 'First', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: [flags, breakdown('one', 'Eligibility Status', 'Denominator:eligibility_status', { bar: true })] }, { metric: 'kri0002', widgets: [flags] }] },
-        { id: 'second', title: 'Second', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: [breakdown('four', 'Time Window', 'Numerator:death_window', { exclude: ['≤30 days'] })] }] },
+        { id: 'first', title: 'First', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: [flags, breakdown('one', 'Eligibility Status', 'Denominator:drv_eligibility_status', { bar: true })] }, { metric: 'kri0002', widgets: [flags] }] },
+        { id: 'second', title: 'Second', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: [breakdown('four', 'Time Window', 'Numerator:drv_premature_death_status', { exclude: ['Premature Death (1-30 days)'] })] }] },
       ],
       { metrics: [ie, ae, sae, deaths] },
     );
     expect(cards.map((c) => [c.spec.id, c.spec.panel, c.title, c.def?.name, c.config, c.spec.bar ?? false])).toEqual([
       ['kri0014', 'first', 'Eligibility', 'kri-summary', undefined, false],
-      ['one', 'first', 'Eligibility Status', 'distribution-bar', { only: ['Denominator:eligibility_status'] }, true],
+      ['one', 'first', 'Eligibility Status', 'distribution-bar', { only: ['Denominator:drv_eligibility_status'] }, true],
       ['kri0002', 'first', 'SAE Reporting Rate', 'kri-summary', undefined, false],
-      ['four', 'second', 'Time Window', 'distribution-bar', { topN: 3, only: ['Numerator:death_window'], exclude: ['≤30 days'] }, false],
+      ['four', 'second', 'Time Window', 'distribution-bar', { topN: 3, only: ['Numerator:drv_premature_death_status'], exclude: ['Premature Death (1-30 days)'] }, false],
     ]);
   });
 
@@ -227,7 +227,7 @@ describe('the study page\'s cards (#12, #32)', () => {
 
   it('32.03: a widget whose metric the portfolio hides is left out, and a metric configured as hidden by default is marked (#32)', () => {
     const hiddenSae = { ...sae, WidgetConfigs: { 'kri-summary': { hidden: true } } };
-    const cards = resolve(panelsOf(['kri0001', flags], ['kri0002', flags], ['kri0014', flags, breakdown('ie', 'Eligibility Status', 'Denominator:eligibility_status')]), { metrics: [ie, ae, hiddenSae], visible: [ae, hiddenSae] });
+    const cards = resolve(panelsOf(['kri0001', flags], ['kri0002', flags], ['kri0014', flags, breakdown('ie', 'Eligibility Status', 'Denominator:drv_eligibility_status')]), { metrics: [ie, ae, hiddenSae], visible: [ae, hiddenSae] });
     expect(cards.map((c) => [c.spec.id, c.hidden])).toEqual([
       ['kri0001', false],
       ['kri0002', true],

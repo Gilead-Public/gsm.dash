@@ -333,6 +333,8 @@ function generateDistributions(study, snapshotDate, snapIndex, metrics, results,
   const rand = rng(seedOf(`${study.StudyID}|${snapshotDate}`));
   const progress = (snapIndex + 1) / SNAPSHOT_DATES.length;
   const rows = [];
+  // Treatment disposition's codes per site, which IP status's dosed statuses follow.
+  const dosed = new Map();
   for (const spec of DISTRIBUTION_SPECS) {
     const metric = metrics.find((m) => m.ID === spec.id);
     if (!metric) continue;
@@ -346,7 +348,10 @@ function generateDistributions(study, snapshotDate, snapIndex, metrics, results,
         withinWindow: p.withinWindow,
         early: spec.id === 'kri0015' ? p.dth30 : 0,
         progress,
+        potentialNo: spec.id === 'kri0007-2' ? Math.round((result.Denominator - result.Numerator) * 0.04) : 0,
+        dosed: dosed.get(p.site) ?? null,
       }, rand);
+      if (spec.id === 'kri0007-2') dosed.set(p.site, Object.fromEntries([...Map.groupBy(recs, (r) => r.values.drv_drg_completion)].map(([code, list]) => [code, list.length])));
       records?.set([study.StudyID, snapshotDate, p.site, metric.MetricID].join('|'), { spec, records: recs });
       rows.push(...distributionRows(spec, recs, { GroupID: p.site, MetricID: metric.MetricID, StudyID: study.StudyID, SnapshotDate: snapshotDate }));
     });

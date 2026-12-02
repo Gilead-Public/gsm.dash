@@ -3,18 +3,21 @@
 // Each metric's records are simulated per site from that metric's own Numerator and Denominator, so every
 // distribution reconciles with its metric. They are not one coherent cohort across metrics.
 // Records are participants, except for protocol deviations, where each record is one deviation.
-// A null category is a blank value, displayed as "Not recorded".
+// A blank value is the category "Not recorded", as gsm.core's Input_Rate_Dist sends it.
 
-const NR = null;
+const NR = 'Not recorded';
 
 const DISCONTINUATION_REASONS = ['Withdrawal by Participant', 'Lost to Follow-Up', 'Study Discontinuation: Other', 'Death'];
 const TREATMENT_REASONS = ['Adverse Event', 'Progressive Disease', 'Physician Decision', 'Withdrawal by Participant', 'Other'];
 const IE_CRITERIA = ['IN01', 'IN02', 'IN04', 'IN07', 'EX01', 'EX03', 'EX06', 'EX09'];
 const SF_REASONS = ['Inclusion Criteria Not Met', 'Exclusion Criteria Met', 'Withdrawal by Participant', 'Other'];
-const DOSED_STATUSES = ['Dosed – ongoing', 'Dosed – treatment complete', 'Dosed – premature treatment discontinuation'];
-const DEATH_WINDOWS = ['≤30 days', '31–90 days'];
+// drv_drg_completion's codes, and the IP treatment status each dosed participant has with that code (gsm.mapping#198).
+const COMPLETION = { N: 'Premature treatment discontinuation', 'Potential No': 'Potential premature treatment discontinuation', Y: 'Treatment complete per protocol', [NR]: 'Treatment ongoing' };
+const NON_STARTERS = ['Confirmed IP non-starter', 'Potential IP non-starter - outside window', 'Potential IP non-starter - within window'];
+const DEATH_WINDOWS = ['Premature Death (1-30 days)', 'Premature Death (31-90 days)'];
 const ELIGIBILITY = ['Eligible', 'Ineligible'];
-const RELATEDNESS = ['Yes', 'No', 'Unknown'];
+// drv_treatment_related_death is Y or null (gsm.mapping#193), so a death not related to treatment arrives blank.
+const RELATED = 'Y';
 const PD_CATEGORIES = ['Informed Consent', 'Eligibility Criteria', 'Investigational Product', 'Study Procedures', 'Visit Schedule', 'Safety Reporting', 'Other'];
 
 function weighted(rand, entries) {
@@ -26,8 +29,6 @@ function weighted(rand, entries) {
   }
   return entries[entries.length - 1][0];
 }
-
-const joint = (as, bs) => as.flatMap((a) => bs.map((b) => `${a} | ${b}`));
 
 /** One to `max` distinct values, or a blank with probability `blank`. */
 function several(rand, values, weights, blank) {
@@ -44,8 +45,8 @@ const completion = (ctx, rand, done, ongoing) => (rand() < 0.1 + 0.5 * ctx.progr
 /**
  * Per metric: which population the records are (`unit`), the variables with their full category grids, and
  * how one record's categories are drawn. `inNumerator` is fixed before `assign` runs, so totals always reconcile.
- * Variables are #617's category columns. Widgets 4 and 7 simulate #617's current proposal, an interim
- * assumption, and screening sits on kri0012 until the study page shows ctq0001, a study-level metric (#9).
+ * Variables are gsm.roadmap#617's production columns. A variable whose `Total` counts values rather than records
+ * (`perValue`) has one row per value upstream, as `ietestcd` has one per criterion not met.
  */
 export const DISTRIBUTION_SPECS = [
   {
@@ -66,71 +67,69 @@ export const DISTRIBUTION_SPECS = [
     unit: 'participant',
     variables: [
       { Source: 'Numerator', Variable: 'drv_premature_discontinuation_reason', categories: [...TREATMENT_REASONS, NR], multi: true },
-      { Source: 'Denominator', Variable: 'drv_drg_completion', categories: [...DOSED_STATUSES, NR] },
+      { Source: 'Denominator', Variable: 'drv_drg_completion', categories: Object.keys(COMPLETION) },
     ],
     assign(rec, rand, ctx) {
       if (rec.inNumerator) {
         return {
           drv_premature_discontinuation_reason: several(rand, TREATMENT_REASONS, [[1, 70], [2, 30]], 0.07),
-          drv_drg_completion: DOSED_STATUSES[2],
+          drv_drg_completion: 'N',
         };
       }
-      return { drv_drg_completion: completion(ctx, rand, DOSED_STATUSES[1], DOSED_STATUSES[0]) };
+      const code = completion(ctx, rand, 'Y', NR);
+      return { drv_drg_completion: rec.index - ctx.numerator < ctx.potentialNo ? 'Potential No' : code };
     },
   },
   {
     id: 'kri0019',
     unit: 'participant',
-    // The 19 Nov design review split IP status from treatment disposition, which is kri0007-2's denominator (#9).
     variables: [
-      { Source: 'Denominator', Variable: 'drv_ip_nonstarter_status', categories: ['Dosed', 'Potential Non-Starter – within window', 'Potential Non-Starter – outside window', 'Confirmed Non-Starter', NR] },
+      { Source: 'Denominator', Variable: 'ip_treatment_status', categories: [...NON_STARTERS, ...Object.values(COMPLETION)] },
     ],
     // The numerator is the confirmed and outside-window non-starters; within-window ones follow it, and everyone else
-    // is dosed, so Dosed equals the dosed population treatment disposition covers.
+    // is dosed. The dosed take treatment disposition's statuses at the same site, `ctx.dosed` (code → count), so each
+    // dosed status equals its code's count; without them they're all ongoing.
     assign(rec, rand, ctx) {
-      if (rec.inNumerator) return { drv_ip_nonstarter_status: rec.index < ctx.confirmed ? 'Confirmed Non-Starter' : 'Potential Non-Starter – outside window' };
-      if (rec.index - ctx.numerator < ctx.withinWindow) return { drv_ip_nonstarter_status: 'Potential Non-Starter – within window' };
-      return { drv_ip_nonstarter_status: 'Dosed' };
+      if (rec.inNumerator) return { ip_treatment_status: rec.index < ctx.confirmed ? NON_STARTERS[0] : NON_STARTERS[1] };
+      if (rec.index - ctx.numerator < ctx.withinWindow) return { ip_treatment_status: NON_STARTERS[2] };
+      let at = rec.index - ctx.numerator - ctx.withinWindow;
+      for (const [code, count] of Object.entries(ctx.dosed ?? {})) {
+        if (at < count) return { ip_treatment_status: COMPLETION[code] };
+        at -= count;
+      }
+      return { ip_treatment_status: COMPLETION[NR] };
     },
   },
   {
     id: 'kri0014',
     unit: 'participant',
     variables: [
-      { Source: 'Numerator', Variable: 'ietestcd_concat', categories: [...IE_CRITERIA, NR], multi: true },
-      { Source: 'Denominator', Variable: 'eligibility_status', categories: ['Eligible', 'Potentially Ineligible', 'Ineligible', NR] },
+      { Source: 'Numerator', Variable: 'ietestcd', categories: [...IE_CRITERIA, NR], multi: true, perValue: true },
+      { Source: 'Denominator', Variable: 'drv_eligibility_status', categories: ELIGIBILITY },
     ],
     assign(rec, rand) {
       if (rec.inNumerator) {
-        return {
-          ietestcd_concat: several(rand, IE_CRITERIA, [[1, 60], [2, 30], [3, 10]], 0.05),
-          eligibility_status: rand() < 0.55 ? 'Ineligible' : 'Potentially Ineligible',
-        };
+        const ietestcd = several(rand, IE_CRITERIA, [[1, 60], [2, 30], [3, 10]], 0.05);
+        rand(); // One more draw per record, as before, so later metrics' records don't change.
+        return { ietestcd, drv_eligibility_status: 'Ineligible' };
       }
-      return { eligibility_status: 'Eligible' };
+      return { drv_eligibility_status: 'Eligible' };
     },
   },
   {
     id: 'kri0015',
     unit: 'participant',
     variables: [
-      { Source: 'Numerator', Variable: 'death_window', categories: [...DEATH_WINDOWS, NR] },
-      { Source: 'Numerator', Variable: 'eligibility_status', categories: [...ELIGIBILITY, NR] },
-      { Source: 'Numerator', Variable: 'treatment_related', categories: [...RELATEDNESS, NR] },
-      { Source: 'Numerator', Variable: 'window_eligibility', categories: [...joint(DEATH_WINDOWS, ELIGIBILITY), NR] },
-      { Source: 'Numerator', Variable: 'window_treatment_related', categories: [...joint(DEATH_WINDOWS, RELATEDNESS), NR] },
+      { Source: 'Numerator', Variable: 'drv_premature_death_status', categories: DEATH_WINDOWS },
+      { Source: 'Numerator', Variable: 'drv_eligibility_status', categories: ELIGIBILITY },
+      { Source: 'Numerator', Variable: 'drv_treatment_related_death', categories: [RELATED, NR] },
     ],
     assign(rec, rand, ctx) {
       if (!rec.inNumerator) return {};
-      const window = rec.index < ctx.early ? DEATH_WINDOWS[0] : DEATH_WINDOWS[1];
-      const eligibility = rand() < 0.12 ? 'Ineligible' : 'Eligible';
-      const related = weighted(rand, [['Yes', 30], ['No', 60], ['Unknown', 10]]);
       return {
-        death_window: window,
-        eligibility_status: eligibility,
-        treatment_related: related,
-        window_eligibility: `${window} | ${eligibility}`,
-        window_treatment_related: `${window} | ${related}`,
+        drv_premature_death_status: rec.index < ctx.early ? DEATH_WINDOWS[0] : DEATH_WINDOWS[1],
+        drv_eligibility_status: rand() < 0.12 ? 'Ineligible' : 'Eligible',
+        drv_treatment_related_death: weighted(rand, [[RELATED, 30], [NR, 70]]),
       };
     },
   },
@@ -139,7 +138,6 @@ export const DISTRIBUTION_SPECS = [
     unit: 'participant',
     variables: [
       { Source: 'Numerator', Variable: 'sf_reason', categories: [...SF_REASONS, NR] },
-      // The metric's denominator is participants who finished screening, so there is no "In Screening" (#9).
       { Source: 'Denominator', Variable: 'drv_study_disposition', categories: ['Screen Failure', 'Enrolled', NR] },
     ],
     assign(rec, rand) {
@@ -168,8 +166,8 @@ export const DISTRIBUTION_SPECS = [
  * first `numerator` of them in the numerator. Deviation metrics have one record per deviation, each owned
  * by one of the site's `participants`.
  */
-export function simulateRecords(spec, { numerator, denominator, participants, confirmed = 0, withinWindow = 0, early = 0, progress = 0 }, rand) {
-  const ctx = { early, progress, numerator, confirmed, withinWindow };
+export function simulateRecords(spec, { numerator, denominator, participants, confirmed = 0, withinWindow = 0, early = 0, progress = 0, potentialNo = 0, dosed = null }, rand) {
+  const ctx = { early, progress, numerator, confirmed, withinWindow, potentialNo, dosed };
   const n = spec.unit === 'deviation' ? numerator : denominator;
   return Array.from({ length: n }, (_, index) => {
     const rec = {
@@ -189,9 +187,9 @@ const valuesOf = (rec, variable) => {
 /** Rows for every variable and every category in its grid, zeros included. */
 export function distributionRows(spec, records, { GroupID, MetricID, StudyID, SnapshotDate }) {
   const rows = [];
-  for (const { Source, Variable, categories } of spec.variables) {
+  for (const { Source, Variable, categories, perValue } of spec.variables) {
     const pool = Source === 'Numerator' ? records.filter((r) => r.inNumerator) : records;
-    const Total = pool.length;
+    const Total = perValue ? pool.reduce((a, r) => a + valuesOf(r, Variable).length, 0) : pool.length;
     for (const Category of categories) {
       const hits = pool.filter((r) => valuesOf(r, Variable).includes(Category));
       const Count = hits.length;

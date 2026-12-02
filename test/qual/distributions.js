@@ -6,12 +6,15 @@
 const key = (source, variable, category) => `${source}\u0000${variable}\u0000${category === null ? '\u0001' : category}`;
 
 /**
+ * A variable marked `perValue` has one upstream row per value (as `ietestcd` has one per criterion not met), so its
+ * Total counts values; any other variable's Total counts the records of its Source.
  * @param records  [{ participant, inNumerator, values: { [variable]: value | value[] } }]
- * @param variables [{ Source, Variable, categories }]
+ * @param variables [{ Source, Variable, categories, perValue? }]
  * @returns Map of key(Source, Variable, Category) → { Count, Participants, Total }
  */
 export function recount(records, variables) {
   const totals = { Numerator: 0, Denominator: records.length };
+  const values = new Map();
   const tally = new Map();
   for (const r of records) {
     if (r.inNumerator) totals.Numerator += 1;
@@ -29,13 +32,15 @@ export function recount(records, variables) {
         t.people.add(r.participant);
         tally.set(k, t);
       }
+      values.set(`${Source}\u0000${Variable}`, (values.get(`${Source}\u0000${Variable}`) ?? 0) + seen.size);
     }
   }
   const out = new Map();
-  for (const { Source, Variable, categories } of variables) {
+  for (const { Source, Variable, categories, perValue } of variables) {
+    const Total = perValue ? (values.get(`${Source}\u0000${Variable}`) ?? 0) : totals[Source];
     for (const category of categories) {
       const t = tally.get(key(Source, Variable, category));
-      out.set(key(Source, Variable, category), { Count: t?.count ?? 0, Participants: t?.people.size ?? 0, Total: totals[Source] });
+      out.set(key(Source, Variable, category), { Count: t?.count ?? 0, Participants: t?.people.size ?? 0, Total });
     }
   }
   return out;
@@ -73,9 +78,11 @@ export const categoryName = (category) => (category === null ? '\u0001' : catego
  * src/: numerator sections first (otherwise first appearance), bars by descending count with ties in first-appearance
  * order (by name, ignoring case, where the section asks for alphabetical ties, #19), the top N then one "+ k more" bar holding the rest, "Not recorded" last and only when non-zero. A
  * denominator (status) section shows each bar's share of the section total; a numerator (reason) section shows its
- * count. Every bar's hover is its count out of the section total.
+ * count. Every bar's hover is its count out of the section total. A blank is a null category or the string
+ * "Not recorded", as the pipeline sends it. A category the section names in `labels` shows that name; a blank the
+ * section names in `blank` is still last but shown as a category, with no "Not recorded" note.
  * @param {{ Source: string, Variable: string, Category: string | null, GroupID: string, GroupLevel?: string, Count: number, Participants: number, Total: number }[]} allRows one metric's rows; only site rows count
- * @param {{ sections?: Record<string, { title?: string, topN?: number, ties?: string }>, topN?: number }} config keyed by 'Source:Variable'
+ * @param {{ sections?: Record<string, { title?: string, topN?: number, ties?: string, labels?: Record<string, string>, blank?: string }>, topN?: number }} config keyed by 'Source:Variable'
  */
 export function expectedView(allRows, config) {
   const rows = allRows.filter((r) => r.GroupLevel === 'Site');
@@ -89,9 +96,10 @@ export function expectedView(allRows, config) {
     const sc = config.sections?.[`${Source}:${Variable}`] ?? {};
     const limit = sc.topN ?? config.topN ?? Infinity;
     const named = sc.ties === 'alphabetical';
+    const blankName = (c) => c === null || c === 'Not recorded';
     const categories = [];
     for (const r of rows) {
-      if (r.Source === Source && r.Variable === Variable && r.Category !== null && !categories.includes(r.Category)) categories.push(r.Category);
+      if (r.Source === Source && r.Variable === Variable && !blankName(r.Category) && !categories.includes(r.Category)) categories.push(r.Category);
     }
     const ranked = categories.map((c, i) => ({ c, i, n: t.categories[c].Count })).sort((a, b) => b.n - a.n || (named ? (a.c.toUpperCase() < b.c.toUpperCase() ? -1 : a.c.toUpperCase() > b.c.toUpperCase() ? 1 : 0) : 0) || a.i - b.i);
     const display = Source === 'Denominator' ? 'percent' : 'count';
@@ -100,12 +108,12 @@ export function expectedView(allRows, config) {
       percent: display === 'percent' && t.Total > 0 ? count / t.Total : null,
       hover: { count, of: t.Total },
     });
-    const bars = ranked.slice(0, limit).map((x) => bar(x.c, 'category', x.n));
+    const bars = ranked.slice(0, limit).map((x) => bar(sc.labels && Object.hasOwn(sc.labels, x.c) ? sc.labels[x.c] : x.c, 'category', x.n));
     if (ranked.length > limit) bars.push(bar(`+ ${ranked.length - limit} more`, 'more', ranked.slice(limit).reduce((a, x) => a + x.n, 0)));
-    const blank = t.categories[categoryName(null)]?.Count ?? 0;
-    if (blank > 0) bars.push(bar('Not recorded', 'not-recorded', blank));
+    const blank = (t.categories[categoryName(null)]?.Count ?? 0) + (t.categories['Not recorded']?.Count ?? 0);
+    if (blank > 0) bars.push(sc.blank ? bar(sc.blank, 'category', blank) : bar('Not recorded', 'not-recorded', blank));
     const counted = Object.values(t.categories).reduce((a, c) => a + c.Count, 0);
-    return { Source, Variable, title: sc.title ?? Variable, Total: t.Total, display, bars, notes: { multi: counted > t.Total, notRecorded: blank > 0 } };
+    return { Source, Variable, title: sc.title ?? Variable, Total: t.Total, display, bars, notes: { multi: counted > t.Total, notRecorded: blank > 0 && !sc.blank } };
   });
 }
 
@@ -126,31 +134,4 @@ export function countBy(recordSets, variable) {
     }
   }
   return counts;
-}
-
-/**
- * Independent joint count of numerator records by two of their single-value variables, for a joint-count table
- * (#10, widget 4): how many records have each pair of values, and how many each first value, over every record
- * set given (one per site). A blank first value counts under `null`; a record with either value blank is left out of
- * the pairs.
- * @param {Array<Array<{ inNumerator: boolean, values: Record<string, unknown> }>>} recordSets
- * @param {string} rowVariable
- * @param {string} columnVariable
- * @returns {{ rows: Map<string | null, number>, pairs: Map<string, number> }} pairs keyed "row\u0000column"
- */
-export function jointRecount(recordSets, rowVariable, columnVariable) {
-  const rows = new Map();
-  const pairs = new Map();
-  for (const records of recordSets) {
-    for (const r of records) {
-      if (!r.inNumerator) continue;
-      const row = r.values[rowVariable] ?? null;
-      const column = r.values[columnVariable];
-      rows.set(row, (rows.get(row) ?? 0) + 1);
-      if (row === null || column == null) continue;
-      const k = `${row}\u0000${column}`;
-      pairs.set(k, (pairs.get(k) ?? 0) + 1);
-    }
-  }
-  return { rows, pairs };
 }

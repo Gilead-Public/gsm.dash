@@ -19,11 +19,13 @@ function resultIndex() {
   return index;
 }
 
+const perValue = (row) => configured.get(row.MetricID).variables.find((v) => v.Source === row.Source && v.Variable === row.Variable).perValue;
+
 function totalsMatch(source, field) {
   const results = resultIndex();
   let checked = 0;
   for (const snap of latest) {
-    for (const row of snap.distributions.filter((d) => d.Source === source)) {
+    for (const row of snap.distributions.filter((d) => d.Source === source && !perValue(d))) {
       expect(row.Total, `${at(snap, row)} ${row.Variable}`).toBe(results.get(at(snap, row))[field]);
       checked++;
     }
@@ -50,21 +52,21 @@ function recountMatches(source) {
 }
 
 describe('simulated distributions for the #617 metrics', () => {
-  it('9.01: numerator Totals equal the metric Numerator at every site (#9)', () => totalsMatch('Numerator', 'Numerator'));
+  it('numerator Totals equal the metric Numerator at every site', () => totalsMatch('Numerator', 'Numerator'));
 
-  it('9.01: numerator rows equal an independent recount of the simulated records (#9)', () => recountMatches('Numerator'));
+  it('numerator rows equal an independent recount of the simulated records', () => recountMatches('Numerator'));
 
-  it('9.02: denominator Totals equal the metric Denominator at every site (#9)', () => totalsMatch('Denominator', 'Denominator'));
+  it('denominator Totals equal the metric Denominator at every site', () => totalsMatch('Denominator', 'Denominator'));
 
-  it('9.02: denominator rows equal an independent recount of the simulated records (#9)', () => recountMatches('Denominator'));
+  it('denominator rows equal an independent recount of the simulated records', () => recountMatches('Denominator'));
 
-  it('9.03: for single-value variables the category Counts sum to Total (#9)', () => {
+  it('for single-value variables the category Counts sum to Total', () => {
     let checked = 0;
     for (const snap of latest) {
       const groups = Map.groupBy(snap.distributions, (d) => `${d.GroupID}|${d.MetricID}|${d.Source}|${d.Variable}`);
       for (const [k, rows] of groups) {
         const variable = configured.get(rows[0].MetricID).variables.find((v) => v.Variable === rows[0].Variable && v.Source === rows[0].Source);
-        if (variable.multi) continue;
+        if (variable.multi && !variable.perValue) continue;
         expect(rows.reduce((a, r) => a + r.Count, 0), k).toBe(rows[0].Total);
         checked++;
       }
@@ -72,7 +74,7 @@ describe('simulated distributions for the #617 metrics', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('9.04: in each latest snapshot every site in results for a configured metric has distribution rows (#9)', () => {
+  it('in each latest snapshot every site in results for a configured metric has distribution rows', () => {
     for (const snap of latest) {
       const covered = new Set(snap.distributions.map((d) => `${d.GroupID}|${d.MetricID}`));
       const sites = snap.results.filter((r) => r.GroupLevel === 'Site' && configured.has(r.MetricID));
@@ -81,7 +83,7 @@ describe('simulated distributions for the #617 metrics', () => {
     }
   });
 
-  it('9.05: every generated file, read back from disk, validates against the contract schemas (#9)', () => {
+  it('every generated file, read back from disk, validates against the contract schemas', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gsm-dash-data-'));
     try {
       writeExampleData(dir);
@@ -109,53 +111,31 @@ describe('simulated distributions for the #617 metrics', () => {
     }
   });
 
-  it('9.06: the combined death columns agree with the separate ones at every site (#9)', () => {
-    const total = (/** @type {{ Count: number }[]} */ rows) => rows.reduce((a, r) => a + r.Count, 0);
-    let checked = 0;
-    for (const snap of latest) {
-      const bySite = Map.groupBy(snap.distributions.filter((d) => d.MetricID === 'Analysis_kri0015'), (d) => d.GroupID);
-      for (const [site, rows] of bySite) {
-        const categories = (variable) => rows.filter((r) => r.Variable === variable && r.Category !== null);
-        const windows = categories('death_window');
-        for (const [combined, part] of [['window_eligibility', 'eligibility_status'], ['window_treatment_related', 'treatment_related']]) {
-          const cells = categories(combined).map((r) => {
-            const [window, status] = r.Category.split(' | ');
-            return { window, status, Count: r.Count };
-          });
-          const statuses = categories(part);
-          const where = `${snap.StudyID} ${site} ${combined}`;
-          expect(new Set(cells.map((c) => `${c.window} | ${c.status}`)), where).toEqual(new Set(windows.flatMap((w) => statuses.map((s) => `${w.Category} | ${s.Category}`))));
-          for (const w of windows) expect(total(cells.filter((c) => c.window === w.Category)), `${where} ${w.Category}`).toBe(w.Count);
-          for (const s of statuses) expect(total(cells.filter((c) => c.status === s.Category)), `${where} ${s.Category}`).toBe(s.Count);
-          checked++;
-        }
-      }
-    }
-    expect(checked).toBeGreaterThan(0);
-    expect(latest.some((snap) => snap.distributions.some((d) => d.Variable === 'window_eligibility' && d.Category?.startsWith('≤30') && d.Count > 0))).toBe(true);
-  });
-
-  it('IP status\'s Dosed equals the dosed population at every site: treatment disposition\'s total and the dosed metrics\' denominator, potential non-starters being undosed (gsm.kri\'s IP Monitoring classification)', () => {
+  it('IP status\'s dosed statuses each equal their treatment disposition code\'s count at every site, and together the dosed metrics\' denominator (gsm.mapping#198\'s IP treatment status)', () => {
     const results = resultIndex();
-    const sum = (/** @type {{ Count: number }[]} */ rows) => rows.reduce((a, r) => a + r.Count, 0);
+    const code = { 'Premature treatment discontinuation': 'N', 'Potential premature treatment discontinuation': 'Potential No', 'Treatment complete per protocol': 'Y', 'Treatment ongoing': 'Not recorded' };
+    const count = (rows, category) => rows.filter((r) => r.Category === category).reduce((a, r) => a + r.Count, 0);
     let checked = 0;
     for (const snap of latest) {
       for (const [site, rows] of Map.groupBy(snap.distributions, (d) => d.GroupID)) {
-        const dosed = sum(rows.filter((r) => r.MetricID === 'Analysis_kri0019' && r.Category === 'Dosed'));
-        const disposition = sum(rows.filter((r) => r.MetricID === 'Analysis_kri0007-2' && r.Variable === 'drv_drg_completion'));
+        const status = rows.filter((r) => r.MetricID === 'Analysis_kri0019');
+        const disposition = rows.filter((r) => r.MetricID === 'Analysis_kri0007-2' && r.Variable === 'drv_drg_completion');
         const where = `${snap.StudyID} ${site}`;
-        expect([dosed, disposition], where).toEqual([results.get(`${snap.StudyID}|${site}|Analysis_kri0007-2`).Denominator, results.get(`${snap.StudyID}|${site}|Analysis_kri0007-2`).Denominator]);
+        for (const [name, c] of Object.entries(code)) expect(count(status, name), `${where} ${name}`).toBe(count(disposition, c));
+        const dosed = Object.keys(code).reduce((a, name) => a + count(status, name), 0);
+        expect(dosed, where).toBe(results.get(`${snap.StudyID}|${site}|Analysis_kri0007-2`).Denominator);
         checked++;
       }
     }
     expect(checked).toBeGreaterThan(0);
-    expect(latest.some((snap) => snap.distributions.some((d) => d.Category?.startsWith('Potential Non-Starter') && d.Count > 0)), 'some potential non-starters').toBe(true);
+    const all = latest.flatMap((snap) => snap.distributions);
+    for (const name of Object.keys(code)) expect(all.some((d) => d.MetricID === 'Analysis_kri0019' && d.Category === name && d.Count > 0), name).toBe(true);
   });
 
   it('IPNS counts IP status\'s confirmed and outside-window non-starters at every site, not those within the window, over all enrolled (gsm.kri\'s kri0019)', () => {
     const results = resultIndex();
     const sum = (/** @type {{ Count: number }[]} */ rows) => rows.reduce((a, r) => a + r.Count, 0);
-    const counted = ['Confirmed Non-Starter', 'Potential Non-Starter – outside window'];
+    const counted = ['Confirmed IP non-starter', 'Potential IP non-starter - outside window'];
     let checked = 0;
     for (const snap of latest) {
       for (const [site, rows] of Map.groupBy(snap.distributions.filter((d) => d.MetricID === 'Analysis_kri0019'), (d) => d.GroupID)) {
@@ -166,36 +146,60 @@ describe('simulated distributions for the #617 metrics', () => {
     }
     expect(checked).toBeGreaterThan(0);
     const rows = latest.flatMap((s) => s.distributions);
-    for (const category of [...counted, 'Potential Non-Starter – within window']) {
+    for (const category of [...counted, 'Potential IP non-starter - within window']) {
       expect(rows.some((d) => d.Category === category && d.Count > 0), category).toBe(true);
     }
   });
 
-  it('the fixture covers multi-value variables, blank categories and zero rows', () => {
+  it('the fixture covers multi-value variables, blanks sent as "Not recorded", and zero rows', () => {
     const rows = latest.flatMap((s) => s.distributions);
-    expect(rows.some((r) => r.Category === null && r.Count > 0)).toBe(true);
+    expect(rows.some((r) => r.Category === 'Not recorded' && r.Count > 0)).toBe(true);
+    expect(rows.some((r) => r.Category === null)).toBe(false);
     expect(rows.some((r) => r.Count === 0)).toBe(true);
-    const sums = Map.groupBy(rows.filter((r) => r.Variable === 'ietestcd_concat'), (r) => `${r.StudyID}|${r.GroupID}`);
+    const sums = Map.groupBy(rows.filter((r) => r.Variable === 'drv_premature_discontinuation_reason'), (r) => `${r.StudyID}|${r.GroupID}`);
     expect([...sums.values()].some((g) => g.reduce((a, r) => a + r.Count, 0) > g[0].Total)).toBe(true);
   });
 
-  it('every status variable uses exactly the labels agreed in the design review, each populated', () => {
-    // Copied from issue #9 (gsm.roadmap#617's names), not from the generator, so a dropped or renamed category fails here.
+  it('I/E criteria have one row per criterion not met, so their Total counts criteria, at least the metric\'s ineligible participants', () => {
+    const results = resultIndex();
+    let wider = 0;
+    for (const snap of latest) {
+      for (const [site, rows] of Map.groupBy(snap.distributions.filter((d) => d.Variable === 'ietestcd'), (d) => d.GroupID)) {
+        const ineligible = results.get(`${snap.StudyID}|${site}|Analysis_kri0014`).Numerator;
+        expect(rows.reduce((a, r) => a + r.Count, 0), `${snap.StudyID} ${site}`).toBe(rows[0].Total);
+        expect(rows[0].Total, `${snap.StudyID} ${site}`).toBeGreaterThanOrEqual(ineligible);
+        if (rows[0].Total > ineligible) wider++;
+      }
+    }
+    expect(wider).toBeGreaterThan(0);
+  });
+
+  it('every status variable uses exactly the production values, each populated', () => {
+    // Copied from the production values (gsm.mapping#198, gsm.kri#396), not from the generator, so a dropped or renamed
+    // category fails here.
     const AGREED = {
-      'Analysis_kri0014|eligibility_status': ['Eligible', 'Potentially Ineligible', 'Ineligible'],
-      'Analysis_kri0019|drv_ip_nonstarter_status': ['Dosed', 'Potential Non-Starter – within window', 'Potential Non-Starter – outside window', 'Confirmed Non-Starter'],
-      'Analysis_kri0007-2|drv_drg_completion': ['Dosed – ongoing', 'Dosed – treatment complete', 'Dosed – premature treatment discontinuation'],
+      'Analysis_kri0014|drv_eligibility_status': ['Eligible', 'Ineligible'],
+      'Analysis_kri0019|ip_treatment_status': [
+        'Potential IP non-starter - within window',
+        'Potential IP non-starter - outside window',
+        'Confirmed IP non-starter',
+        'Premature treatment discontinuation',
+        'Potential premature treatment discontinuation',
+        'Treatment ongoing',
+        'Treatment complete per protocol',
+      ],
+      'Analysis_kri0007-2|drv_drg_completion': ['Y', 'N', 'Potential No'],
       'Analysis_kri0006|drv_study_disposition': ['Withdrawal by Participant', 'Lost to Follow-Up', 'Study Discontinuation: Other', 'Death', 'Study Completion', 'Ongoing'],
       'Analysis_kri0012|drv_study_disposition': ['Screen Failure', 'Enrolled'],
-      'Analysis_kri0015|death_window': ['≤30 days', '31–90 days'],
-      'Analysis_kri0015|eligibility_status': ['Eligible', 'Ineligible'],
-      'Analysis_kri0015|treatment_related': ['Yes', 'No', 'Unknown'],
+      'Analysis_kri0015|drv_premature_death_status': ['Premature Death (1-30 days)', 'Premature Death (31-90 days)'],
+      'Analysis_kri0015|drv_eligibility_status': ['Eligible', 'Ineligible'],
+      'Analysis_kri0015|drv_treatment_related_death': ['Y'],
     };
     const rows = latest.flatMap((snap) => snap.distributions);
     for (const [key, labels] of Object.entries(AGREED)) {
       const [metricId, variable] = key.split('|');
       const mine = rows.filter((r) => r.MetricID === metricId && r.Variable === variable);
-      expect(new Set(mine.filter((r) => r.Category !== null).map((r) => r.Category)), key).toEqual(new Set(labels));
+      expect(new Set(mine.filter((r) => r.Category !== 'Not recorded').map((r) => r.Category)), key).toEqual(new Set(labels));
       for (const label of labels) expect(mine.some((r) => r.Category === label && r.Count > 0), `${key} ${label}`).toBe(true);
     }
   });

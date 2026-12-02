@@ -5,10 +5,16 @@
 
 export const NOT_RECORDED = 'Not recorded';
 export const NEUTRAL_COLOUR = 'var(--na)';
-/** Joins the two parts of a combined category, as #617's upstream step builds them (e.g. `death_window || ' | ' || …`). */
-export const JOINT_DELIMITER = ' | ';
 
 export const sectionKey = (source, variable) => `${source}:${variable}`;
+
+/**
+ * A configured name or colour for a category. Only the map's own keys count: the data may send a code such as
+ * `constructor`, which every object inherits.
+ * @param {Record<string, string> | null | undefined} map
+ * @param {string | null} category
+ */
+export const entryFor = (map, category) => (map != null && category != null && Object.hasOwn(map, category) ? map[category] : undefined);
 
 /**
  * Sum one metric's site rows to study level (or keep one group with `groupId`).
@@ -41,10 +47,14 @@ export function sumSitesToStudy(rows, { groupId = null } = {}) {
 
 const ratio = (n, d) => (d > 0 ? n / d : null);
 
+// The pipeline sends a blank value as the category "Not recorded" (gsm.core's Input_Rate_Dist); older data as null.
+const isBlank = (category) => category === null || category === NOT_RECORDED;
+
 // Ties keep the rows' order unless a section asks for alphabetical ones (#19), so the top N it shows is stable.
 function orderAndCollapse(categories, topN, ties) {
-  const recorded = categories.filter((c) => c.Category !== null);
-  const blank = categories.find((c) => c.Category === null);
+  const recorded = categories.filter((c) => !isBlank(c.Category));
+  const blanks = categories.filter((c) => isBlank(c.Category));
+  const blank = blanks.length ? { Category: null, Count: blanks.reduce((a, c) => a + c.Count, 0) } : null;
   const byName = (a, b) => (ties === 'alphabetical' ? String(a.c.Category).localeCompare(String(b.c.Category), 'en') : 0);
   const sorted = recorded.map((c, i) => ({ c, i })).sort((a, b) => b.c.Count - a.c.Count || byName(a, b) || a.i - b.i).map(({ c }) => c);
   const shown = Number.isFinite(topN) && sorted.length > topN ? sorted.slice(0, topN) : sorted;
@@ -64,72 +74,24 @@ export function scopeTotals({ study, siteRows, groupId = null }) {
  * variables, colours); without one the metric is "missing". With one but no rows it is "empty": either the
  * snapshot publishes no distributions at all (`rows` undefined; they cover the latest snapshot only), or none
  * for this metric or group. Header and percentages use the same scope as the rows (`groupId` or the study).
- * A card shows one section (`only`, a list of 'Source:Variable' keys) or a joint-count table (`joint`, #10). `exclude` leaves categories out
+ * A card shows the sections `only` names ('Source:Variable' keys), or all of them. `exclude` leaves categories out
  * of a section, each share staying of the section's whole total.
- * @param {{ rows: any[] | undefined, metric: any, study: any, siteRows?: any[], config: any, groupId?: string | null, only?: string[] | null, joint?: { rows: string, columns: string[] } | null, exclude?: string[] | null }} input
+ * @param {{ rows: any[] | undefined, metric: any, study: any, siteRows?: any[], config: any, groupId?: string | null, only?: string[] | null, exclude?: string[] | null }} input
  */
-export function buildDistributionModel({ rows, metric, study, siteRows, config, groupId = null, only = null, joint = null, exclude = null }) {
+export function buildDistributionModel({ rows, metric, study, siteRows, config, groupId = null, only = null, exclude = null }) {
   if (!config) return { state: 'missing' };
   const totals = scopeTotals({ study, siteRows, groupId });
   if (rows === undefined) return { state: 'empty', reason: 'not-published', header: header(metric, totals) };
-  const wanted = joint ? [joint.rows, ...joint.columns] : only;
   const sections = sumSitesToStudy(rows, { groupId })
-    .filter((s) => !wanted || wanted.includes(sectionKey(s.Source, s.Variable)))
+    .filter((s) => !only || only.includes(sectionKey(s.Source, s.Variable)))
     .map((s) => (exclude ? { ...s, categories: s.categories.filter((c) => !exclude.includes(c.Category)) } : s));
   if (!sections.length) return { state: 'empty', reason: 'no-rows', header: header(metric, totals) };
-  if (joint) return { state: 'ok', header: header(metric, totals), joint: jointTable(sections, joint, config) };
 
   const ordered = [...sections].sort((a, b) => (a.Source === b.Source ? 0 : a.Source === 'Numerator' ? -1 : 1));
   return {
     state: 'ok',
     header: header(metric, totals),
     sections: ordered.map((s) => section(s, { config })),
-  };
-}
-
-/**
- * Counts only (#10): a row per category of the `rows` section with its count, then, for each column section, a
- * column per second part of its "<row> | <column>" categories. Blank rows are counted in a "Not recorded" row with no
- * cells; a blank combined category (either part blank upstream) has no cell. Either is noted. Columns keep first
- * appearance; a pair with no rows is 0, and a row only the combined sections name has no count of its own.
- */
-function jointTable(sections, joint, config) {
-  const byKey = new Map(sections.map((s) => [sectionKey(s.Source, s.Variable), s]));
-  const label = (key) => config.sections?.[key]?.label ?? config.sections?.[key]?.title ?? key.slice(key.indexOf(':') + 1);
-  const rowSection = byKey.get(joint.rows);
-  const rowCounts = new Map((rowSection?.categories ?? []).filter((c) => c.Category !== null).map((c) => [c.Category, c.Count]));
-  const rowBlank = rowSection?.categories.find((c) => c.Category === null)?.Count ?? 0;
-  const rowNames = [...rowCounts.keys()];
-  let blank = rowBlank;
-  const groups = joint.columns.map((key) => {
-    const cells = new Map();
-    const columns = [];
-    for (const c of byKey.get(key)?.categories ?? []) {
-      const at = c.Category === null ? -1 : c.Category.indexOf(JOINT_DELIMITER);
-      if (at < 0) {
-        blank += c.Count;
-        continue;
-      }
-      const row = c.Category.slice(0, at);
-      const column = c.Category.slice(at + JOINT_DELIMITER.length);
-      if (!rowNames.includes(row)) rowNames.push(row);
-      if (!columns.includes(column)) columns.push(column);
-      cells.set(`${row}${JOINT_DELIMITER}${column}`, c.Count);
-    }
-    return { key, label: label(key), columns, cells };
-  });
-  const rows = rowNames.map((row) => ({
-    label: row,
-    total: rowCounts.get(row) ?? null,
-    cells: groups.map((g) => g.columns.map((column) => g.cells.get(`${row}${JOINT_DELIMITER}${column}`) ?? 0)),
-  }));
-  if (rowBlank > 0) rows.push({ label: NOT_RECORDED, total: rowBlank, cells: groups.map((g) => g.columns.map(() => null)) });
-  return {
-    rowLabel: label(joint.rows),
-    totalLabel: config.sections?.[joint.rows]?.total ?? 'n',
-    groups: groups.map(({ key, label: l, columns }) => ({ key, label: l, columns })),
-    rows,
-    footnotes: blank > 0 ? ['not-recorded'] : [],
   };
 }
 
@@ -144,7 +106,8 @@ function header(metric, totals) {
 
 // Status sections (the metric's denominator) show each category's share of their population and its count (#48);
 // reason sections (its numerator) show counts (design follow-up, 2026-11-13). `population` names what the section's
-// total counts, as in "% of 366 enrolled" (#48).
+// total counts, as in "% of 366 enrolled" (#48). A section's `labels` name its categories, and `blank` names its blank
+// category, which is then shown as a category of its own, still last, and not footnoted (#10).
 function section(s, { config }) {
   const sc = config.sections?.[sectionKey(s.Source, s.Variable)] ?? {};
   const isStatus = (config.statusVariables ?? []).includes(s.Variable);
@@ -154,26 +117,29 @@ function section(s, { config }) {
   const topN = sc.topN ?? config.topN ?? Infinity;
   const { shown, rest, blank } = orderAndCollapse(s.categories, topN, sc.ties);
 
-  const bar = (c, label, kind) => ({
+  // `key` is what a configured colour is found by: the category as sent, and "Not recorded" for the blank, whose
+  // null and "Not recorded" rows are one bar.
+  const bar = (c, label, kind, key = c.Category) => ({
     kind,
     category: c.Category,
+    key,
     label,
     count: c.Count,
     percent: display === 'percent' ? ratio(c.Count, s.Total) : null,
-    colour: kind === 'category' && isStatus ? (colours?.[c.Category] ?? NEUTRAL_COLOUR) : null,
+    colour: kind === 'category' && isStatus ? (entryFor(colours, key) ?? NEUTRAL_COLOUR) : null,
   });
 
-  const bars = shown.map((c) => bar(c, c.Category, 'category'));
+  const bars = shown.map((c) => bar(c, entryFor(sc.labels, c.Category) ?? c.Category, 'category'));
   if (rest.length) {
     const more = { Category: null, Count: rest.reduce((a, c) => a + c.Count, 0) };
     bars.push(bar(more, `+ ${rest.length} more`, 'more'));
   }
-  if (blank) bars.push(bar(blank, NOT_RECORDED, 'not-recorded'));
+  if (blank) bars.push(bar(blank, sc.blank ?? NOT_RECORDED, sc.blank ? 'category' : 'not-recorded', NOT_RECORDED));
 
   const counted = s.categories.reduce((a, c) => a + c.Count, 0);
   const footnotes = [];
   if (counted > s.Total) footnotes.push('multi');
-  if (blank) footnotes.push('not-recorded');
+  if (blank && !sc.blank) footnotes.push('not-recorded');
 
   return {
     source: s.Source,

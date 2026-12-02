@@ -1,6 +1,6 @@
 import { registerWidget } from './registry.js';
 import { esc, fmtInt, fmtPct } from '../util/format.js';
-import { buildDistributionModel, NEUTRAL_COLOUR } from '../data/distributions.js';
+import { buildDistributionModel, entryFor, NEUTRAL_COLOUR } from '../data/distributions.js';
 import { stackedBarHtml } from './stacked-bar.js';
 import { distributionConfig } from '../config/distributions.js';
 
@@ -58,17 +58,18 @@ const GREY = 'color-mix(in srgb, var(--ink-3) 70%, var(--panel))';
 /**
  * Each bar's colour when its section is drawn as one bar: a configured status colour wins; otherwise a status
  * section's largest category is neutral and the rest take accent shades by size, a reason section's categories take
- * them all, and "+ k more" and Not recorded are grey.
+ * them all, and "+ k more" and Not recorded are grey. Size, not position, ranks them: a named blank stays last
+ * however large it is.
  */
 function barColours(s, configured) {
   const status = s.bars.some((b) => b.colour);
+  const colours = s.bars.map(() => GREY);
+  const bySize = s.bars.map((b, i) => ({ b, i })).filter(({ b }) => b.kind === 'category').sort((x, y) => y.b.count - x.b.count || x.i - y.i);
   let step = 0;
-  return s.bars.map((b, i) => {
-    if (b.kind !== 'category') return GREY;
-    if (configured?.[b.category]) return configured[b.category];
-    if (status && i === 0) return NEUTRAL_COLOUR;
-    return SHADES[Math.min(step++, SHADES.length - 1)];
+  bySize.forEach(({ b, i }, rank) => {
+    colours[i] = entryFor(configured, b.key) || (status && rank === 0 ? NEUTRAL_COLOUR : SHADES[Math.min(step++, SHADES.length - 1)]);
   });
+  return colours;
 }
 
 /** A section as one bar split by category, each segment as wide as its count, its values on a line beneath (#10). */
@@ -88,49 +89,22 @@ function sectionBarHtml(s, configured) {
   </section>`;
 }
 
-/** The notes a model's sections or joint table carry, each once, for the card's footer (#48). */
-const notesOf = (model) => [
-  ...new Set([
-    ...(model.sections ?? []).flatMap((s) => s.footnotes.map((f) => FOOTNOTES[f](s))),
-    ...(model.joint?.footnotes ?? []).map((f) => FOOTNOTES[f]()),
-  ]),
-];
-
-const count = (/** @type {number | null} */ n) => (n == null ? '—' : fmtInt(n));
+/** The notes a model's sections carry, each once, for the card's footer (#48). */
+const notesOf = (model) => [...new Set(model.sections.flatMap((s) => s.footnotes.map((f) => FOOTNOTES[f](s))))];
 
 /**
- * Widget 4's joint counts (#10): a table per column group, each with a row per category of the rows' section; the
- * first also gives each row's count.
- */
-function jointHtml(t, title) {
-  const tables = t.groups.map((g, i) => {
-    const head = `<tr><th scope="col">${esc(t.rowLabel)}</th>${i === 0 ? `<th scope="col">${esc(t.totalLabel)}</th>` : ''}${g.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr>`;
-    const body = t.rows
-      .map((r) => `<tr data-category="${esc(r.label)}"><th scope="row">${esc(r.label)}</th>${i === 0 ? `<td data-total="">${count(r.total)}</td>` : ''}${r.cells[i].map((n) => `<td>${count(n)}</td>`).join('')}</tr>`)
-      .join('');
-    return `<table class="dist-joint" data-section="${esc(g.key)}" aria-label="${esc(`${title}: ${g.label}`)}"><caption>${esc(g.label)}</caption><thead>${head}</thead><tbody>${body}</tbody></table>`;
-  });
-  return tables.join('');
-}
-
-// Only a laid-out box can overflow.
-const overflowsAcross = (el) => el.isConnected && el.clientWidth > 0 && el.scrollWidth > el.clientWidth;
-
-/**
- * `config.only` (section keys) or `config.joint` choose what a card shows (#10); the rest is the metric's
+ * `config.only` (section keys) chooses what a card shows (#10); the rest is the metric's
  * distribution configuration, merged over the shipped one. The card's header carries the metric's value and n / N
  * (#32). Each section shows its whole top N, whatever room the card has: the host grows the cards to fit. In a panel
  * (#10), `bar` draws each section as one bar. It returns the breakdown's notes, which the card shows in its footer
  * (#48), and its state.
  */
 export function renderDistribution(el, data, config = {}) {
-  const { only = null, joint = null, exclude = null, bar = false, ...options } = /** @type {any} */ (config);
+  const { only = null, exclude = null, bar = false, ...options } = /** @type {any} */ (config);
   const merged = distributionConfig(data.metric, options);
-  const model = buildDistributionModel({ rows: data.distributions, metric: data.metric, study: data.study, siteRows: data.siteRows, config: merged, groupId: options.groupId ?? null, only, joint, exclude });
+  const model = buildDistributionModel({ rows: data.distributions, metric: data.metric, study: data.study, siteRows: data.siteRows, config: merged, groupId: options.groupId ?? null, only, exclude });
   el.dataset.state = model.state;
   el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null);
-  // Joint tables wider than the card may break their headings inside words, which they otherwise keep whole.
-  el.toggleAttribute('data-tight', Boolean(model.joint) && overflowsAcross(el));
   return { notes: model.state === 'ok' ? notesOf(model) : [], state: model.state };
 }
 
@@ -140,9 +114,7 @@ function html(model, bars) {
   const { name } = model.header;
   const body = model.state === 'empty'
     ? `<div class="nd" data-empty="${model.reason}">${EMPTY[model.reason]}</div>`
-    : model.joint
-      ? jointHtml(model.joint, `${name} by ${model.joint.rowLabel.toLowerCase()}`)
-      : model.sections.map((s) => (bars ? sectionBarHtml(s, bars) : sectionHtml(s))).join('');
+    : model.sections.map((s) => (bars ? sectionBarHtml(s, bars) : sectionHtml(s))).join('');
   return `<div class="dist" role="group" aria-label="${esc(`${name} breakdowns`)}">${body}</div>`;
 }
 

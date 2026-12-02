@@ -77,12 +77,12 @@ export const DEFAULT_PANELS = [
 
 /** @type {Record<string, { title: string, section: string, exclude?: string[] }>} */
 const BREAKDOWNS = {
-  'eligibility-status': { title: 'Eligibility Status', section: 'Denominator:eligibility_status' },
-  'ie-criteria': { title: 'Eligibility I/E Criteria', section: 'Numerator:ietestcd_concat' },
-  'premature-deaths-window': { title: 'Premature Deaths – Time Window', section: 'Numerator:death_window' },
-  'premature-deaths-eligibility': { title: 'Premature Deaths – Eligibility', section: 'Numerator:eligibility_status' },
-  'premature-deaths-related': { title: 'Premature Deaths – Relatedness', section: 'Numerator:treatment_related' },
-  'ip-status': { title: 'IP Status', section: 'Denominator:drv_ip_nonstarter_status', exclude: ['Dosed'] },
+  'eligibility-status': { title: 'Eligibility Status', section: 'Denominator:drv_eligibility_status' },
+  'ie-criteria': { title: 'Eligibility I/E Criteria', section: 'Numerator:ietestcd' },
+  'premature-deaths-window': { title: 'Premature Deaths – Time Window', section: 'Numerator:drv_premature_death_status' },
+  'premature-deaths-eligibility': { title: 'Premature Deaths – Eligibility', section: 'Numerator:drv_eligibility_status' },
+  'premature-deaths-related': { title: 'Premature Deaths – Relatedness', section: 'Numerator:drv_treatment_related_death' },
+  'ip-status': { title: 'IP Status', section: 'Denominator:ip_treatment_status' },
   'treatment-disposition': { title: 'Treatment Disposition', section: 'Denominator:drv_drg_completion' },
   'treatment-discontinuation-reasons': { title: 'Premature Treatment Discontinuation Reasons', section: 'Numerator:drv_premature_discontinuation_reason' },
   'study-disposition': { title: 'Study Disposition – Enrolled', section: 'Denominator:drv_study_disposition' },

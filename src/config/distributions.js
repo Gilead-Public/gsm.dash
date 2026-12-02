@@ -2,9 +2,9 @@
 // Distribution widget configuration per metric (keyed by gsm metric ID): business labels for each
 // Source × Variable section (`of` names the population its total counts, as in "% of 366 enrolled", #48), which variables are
 // statuses (coloured) rather than reasons (uncoloured), and top-N collapsing. `ties: 'alphabetical'` orders equal counts
-// by name (#19). In a joint-count table (#10), a section's
-// `label` heads its rows or column group, and the rows' section's `total` heads their counts.
-// Labels never say "Numerator" or "Denominator". Status colours stay empty until the colour map is agreed (#18).
+// by name (#19). `labels` names categories the pipeline sends as codes, and `blank` the blank category (#10).
+// Variables are gsm.roadmap#617's production columns. Labels never say "Numerator" or "Denominator". Status colours stay
+// empty until the colour map is agreed (#18).
 
 export const DISTRIBUTION_CONFIG = {
   kri0006: {
@@ -17,30 +17,37 @@ export const DISTRIBUTION_CONFIG = {
     statusVariables: ['drv_drg_completion'],
     sections: {
       'Numerator:drv_premature_discontinuation_reason': { title: 'Reasons for treatment discontinuation', of: 'discontinued' },
-      'Denominator:drv_drg_completion': { title: 'Treatment disposition', of: 'dosed' },
+      'Denominator:drv_drg_completion': {
+        title: 'Treatment disposition',
+        of: 'dosed',
+        labels: { Y: 'Treatment complete per protocol', N: 'Premature treatment discontinuation', 'Potential No': 'Potential premature treatment discontinuation' },
+        blank: 'Treatment ongoing',
+      },
     },
   },
   kri0019: {
-    statusVariables: ['drv_ip_nonstarter_status'],
+    statusVariables: ['ip_treatment_status'],
     sections: {
-      'Denominator:drv_ip_nonstarter_status': { title: 'IP status', of: 'enrolled' },
+      'Denominator:ip_treatment_status': { title: 'IP status', of: 'enrolled' },
     },
   },
   kri0014: {
-    statusVariables: ['eligibility_status'],
+    statusVariables: ['drv_eligibility_status'],
     sections: {
-      'Numerator:ietestcd_concat': { title: 'Top I/E criteria not met', of: 'ineligible', topN: 5 },
-      'Denominator:eligibility_status': { title: 'Eligibility status', of: 'enrolled' },
+      'Numerator:ietestcd': { title: 'Top I/E criteria not met', of: 'criteria not met', topN: 5 },
+      'Denominator:drv_eligibility_status': { title: 'Eligibility status', of: 'enrolled' },
     },
   },
   kri0015: {
     statusVariables: [],
     sections: {
-      'Numerator:death_window': { title: 'Deaths by time from randomisation', of: 'deaths', label: 'Time from randomisation', total: 'Deaths' },
-      'Numerator:eligibility_status': { title: 'Deaths by eligibility', of: 'deaths' },
-      'Numerator:treatment_related': { title: 'Deaths by relatedness to treatment', of: 'deaths' },
-      'Numerator:window_eligibility': { title: 'Deaths by time and eligibility', label: 'Eligibility' },
-      'Numerator:window_treatment_related': { title: 'Deaths by time and relatedness to treatment', label: 'Related to treatment' },
+      'Numerator:drv_premature_death_status': {
+        title: 'Deaths by time from enrolment',
+        of: 'deaths',
+        labels: { 'Premature Death (1-30 days)': '1–30 days', 'Premature Death (31-90 days)': '31–90 days' },
+      },
+      'Numerator:drv_eligibility_status': { title: 'Deaths by eligibility', of: 'deaths' },
+      'Numerator:drv_treatment_related_death': { title: 'Deaths by relatedness to treatment', of: 'deaths', labels: { Y: 'Treatment related' } },
     },
   },
   kri0004: {

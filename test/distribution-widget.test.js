@@ -3,7 +3,7 @@ import { generatePortfolio, METRICS } from '../scripts/generate-example-data.mjs
 import { buildDistributionModel, NEUTRAL_COLOUR, NOT_RECORDED, sumSitesToStudy } from '../src/data/distributions.js';
 import { DISTRIBUTION_CONFIG, distributionConfig } from '../src/config/distributions.js';
 import { descriptor, renderDistribution } from '../src/widgets/distribution-bar.js';
-import { categoryName, countBy, expectedView, jointRecount, studyTotals } from './qual/distributions.js';
+import { categoryName, countBy, expectedView, studyTotals } from './qual/distributions.js';
 
 const { manifest, snapshots, records } = generatePortfolio();
 const latest = manifest.studies.map((s) => snapshots.find((x) => x.StudyID === s.StudyID && x.SnapshotDate === s.snapshots.at(-1)));
@@ -168,15 +168,15 @@ describe('one value per bar', () => {
   it('10.09: a section\'s heading shows its unit alone, and its hover names the population and the total (#10)', () => {
     const ie = METRICS.find((m) => m.ID === 'kri0014');
     const ieRows = [
-      site('A', 'EX01', 3, 10, { MetricID: ie.MetricID, Variable: 'ietestcd_concat' }),
-      site('A', 'Eligible', 6, 30, { MetricID: ie.MetricID, Source: 'Denominator', Variable: 'eligibility_status' }),
+      site('A', 'EX01', 3, 10, { MetricID: ie.MetricID, Variable: 'ietestcd' }),
+      site('A', 'Eligible', 6, 30, { MetricID: ie.MetricID, Source: 'Denominator', Variable: 'drv_eligibility_status' }),
     ];
     const el = { innerHTML: '', dataset: {}, removeAttribute() {}, toggleAttribute() {}, isConnected: false, clientHeight: 0, scrollHeight: 0 };
     renderDistribution(el, { metric: ie, distributions: ieRows, study: null, siteRows: [] }, {});
     expect([...el.innerHTML.matchAll(/<div class="dist-cols">([^<]*)<\/div>/g)].map((m) => m[1])).toEqual(['n', '%']);
     const decode = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const tips = [...el.innerHTML.matchAll(/class="sec-head" data-tip="([^"]*)"/g)].map((m) => decode(m[1]).replace(/<br>/g, '|').replace(/<[^>]+>/g, ''));
-    expect(tips).toEqual(['Top I/E criteria not met|n of 10 ineligible|Each bar: its count', 'Eligibility status|% of 30 enrolled|Each bar: its share, then its count']);
+    expect(tips).toEqual(['Top I/E criteria not met|n of 10 criteria not met|Each bar: its count', 'Eligibility status|% of 30 enrolled|Each bar: its share, then its count']);
   });
 });
 
@@ -197,6 +197,51 @@ describe('status colours', () => {
   it('10.06: reason categories are not coloured (#10)', () => {
     const reason = model(rows, { statusVariables: ['status'], colours: { 'Other reason': '#000' } }).sections.find((s) => s.variable === 'reason');
     expect(reason.bars.every((b) => b.colour === null)).toBe(true);
+  });
+
+  it('10.06: a status code every object inherits, such as constructor, takes the neutral colour, in a list and in a Bars layout\'s bar (#10)', () => {
+    const odd = [site('A', 'constructor', 5, 8, { Variable: 'status' }), site('A', 'toString', 3, 8, { Variable: 'status' })];
+    const status = model(odd, { statusVariables: ['status'], colours: { Ongoing: '#2e7d32' } }).sections[0];
+    expect(status.bars.map((b) => [b.label, b.colour])).toEqual([['constructor', NEUTRAL_COLOUR], ['toString', NEUTRAL_COLOUR]]);
+    const disposition = METRICS.find((m) => m.ID === 'kri0007-2');
+    const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
+    const rows = odd.map((r) => ({ ...r, MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
+    renderDistribution(el, { metric: disposition, distributions: rows, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], bar: true });
+    expect(el.innerHTML).toContain('>constructor<');
+    expect(el.innerHTML).not.toMatch(/function|native code/);
+  });
+
+  it('10.06: in a Bars layout\'s bar, a status section\'s largest category is neutral and the next takes the first accent shade, even when the largest is a named blank shown last (#10)', () => {
+    const disposition = METRICS.find((m) => m.ID === 'kri0007-2');
+    const background = (count, rows) => {
+      const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
+      const sent = rows.map(([Category, Count]) => site('A', Category, Count, 100, { MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
+      renderDistribution(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], bar: true });
+      return el.innerHTML.match(new RegExp(`data-count="${count}" style="flex-grow: ${count}; background: ([^"]+)"`))?.[1];
+    };
+    const ongoing = [['Y', 40], [NOT_RECORDED, 60]];
+    expect([background(60, ongoing), background(40, ongoing)]).toEqual([NEUTRAL_COLOUR, 'var(--accent)']);
+    const complete = [['Y', 60], [NOT_RECORDED, 40]];
+    expect([background(60, complete), background(40, complete)]).toEqual([NEUTRAL_COLOUR, 'var(--accent)']);
+  });
+
+  it('10.06: a named blank takes a colour configured for "Not recorded", in a list and in a Bars layout\'s bar, and the neutral colour without one (#10)', () => {
+    const disposition = METRICS.find((m) => m.ID === 'kri0007-2');
+    const sent = [['Y', 40], [NOT_RECORDED, 60]].map(([Category, Count]) => site('A', Category, Count, 100, { MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
+    const draw = (/** @type {object} */ options) => {
+      const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
+      renderDistribution(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], ...options });
+      return el.innerHTML;
+    };
+    const ongoing = (/** @type {string} */ html) => html.match(/title="Treatment ongoing: 60 of 100"[\s\S]*?background:([^"]+)"/)?.[1];
+    const segment = (/** @type {string} */ html, /** @type {number} */ count) => html.match(new RegExp(`data-count="${count}" style="flex-grow: ${count}; background: ([^"]+)"`))?.[1];
+    const colours = { [NOT_RECORDED]: 'rgb(1, 2, 3)' };
+    expect(ongoing(draw({ colours })), 'a list, configured').toBe('rgb(1, 2, 3)');
+    expect(ongoing(draw({})), 'a list, the fallback').toBe(NEUTRAL_COLOUR);
+    const configured = draw({ colours, bar: true });
+    expect([segment(configured, 60), segment(configured, 40)], 'a Bars layout\'s bar, configured').toEqual(['rgb(1, 2, 3)', 'var(--accent)']);
+    const fallback = draw({ bar: true });
+    expect([segment(fallback, 60), segment(fallback, 40)], 'a Bars layout\'s bar, the fallback').toEqual([NEUTRAL_COLOUR, 'var(--accent)']);
   });
 });
 
@@ -251,15 +296,61 @@ describe('ordering, collapsing, footnotes and states', () => {
   });
 });
 
+describe('category names (#10)', () => {
+  const names = { sections: { 'Numerator:reason': { labels: { Y: 'Treatment related', N: 'Not related' } } } };
+
+  it('10.17: a "Not recorded" category from the data is the blank: last, footnoted, and one bar with a null blank (#10)', () => {
+    const s = model([site('A', NOT_RECORDED, 30, 40), site('A', 'a', 4, 40), site('B', null, 2, 40), site('B', 'b', 6, 40)], {}).sections[0];
+    expect(s.bars.map((b) => [b.label, b.kind, b.count])).toEqual([['b', 'category', 6], ['a', 'category', 4], [NOT_RECORDED, 'not-recorded', 32]]);
+    expect(s.footnotes).toEqual(['not-recorded']);
+  });
+
+  it('10.17: a section\'s configured names replace its categories on the bars and their hovers, keeping counts and order (#10)', () => {
+    const rows = [site('A', 'N', 3, 10), site('A', 'Y', 5, 10), site('A', 'other', 2, 10)];
+    const s = model(rows, names).sections[0];
+    expect(s.bars.map((b) => [b.label, b.category, b.count])).toEqual([['Treatment related', 'Y', 5], ['Not related', 'N', 3], ['other', 'other', 2]]);
+  });
+
+  it('10.17: a code the names don\'t list shows as sent, even one every object inherits, such as constructor (#10)', () => {
+    const rows = [site('A', 'constructor', 5, 10), site('A', 'toString', 3, 10), site('A', 'Y', 2, 10)];
+    expect(labels(model(rows, names).sections[0])).toEqual(['constructor', 'toString', 'Treatment related']);
+  });
+
+  const deaths = METRICS.find((m) => m.ID === 'kri0015');
+  const related = [['Y', 5], [NOT_RECORDED, 3]].map(([c, n]) => site('A', c, n, 8, { MetricID: deaths.MetricID, Variable: 'drv_treatment_related_death' }));
+  const draw = (config) => {
+    const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
+    renderDistribution(el, { metric: deaths, distributions: related, study: null, siteRows: [] }, { only: ['Numerator:drv_treatment_related_death'], ...config });
+    return el.innerHTML;
+  };
+
+  it('10.17: the shipped configuration names a death\'s relatedness code on its bar and hover (#10)', () => {
+    expect([...draw({}).matchAll(/class="dist-row [^"]*"[^>]*title="([^"]*)"/g)].map((m) => m[1])).toEqual(['Treatment related: 5 of 8', 'Not recorded: 3 of 8']);
+  });
+
+  it('10.17: a named blank shows its name as a category, still last, with no "Not recorded" note (#10)', () => {
+    const config = { sections: { 'Numerator:reason': { blank: 'Treatment ongoing' } } };
+    const s = model([site('A', NOT_RECORDED, 50, 60), site('A', 'a', 4, 60), site('A', 'b', 6, 60)], config).sections[0];
+    expect(s.bars.map((b) => [b.label, b.kind, b.count])).toEqual([['b', 'category', 6], ['a', 'category', 4], ['Treatment ongoing', 'category', 50]]);
+    expect(s.footnotes).toEqual([]);
+  });
+
+  it('10.17: in a Bars layout, the bar\'s key names its categories as configured (#10)', () => {
+    const html = draw({ bar: true });
+    const key = html.slice(html.indexOf('class="stack-key"'));
+    expect(key).toContain('Treatment related');
+    expect(key).not.toMatch(/>Y</);
+  });
+});
+
 describe('a card\'s one breakdown (#10)', () => {
   const ie = METRICS.find((m) => m.ID === 'kri0014');
   const deaths = METRICS.find((m) => m.ID === 'kri0015');
-  const JOINT = { rows: 'Numerator:death_window', columns: ['Numerator:window_eligibility', 'Numerator:window_treatment_related'] };
 
   it('10.10: a card naming one section gets exactly that section, and a section with no rows is empty (#10)', () => {
     for (const snap of latest) {
       const build = (only) => buildDistributionModel({ rows: rowsFor(snap, ie), metric: ie, study: studyRow(snap, ie), config: distributionConfig(ie), only });
-      for (const key of ['Denominator:eligibility_status', 'Numerator:ietestcd_concat']) {
+      for (const key of ['Denominator:drv_eligibility_status', 'Numerator:ietestcd']) {
         const m = build([key]);
         expect(m.sections.map((s) => `${s.source}:${s.variable}`), `${snap.StudyID} ${key}`).toEqual([key]);
       }
@@ -267,15 +358,15 @@ describe('a card\'s one breakdown (#10)', () => {
     }
   });
 
-  it('10.11: the counts on each of widget 4\'s three cards equal an independent recount of the fixture\'s simulated death records, in every study (#10)', () => {
+  it('10.11: the counts on each of widget 4\'s three breakdowns equal an independent recount of the example data\'s simulated death records, in every study (#10)', () => {
     let bars = 0;
     for (const snap of latest) {
       const sets = [...records].filter(([k]) => k.startsWith(`${snap.StudyID}|${snap.SnapshotDate}|`) && k.endsWith(`|${deaths.MetricID}`)).map(([, v]) => v.records);
       expect(sets.length, snap.StudyID).toBeGreaterThan(0);
-      for (const variable of ['death_window', 'eligibility_status', 'treatment_related']) {
+      for (const variable of ['drv_premature_death_status', 'drv_eligibility_status', 'drv_treatment_related_death']) {
         const { sections } = buildDistributionModel({ rows: rowsFor(snap, deaths), metric: deaths, study: studyRow(snap, deaths), config: distributionConfig(deaths), only: [`Numerator:${variable}`] });
         expect(sections, `${snap.StudyID} ${variable}`).toHaveLength(1);
-        const shown = sections[0].bars.filter((b) => b.count > 0).map((b) => [b.label, b.count]);
+        const shown = sections[0].bars.filter((b) => b.count > 0).map((b) => [b.category ?? NOT_RECORDED, b.count]);
         const want = [...countBy(sets, variable)].map(([category, n]) => [category ?? NOT_RECORDED, n]);
         expect(Object.fromEntries(shown), `${snap.StudyID} ${variable}`).toEqual(Object.fromEntries(want));
         bars += shown.length;
@@ -283,65 +374,15 @@ describe('a card\'s one breakdown (#10)', () => {
     }
     expect(bars).toBeGreaterThan(20);
   });
-
-  it('the joint-count table kept for the premature-death design cycle still equals an independent recount of the fixture\'s simulated death records, in every study', () => {
-    let cells = 0;
-    for (const snap of latest) {
-      const sets = [...records].filter(([k]) => k.startsWith(`${snap.StudyID}|${snap.SnapshotDate}|`) && k.endsWith(`|${deaths.MetricID}`)).map(([, v]) => v.records);
-      expect(sets.length, snap.StudyID).toBeGreaterThan(0);
-      const { joint } = buildDistributionModel({ rows: rowsFor(snap, deaths), metric: deaths, study: studyRow(snap, deaths), config: distributionConfig(deaths), joint: JOINT });
-      const eligibility = jointRecount(sets, 'death_window', 'eligibility_status');
-      const related = jointRecount(sets, 'death_window', 'treatment_related');
-      expect(Object.fromEntries(joint.rows.map((r) => [r.label, r.total])), snap.StudyID).toEqual(Object.fromEntries([...eligibility.rows].map(([row, n]) => [row ?? NOT_RECORDED, n])));
-      joint.groups.forEach((g, i) => {
-        const want = [eligibility, related][i];
-        for (const r of joint.rows) {
-          g.columns.forEach((column, j) => {
-            expect(r.cells[i][j], `${snap.StudyID} ${r.label} ${column}`).toBe(want.pairs.get(`${r.label}\u0000${column}`) ?? 0);
-            cells++;
-          });
-        }
-        const recounted = new Set([...want.pairs.keys()].map((k) => k.split('\u0000')[1]));
-        expect(new Set(g.columns), `${snap.StudyID} ${g.label}: every recounted column is shown`).toEqual(new Set([...g.columns, ...recounted]));
-      });
-    }
-    expect(cells).toBeGreaterThan(20);
-  });
-
-  it('the joint-count table kept for the premature-death design cycle counts blank windows in a Not recorded row with no cells, notes blanks, shows a pair with no rows as 0 and a row only the combined columns name without a count, and names an unlabelled section by its variable', () => {
-    const at = (Variable, Category, Count) => site('S1', Category, Count, 10, { Variable });
-    const rows = [
-      at('death_window', '≤30', 3),
-      at('death_window', null, 2),
-      at('window_x', '≤30 | A', 2),
-      at('window_x', '31–90 | B', 4),
-      at('window_x', null, 1),
-    ];
-    const config = { sections: { 'Numerator:death_window': { label: 'Window', total: 'Deaths' } } };
-    const { joint } = buildDistributionModel({ rows, metric, study: { Numerator: 10, Denominator: 100 }, config, joint: { rows: 'Numerator:death_window', columns: ['Numerator:window_x'] } });
-    expect(joint).toEqual({
-      rowLabel: 'Window',
-      totalLabel: 'Deaths',
-      groups: [{ key: 'Numerator:window_x', label: 'window_x', columns: ['A', 'B'] }],
-      rows: [
-        { label: '≤30', total: 3, cells: [[2, 0]] },
-        { label: '31–90', total: null, cells: [[0, 4]] },
-        { label: NOT_RECORDED, total: 2, cells: [[null, null]] },
-      ],
-      footnotes: ['not-recorded'],
-    });
-    const clean = rows.filter((r) => r.Category !== null);
-    expect(buildDistributionModel({ rows: clean, metric, study: null, config, joint: { rows: 'Numerator:death_window', columns: ['Numerator:window_x'] } }).joint.footnotes).toEqual([]);
-  });
 });
 
 describe('a breakdown in its card (#32)', () => {
   const ie = METRICS.find((m) => m.ID === 'kri0014');
-  const only = ['Numerator:ietestcd_concat'];
+  const only = ['Numerator:ietestcd'];
   const criteria = ['IN01', 'IN02', 'IN03', 'IN04', 'EX01', 'EX02', 'EX03', 'EX04'];
   const rows = criteria
-    .map((c, i) => site('A', c, 20 - i, 50, { MetricID: ie.MetricID, Variable: 'ietestcd_concat' }))
-    .concat(site('A', null, 2, 50, { MetricID: ie.MetricID, Variable: 'ietestcd_concat' }));
+    .map((c, i) => site('A', c, 20 - i, 50, { MetricID: ie.MetricID, Variable: 'ietestcd' }))
+    .concat(site('A', NOT_RECORDED, 2, 50, { MetricID: ie.MetricID, Variable: 'ietestcd' }));
   const data = { metric: ie, distributions: rows, study: { Numerator: 10, Denominator: 50 }, siteRows: [] };
   const shown = (el) => [...el.innerHTML.matchAll(/<span class="lbl">([^<]*)<\/span>/g)].map((m) => m[1]);
   // A laid-out box whose content is 20 px per bar row.
@@ -364,10 +405,10 @@ describe('a breakdown in its card (#32)', () => {
   });
 
   it('48.05: a status section\'s bar shows its percentage and its count, and a reason section\'s its count only (#48)', () => {
-    const status = ['Eligible', 'Ineligible'].map((c, i) => site('A', c, [40, 10][i], 50, { MetricID: ie.MetricID, Source: 'Denominator', Variable: 'eligibility_status' }));
+    const status = ['Eligible', 'Ineligible'].map((c, i) => site('A', c, [40, 10][i], 50, { MetricID: ie.MetricID, Source: 'Denominator', Variable: 'drv_eligibility_status' }));
     const values = (el) => [...el.innerHTML.matchAll(/<span class="v">(.*?)<\/span>\s*<\/div>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
     const statusBox = box(400);
-    renderDistribution(statusBox, { ...data, distributions: status }, { only: ['Denominator:eligibility_status'] });
+    renderDistribution(statusBox, { ...data, distributions: status }, { only: ['Denominator:drv_eligibility_status'] });
     expect(values(statusBox)).toEqual(['80.0% (40)', '20.0% (10)']);
     const reasonBox = box(400);
     renderDistribution(reasonBox, data, { only });

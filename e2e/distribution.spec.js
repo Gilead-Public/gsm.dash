@@ -271,6 +271,26 @@ test.describe('Layout A distribution widget', () => {
     }
   });
 
+  test('10.17: Treatment Disposition shows each code as its agreed status, and its blank as Treatment ongoing, each with that code\'s count (#10)', async ({ app, page }) => {
+    const AGREED = {
+      Y: 'Treatment complete per protocol',
+      N: 'Premature treatment discontinuation',
+      'Potential No': 'Potential premature treatment discontinuation',
+      'Not recorded': 'Treatment ongoing',
+    };
+    const m = cardById('treatment-disposition');
+    /** @type {Row[]} */
+    const sent = snapshot.distributions.filter((/** @type {Row} */ d) => d.GroupLevel === 'Site' && d.MetricID === m.MetricID && d.Variable === 'drv_drg_completion');
+    /** @param {string} code */
+    const count = (code) => sent.filter((d) => d.Category === code || (code === 'Not recorded' && d.Category == null)).reduce((a, d) => a + d.Count, 0);
+    const want = Object.entries(AGREED).map(([code, status]) => [status, int(count(code))]);
+    expect(new Set(want.map(([, n]) => n)).size, 'each code has its own count, so swapped names would change one').toBe(want.length);
+    await openStudy(app, page);
+    const seen = await renderedFor(page, m);
+    const shown = seen.sections.flatMap((s) => s.rows.map((r) => /^(.*): ([\d,]+) of [\d,]+$/.exec(r.hover ?? '')?.slice(1, 3)));
+    expect(shown.sort()).toEqual(want.sort());
+  });
+
   test('10.09: reason sections\' bars show a count, never a percentage; each section\'s heading reads % or n, and its hover names its population and total (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     const checked = { Denominator: 0, Numerator: 0 };
@@ -359,12 +379,11 @@ test.describe('Layout A distribution widget', () => {
     await app.openStudy(study.StudyID, {
       portfolio: (p) => {
         const meta = p.metrics.find((x) => x.ID === 'kri0014');
-        meta.WidgetConfigs = { ...meta.WidgetConfigs, 'distribution-bar': { colours: { Eligible: 'rgb(21, 101, 192)', Ineligible: 'rgb(46, 125, 50)' } } };
+        meta.WidgetConfigs = { ...meta.WidgetConfigs, 'distribution-bar': { colours: { Eligible: 'rgb(21, 101, 192)' } } };
       },
     }, SEPARATE);
-    const status = body(page, cardById('eligibility-status')).locator('.dist-sec[data-variable="eligibility_status"]');
+    const status = body(page, cardById('eligibility-status')).locator('.dist-sec[data-variable="drv_eligibility_status"]');
     await expect(status.locator('.dist-row[data-category="Eligible"] .b')).toHaveCSS('background-color', 'rgb(21, 101, 192)');
-    await expect(status.locator('.dist-row[data-category="Ineligible"] .b')).toHaveCSS('background-color', 'rgb(46, 125, 50)');
     const neutral = await page.evaluate(() => {
       const probe = document.createElement('div');
       probe.style.background = 'var(--na)';
@@ -373,8 +392,8 @@ test.describe('Layout A distribution widget', () => {
       probe.remove();
       return colour;
     });
-    await expect(status.locator('.dist-row[data-category="Potentially Ineligible"] .b')).toHaveCSS('background-color', neutral);
-    const reasons = body(page, cardById('ie-criteria')).locator('.dist-sec[data-variable="ietestcd_concat"] .dist-row[data-kind="category"] .b');
+    await expect(status.locator('.dist-row[data-category="Ineligible"] .b')).toHaveCSS('background-color', neutral);
+    const reasons = body(page, cardById('ie-criteria')).locator('.dist-sec[data-variable="ietestcd"] .dist-row[data-kind="category"] .b');
     expect(await reasons.count()).toBeGreaterThan(0);
     for (const bar of await reasons.all()) expect(await bar.getAttribute('style')).not.toMatch(/background/);
   });
@@ -452,7 +471,6 @@ test.describe('Layout A distribution widget', () => {
       const keys = (/** @type {string} */ sel) => shown.locator(sel).evaluateAll((els) => els.map((e) => `${e.getAttribute('data-source')}:${e.getAttribute('data-variable')}`));
       expect(await keys('.dist-sec'), c.id).toEqual([c.section]);
       await expect(shown.locator('.dist-sec'), c.id).toBeVisible();
-      await expect(shown.locator('table.dist-joint'), c.id).toHaveCount(0);
     }
     const breakdowns = order.filter(([id]) => TRACKER_CARDS.some((c) => c.id === id && c.kind !== 'kri'));
     const at = (/** @type {string} */ id) => breakdowns.findIndex(([x]) => x === id);
@@ -472,19 +490,21 @@ test.describe('Layout A distribution widget', () => {
     }
   });
 
-  test('10.11: the counts on each of widget 4\'s three cards equal an independent recount of the fixture\'s simulated death records (#10)', async ({ app, page }) => {
+  test('10.11: the counts on each of widget 4\'s three breakdowns equal an independent recount of the example data\'s simulated death records (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     const { records } = generatePortfolio();
     const latest = `${study.StudyID}|${study.snapshots.at(-1)}|`;
     const sets = [...records].filter(([k]) => k.startsWith(latest) && k.endsWith('|Analysis_kri0015')).map(([, v]) => v.records);
     expect(sets.length, 'the study has sites with death records').toBeGreaterThan(0);
     let bars = 0;
-    for (const [id, variable] of [['premature-deaths-window', 'death_window'], ['premature-deaths-eligibility', 'eligibility_status'], ['premature-deaths-related', 'treatment_related']]) {
+    // The names #10 gives the production codes.
+    const NAMES = { 'Premature Death (1-30 days)': '1–30 days', 'Premature Death (31-90 days)': '31–90 days', Y: 'Treatment related' };
+    for (const [id, variable] of [['premature-deaths-window', 'drv_premature_death_status'], ['premature-deaths-eligibility', 'drv_eligibility_status'], ['premature-deaths-related', 'drv_treatment_related_death']]) {
       const seen = await renderedFor(page, cardById(id));
       expect(seen.hidden, id).toEqual([]);
       expect(seen.sections, id).toHaveLength(1);
       const shown = seen.sections[0].rows.map((r) => [r.label, Object.values(r.values)[0]]).filter(([, n]) => n !== '0');
-      const want = [...countBy(sets, variable)].map(([category, n]) => [category ?? 'Not recorded', int(n)]);
+      const want = [...countBy(sets, variable)].map(([category, n]) => [NAMES[category] ?? category ?? 'Not recorded', int(n)]);
       expect(Object.fromEntries(shown), id).toEqual(Object.fromEntries(want));
       bars += shown.length;
     }

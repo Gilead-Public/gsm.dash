@@ -225,10 +225,10 @@ test.describe('cards of one size, with nothing clipped', () => {
   test('32.08: a breakdown shows its whole top-N however much room its labels take: every card grows to fit, as configured and with each widget or metric on its own card, and nothing is clipped (#32)', async ({ app, page }) => {
     // Long reason labels wrap over several lines, so some breakdown needs more than a card of the configured height.
     const long = ' — a long description of the reason that wraps over several lines in a card of the shipped size';
-    const reasons = ['Numerator:ietestcd_concat', 'Numerator:sf_reason', 'Numerator:drv_premature_discontinuation_reason'];
+    const reasons = ['Numerator:ietestcd', 'Numerator:sf_reason', 'Numerator:drv_premature_discontinuation_reason'];
     const longer = {
       snapshot: (/** @type {any} */ snap) => {
-        for (const r of snap.distributions ?? []) if (reasons.includes(`${r.Source}:${r.Variable}`) && r.Category !== null) r.Category += long;
+        for (const r of snap.distributions ?? []) if (reasons.includes(`${r.Source}:${r.Variable}`) && r.Category !== null && r.Category !== 'Not recorded') r.Category += long;
       },
     };
     for (const [hash, separate] of /** @type {Array<[string, boolean]>} */ ([['', false], [SEPARATE, true]])) {

@@ -97,10 +97,10 @@ To share a build for feedback without releasing it: every CI run that passes als
   panel can override the two panels' layouts (Stacked, Side by side, Bars or
   Separate) and give each metric of a panel a panel of its own.
   A breakdown names its total, its notes sit behind a footer marker, and
-  one longer than its card allows shows its top rows, then "+ k more",
-  and when a card's content can't be shortened (the protocol-deviation
-  categories always show their top 5, #19), every card grows to fit it, so
-  nothing is clipped. Its back link reads
+  it shows its whole top N, then "+ k more" and "Not recorded"; every card
+  grows to fit, so nothing is clipped. Breakdowns read gsm.roadmap#617's
+  production columns, and `src/config/distributions.js` can name a
+  section's categories, its blank one included. Its back link reads
   "← Portfolio". Links
   between reports are relative and carry the portfolio's view in the hash.
   The browser also keeps the view, without the Admin settings, per reports
@@ -132,8 +132,7 @@ To share a build for feedback without releasing it: every CI run that passes als
   and metrics hidden by default appear after the one "Show more" control. The
   tile views are retired (#35): a catalog entry's `Widgets`, or a `Widget` or
   `WidgetConfigs` naming Details, Trend over time, a flag view or Report link,
-  is listed in the page's notice. The joint-count table that premature
-  deaths' three breakdowns replaced is kept in the widget, unwired. A study
+  is listed in the page's notice. A study
   document may carry its own `panels` in this shape (#52,
   `schemas/study-document.schema.json`), which replaces the default: a block
   that isn't in that shape is refused with the document, and one naming an
