@@ -1,7 +1,7 @@
 // @ts-check
 // #47: the portfolio's Config, with Group rows by first, one Cell display of three presets holding every display
 // change, and the columns beside the metrics; grouped rows open by default.
-import { expect, readData, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, readData, test } from './fixtures/app.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -188,7 +188,8 @@ test('47.04: a configured Cell display of compact, detailed or custom opens the 
     await expect(page.getByRole('alert').getByRole('heading'), `configured ${view}`).toHaveText("This report can't be shown");
     await expect(page.getByRole('alert'), `configured ${view}`).toContainText('config.view');
   }
-  // Under the sub-path, an override is a route: drop it to open the report as shipped.
+  // The rewrites are against the built-in Cell display, Compact. Under the sub-path, an override is a route: drop the
+  // last one first.
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   for (const [old, view, rewritten] of [
     ['#view=overview', 'compact', ''],
@@ -197,7 +198,7 @@ test('47.04: a configured Cell display of compact, detailed or custom opens the 
     [`#group=phase&expand=${phases[0]}`, 'compact', '#group=phase'],
   ]) {
     await page.goto('about:blank');
-    await app.open(old);
+    await app.open(old, BUILT_IN_VIEW);
     expect([await pressed(page), address(page)], old).toEqual([[view], rewritten]);
   }
   await expect(page.locator(`${TABLE} tr.study.child`), 'an old address\'s open groups are ignored: every group open').toHaveCount(studies.length);

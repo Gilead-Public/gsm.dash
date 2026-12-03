@@ -47,7 +47,7 @@ function syncHash(store) {
     writeView(storage, key, viewParams(params), defaults);
     applyAdmin(store.state.admin);
   };
-  store.applyProgramParams(openingParams(hashParams(), readView(storage, key), currentParams));
+  store.applyProgramParams(openingParams(hashParams(), readView(storage, key), (params) => store.currentForm(params)));
   write();
   store.addEventListener('change', write);
 }

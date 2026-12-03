@@ -1,6 +1,6 @@
 // @ts-check
 // #24: the reports' headers, and the portfolio's status line below its table.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 import { chooseHeatmap, chooseView, control } from './fixtures/controls.js';
@@ -9,7 +9,7 @@ import { chooseHeatmap, chooseView, control } from './fixtures/controls.js';
 const portfolio = readData('portfolio.json');
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = portfolio.studies;
-const metrics = shownMetrics(portfolio.metrics);
+const metrics = offered(shownMetrics(portfolio.metrics));
 
 
 /**

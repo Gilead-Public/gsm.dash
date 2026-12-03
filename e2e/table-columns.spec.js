@@ -2,7 +2,7 @@
 // #21: the portfolio table's optional columns (study name, Enrolled, Status), Enrolled against its target, and its View,
 // Overview or Details, which replaced the row density. Defaults come from the configuration (#16); choices travel in the
 // address and Reset restores them.
-import { expect, readData, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, readData, test } from './fixtures/app.js';
 import { chooseView, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 import { cardMetrics, withCards } from './fixtures/tiles.js';
@@ -100,7 +100,7 @@ test.describe('table columns and view', () => {
   });
 
   test('21.01: the table is folded under Compact, the default, and open under Detailed and Custom, and the choice survives a reload until Reset (#21)', async ({ app, page }) => {
-    await app.open();
+    await app.open('', BUILT_IN_VIEW);
     expect([await viewControl(page), await shownView(page)]).toEqual(['compact', 'folded']);
     await chooseView(page, 'detailed');
     expect([await viewControl(page), await shownView(page)]).toEqual(['detailed', 'open']);
@@ -152,6 +152,7 @@ test.describe('table columns and view', () => {
 
   test('21.03: the table in Compact and Detailed, and Config with its Cell display, group checkboxes, Study columns and metric checkboxes, for visual comparison (#21)', async ({ app, page, evidence }) => {
     await app.open();
+    await chooseView(page, 'compact');
     expect(await shownView(page)).toBe('folded');
     await evidence.shot(page, 'Compact');
     await chooseView(page, 'detailed');
@@ -259,7 +260,7 @@ test('21.05: a group\'s heading counts its metrics selected, "n/total selected",
 
 
 test('in Compact, each band\'s label sits at the top of the header, level with POPULATION, and its abbreviations at its foot, level with the column heads', async ({ app, page }) => {
-  await app.open();
+  await app.open('#view=compact');
   const head = page.locator('.portfolio-table thead');
   /** The top of a header cell's own text, its first text node, and the bottom of an element in it. */
   const textTop = (/** @type {import('@playwright/test').Locator} */ th) =>

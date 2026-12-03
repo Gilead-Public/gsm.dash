@@ -2,7 +2,7 @@
 // #14: the portfolio shows one snapshot cycle. Studies off it are left out and named; listed studies with no data are
 // named as missing; a summary holding a study its cycle doesn't list is refused.
 import { readFileSync } from 'node:fs';
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 import { visibleLines } from './fixtures/visible.js';
 import { latestSnapshot, pooled, pooledTrend, shownMetrics } from '../test/qual/pooling.js';
@@ -79,10 +79,11 @@ test.describe('the snapshot cycle', () => {
   test('14.03: with every study in cycle, the portfolio renders as its recorded baseline in Compact, Detailed and grouped (#14)', async ({ app, page }) => {
     await app.open();
     const expectAsRecorded = async (/** @type {string} */ name) => expect.soft((await capturePortfolio(page, name)).text, name).toBe(recorded(name));
+    await chooseView(page, 'compact');
     await expectAsRecorded('table-compact');
     await chooseView(page, 'detailed');
     await expectAsRecorded('table-detailed');
-    await control(page, '[data-reset]').click();
+    await chooseView(page, 'compact');
     await control(page, 'select[data-groupby]').selectOption('phase');
     await expectAsRecorded('rows-grouped');
   });
@@ -101,7 +102,7 @@ test.describe('the snapshot cycle', () => {
     const history = studies.map((s) => (s === off ? { ...s, snapshots: s.snapshots.filter((d) => d !== cycle.SnapshotDate) } : s));
     const inCycle = studies.filter((s) => s !== off);
     let distinct = 0;
-    for (const m of /** @type {MetricMeta[]} */ (shownMetrics(portfolio.metrics))) {
+    for (const m of /** @type {MetricMeta[]} */ (offered(shownMetrics(portfolio.metrics)))) {
       const rates = [
         ...pooledTrend(readData, history, m.MetricID).filter((p) => p.date < cycle.SnapshotDate).map((p) => p.rate),
         pooled(readData, inCycle, m.MetricID).rate,

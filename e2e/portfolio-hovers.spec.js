@@ -1,7 +1,7 @@
 // @ts-check
 // #20: on the portfolio report, details live in hovers rather than info icons and extra columns, tooltips carry no
 // technical fields, and each value's hover names its denominator with the metric's own catalog label.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { countText, latestSnapshot, pooled, shownMetrics } from '../test/qual/pooling.js';
 import { chooseView, control, openOnly } from './fixtures/controls.js';
@@ -15,7 +15,7 @@ const portfolio = readData('portfolio.json');
 const studies = portfolio.studies;
 /** @type {Array<Record<string, any>>} */
 const everyMetric = portfolio.metrics;
-const catalog = shownMetrics(portfolio.metrics);
+const catalog = offered(shownMetrics(portfolio.metrics));
 
 /** @param {string} s */
 const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -131,7 +131,7 @@ async function expectGlossary(page, target, metric, where) {
 }
 
 test('20.02: hovering a metric\'s header in Details or its band label in Overview shows its glossary entry; hovering a study\'s name shows its details and snapshot date (#20)', async ({ app, page }) => {
-  await app.open();
+  await app.open('#view=compact');
   for (const m of catalog) await expectGlossary(page, page.locator(`.tlab[data-abbr="${m.Abbreviation}"]`), m, `Overview ${m.Abbreviation}`);
 
   const tooltip = page.locator('#gsm-tooltip');
@@ -159,7 +159,7 @@ test('20.02: hovering a metric\'s header in Details or its band label in Overvie
 });
 
 test('20.04: the portfolio\'s hovers and tooltips in Overview and Details, for visual comparison with this issue\'s Scope (#20)', async ({ app, page, evidence }) => {
-  await app.open();
+  await app.open('#view=compact');
   /** @param {import('@playwright/test').Locator} target @param {string} label */
   const shoot = async (target, label) => {
     await target.hover();

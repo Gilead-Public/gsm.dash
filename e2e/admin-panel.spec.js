@@ -1,7 +1,7 @@
 // @ts-check
 // #46: the Admin panel, a demo tool kept in the address; the dark palette's contrast; and no metric status on either
 // report.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
 import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
@@ -13,7 +13,7 @@ const portfolio = readData('portfolio.json');
 const studies = portfolio.studies;
 /** @type {Array<{ MetricID: string, ID: string, Metric: string, GroupLevel: string, Active?: boolean, Status?: string, Abbreviation: string }>} */
 const catalog = portfolio.metrics;
-const shown = catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site');
+const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site'));
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
@@ -380,6 +380,8 @@ async function darkStates(page, app) {
     found[state] = await contrastFailures(page, scope);
   };
   await app.open('#theme=dark');
+  await check('portfolio, Detailed');
+  await chooseView(page, 'compact');
   await check('portfolio, Compact');
   await page.locator('.portfolio-table .otile').first().hover();
   await check('portfolio, a tile hover');
@@ -507,6 +509,7 @@ test('46.07: neither report shows a metric status tag, a planned hover, muted pl
   expect(planned.length, 'planned metrics in the example data').toBeGreaterThan(0);
   await app.open('#statuses=Released');
   expect(new URL(page.url()).hash, 'the statuses parameter is removed').toBe('');
+  await chooseView(page, 'compact');
   await expect(page.locator('.portfolio-table .tlab'), 'every metric shown').toHaveCount(shown.length);
   await page.locator('#header-controls [data-open="config"]').click();
   expect(await statusTraces(page), 'Compact, Config open').toEqual([]);

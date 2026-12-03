@@ -154,7 +154,7 @@ export class PortfolioStore extends EventTarget {
    * future release — and are held back rather than mis-aggregated.
    */
   supportedMetrics() {
-    return this.metrics.filter((m) => m.GroupLevel === 'Site');
+    return this.metrics.filter((m) => m.GroupLevel === 'Site' && !this.#defaults.exclude.includes(m.MetricID));
   }
 
   /** Supported catalog minus the metrics switched off — what views should render. */
@@ -187,7 +187,8 @@ export class PortfolioStore extends EventTarget {
   /** The metrics off by default: those the configuration hides, and those of a group it marks hidden (#16). */
   #defaultHidden() {
     const hiddenGroups = (this.#defaults.groups ?? []).filter((g) => g.hidden).map((g) => g.name);
-    return [...new Set([...this.#defaults.metrics, ...this.#metricsOfGroups(hiddenGroups)])];
+    const configured = this.#defaults.metrics.filter((id) => !this.#defaults.exclude.includes(id));
+    return [...new Set([...configured, ...this.#metricsOfGroups(hiddenGroups)])];
   }
 
   /** A group's checkbox (#21): with all its metrics on, switches them all off; otherwise switches them all on. */
@@ -226,7 +227,7 @@ export class PortfolioStore extends EventTarget {
     if (COLUMN_PARTS.some((p) => state.columns.has(p) !== this.#defaults.columns.includes(p))) addSet('cols', COLUMN_PARTS.filter((p) => state.columns.has(p)));
     const options = this.filterOptions();
     for (const param of Object.keys(state.filters)) add(`filter.${param}`, options[param].filter((v) => state.filters[param].has(v)));
-    const hidden = this.metrics.map((m) => m.MetricID).filter((id) => state.hiddenMetrics.has(id));
+    const hidden = this.#offeredIds().filter((id) => state.hiddenMetrics.has(id));
     // Written even when it equals the configured default: a study report has no configuration, and takes the hidden
     // metrics from the link.
     if (hidden.length || this.#defaultHidden().length) addSet('hide', hidden);
@@ -244,7 +245,7 @@ export class PortfolioStore extends EventTarget {
     state.collapsed = new Set(state.groupBy === 'none' ? [] : known(params.getAll('collapse'), this.#bucketValues()));
     state.admin = readAdmin(params);
     const [sortKey, dir] = [params.get('sort'), params.get('dir')];
-    const sortable = ['label', 'meta', ...POP_COLUMNS.map((c) => c.key), ...this.metrics.map((m) => m.MetricID)];
+    const sortable = ['label', 'meta', ...POP_COLUMNS.map((c) => c.key), ...this.#offeredIds()];
     state.sort = sortable.includes(sortKey) && (dir === 'asc' || dir === 'desc') ? { key: sortKey, dir } : { key: null, dir: null };
     state.show = new Set(chosen(params, 'show', SHOW_PARTS, this.#defaults.show));
     state.columns = new Set(chosen(params, 'cols', COLUMN_PARTS, this.#defaults.columns));
@@ -269,7 +270,35 @@ export class PortfolioStore extends EventTarget {
 
   /** @param {URLSearchParams} params @param {string[]} fallback */
   #applyMetricParams(params, fallback) {
-    this.state.hiddenMetrics = new Set(chosen(params, 'hide', this.metrics.map((m) => m.MetricID), fallback));
+    this.state.hiddenMetrics = new Set(chosen(params, 'hide', this.#offeredIds(), fallback));
+  }
+
+  /**
+   * An address in its current form (`currentParams`), without what it says of the metrics the configuration excludes
+   * (#16): their `hide` and older `hidebygroup` values, and a sort by one. So an old link that names only them carries
+   * no view, and the view saved in the browser opens instead. An emptied `hide`, which shows every metric, is kept.
+   * @param {URLSearchParams} params
+   */
+  currentForm(params) {
+    const out = currentParams(params);
+    const excluded = this.#defaults.exclude;
+    if (!excluded.length) return out;
+    for (const key of ['hide', 'hidebygroup']) {
+      const values = out.getAll(key);
+      if (!values.some((id) => excluded.includes(id))) continue;
+      out.delete(key);
+      for (const id of values) if (!excluded.includes(id)) out.append(key, id);
+    }
+    if (excluded.includes(out.get('sort') ?? '')) {
+      out.delete('sort');
+      out.delete('dir');
+    }
+    return out;
+  }
+
+  /** Every catalog MetricID but those the configuration excludes (#16), which no setting or address can name. */
+  #offeredIds() {
+    return this.metrics.map((m) => m.MetricID).filter((id) => !this.#defaults.exclude.includes(id));
   }
 
   #bucketValues() {

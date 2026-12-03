@@ -3,7 +3,7 @@ import { fmtInt, fmtRate, fmtMetric, metricUnit, ndLine, displayRate } from '../
 import { configProblems } from '../src/data/portfolio-config.js';
 import { normalizeMetric } from '../src/data/normalize.js';
 import { PortfolioStore } from '../src/data/store.js';
-import { EXAMPLE_GROUPS, generatePortfolio } from '../scripts/generate-example-data.mjs';
+import { EXAMPLE_CONFIG, EXAMPLE_GROUPS, generatePortfolio } from '../scripts/generate-example-data.mjs';
 import { stripScale, axisLabel } from '../src/scales/strip.js';
 
 // Glossary display rules (P2): the rule only changes formatting; the rate is
@@ -47,13 +47,13 @@ describe('metric display rules', () => {
 });
 
 describe('the example configuration\'s metric groups', () => {
-  it('is a valid configuration that places every portfolio column, in catalog order, so nothing trails in Other', () => {
+  it('is a valid configuration that places every portfolio column it does not exclude, so nothing trails in Other', () => {
     const portfolio = generatePortfolio();
-    expect(configProblems({ groups: EXAMPLE_GROUPS }, portfolio.manifest.metrics)).toEqual([]);
-    const s = new PortfolioStore({ ...portfolio, config: { groups: EXAMPLE_GROUPS } });
+    expect(configProblems(EXAMPLE_CONFIG, portfolio.manifest.metrics)).toEqual([]);
+    const s = new PortfolioStore({ ...portfolio, config: EXAMPLE_CONFIG });
     const bands = s.metricCategories(s.supportedMetrics());
     expect(bands.map((g) => g.category)).toEqual(EXAMPLE_GROUPS.map((g) => g.name));
-    expect(bands.flatMap((g) => g.metrics.map((m) => m.MetricID))).toEqual(s.supportedMetrics().map((m) => m.MetricID));
+    expect(bands.flatMap((g) => g.metrics.map((m) => m.MetricID)).sort()).toEqual(s.supportedMetrics().map((m) => m.MetricID).sort());
   });
 });
 

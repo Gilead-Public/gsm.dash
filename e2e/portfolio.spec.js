@@ -2,10 +2,10 @@
 // Characterization of the portfolio view's numbers as they ship today. Every visible value is read under its visible
 // column heading and row label and checked against the catalog and independent pooling of the per-study files, so a
 // change in data source (#15) or a study-view change (#11) that alters what the portfolio shows fails here.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { expectSeen } from './fixtures/visible.js';
 import { countText, displayed, pooled, population, readRate, shownMetrics, snapshotAsOf, studiesBy, tolerance } from '../test/qual/pooling.js';
-import { control, openOnly } from './fixtures/controls.js';
+import { chooseView, control, openOnly } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta} MetricMeta */
@@ -13,7 +13,7 @@ import { control, openOnly } from './fixtures/controls.js';
 const portfolio = readData('portfolio.json');
 /** @type {StudyEntry[]} */
 const studies = portfolio.studies;
-const catalog = shownMetrics(portfolio.metrics);
+const catalog = offered(shownMetrics(portfolio.metrics));
 /** @type {Array<{ name: string, metrics: string[] }>} */
 const groups = readData('config.json').groups;
 const listed = new Set(groups.flatMap((g) => g.metrics));
@@ -123,14 +123,15 @@ async function expectRow(page, table, label, members) {
 }
 
 /**
- * Opens the portfolio at its defaults, Reset clearing any view saved in the browser, its Population band showing
- * Enrolled.
+ * Opens the portfolio at its defaults, Reset clearing any view saved in the browser, then in Compact, its Population
+ * band showing Enrolled.
  * @param {any} app
  * @param {Page} page
  */
 async function openEnrolled(app, page) {
   await app.open();
   await control(page, '[data-reset]').click();
+  await chooseView(page, 'compact');
   await expect(control(page, 'button[data-column="enroll"]').locator).toHaveAttribute('aria-pressed', 'true');
 }
 
@@ -139,7 +140,8 @@ test.describe('portfolio view numbers', () => {
   test.describe.configure({ timeout: 60_000 });
 
   test('11.03: the overview shows the pooled total and every study at its own latest snapshot (#11)', async ({ app, page }) => {
-    expect(bands.flatMap((b) => b.metrics), 'the catalog keeps each category together').toEqual(catalog);
+    const byId = (/** @type {MetricMeta[]} */ list) => list.map((m) => m.MetricID).sort();
+    expect(byId(bands.flatMap((b) => b.metrics)), 'every metric offered sits in one band').toEqual(byId(catalog));
     await openEnrolled(app, page);
     const table = await shownTable(page);
     await expectHeadings(page, table);

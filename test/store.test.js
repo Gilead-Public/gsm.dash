@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { PortfolioStore } from '../src/data/store.js';
+import { openingParams } from '../src/app/saved-view.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 
 // Design decision (2026-09-02): site-level metrics are the dashboard's core
@@ -83,5 +84,69 @@ describe('visit scrubbing via asOf', () => {
     store.set('asOf', '2000-01-01');
     expect(store.latestDate(study.StudyID)).toBeNull();
     store.set('asOf', null);
+  });
+});
+
+describe('metrics the configuration excludes', () => {
+  const EXCLUDED = 'Analysis_kri0007';
+  const portfolio = generatePortfolio();
+  const groups = [{ name: 'Some', metrics: ['Analysis_kri0012', EXCLUDED] }];
+  const excluding = () => new PortfolioStore({ ...portfolio, config: { exclude: [EXCLUDED], groups } });
+  const ids = (/** @type {any[]} */ metrics) => metrics.map((m) => m.MetricID);
+
+  it('16.06: an excluded metric is offered nowhere: not as a column, in a group it is listed in, or in Other (#16)', () => {
+    const s = excluding();
+    expect(ids(store.supportedMetrics()), 'offered without the setting').toContain(EXCLUDED);
+    expect(ids(s.supportedMetrics())).toEqual(ids(store.supportedMetrics()).filter((id) => id !== EXCLUDED));
+    expect(ids(s.visibleMetrics())).not.toContain(EXCLUDED);
+    const bands = s.metricCategories(s.supportedMetrics());
+    expect(bands.map((g) => g.category)).toEqual(['Some', 'Other']);
+    expect(bands.flatMap((g) => ids(g.metrics))).not.toContain(EXCLUDED);
+  });
+
+  it('16.06: an address that hides, shows or sorts by an excluded metric changes nothing, and Show all leaves it out (#16)', () => {
+    const s = excluding();
+    s.applyProgramParams(new URLSearchParams(`hide=${EXCLUDED}&hide=Analysis_kri0001&sort=${EXCLUDED}&dir=asc`));
+    expect([...s.state.hiddenMetrics]).toEqual(['Analysis_kri0001']);
+    expect(s.state.sort).toEqual({ key: null, dir: null });
+    expect(s.programParams().getAll('hide')).toEqual(['Analysis_kri0001']);
+    s.applyProgramParams(new URLSearchParams('hide='));
+    expect(ids(s.visibleMetrics())).not.toContain(EXCLUDED);
+  });
+
+  it('16.06: an old address naming only excluded metrics carries no view, so the saved view opens instead; an emptied hide is kept (#16)', () => {
+    const s = excluding();
+    const saved = new URLSearchParams('filter.phase=P1');
+    const open = (/** @type {string} */ hash) => openingParams(new URLSearchParams(hash), saved, (p) => s.currentForm(p)).toString();
+    expect(open(`hide=${EXCLUDED}`)).toBe('filter.phase=P1');
+    expect(open(`sort=${EXCLUDED}&dir=asc`)).toBe('filter.phase=P1');
+    expect(open(`hide=${EXCLUDED}&theme=dark`), 'with an Admin setting').toBe('filter.phase=P1&theme=dark');
+    expect(open(`hidebygroup=${EXCLUDED}`), 'an older link\'s hidden group').toBe('filter.phase=P1');
+    expect(open(`hide=${EXCLUDED}&hide=Analysis_kri0001`), 'naming another metric too').toBe('hide=Analysis_kri0001');
+    expect(open('hide='), 'every metric shown').toBe('hide=');
+    expect(open(`hide=${EXCLUDED}&hide=`), 'every metric shown, from a link that also names it').toBe('hide=');
+    expect(s.currentForm(new URLSearchParams(`hide=${EXCLUDED}&hide=&sort=Analysis_kri0001&dir=asc&view=overview`)).toString()).toBe('sort=Analysis_kri0001&dir=asc&view=compact&hide=');
+  });
+
+  it('16.06: a link that names an excluded metric and shows every metric shows every metric, whatever the configuration hides (#16)', () => {
+    const s = new PortfolioStore({ ...portfolio, config: { metrics: ['Analysis_kri0001'], exclude: [EXCLUDED] } });
+    s.applyProgramParams(openingParams(new URLSearchParams(`hide=${EXCLUDED}&hide=`), new URLSearchParams('filter.phase=P1'), (p) => s.currentForm(p)));
+    expect([...s.state.hiddenMetrics]).toEqual([]);
+    expect(s.programParams().toString()).toBe('hide=');
+  });
+
+  it('16.06: a metric both hidden and excluded is excluded, so the defaults write no hide (#16)', () => {
+    const both = new PortfolioStore({ ...portfolio, config: { metrics: [EXCLUDED], exclude: [EXCLUDED] } });
+    both.applyProgramParams(new URLSearchParams(''));
+    expect([...both.state.hiddenMetrics]).toEqual([]);
+    expect(both.programParams().toString()).toBe('');
+    const some = new PortfolioStore({ ...portfolio, config: { metrics: [EXCLUDED, 'Analysis_kri0001'], exclude: [EXCLUDED] } });
+    some.applyProgramParams(new URLSearchParams(''));
+    expect([...some.state.hiddenMetrics]).toEqual(['Analysis_kri0001']);
+    expect(some.programParams().getAll('hide')).toEqual(['Analysis_kri0001']);
+  });
+
+  it('16.06: the catalog keeps an excluded metric, so a study report still has it (#16)', () => {
+    expect(ids(excluding().metrics)).toContain(EXCLUDED);
   });
 });

@@ -31,12 +31,30 @@ export const REPORTS_DIR = join(RUN_DIR, 'build/reports');
 export const readData = (path) => JSON.parse(readFileSync(join(DATA_DIR, path), 'utf8'));
 
 /**
+ * The metrics the example portfolio offers: those given, without the ones its configuration excludes (#16).
+ * @template {{ MetricID: string }} T
+ * @param {T[]} metrics
+ * @returns {T[]}
+ */
+export const offered = (metrics) => {
+  const excluded = readData('config.json').exclude ?? [];
+  return metrics.filter((m) => !excluded.includes(m.MetricID));
+};
+
+/**
+ * Opens the portfolio on the built-in Cell display, Compact: the example configuration without its `view` (#16).
+ * @type {DataOverrides}
+ */
+export const BUILT_IN_VIEW = { config: (config) => void delete config.view };
+
+/**
  * Test-only data changes, applied in place to the report's injected document. The code under test is unchanged: in
  * file mode the report is rewritten into a copy; in sub-path mode its request is intercepted.
  * @typedef {object} DataOverrides
  * @property {(manifest: any) => void} [portfolio]
  * @property {(summary: any) => void} [summary]
  * @property {(snapshot: any) => void} [snapshot]
+ * @property {(config: any) => void} [config] Changes the portfolio's configuration.
  */
 
 /**
@@ -99,6 +117,7 @@ function asPortfolioOverrides(overrides) {
         else doc.reportBase = manifest.reportBase;
       }
       overrides.summary?.(doc.summary);
+      if (overrides.config) overrides.config((doc.config ??= {}));
     },
   };
 }

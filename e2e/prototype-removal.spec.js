@@ -358,7 +358,8 @@ test('35.11: the portfolio has no study highlight: no Highlight study control an
     ].filter((t) => /highlight/i.test(t)));
     expect(cues, `${view}: highlight instructions`).toEqual([]);
   }
-  await chooseView(page, 'compact');
+  // Back to the view a fresh load opens on, which the address doesn't hold.
+  await control(page, '[data-reset]').click();
   await closeControls(page);
   const fresh = await capturePortfolio(page, 'fresh load');
 
