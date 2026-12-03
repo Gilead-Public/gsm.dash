@@ -71,9 +71,9 @@ function ConfigNotice({ problems }) {
 }
 
 /**
- * @param {{ store: any, studyId: string, back: string, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean }} props `back` is the portfolio's address, with the
- *   view it was left in; `combine` keeps a panel's metrics together (#32); `layouts` holds the Admin panel's layout
- *   overrides by setting (#46).
+ * @param {{ store: any, studyId: string, back: string | null, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean }} props `back` is the portfolio's address, with the
+ *   view it was left in, or null when no portfolio report sits beside the study's (#54); `combine` keeps a panel's
+ *   metrics together (#32); `layouts` holds the Admin panel's layout overrides by setting (#46).
  */
 export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false }) {
   const version = useStore(store);
@@ -135,9 +135,11 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
 
   return (
     <div className="study-page" data-study={studyId} ref={root}>
-      <a href={back} className="back">
-        ← Portfolio
-      </a>
+      {back && (
+        <a href={back} className="back">
+          ← Portfolio
+        </a>
+      )}
       <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId, panels, breakdowns })} />
       <div className="dd-head">
         <span className="study mono">{study.StudyID}</span>

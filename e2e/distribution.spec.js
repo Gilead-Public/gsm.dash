@@ -4,7 +4,7 @@
 import { countBy, expectedView } from '../test/qual/distributions.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, panelOf, ROOM_FOR_EVERY_BAR, SEPARATE, shownCards, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+import { card, panelOf, ROOM_FOR_EVERY_BAR, SEPARATE, SHOWN, shownCards, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
 /** The breakdown options every example study document carries (examples/study-view.yaml). */
 const BREAKDOWNS = readData('study-view.json').breakdowns;
@@ -426,6 +426,40 @@ test.describe('Layout A distribution widget', () => {
     const message = body(page, m).locator('[data-empty="no-rows"]');
     await expect(message).toBeVisible();
     await expect(message).toHaveText('No breakdown rows for this metric in this snapshot.');
+  });
+
+  test('10.21: when the snapshot publishes no breakdowns at all, with no distributions or an empty table, every breakdown and summary table says so; a published snapshot without one metric\'s rows shows that metric\'s own empty states (#10)', async ({ app, page, evidence }) => {
+    const deaths = portfolio.metrics.find((/** @type {any} */ m) => m.ID === 'kri0015').MetricID;
+    const parts = TRACKER_CARDS.filter((c) => c.kind !== 'kri');
+    expect(parts.filter((c) => c.kind === 'table'), 'a summary table among them').not.toHaveLength(0);
+    // No premature deaths, so a summary table without their rows counts 0 (10.19) unless nothing is published.
+    const noDeaths = (/** @type {any} */ snap) => {
+      for (const r of snap.results) if (r.MetricID === deaths) r.Numerator = 0;
+    };
+    for (const [shape, change] of /** @type {Array<[string, (snap: any) => void]>} */ ([
+      ['no distributions', (snap) => void delete snap.distributions],
+      ['an empty table', (snap) => void (snap.distributions = [])],
+    ])) {
+      await page.goto('about:blank');
+      await app.openStudy(study.StudyID, { snapshot: (snap) => { noDeaths(snap); change(snap); } }, `#${SHOWN}`);
+      for (const c of parts) await expect(card(page, c.id).locator('[data-empty="not-published"]'), `${shape}: ${c.id}`).toHaveText('No breakdowns are published for this snapshot.');
+      await expect(page.locator('[data-empty="not-published"]'), shape).toHaveCount(parts.length);
+      await evidence.shot(page, shape);
+    }
+
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, {
+      snapshot: (snap) => {
+        noDeaths(snap);
+        if (snap.distributions) snap.distributions = snap.distributions.filter((/** @type {any} */ d) => d.MetricID !== deaths);
+      },
+    }, `#${SHOWN}`);
+    await expect(page.locator('[data-empty="not-published"]'), 'published without the deaths rows').toHaveCount(0);
+    const cells = await card(page, 'premature-deaths-summary').locator('td').evaluateAll((els) => els.map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()));
+    expect(cells.length, 'the summary table draws').toBeGreaterThan(0);
+    expect(new Set(cells), 'with no deaths, every cell reads 0 (0.0%) (10.19)').toEqual(new Set(['0 (0.0%)']));
+    for (const id of ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related']) await expect(card(page, id).locator('[data-empty="no-rows"]'), id).toBeVisible();
+    await expect(card(page, 'eligibility-status').locator('.dist-sec').first(), 'another metric\'s breakdown draws').toBeVisible();
   });
 
   test('10.08: the rendered widgets, at the shipped card size, are captured for comparison with the Layout A design (visual comparison) (#10)', async ({ app, page, evidence }) => {

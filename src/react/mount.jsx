@@ -61,9 +61,9 @@ const writeHash = (params) => {
 /**
  * A study report and its Admin menu (#46). An Admin change rewrites only the Admin settings in the address, keeping the
  * portfolio's view it arrived with, so the back link, built from the current address, carries both.
- * @param {{ store: PortfolioStore, studyId: string }} props
+ * @param {{ store: PortfolioStore, studyId: string, portfolio: boolean }} props
  */
-function StudyReport({ store, studyId }) {
+function StudyReport({ store, studyId, portfolio }) {
   const [admin, setAdmin] = useState(() => readAdmin(hashParams()));
   const change = (/** @type {string} */ key, /** @type {string} */ value) => {
     const next = { ...admin, [key]: value };
@@ -75,7 +75,7 @@ function StudyReport({ store, studyId }) {
   return (
     <>
       {host && createPortal(<AdminMenu admin={admin} onChange={change} panels={store.panels} />, host)}
-      <StudyPage store={store} studyId={studyId} back={`./portfolio.html${location.hash}`} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} />
+      <StudyPage store={store} studyId={studyId} back={portfolio ? `./portfolio.html${location.hash}` : null} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} />
     </>
   );
 }
@@ -111,5 +111,5 @@ export function mount(el) {
   const current = currentParams(openingParams(hashParams(), savedView(), currentParams));
   if (current.toString() !== hashParams().toString()) writeHash(current);
   store.applyMetricParams(current);
-  root.render(<StudyReport store={store} studyId={StudyID} />);
+  root.render(<StudyReport store={store} studyId={StudyID} portfolio={doc.portfolio !== false} />);
 }

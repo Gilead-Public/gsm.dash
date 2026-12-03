@@ -388,10 +388,10 @@ export class PortfolioStore extends EventTarget {
     return selectLatestSnapshots([study], this.state.asOf).get(studyId) ?? null;
   }
 
-  /** Reporting_Distributions site rows for one metric; undefined when the snapshot carries no distributions. */
+  /** Reporting_Distributions site rows for one metric; undefined when the snapshot publishes none, with no table or an empty one. */
   distributionRows(studyId, date, metricId) {
     const rows = this.#entry(studyId, date)?.snapshot.distributions;
-    return rows?.filter((d) => d.MetricID === metricId);
+    return rows?.length ? rows.filter((d) => d.MetricID === metricId) : undefined;
   }
 
   /** Reporting_Bounds rows for one metric (scatter envelope); empty when the snapshot has none. */

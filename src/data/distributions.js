@@ -72,7 +72,7 @@ export function scopeTotals({ study, siteRows, groupId = null }) {
 /**
  * The view model for one metric. `config` is the metric's distribution configuration (labels, top-N, status
  * variables, colours); without one the metric is "missing". With one but no rows it is "empty": either the
- * snapshot publishes no distributions at all (`rows` undefined; they cover the latest snapshot only), or none
+ * snapshot publishes no distributions at all (`rows` undefined: no table, or an empty one), or none
  * for this metric or group. Header and percentages use the same scope as the rows (`groupId` or the study).
  * A card shows the sections `only` names ('Source:Variable' keys), or all of them. `exclude` leaves categories out
  * of a section, each share staying of the section's whole total.

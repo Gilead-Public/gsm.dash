@@ -7,7 +7,7 @@ import { stackedBarHtml } from './stacked-bar.js';
 // implementation for the gsm.viz metric distribution widget (Gilead-Public/gsm.viz#619).
 
 const EMPTY = {
-  'not-published': 'Breakdowns are published for the latest snapshot only.',
+  'not-published': 'No breakdowns are published for this snapshot.',
   'no-rows': 'No breakdown rows for this metric in this snapshot.',
 };
 

@@ -225,6 +225,10 @@ from a data folder without one, before it replaces any report. Quote any value
 YAML 1.1 reads as a boolean (`Y`, `N`, `yes`, `no`, `on`, `off`), since R reads
 YAML 1.1.
 
+A study document carries `portfolio: false` when no portfolio report sits beside
+it, as when the R wrapper renders one study on its own (#54); its study page then
+has no Portfolio link.
+
 Snapshot cycle (#14): the summary's `cycle` names one snapshot date and every study taking
 part. A study whose latest snapshot is on another date is left out of the table and the
 totals, and a notice names it with its latest snapshot; a listed study with no

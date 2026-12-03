@@ -6,7 +6,7 @@ import { summaryTable } from '../data/summary-table.js';
 // A summary table of one metric's distributions (#10, widget 4), as its panel configuration describes it (#52).
 
 const EMPTY = {
-  'not-published': 'Breakdowns are published for the latest snapshot only.',
+  'not-published': 'No breakdowns are published for this snapshot.',
   'no-rows': 'No breakdown rows for this metric in this snapshot.',
 };
 
