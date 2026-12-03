@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "450129c7b9cc6196e199e8eac94d2d81f52c1f65e6f4baaac1316fdc5a09824d",
+  "hash": "f3641db7e1938df03ca2f0d7b3bae97e10307a5308f52e807a8137cdeb6dadb2",
   "issues": [
     {
       "number": 8,
@@ -401,12 +401,12 @@
       "title": "Move portfolio defaults into a configuration file",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": false,
-      "scopeSection": "**In:**\n- The portfolio's initial view takes these defaults from configuration. Every key is optional, and an absent key keeps today's built-in default:\n  - `groupBy`: one of the Group rows by choices (`none`, `therapeutic_area`, `protocol_indication`, `phase`, `status`, `product`). Built in: `none`.\n  - `heatmap`: one of the Heatmap choices (`none`, `num`, `den`, `rate`), applied under Custom cell display (#47). Built in: `none`.\n  - `show`: what custom cells show, any of `num`, `den`, `rate` and `trend`. Built in: `num` and `rate`.\n  - `metrics`: the MetricIDs hidden by default. Only metrics eligible for a portfolio column count: active, site-level metrics in the catalog. Built in: none hidden.\n  - `view`: the table's Cell display (#47): `compact` (each category folded to one headline value per metric), `detailed` (every category open, each metric as defined) or `custom` (every category open, with `show` and `heatmap`). Built in: `compact`.\n  - `groups`: the metric groups, in order, each `{ \"name\", \"metrics\", \"hidden\" }`: its name, its MetricIDs in order, and whether its metrics start switched off (#21). An eligible metric no group lists goes into a trailing \"Other\" group, so a new metric shows without a configuration change. The name \"Other\" is reserved: that group always comes last, holds exactly the metrics no group lists, and starts shown. Built in: none, as is an empty list; every metric sits in one band, \"Metrics\", with no group checkboxes. A single group holding every metric is shown the same way, as one band under its own name: it has no checkbox, and its `hidden` is ignored, so the table never starts without metrics. Metrics carry no group of their own; the wrapper supplies the default groups.\n- The configuration is set at injection, not at build. For the prototype it's a JSON file that the portfolio document builder writes into the portfolio document, so one built template serves any configuration and the R injector is unchanged. #624 places the production defaults in the portfolio repository's YAML.\n- Values are validated against the Controls panel's choices, and `metrics` against the metrics eligible for a portfolio column, when the portfolio document is built and when the report loads. Any other catalog ID, such as a study-level metric, is refused. `groups` also refuses a metric listed twice, a repeated group name and a group named \"Other\".\n- A setting held in the address's hash overrides its configured default. A setting the hash doesn't hold takes its configured default.\n- Under any configuration, the view carries over to a study report and back as 27.05 describes, and the study report's cards show exactly the metrics the portfolio showed, of those that have a card (#32).\n\n**Out:**\n- The production configuration's location, and the job that writes it.\n- Defaults for the other settings (sorting, filters and the highlighted study), which stay built in.\n- The heatmap colour, which #23 reduces to one.\n- The `columns` default, which #21 adds.",
+      "scopeSection": "**In:**\n- The portfolio's initial view takes these defaults from configuration. Every key is optional, and an absent key keeps today's built-in default:\n  - `groupBy`: one of the Group rows by choices (`none`, `therapeutic_area`, `protocol_indication`, `phase`, `status`, `product`). Built in: `none`.\n  - `heatmap`: one of the Heatmap choices (`none`, `num`, `den`, `rate`), applied under Custom cell display (#47). Built in: `none`.\n  - `show`: what custom cells show, any of `num`, `den`, `rate` and `trend`. Built in: `num` and `rate`.\n  - `metrics`: the MetricIDs hidden by default. Only metrics eligible for a portfolio column count: active, site-level metrics in the catalog. Built in: none hidden.\n  - `exclude`: the MetricIDs the portfolio never offers, of the same eligible metrics as `metrics`. An excluded metric has no column and no checkbox in Config, sits in no group (not in one that lists it, and not in Other), and no address or saved view brings it back; an address that names only excluded metrics carries no view, so the view saved in the browser opens instead. A metric in both `metrics` and `exclude` is excluded. Study reports are unaffected: the catalog keeps the metric, and a study report shows it wherever its panels do. Built in: none excluded.\n  - `view`: the table's Cell display (#47): `compact` (each category folded to one headline value per metric), `detailed` (every category open, each metric as defined) or `custom` (every category open, with `show` and `heatmap`). Built in: `compact`.\n  - `groups`: the metric groups, in order, each `{ \"name\", \"metrics\", \"hidden\" }`: its name, its MetricIDs in order, and whether its metrics start switched off (#21). An eligible metric no group lists goes into a trailing \"Other\" group, so a new metric shows without a configuration change. The name \"Other\" is reserved: that group always comes last, holds exactly the metrics no group lists, and starts shown. Built in: none, as is an empty list; every metric sits in one band, \"Metrics\", with no group checkboxes. A single group holding every metric is shown the same way, as one band under its own name: it has no checkbox, and its `hidden` is ignored, so the table never starts without metrics. Metrics carry no group of their own; the wrapper supplies the default groups.\n- The configuration is set at injection, not at build. For the prototype it's a JSON file that the portfolio document builder writes into the portfolio document, so one built template serves any configuration and the R injector is unchanged. #624 places the production defaults in the portfolio repository's YAML.\n- Values are validated against the Controls panel's choices, and `metrics` and `exclude` against the metrics eligible for a portfolio column, when the portfolio document is built and when the report loads. Any other catalog ID, such as a study-level metric, is refused. `groups` also refuses a metric listed twice, a repeated group name and a group named \"Other\".\n- A setting held in the address's hash overrides its configured default. A setting the hash doesn't hold takes its configured default.\n- Under any configuration, the view carries over to a study report and back as 27.05 describes. The portfolio passes its choices for the metrics it offers: of those, the study report's cards show exactly the ones the portfolio showed that have a card (#32). A metric the portfolio excludes is not among them, and the study report shows it wherever its panels do.\n\n**Out:**\n- The production configuration's location, and the job that writes it.\n- Defaults for the other settings (sorting, filters and the highlighted study), which stay built in.\n- The heatmap colour, which #23 reduces to one.\n- The `columns` default, which #21 adds.",
       "criteria": [
         {
           "id": "16.01",
-          "text": "With a configuration that sets each key in Scope to a value other than its built-in default, `portfolio.html` opened with no hash shows that view: the Cell display and Group rows by controls, Custom's Heatmap control and Show in each cell chips, and the metric checkboxes hold the configured values, and the table is in that Cell display, grouped and shaded accordingly, with every eligible metric's column except the configured hidden ones (test).",
-          "sha256": "f523ab2d3b66b97b21c6106ccdba1d1f4a12f77f5298779cd9e20826f39b30c2",
+          "text": "With a configuration that sets each key in Scope to a value other than its built-in default, `portfolio.html` opened with no hash shows that view: the Cell display and Group rows by controls, Custom's Heatmap control and Show in each cell chips, and the metric checkboxes hold the configured values, and the table is in that Cell display, grouped and shaded accordingly, with every eligible metric's column except the configured hidden and excluded ones (test).",
+          "sha256": "bd34c1bc8b0d25abb22afb30ba2c7609ff2a6023d5ffede8274ce938e33fe8b2",
           "kind": "e2e",
           "reviewed": true
         },
@@ -419,8 +419,8 @@
         },
         {
           "id": "16.03",
-          "text": "Under the configuration of 16.01, with each configured setting changed, including back to its built-in default (Compact, Heatmap None, no grouping, every metric shown): a reload returns the portfolio as it was left; so does following a study link and that report's back link; and the study report's cards show exactly the metrics the portfolio showed, of those that have a card (#32) (test).",
-          "sha256": "45d1cc3566a61db4ada08873c170dc5e65ca4ecb3ead1cc205a8d98b41724d8e",
+          "text": "Under the configuration of 16.01, with each configured setting changed, including back to its built-in default (Compact, Heatmap None, no grouping, every metric shown): a reload returns the portfolio as it was left; so does following a study link and that report's back link; and the study report's cards show exactly the metrics the portfolio showed, of those that have a card (#32), a metric the portfolio excludes following the study's panels instead (16.06) (test).",
+          "sha256": "50b88895576312c3e8860a9a7c0ec2413d07769ea464f9fe56972910b75a986d",
           "kind": "e2e",
           "reviewed": true
         },
@@ -437,6 +437,13 @@
           "sha256": "5ec25018da58b3ac8d6d52b4394d85f97d40ab08c40beedf448d69fbda9accb2",
           "kind": "e2e",
           "reviewed": true
+        },
+        {
+          "id": "16.06",
+          "text": "With `exclude` configured, an excluded metric has no column in any Cell display, no checkbox in Config and no place in a group that lists it or in Other; Show all metrics, and an address or saved view that hides, shows or sorts by it, don't bring it back or change the view; an address that names only excluded metrics opens the view saved in the browser and keeps it; a metric also in `metrics` adds nothing to the address; and a study report opened from the portfolio shows an excluded metric wherever its panels place it, its back link returning the portfolio as it was. A MetricID in `exclude` that isn't eligible for a portfolio column is refused as 16.02 describes (test).",
+          "sha256": "9f7834a2d1a15294b89c24defc59f1c32cce9152e4f60efddfad0055221dd5ce",
+          "kind": null,
+          "reviewed": false
         }
       ]
     },
@@ -445,12 +452,12 @@
       "title": "Add a reusable time-series widget, first for ineligibility over time",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- A time-series widget that plots the configured metric's study-level result (percent, with n/N) against snapshot date.\n- For a site-level metric, the study-level value is the dashboard's study rollup of its site results (Σ numerator / Σ denominator). A study-level metric is plotted as published.\n- **Default configuration:** `kri0014`, ineligible ÷ enrolled, as #52's `time-series` widget in a full-width row of the Eligibility panel, below its status and criteria.\n- **What it draws:** the study line and its points. A point's hover gives its snapshot date, ineligible, enrolled and the rate. No study-distribution overlay and no flag legend.\n- **History:** every snapshot the study document carries, with date labels thinned to stay legible.\n- Built on the gsm.viz `timeSeries` module. A study-line-only mode is a gsm.viz change, through its process.\n- An empty state for a study with a single snapshot.\n\n**Out:**\n- Making past snapshots available to the render step. That's a deployment dependency: it needs read access to the snapshot history.\n- Any new eligibility calculation.",
+      "scopeSection": "**In:**\n- **What it plots:** a configured site-level metric's study rate (percent) at each snapshot: the dashboard's study rollup of its site results (Σ numerator ÷ Σ denominator).\n- **Default configuration:** `kri0014`, ineligible ÷ enrolled, as #52's `time-series` widget in the Eligibility panel, directly under Eligibility Status and one column wide; I/E Criteria keeps the other column. Under the Admin panel's Eligibility layouts (#46) it follows Status: Stacked, Status then a shorter chart then Criteria; Separate, a card of its own after Eligibility Status; Bars, under the bars.\n- **Full chart:** a \"Full chart ↗\" link opens the same chart at full width over the page. Escape or × closes it, and focus returns to the link.\n- **What it draws:** the study line and its points, the rate in %. A point's hover gives its snapshot date, the rate, ineligible and enrolled. No study-distribution overlay and no legend, so no flag entry, \"No Flag\" included.\n- **Style:** the dashboard's colours (line, points, text, grid, tooltip) and font in the light and dark themes, redrawn when the theme changes.\n- **History:** every snapshot the study document carries, each on the axis, with date labels thinned to stay legible.\n- **Snapshots without a usable rate:** a rate is usable when the snapshot's pooled denominator is above 0.\n  - A snapshot with no results for the metric, or with a pooled denominator of 0, keeps its date on the axis as a gap: no point, a break in the line, nothing to hover. A rate of 0% with enrolled participants is a point.\n  - An accessible table lists every snapshot with its ineligible and enrolled counts and its rate, \"—\" where the rate isn't usable.\n- **States:** with no usable rate in any snapshot (a single snapshot with no data included), a note says no rate is available yet, and no chart is drawn. A study with one snapshot and a usable rate shows a note with its rate, ineligible and enrolled. Two or more snapshots with at least one usable rate show the chart.\n- Built on the gsm.viz `timeSeries` module, from the release with the changes in Gilead-Public/gsm.viz#645 (the rate as a percentage, no empty interval line, the legend off, gaps kept as gaps, style options).\n\n**Out:**\n- Study-level metrics plotted as published: a separate issue if one is needed.\n- Making past snapshots available to the render step. That's a deployment dependency: it needs read access to the snapshot history.\n- Any new eligibility calculation.",
       "criteria": [
         {
           "id": "17.01",
-          "text": "The plotted values equal the configured metric's study-level values at each snapshot, computed independently from the fixture (test).",
-          "sha256": "39e218057a5638f3131655b057c0a6bda4686def3c4a2f7b25448c7f1261fb49",
+          "text": "The plotted values equal the configured metric's study rate at each snapshot (Σ numerator ÷ Σ denominator of its site results), computed independently from the fixture (test).",
+          "sha256": "01589fdce5c5be23fb5eb7453ee1d39c1de27dfc6d47cae7112f7278a3d9932b",
           "kind": "unit",
           "reviewed": false
         },
@@ -463,8 +470,8 @@
         },
         {
           "id": "17.03",
-          "text": "The single-snapshot and missing-metric states are tested.",
-          "sha256": "649216ca4ad813475a837a699a8e90874e9fef9215ed454a8d5a6d6f72c8a5da",
+          "text": "Each state is tested: no usable rate in any snapshot (a single snapshot with no data included) shows a note and no chart; one snapshot with a usable rate shows a note with its rate, ineligible and enrolled; a snapshot with no results, or with a pooled denominator of 0, is a gap with no point, distinct from a 0% point, and the accessible table gives its counts and \"—\"; a missing metric shows the placeholder of #12 (test).",
+          "sha256": "5c9e64a8ad4fff117ba73b6fba7277ac58324a76ebd0c7367edc27f9201f3e3a",
           "kind": "unit",
           "reviewed": false
         },
@@ -484,15 +491,15 @@
         },
         {
           "id": "17.06",
-          "text": "The chart shows the study line and its points only, with no distribution overlay or flag legend; each point's hover gives ineligible, enrolled and the rate (test).",
-          "sha256": "5bfe45c5ae18d7337f5227916416e673388f686979fd9eb545222d9ac9647437",
+          "text": "The chart shows the study line and its points only, the rate in %, with no distribution overlay and no legend, so no flag entry, \"No Flag\" included; it takes the dashboard's colours and font in the light and dark themes; each point's hover gives its snapshot date, the rate, ineligible and enrolled, and a gap has none (test).",
+          "sha256": "b5cecbbd2aacf4aa55457d9663ad394d166c66a9d01458119992fecf137fdafe",
           "kind": null,
           "reviewed": false
         },
         {
           "id": "17.07",
-          "text": "By default the chart is a full-width row of the Eligibility panel, below its status and criteria, and plots every snapshot in the study document (test).",
-          "sha256": "3a359d7dd9662b06bc4bb07400088125a40969f7162c95c81906b916a0f55101",
+          "text": "By default the chart sits in the Eligibility panel directly under Eligibility Status, one column wide, with I/E Criteria in the other column and no card taller than without it; under Stacked (a shorter chart), Separate and Bars it follows Status; it plots every snapshot in the study document; \"Full chart ↗\" opens it at full width, and Escape closes it (test).",
+          "sha256": "27c6fe2c49939a47822142eca9fe3651670179e53ec1b47692f9a02a88fdf9b7",
           "kind": null,
           "reviewed": false
         }
