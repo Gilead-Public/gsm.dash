@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "3e6e4403bd9578a1740fe83435ef4f6db39fbec0103d2b1770a2e9b1625ef356",
+  "hash": "ff857a22af8d94416161c104c08891139dc57efdde6f0f7e4105cb32bee14036",
   "issues": [
     {
       "number": 8,
@@ -465,50 +465,50 @@
           "id": "17.01",
           "text": "The plotted values equal the configured metric's study rate at each snapshot (Σ numerator ÷ Σ denominator of its site results), computed independently from the fixture (test).",
           "sha256": "01589fdce5c5be23fb5eb7453ee1d39c1de27dfc6d47cae7112f7278a3d9932b",
-          "kind": "unit",
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "17.02",
           "text": "A user works through the checks in its UAT issue and accepts it (user acceptance).",
           "sha256": "bf9768c2d1d6886d1215c6337b6d5c0159186ab56fa680578c5c8f7feaa30dbc",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "17.03",
           "text": "Each state is tested: no usable rate in any snapshot (a single snapshot with no data included) shows a note and no chart; one snapshot with a usable rate shows a note with its rate, ineligible and enrolled; a snapshot with no results, or with a pooled denominator of 0, is a gap with no point, distinct from a 0% point, and the accessible table gives its counts and \"—\"; a missing metric, or an exposure metric, shows the placeholder of #12 (test).",
           "sha256": "220b0f51eac0f713a7d81cdf584d25f5e128654fd4322bd9ab6ceb4b255c06f4",
-          "kind": "unit",
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "17.04",
           "text": "A second site-level proportion, `strat0001`, renders from configuration alone (test).",
           "sha256": "8aaaba84e59733d524e446cb38d22833136212eabac8a0be4a092fdd8fc9edd1",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "17.05",
           "text": "The study rollup of site results sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#624).",
           "sha256": "0abefd7f3b12095433f4ef266f0e341071a004fc28dad3cd143ce4dc7a0078a5",
-          "kind": null,
-          "reviewed": false
+          "kind": "unit",
+          "reviewed": true
         },
         {
           "id": "17.06",
           "text": "The chart shows the study line and its points only, the rate in %, with no distribution overlay and no legend, so no flag entry, \"No Flag\" included; it takes the dashboard's colours and font in the light and dark themes; each point's hover gives its snapshot date, the rate, ineligible and enrolled, and a gap has none (test).",
           "sha256": "b5cecbbd2aacf4aa55457d9663ad394d166c66a9d01458119992fecf137fdafe",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "17.07",
           "text": "By default the chart sits in the Eligibility panel directly under Eligibility Status, one column wide, with I/E Criteria in the other column and no card taller than without it; under Stacked (a shorter chart), Separate and Bars it follows Status; it plots every snapshot in the study document; \"Full chart ↗\" opens it at full width, and Escape closes it (test).",
           "sha256": "27c6fe2c49939a47822142eca9fe3651670179e53ec1b47692f9a02a88fdf9b7",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         }
       ]
     },
