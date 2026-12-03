@@ -96,14 +96,14 @@ To share a build for feedback without releasing it: every CI run that passes als
   metric gives its value and n / N in its header; one with several gives each
   metric's beside its name. A panel is one card wide (Stacked) or two (Side by
   side), and every card has one height. The Admin panel can override the two
-  panels' layouts (Stacked, Side by side, Bars or Separate), show the premature
-  death breakdowns below their table, and give each metric of a panel a panel
-  of its own.
+  panels' layouts (Stacked, Side by side, Bars or Separate), show the
+  breakdowns the configuration hides (Optional breakdowns), and give each
+  metric of a panel a panel of its own.
   A breakdown names its total, its notes sit behind a footer marker, and
   it shows its whole top N, then "+ k more" and "Not recorded"; every card
   grows to fit, so nothing is clipped. Breakdowns read gsm.roadmap#617's
-  production columns, and `src/config/distributions.js` can name a
-  section's categories, its blank one included. Its back link reads
+  production columns, and a section's entry in the study document's
+  `breakdowns` can name its categories, its blank one included. Its back link reads
   "← Portfolio". Links
   between reports are relative and carry the portfolio's view in the hash.
   The browser also keeps the view, without the Admin settings, per reports
@@ -124,26 +124,31 @@ To share a build for feedback without releasing it: every CI run that passes als
   share and count, #32), and `threshold-list` (watch sites — its
   derivation is a pure, unit-tested export per the "widgets render, the
   pipeline computes" boundary).
-- `src/config/panels.js` — the **study page's panels**, by default
-  gsm.roadmap#617's widget configuration: each panel's title, layout and
-  metrics, and each metric's widgets in order, a flag-status widget and its
-  breakdowns, each naming the one section it shows, or a summary table of a
-  section's categories (`src/data/summary-table.js`). The configuration
-  declares a metric's widgets; the catalog's `WidgetConfigs` carry their
-  options. A widget whose metric is unknown or inactive, which doesn't apply
-  to its metric, or which names an unknown section shows a placeholder (#12).
+- **The study view** — the study page's configuration, which every study
+  document carries in two blocks (#52; `docs/specs/study-view-configuration.md`):
+  `panels`, each panel's title, layout and metrics, and each metric's widgets
+  in order, a flag-status widget and its breakdowns, each naming the one
+  section it shows, or a summary table of a section's categories
+  (`src/data/summary-table.js`); and `breakdowns`, each metric's breakdown
+  options (`src/config/distributions.js`). The dashboard has none of its own:
+  the R wrapper writes them, and gsm.dash's own reports take them from
+  `examples/study-view.yaml`, after gsm.roadmap#617's widget configuration.
+  Only the panels select widgets; the catalog's `WidgetConfigs` may extend a
+  metric's breakdown options. A breakdown marked `hidden` shows only with the
+  Admin panel's Optional breakdowns (#46). A widget whose metric is unknown or
+  inactive, which doesn't apply to its metric, or which names an unknown
+  section shows a placeholder (#12).
   Metrics the portfolio hides are left out (#27), with any panel left empty,
   and metrics hidden by default appear after the one "Show more" control. The
   tile views are retired (#35): a catalog entry's `Widgets`, or a `Widget` or
   `WidgetConfigs` naming Details, Trend over time, a flag view or Report link,
   is listed in the page's notice. A study
-  document may carry its own `panels` in this shape (#52,
-  `schemas/study-document.schema.json`), which replaces the default: a block
-  that isn't in that shape is refused with the document, and one naming an
-  unknown metric or breakdown, a widget type reserved for later (`time-series`)
-  or the same widget id twice opens with a placeholder for each and
-  a line in the page's notice, which also lists a repeated panel id. Each
-  panel shows the widgets of its own entry.
+  document without either block, or with one that isn't in its shape
+  (`schemas/study-document.schema.json`), is refused; one naming an unknown
+  metric or breakdown, a widget type reserved for later (`time-series`) or the
+  same widget id twice opens with a placeholder for each and a line in the
+  page's notice, which also lists a repeated panel id. Each panel shows the
+  widgets of its own entry.
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts
   as widgets (`viz-bar`, `viz-scatter`, `viz-timeseries`), fed by the same
   site-level rows, group metadata, bounds and snapshot history the contract
@@ -210,6 +215,15 @@ the study has one. It travels in the portfolio
 document, so one template serves any configuration. Its values are checked against the
 controls' choices and the catalog when the document is built and when the report
 loads. A setting in the address's hash overrides its configured default.
+
+Study view (#52): every study document carries the study page's `panels` and
+`breakdowns`; `docs/specs/study-view-configuration.md` describes both. The R
+wrapper writes them from its own file. For gsm.dash's own reports, the example
+data writes `examples/study-view.yaml` to `study-view.json` in the data folder,
+and packaging puts it into each study document; it refuses to write study reports
+from a data folder without one, before it replaces any report. Quote any value
+YAML 1.1 reads as a boolean (`Y`, `N`, `yes`, `no`, `on`, `off`), since R reads
+YAML 1.1.
 
 Snapshot cycle (#14): the summary's `cycle` names one snapshot date and every study taking
 part. A study whose latest snapshot is on another date is left out of the table and the

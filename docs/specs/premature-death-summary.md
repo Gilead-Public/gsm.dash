@@ -31,8 +31,8 @@ same widget type can draw other tables of the same shape.
 - A cell reads "—" when the data for it isn't available. Its hover says why: a per-window value that isn't
   available by time window yet, or a column whose distribution this snapshot doesn't publish.
 - The heading's hover says what the table counts, and that the panel's n can differ (open question 2).
-- **Optional view, for now:** an Admin setting adds the three one-way breakdowns below the table (by window, by
-  eligibility, by relatedness), each as a bar list.
+- **Optional view, for now:** the configuration marks the three one-way breakdowns hidden (by window, by eligibility,
+  by relatedness), and the Admin panel's Optional breakdowns adds them below the table, each as a bar list.
 
 ![The table with the three breakdowns, the optional view](premature-death-summary/table-with-breakdowns.png)
 
@@ -118,7 +118,8 @@ configuration:
 
 ## Configuration
 
-The widget appears in the panel configuration (gsm.dash #52). The default configuration, for phase 1 data:
+The widget appears in the panel configuration (gsm.dash #52; `docs/specs/study-view-configuration.md`). The example
+configuration (`examples/study-view.yaml`, which gsm.dashr's default starts from), for phase 1 data:
 
 ```json
 {
@@ -158,8 +159,9 @@ Once the derived columns are published, the last two columns each add a `byRow`:
   as the sum of its per-window cells.
 - `byRow` is optional. It names a distribution whose categories are the row categories. Omit it, or name one that
   isn't published, and those cells read "—".
-- A study can supply its own panel configuration in its data document. A `table` widget there is checked like any
-  other (gsm.dash #12): an unknown metric or section shows a placeholder naming it, and the page's notice lists it.
+- Every study document carries its own panel configuration, which a study can replace. A `table` widget there is
+  checked like any other (gsm.dash #12): an unknown metric or section shows a placeholder naming it, and the page's
+  notice lists it.
 
 ## Worked example
 
