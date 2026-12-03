@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "c5174f91173afd2a5032997c668cd01f4f546c77dd670ef03a7a8c7c71d698f3",
+  "hash": "53f88fd3f626a394c6cf3f2021a88910e3a91d75250eb9c0e5bc6bb3eab4c0e5",
   "issues": [
     {
       "number": 8,
@@ -401,49 +401,56 @@
       "title": "Move portfolio defaults into a configuration file",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": false,
-      "scopeSection": "**In:**\n- The portfolio's initial view takes these defaults from configuration. Every key is optional, and an absent key keeps today's built-in default:\n  - `groupBy`: one of the Group rows by choices (`none`, `therapeutic_area`, `protocol_indication`, `phase`, `status`, `product`). Built in: `none`.\n  - `heatmap`: one of the Heatmap choices (`none`, `num`, `den`, `rate`), applied under Custom cell display (#47). Built in: `none`.\n  - `show`: what custom cells show, any of `num`, `den`, `rate` and `trend`. Built in: `num` and `rate`.\n  - `metrics`: the MetricIDs hidden by default. Only metrics eligible for a portfolio column count: active, site-level metrics in the catalog. Built in: none hidden.\n  - `exclude`: the MetricIDs the portfolio never offers, of the same eligible metrics as `metrics`. An excluded metric has no column and no checkbox in Config, sits in no group (not in one that lists it, and not in Other), and no address or saved view brings it back; an address that names only excluded metrics carries no view, so the view saved in the browser opens instead. A metric in both `metrics` and `exclude` is excluded. Study reports are unaffected: the catalog keeps the metric, and a study report shows it wherever its panels do. Built in: none excluded.\n  - `view`: the table's Cell display (#47): `compact` (each category folded to one headline value per metric), `detailed` (every category open, each metric as defined) or `custom` (every category open, with `show` and `heatmap`). Built in: `compact`.\n  - `groups`: the metric groups, in order, each `{ \"name\", \"metrics\", \"hidden\" }`: its name, its MetricIDs in order, and whether its metrics start switched off (#21). An eligible metric no group lists goes into a trailing \"Other\" group, so a new metric shows without a configuration change. The name \"Other\" is reserved: that group always comes last, holds exactly the metrics no group lists, and starts shown. Built in: none, as is an empty list; every metric sits in one band, \"Metrics\", with no group checkboxes. A single group holding every metric is shown the same way, as one band under its own name: it has no checkbox, and its `hidden` is ignored, so the table never starts without metrics. Metrics carry no group of their own; the wrapper supplies the default groups.\n- The configuration is set at injection, not at build. For the prototype it's a JSON file that the portfolio document builder writes into the portfolio document, so one built template serves any configuration and the R injector is unchanged. #624 places the production defaults in the portfolio repository's YAML.\n- Values are validated against the Controls panel's choices, and `metrics` and `exclude` against the metrics eligible for a portfolio column, when the portfolio document is built and when the report loads. Any other catalog ID, such as a study-level metric, is refused. `groups` also refuses a metric listed twice, a repeated group name and a group named \"Other\".\n- A setting held in the address's hash overrides its configured default. A setting the hash doesn't hold takes its configured default.\n- Under any configuration, the view carries over to a study report and back as 27.05 describes. The portfolio passes its choices for the metrics it offers: of those, the study report's cards show exactly the ones the portfolio showed that have a card (#32). A metric the portfolio excludes is not among them, and the study report shows it wherever its panels do.\n\n**Out:**\n- The production configuration's location, and the job that writes it.\n- Defaults for the other settings (sorting, filters and the highlighted study), which stay built in.\n- The heatmap colour, which #23 reduces to one.\n- The `columns` default, which #21 adds.",
+      "scopeSection": "**In:**\n- The portfolio's initial view takes these defaults from configuration. Every key is optional, and an absent key keeps today's built-in default:\n  - `groupBy`: one of the Group rows by choices (`none`, `therapeutic_area`, `protocol_indication`, `phase`, `status`, `product`). Built in: `none`.\n  - `heatmap`: one of the Heatmap choices (`none`, `num`, `den`, `rate`), applied under Custom cell display (#47). Built in: `none`.\n  - `show`: what custom cells show, any of `num`, `den`, `rate` and `trend`. Built in: `num` and `rate`.\n  - `metrics`: the MetricIDs hidden by default. Only metrics eligible for a portfolio column count: active, site-level metrics in the catalog. Built in: none hidden.\n  - `exclude`: the MetricIDs the portfolio never offers, of the same eligible metrics as `metrics`. An excluded metric has no column and no checkbox in Config, sits in no group (not in one that lists it, and not in Other), and no address or saved view brings it back; an address that names only excluded metrics carries no view, so the view saved in the browser opens instead. A metric in both `metrics` and `exclude` is excluded. Study reports are unaffected: the catalog keeps the metric, and a study report shows it wherever its panels do. Built in: none excluded.\n  - `view`: the table's Cell display (#47): `compact` (each category folded to one headline value per metric), `detailed` (every category open, each metric as defined) or `custom` (every category open, with `show` and `heatmap`). Built in: `compact`.\n  - `note`: text shown above the table as one paragraph of plain text: markup shows as text, and line breaks and repeated spaces collapse as in any paragraph. Built in: none; empty text shows none. It is not part of the view: no control changes it, and neither the address nor a saved view holds it. A study report doesn't show it.\n  - `groups`: the metric groups, in order, each `{ \"name\", \"metrics\", \"hidden\" }`: its name, its MetricIDs in order, and whether its metrics start switched off (#21). An eligible metric no group lists goes into a trailing \"Other\" group, so a new metric shows without a configuration change. The name \"Other\" is reserved: that group always comes last, holds exactly the metrics no group lists, and starts shown. Built in: none, as is an empty list; every metric sits in one band, \"Metrics\", with no group checkboxes. A single group holding every metric is shown the same way, as one band under its own name: it has no checkbox, and its `hidden` is ignored, so the table never starts without metrics. Metrics carry no group of their own; the wrapper supplies the default groups.\n- The configuration is set at injection, not at build. For the prototype it's a JSON file that the portfolio document builder writes into the portfolio document, so one built template serves any configuration and the R injector is unchanged. #624 places the production defaults in the portfolio repository's YAML.\n- Values are validated against the Controls panel's choices, and `metrics` and `exclude` against the metrics eligible for a portfolio column, when the portfolio document is built and when the report loads. Any other catalog ID, such as a study-level metric, is refused. `groups` also refuses a metric listed twice, a repeated group name and a group named \"Other\", and `note` refuses anything but text.\n- A setting held in the address's hash overrides its configured default. A setting the hash doesn't hold takes its configured default.\n- Under any configuration, the view carries over to a study report and back as 27.05 describes. The portfolio passes its choices for the metrics it offers: of those, the study report's cards show exactly the ones the portfolio showed that have a card (#32). A metric the portfolio excludes is not among them, and the study report shows it wherever its panels do.\n\n**Out:**\n- The production configuration's location, and the job that writes it.\n- Defaults for the other settings (sorting, filters and the highlighted study), which stay built in.\n- The heatmap colour, which #23 reduces to one.\n- The `columns` default, which #21 adds.",
       "criteria": [
         {
           "id": "16.01",
           "text": "With a configuration that sets each key in Scope to a value other than its built-in default, `portfolio.html` opened with no hash shows that view: the Cell display and Group rows by controls, Custom's Heatmap control and Show in each cell chips, and the metric checkboxes hold the configured values, and the table is in that Cell display, grouped and shaded accordingly, with every eligible metric's column except the configured hidden and excluded ones (test).",
           "sha256": "bd34c1bc8b0d25abb22afb30ba2c7609ff2a6023d5ffede8274ce938e33fe8b2",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "16.02",
           "text": "A configuration with an unknown key, a value outside the Controls panel's choices (such as a `view` other than `compact`, `detailed` or `custom`), a `groups` entry that lists a metric twice, repeats a group's name or is named \"Other\", or a MetricID that isn't eligible for a portfolio column (one the catalog doesn't have, or an inactive or study-level metric) is refused when the portfolio document is built, with a message naming the key, the value and the allowed values (test).",
           "sha256": "5e211ae0f1a8f3e4c1dd94cd00ef7ef952791ba621a5fdec87823e5e4dcaef3e",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "16.03",
           "text": "Under the configuration of 16.01, with each configured setting changed, including back to its built-in default (Compact, Heatmap None, no grouping, every metric shown): a reload returns the portfolio as it was left; so does following a study link and that report's back link; and the study report's cards show exactly the metrics the portfolio showed, of those that have a card (#32), a metric the portfolio excludes following the study's panels instead (16.06) (test).",
           "sha256": "50b88895576312c3e8860a9a7c0ec2413d07769ea464f9fe56972910b75a986d",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "16.04",
           "text": "A portfolio document whose configuration fails 16.02's check, including a study-level or inactive MetricID in `metrics`, shows the 27.04 error state, naming the key, instead of a portfolio (test).",
           "sha256": "69f84b88fcaf9183ca3d6bfb195cf3c343b7221d6c7d00bd7bd1f7d597476865",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "16.05",
           "text": "With `groups` configured, the table's bands and Config's group checkboxes and metric checkboxes follow its order and membership, a group configured hidden starts with its metrics off, and an eligible metric no group lists is in a trailing Other group. Without `groups`, or with an empty list, every metric is in one band, \"Metrics\", and Config shows no group checkboxes; a single group holding every metric is one band under its name, shown even if configured hidden, with no group checkbox (test).",
           "sha256": "5ec25018da58b3ac8d6d52b4394d85f97d40ab08c40beedf448d69fbda9accb2",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "16.06",
           "text": "With `exclude` configured, an excluded metric has no column in any Cell display, no checkbox in Config and no place in a group that lists it or in Other; Show all metrics, and an address or saved view that hides, shows or sorts by it, don't bring it back or change the view; an address that names only excluded metrics opens the view saved in the browser and keeps it; a metric also in `metrics` adds nothing to the address; and a study report opened from the portfolio shows an excluded metric wherever its panels place it, its back link returning the portfolio as it was. A MetricID in `exclude` that isn't eligible for a portfolio column is refused as 16.02 describes (test).",
           "sha256": "9f7834a2d1a15294b89c24defc59f1c32cce9152e4f60efddfad0055221dd5ce",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "16.07",
+          "text": "With `note` configured, the portfolio shows its text above the table as one paragraph of plain text, in every Cell display, grouped or not, and with filters that leave no study: markup in it shows as text, and line breaks and repeated spaces collapse. Without `note`, or with empty text, nothing shows there, and a study report never shows it. A `note` that isn't text is refused when the portfolio document is built, and its document shows the 27.04 error state naming the key (test).",
+          "sha256": "410383de20c28eb146662243e4645b7ad64dbccefb6203100aefcb11ae36ab86",
+          "kind": "e2e",
+          "reviewed": true
         }
       ]
     },
