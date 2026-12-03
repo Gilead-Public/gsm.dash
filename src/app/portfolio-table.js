@@ -1,7 +1,7 @@
 // @ts-check
 // The portfolio table's rules: its rows and their order, cell shading, and the text of its tooltips and notes. Tooltip
 // text is HTML for the shared hover tooltip, and every other string is plain text.
-import { esc, fmtInt, fmtPct, fmtMetric, displayLabel, DAYS_PER_MONTH } from '../util/format.js';
+import { esc, fmtInt, fmtPct, fmtMetric, displayLabel, metricLabel, otherNames, DAYS_PER_MONTH } from '../util/format.js';
 import { relativeBin, heatValue, RELATIVE_MEASURES } from '../scales/flags.js';
 import { sortRows } from '../data/sort.js';
 import { metricTip } from './tooltip.js';
@@ -151,16 +151,17 @@ const counts = (metric, rollup) =>
   `${fmtInt(rollup.Numerator)} / ${fmtInt(rollup.Denominator)} <span class="tip-muted">(${esc(metric.Denominator ?? 'denominator')})</span>`;
 
 /**
- * An open cell's tooltip.
+ * An open cell's tooltip: its row and the metric's label, then the metric's other names (#46).
  * @param {any} rollup
  * @param {any} metric
  * @param {string} label
+ * @param {string} [labels] The Metric labels choice.
  */
-export function cellTip(rollup, metric, label) {
+export function cellTip(rollup, metric, label, labels = 'abbr') {
   const per28 = metric.Display === 'per_28d' && rollup.Rate != null;
   return (
     `<b>${esc(label)}</b><br>` +
-    `<span class="tip-muted">${esc(metric.Metric)}</span><br>` +
+    `<span class="tip-muted">${esc(otherNames(metric, labels).join(' · '))}</span><br>` +
     `${esc(fmtMetric(metric, rollup).text)} <span class="tip-muted">— ${esc(displayLabel(metric))}</span><br>` +
     `${counts(metric, rollup)}${per28 ? ` = ${rollup.Rate.toFixed(4)} / day × ${DAYS_PER_MONTH}` : ` = ${fmtPct(rollup.Rate)}`}<br>` +
     `${snapshotNote(rollup.NumStudies)}`
@@ -172,11 +173,12 @@ export function cellTip(rollup, metric, label) {
  * @param {string} rowLabel
  * @param {any} metric
  * @param {any} rollup
+ * @param {string} [labels] The Metric labels choice (#46): the label leads, the other names follow.
  */
-export function tileTip(rowLabel, metric, rollup) {
+export function tileTip(rowLabel, metric, rollup, labels = 'abbr') {
   return (
-    `<b>${esc(rowLabel)} · ${esc(metric.Abbreviation)}</b><br>` +
-    `<span class="tip-muted">${esc(metric.Metric)}</span><br>` +
+    `<b>${esc(rowLabel)} · ${esc(metricLabel(metric, labels))}</b><br>` +
+    `<span class="tip-muted">${esc(otherNames(metric, labels).join(' · '))}</span><br>` +
     `${esc(fmtMetric(metric, rollup).text)} <span class="tip-muted">— ${esc(displayLabel(metric))}</span><br>` +
     counts(metric, rollup)
   );
@@ -255,7 +257,7 @@ export function tableShowing(store, filtered, metrics) {
     key === 'label' ? [flat ? 'Study' : 'Group', true]
     : key === 'meta' ? ['Studies', !flat]
     : pop ? [pop.long, pop.key !== 'enroll' || state.columns.has('enroll')]
-    : metric ? [`${metric.Abbreviation} ${MEASURE_LABELS[sortMeasure(store.activeHeatmap())]}`, metrics.includes(metric)]
+    : metric ? [`${metricLabel(metric, state.admin.labels)} ${MEASURE_LABELS[sortMeasure(store.activeHeatmap())]}`, metrics.includes(metric)]
     : null;
   return {
     lead: `${filtered.length} / ${store.studies.length} studies · ${metrics.length} / ${store.supportedMetrics().length} metrics`,

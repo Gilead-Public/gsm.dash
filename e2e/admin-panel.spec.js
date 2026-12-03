@@ -17,14 +17,14 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
+const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -259,6 +259,122 @@ test('46.11: by default no column heading in the portfolio\'s table shows a unit
   await chooseAdmin(page, 'units', 'hidden');
   await closeControls(page);
   expect(await units(), 'hidden again').toEqual([]);
+});
+
+test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s metrics in Detailed\'s and Custom\'s headings, Compact\'s tiles, Config\'s metric list, a value\'s hover and the sort in the status line with each metric\'s abbreviation, short name or full name, the abbreviation where the catalog has none or a blank one; every hover gives each available, distinct name once; Compact\'s tiles widen for names and stay clear of the band\'s title; the choice survives a reload (#46)', async ({ app, page }) => {
+  const bare = /** @type {any} */ (shown.find((m) => m.ID === 'kri0011'));
+  const blank = /** @type {any} */ (shown.find((m) => m.ID === 'kri0010'));
+  const empty = /** @type {any} */ (shown.find((m) => m.ID === 'kri0009'));
+  const unnamed = /** @type {any} */ (shown.find((m) => m.ID === 'kri0005'));
+  const long = /** @type {any} */ (shown.find((m) => m.ID === 'kri0008'));
+  const lookalike = /** @type {any} */ (shown.find((m) => m.ID === 'kri0004'));
+  /** A short name that reads the same as the full name, but for its spaces. */
+  const LOOKALIKE = ` ${lookalike.Metric.replace(' ', '  ')} `;
+  const LONG = 'A much longer short name that wraps onto several lines';
+  /** No short name, a blank one, an empty one (which the schema accepts), a long one, and an empty full name. */
+  const changed = {
+    portfolio: (/** @type {any} */ p) => {
+      const find = (/** @type {string} */ id) => p.metrics.find((/** @type {any} */ m) => m.MetricID === id);
+      delete find(bare.MetricID).ShortName;
+      find(blank.MetricID).ShortName = '   ';
+      find(empty.MetricID).ShortName = '';
+      find(long.MetricID).ShortName = LONG;
+      find(unnamed.MetricID).Metric = '';
+      find(lookalike.MetricID).ShortName = LOOKALIKE;
+    },
+  };
+  /** A name as it reads on the page. */
+  const read = (/** @type {string} */ n) => n.trim().replace(/\s+/g, ' ');
+  const nameless = new Set([bare, blank, empty]);
+  const shortOf = (/** @type {any} */ m) => (nameless.has(m) ? null : m === long ? LONG : m === lookalike ? read(LOOKALIKE) : m.ShortName);
+  const fullOf = (/** @type {any} */ m) => (m === unnamed ? null : m.Metric);
+  const names = { abbr: (/** @type {any} */ m) => m.Abbreviation, short: (/** @type {any} */ m) => shortOf(m) ?? m.Abbreviation, full: (/** @type {any} */ m) => fullOf(m) ?? m.Abbreviation };
+  /** A metric's names, as the catalog gives them, blank ones left out and those that read the same counted once. */
+  const allNames = (/** @type {any} */ m) => [...new Set([fullOf(m), m.Abbreviation, shortOf(m)].filter(Boolean))];
+  /** Config's second name: the first of the full name, the abbreviation and the short name that isn't the label. */
+  const second = (/** @type {any} */ m, /** @type {'abbr' | 'short' | 'full'} */ labels) => allNames(m).find((n) => n !== names[labels](m)) ?? '';
+  expect(shown.every((m) => /** @type {any} */ (m).ShortName), 'the example catalog has short names').toBe(true);
+  const headings = () => page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els) => els.map((e) => [e.getAttribute('data-sort'), [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim()]));
+  /** @returns {Promise<Array<[string, string, number]>>} */
+  const tiles = () => page.locator('.portfolio-table thead .tlab').evaluateAll((els) => els.map((e) => [e.getAttribute('data-abbr') ?? '', (e.textContent ?? '').trim(), Math.round(e.getBoundingClientRect().width)]));
+  const byId = Object.fromEntries(shown.map((m) => [m.MetricID, m]));
+  const byAbbr = Object.fromEntries(shown.map((m) => [m.Abbreviation, m]));
+  const first = /** @type {any} */ (shown.find((m) => m.ID === 'kri0012'));
+  const tip = page.locator('#gsm-tooltip');
+  /** The hover's headline and the names line under it. */
+  const hover = async () => [await tip.locator('b').first().innerText(), (await tip.locator('.tip-muted').first().innerText()).split(' · ')];
+
+  await app.open('', changed);
+  // Sorted by one metric throughout, so the status line names it under each label.
+  await chooseView(page, 'detailed');
+  await page.locator(`th[data-sort="${first.MetricID}"]`).click();
+  for (const [labels, width] of /** @type {Array<['abbr' | 'short' | 'full', number]>} */ ([['abbr', 46], ['short', 92], ['full', 104]])) {
+    if (labels !== 'abbr') {
+      await chooseAdmin(page, 'labels', labels);
+      await closeControls(page);
+    }
+    expect(address(page).get('labels'), labels).toBe(labels === 'abbr' ? null : labels);
+    for (const view of /** @type {const} */ (['detailed', 'custom'])) {
+      await chooseView(page, view);
+      const seen = await headings();
+      expect(seen.length, `${labels}, ${view}: a heading per metric`).toBe(shown.length);
+      for (const [id, text] of seen) expect(read(/** @type {string} */ (text)), `${labels}, ${view}: ${id}`).toBe(names[labels](byId[/** @type {string} */ (id)]));
+    }
+    await chooseView(page, 'detailed');
+    for (const m of [first, bare, blank, empty, unnamed, long, lookalike]) {
+      const column = (await headings()).findIndex(([id]) => id === m.MetricID);
+      await page.locator(`.portfolio-table tbody tr.total td.metric`).nth(column).hover();
+      const [head, rest] = await hover();
+      expect(head, `${labels}: ${m.Abbreviation}'s hover`).toBe(`Portfolio total · ${names[labels](m)}`);
+      expect([names[labels](m), ...rest].sort(), `${labels}: ${m.Abbreviation}'s hover gives all three names`).toEqual(allNames(m).sort());
+    }
+    // A heading's hover: the full name, then each other name that reads differently, once.
+    for (const m of [first, bare, blank, unnamed, long, lookalike]) {
+      await page.locator(`th[data-sort="${m.MetricID}"]`).hover();
+      const given = [read(await tip.locator('b').first().innerText()), ...(await tip.locator('.tip-muted.mono').first().innerText()).split(' · ').map(read)].filter(Boolean);
+      expect(given, `${labels}: ${m.Abbreviation}'s heading hover, each name once`).toEqual(allNames(m));
+    }
+    await expect(page.locator('.showing'), `${labels}: the status line`).toContainText(`sorted by ${names[labels](first)} `);
+    await page.locator('#header-controls [data-open="config"]').click();
+    /** @type {Array<[string, string[]]>} */
+    const list = await page.locator('#header-controls .metric-opt').evaluateAll((els) => els.map((e) => [e.querySelector('input')?.getAttribute('data-metric') ?? '', [...e.querySelectorAll(':scope > span')].map((x) => x.textContent?.trim() ?? '')]));
+    expect(list.length, `${labels}: Config lists every metric`).toBe(shown.length);
+    for (const [id, [label, other]] of list) {
+      const m = byId[id];
+      expect([read(label), read(other)], `${labels}: Config's ${m.Abbreviation}`).toEqual([names[labels](m), second(m, labels)]);
+      expect(read(label) === read(other), `${labels}: Config's ${m.Abbreviation}, no name twice`).toBe(false);
+    }
+    await closeControls(page);
+    await chooseView(page, 'compact');
+    for (const [abbr, text, w] of await tiles()) {
+      expect(read(text), `${labels}: ${abbr}'s tile`).toBe(names[labels](byAbbr[abbr]));
+      expect(Math.abs(w - width), `${labels}: ${abbr}'s tile width`).toBeLessThanOrEqual(1);
+    }
+    for (const m of [first, bare, empty, unnamed, long, lookalike]) {
+      const place = (await tiles()).findIndex(([abbr]) => abbr === m.Abbreviation);
+      await page.locator(`.portfolio-table tbody tr.total .otile`).nth(place).hover();
+      const [head, rest] = await hover();
+      expect(head, `${labels}: ${m.Abbreviation}'s tile hover`).toBe(`Portfolio total · ${names[labels](m)}`);
+      expect([names[labels](m), ...rest].sort(), `${labels}: ${m.Abbreviation}'s tile hover gives all three names`).toEqual(allNames(m).sort());
+    }
+    await page.mouse.move(0, 0);
+    const clipped = await page.locator('.portfolio-table thead .tlab').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(clipped, `${labels}: no tile label clipped`).toEqual([]);
+    // Every label below its band's title, the longest included.
+    const overlaps = await page.locator('.portfolio-table thead th.bandh.closed').evaluateAll((ths) =>
+      ths.flatMap((th) => {
+        const range = document.createRange();
+        range.selectNodeContents(/** @type {Node} */ ([...th.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
+        const title = range.getBoundingClientRect().bottom;
+        return [...th.querySelectorAll('.tlab')].filter((t) => t.getBoundingClientRect().top < title - 0.5).map((t) => t.textContent);
+      }),
+    );
+    expect(overlaps, `${labels}: labels clear of their band's title`).toEqual([]);
+  }
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  const [abbr, text] = (await tiles())[0];
+  expect(text, 'reloaded').toBe(names.full(byAbbr[abbr]));
 });
 
 test('46.04: with the legend on and a heatmap shown, a legend between the table and the status line names the measure and its four shades from lower to higher; with the legend off or no heatmap shown, there is none (#46)', async ({ app, page }) => {

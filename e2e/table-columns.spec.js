@@ -289,3 +289,80 @@ test('in Compact, each band\'s label sits at the top of the header, level with P
     }
   }
 });
+
+test('21.06: in Detailed each metric column is 104px wide whatever its label or value, a long label wrapping onto more lines, a band shown in part included, a long value wrapping between its count and percentage, and a count too long on its own breaking; in Custom each is at least that wide; and the table is only as wide as its columns, so a few metrics don\'t stretch across the page (#21)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  /** Each metric column's width, its padding included, and its heading's height. */
+  const columns = () =>
+    page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els) => els.map((e) => ({ width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height })));
+  const groups = readData('config.json').groups;
+  const few = groups.slice(2).flatMap((/** @type {{ metrics: string[] }} */ g) => g.metrics).map((/** @type {string} */ id) => `hide=${id}`).join('&');
+  for (const labels of ['abbr', 'short', 'full']) {
+    await page.goto('about:blank');
+    await app.open(`#view=detailed&labels=${labels}`);
+    const seen = await columns();
+    expect(seen.length, labels).toBeGreaterThan(10);
+    for (const [i, c] of seen.entries()) expect(Math.abs(c.width - 104), `${labels}: column ${i + 1}`).toBeLessThanOrEqual(1);
+    if (labels === 'full') expect(Math.max(...seen.map((c) => c.height)), 'full names wrap onto more lines').toBeGreaterThan(50);
+    await chooseView(page, 'custom');
+    for (const button of ['num', 'den', 'trend']) await control(page, `button[data-show="${button}"]`).click();
+    for (const [i, c] of (await columns()).entries()) expect(c.width, `${labels}, Custom: column ${i + 1}`).toBeGreaterThanOrEqual(103);
+  }
+  // A band with one of its metrics shown, its title over one column, and a name with a word longer than a column.
+  const band = groups.find((/** @type {{ name: string, metrics: string[] }} */ g) => g.name === 'Eligibility & integrity');
+  const [keep, ...drop] = band.metrics;
+  const LONG = 'Supercalifragilisticexpialidocious';
+  for (const labels of ['abbr', 'short']) {
+    await page.goto('about:blank');
+    await app.open(`#view=detailed&labels=${labels}&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`, {
+      portfolio: (/** @type {any} */ p) => void (p.metrics.find((/** @type {any} */ m) => m.MetricID === keep).ShortName = LONG),
+    });
+    const th = page.locator(`.portfolio-table thead tr.cols th[data-sort="${keep}"]`);
+    expect(Math.abs(/** @type {any} */ (await th.boundingBox()).width - 104), `${labels}: a band shown in part keeps its column 104px`).toBeLessThanOrEqual(1);
+    const spill = await page.locator('.portfolio-table thead th.bandh, .portfolio-table thead th.metric').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(spill, `${labels}: no heading or band title spills out of its cell`).toEqual([]);
+    for (const [i, c] of (await columns()).entries()) expect(Math.abs(c.width - 104), `${labels}, a band shown in part: column ${i + 1}`).toBeLessThanOrEqual(1);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+
+  // Values too long for a column, as a study's latest: one wraps between its count and its percentage; a count too
+  // long on its own breaks too. The column keeps its width either way.
+  const sdsc = 'Analysis_kri0006';
+  for (const [n, text] of /** @type {Array<[number, string]>} */ ([[1234567, '1,234,567 (100.0%)'], [123456789012345, '123,456,789,012,345 (100.0%)']])) {
+    await page.goto('about:blank');
+    await app.open('#view=detailed', {
+      summary: (/** @type {any} */ summary) => {
+        const rows = summary.counts.filter((/** @type {any} */ r) => r.StudyID === studies[0].StudyID && r.MetricID === sdsc);
+        const latest = rows.reduce((/** @type {any} */ a, /** @type {any} */ r) => (r.SnapshotDate > a.SnapshotDate ? r : a));
+        Object.assign(latest, { Numerator: n, Denominator: n });
+      },
+    });
+    const column = await page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els, id) => els.findIndex((e) => e.getAttribute('data-sort') === id), sdsc);
+    const big = page.locator(`.portfolio-table tbody tr.study[data-hl="${studies[0].StudyID}"] td.metric`).nth(column);
+    expect((await big.innerText()).replace(/\s+/g, ''), `${text}: the whole value`).toBe(text.replace(/\s+/g, ''));
+    expect(Math.abs(/** @type {any} */ (await big.boundingBox()).width - 104), `${text}: its column stays 104px`).toBeLessThanOrEqual(1);
+    for (const [i, c] of (await columns()).entries()) expect(Math.abs(c.width - 104), `${text}: column ${i + 1}`).toBeLessThanOrEqual(1);
+    const lines = await big.evaluate((td) => {
+      const main = /** @type {Element} */ (td.querySelector('.cell-main'));
+      const count = document.createRange();
+      count.selectNodeContents(/** @type {Node} */ ([...main.childNodes].find((x) => x.nodeType === Node.TEXT_NODE)));
+      const countBox = count.getBoundingClientRect();
+      const pc = /** @type {Element} */ (main.querySelector('.pc')).getBoundingClientRect();
+      const cell = td.getBoundingClientRect();
+      // Right-aligned text that overflows does so to the left, which scrollWidth doesn't count: check both edges.
+      const within = (/** @type {DOMRect} */ r) => r.left >= cell.left - 0.5 && r.right <= cell.right + 0.5;
+      return { pcBelowCount: pc.top >= countBox.bottom - 1, inside: [...count.getClientRects()].every(within) && within(pc), spill: td.scrollWidth > td.clientWidth + 1 };
+    });
+    expect(lines, `${text}: count and percentage on lines of their own, inside the cell`).toEqual({ pcBelowCount: true, inside: true, spill: false });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+
+  await page.goto('about:blank');
+  await app.open(`#view=detailed&${few}`);
+  const shown = await page.locator('.portfolio-table thead tr.cols th.metric').count();
+  expect(shown, 'two groups shown').toBe(groups.slice(0, 2).flatMap((/** @type {{ metrics: string[] }} */ g) => g.metrics).length);
+  const [table, wrap] = await Promise.all([page.locator('.portfolio-table table.po').boundingBox(), page.locator('.portfolio-table').boundingBox()]);
+  const parts = await page.locator('.portfolio-table thead tr.cols th, .portfolio-table thead tr.band th[rowspan]').evaluateAll((els) => els.reduce((n, e) => n + e.getBoundingClientRect().width, 0));
+  expect(/** @type {any} */ (table).width, 'the table, as wide as its columns').toBeLessThanOrEqual(parts + 2);
+  expect(/** @type {any} */ (table).width, 'not stretched across the page').toBeLessThan(/** @type {any} */ (wrap).width - 200);
+});

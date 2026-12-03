@@ -5,12 +5,12 @@ import { arrangePanels } from '../src/app/study-cards.js';
 import { renderKriSummary } from '../src/widgets/kri-summary.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
-  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
+  const defaults = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
 
   it('46.01: reads each setting, its default when missing or unknown (#46)', () => {
     expect(readAdmin(new URLSearchParams(''))).toEqual(defaults);
-    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&units=shown&combine=off&charts=on&deaths=bars&optional=shown&eligibility=separate'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' });
-    expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1&units=yes&optional=yes'))).toEqual(defaults);
+    expect(readAdmin(new URLSearchParams('theme=dark&perrow=3&cfgpanel=side&legend=on&units=shown&labels=full&combine=off&charts=on&deaths=bars&optional=shown&eligibility=separate'))).toEqual({ theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'full', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' });
+    expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&legend=1&units=yes&labels=long&optional=yes'))).toEqual(defaults);
   });
 
   it('46.01: rewrites only its own settings, leaving every other param as it was (#46)', () => {
@@ -29,7 +29,7 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
     expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
     for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);
-    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'perrow', 'cfgpanel', 'legend', 'units', 'combine', 'charts']);
+    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'perrow', 'cfgpanel', 'legend', 'units', 'labels', 'combine', 'charts']);
     expect(readAdmin(new URLSearchParams('deaths=bars&eligibility=separate')), 'read whether shown or not').toMatchObject({ deaths: 'bars', eligibility: 'separate' });
   });
 

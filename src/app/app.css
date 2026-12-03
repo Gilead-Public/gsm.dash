@@ -103,6 +103,9 @@ body[data-page="study"] .wrap { max-width: 1720px; }
 .metric-opt input { margin: 0; accent-color: var(--accent); }
 .metric-opt .mono { color: var(--ink); font-size: 12px; }
 .metric-opt .mname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A name as the label (#46): it takes the room an abbreviation's column had, and more. */
+.metric-opt:has(.mlabel) { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr); }
+.metric-opt .mlabel { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .study-opts { display: grid; gap: 3px; max-height: 220px; overflow-y: auto; }
 .study-opt { display: grid; grid-template-columns: auto auto 1fr; gap: 7px; align-items: center; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
 .study-opt input { margin: 0; accent-color: var(--accent); }
@@ -229,7 +232,8 @@ button:focus-visible, .chip:focus-visible, select:focus-visible, a:focus-visible
 /* table */
 .showing { font-size: 13px; color: var(--ink-2); margin: 8px 0 2px; }
 .tblwrap { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); }
-table.po { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; color: var(--ink); }
+/* As wide as its columns, so a few metrics don't stretch across the page (#21). */
+table.po { border-collapse: collapse; width: auto; font-variant-numeric: tabular-nums; color: var(--ink); }
 table.po th, table.po td { padding: 7px 8px; text-align: right; font-size: 14px; white-space: nowrap; }
 table.po th.status-col, table.po td.status-col { text-align: left; }
 table.po thead th {
@@ -488,7 +492,24 @@ table.po thead tr.band th.closed .otiles { display: flex; position: absolute; le
 
 /* Overview tiles: one headline value per metric */
 table.po .otiles { display: inline-flex; gap: 2px; vertical-align: middle; }
-table.po .otile, table.po .tlab { width: 46px; flex: none; text-align: center; }
+table.po .otile, table.po .tlab { width: var(--tile, 46px); flex: none; text-align: center; }
+/* Each metric column of Detailed and Custom is 104px: its heading, and a band's title over fewer columns, wrap rather
+   than widen it, breaking a word too long for it (#21). */
+table.po th.metric { white-space: normal; overflow-wrap: anywhere; width: 104px; min-width: 104px; max-width: 104px; line-height: 1.2; }
+table.po td.metric { min-width: 104px; }
+/* A Detailed value too long for its column wraps between its count and its percentage, and a part too long for it
+   breaks, so the column keeps its width; Custom's cells may widen it. */
+table.po[data-cells="detailed"] td.metric { max-width: 104px; }
+table.po[data-cells="detailed"] td.metric, table.po[data-cells="detailed"] td.metric .cell-main { white-space: normal; overflow-wrap: anywhere; }
+table.po thead tr.band th.bandh.open { white-space: normal; overflow-wrap: anywhere; }
+/* Names, not abbreviations (#46): the page's text face; in Compact, wider tiles with the names on two or more lines
+   beneath the band's title, the row as tall as its longest name. */
+table.po:is([data-labels="short"], [data-labels="full"]) th.metric { font: 600 12px "Source Sans 3", sans-serif; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }
+table.po:is([data-labels="short"], [data-labels="full"]) .tlab { display: flex; align-items: flex-end; justify-content: center; min-height: var(--tlab-h); white-space: normal; overflow-wrap: anywhere; overflow: visible; line-height: 1.15; font: 600 12px "Source Sans 3", sans-serif; text-transform: none; letter-spacing: 0; }
+table.po[data-labels="short"] { --tlab-h: 28px; }
+table.po[data-labels="full"] { --tlab-h: 56px; }
+table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed { vertical-align: bottom; padding-bottom: 7px; white-space: normal; overflow-wrap: anywhere; }
+table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed .otiles { position: static; margin-top: 6px; align-items: flex-end; }
 table.po .otile { height: 26px; border-radius: 4px; font: 500 12px/26px "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--panel-2); cursor: help; }
 table.po .otile.hot1 { background-color: var(--ramp1); } table.po .otile.hot2 { background-color: var(--ramp2); }
 table.po .otile.hot3 { background-color: var(--ramp3); } table.po .otile.hot4 { background-color: var(--ramp4); }

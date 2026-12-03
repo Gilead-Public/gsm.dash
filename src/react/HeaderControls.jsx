@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, SHOW_OPTIONS, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { AdminMenu } from './AdminPanel.jsx';
+import { metricLabel, otherNames } from '../util/format.js';
 import { useDismiss } from './parts.jsx';
 
 /** The study filter comes first (#22). */
@@ -87,6 +88,7 @@ function FilterChoices({ store, param, values }) {
  */
 function ConfigPanel({ store }) {
   const { state } = store;
+  const { labels } = state.admin;
   const supported = store.supportedMetrics();
   const toggleable = new Set(store.groupNames());
   const [opened, setOpened] = useState(() => new Set());
@@ -184,8 +186,9 @@ function ConfigPanel({ store }) {
                   {g.metrics.map((/** @type {any} */ m) => (
                     <label key={m.MetricID} className="metric-opt" title={m.Metric}>
                       <input type="checkbox" data-metric={m.MetricID} checked={!state.hiddenMetrics.has(m.MetricID)} onChange={() => store.toggleMetric(m.MetricID)} />
-                      <span className="mono">{m.Abbreviation}</span>
-                      <span className="mname">{m.Metric}</span>
+                      {/* Its label first (#46), then the first of its other names: its full name, or its abbreviation. */}
+                      <span className={labels === 'abbr' ? 'mono' : 'mlabel'}>{metricLabel(m, labels)}</span>
+                      <span className="mname">{otherNames(m, labels)[0] ?? ''}</span>
                     </label>
                   ))}
                 </div>

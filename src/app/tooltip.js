@@ -3,7 +3,7 @@
 // wherever a rich tooltip is wanted. Native `title` cannot carry markup, cannot
 // be positioned, and cannot be styled — so anything multi-line goes through
 // here, and `title` is left for one-line hints.
-import { esc, displayLabel } from '../util/format.js';
+import { esc, displayLabel, distinctNames } from '../util/format.js';
 
 function tooltipEl() {
   let tip = document.getElementById('gsm-tooltip');
@@ -68,7 +68,8 @@ export const REQUIREMENT_URL = (n) => `https://github.com/Gilead-BioStats/gsm.ro
  * numerator / denominator, display rule, then the flagging model. Shared so
  * the program table's column headers and the study page's tile and drill-in
  * headers all say the same thing (P6). The portfolio passes `technical: false`,
- * which leaves out the metric's ID and its flagging (score and thresholds) (#20).
+ * which leaves out the metric's ID and its flagging (score and thresholds) (#20), and gives its abbreviation and short name
+ * where they read differently from its full name (#46).
  * @param {any} metric
  * @param {{ technical?: boolean }} [options]
  */
@@ -90,7 +91,7 @@ export function metricTip(metric, { technical = true } = {}) {
   ].filter(([, v]) => v != null && v !== '');
   return (
     `<b>${esc(metric.Metric)}</b><br>` +
-    `<span class="tip-muted mono">${esc(metric.Abbreviation)}${technical ? ` · ${esc(metric.ID ?? metric.MetricID)}` : ''}</span>` +
+    `<span class="tip-muted mono">${technical ? `${esc(metric.Abbreviation)} · ${esc(metric.ID ?? metric.MetricID)}` : esc(distinctNames([metric.Metric], [metric.Abbreviation, metric.ShortName]).join(' · '))}</span>` +
     `<dl class="tip-dl">${rows.map(([k, v, raw]) => `<dt>${k}</dt><dd>${raw ? v : esc(v)}</dd>`).join('')}</dl>`
   );
 }

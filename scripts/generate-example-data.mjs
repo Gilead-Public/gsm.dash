@@ -93,12 +93,23 @@ export const EXAMPLE_CONFIG = {
   groups: EXAMPLE_GROUPS,
 };
 
+/** Short metric names for the portfolio's Metric labels setting (#46), made up for the example data. */
+export const SHORT_NAMES = {
+  kri0012: 'Screen failures', kri0006: 'Study discontinuation', 'kri0007-2': 'Treatment discontinuation',
+  ctq0001: 'Withdrawal of consent', ctq0002: 'Lost to follow-up', kri0019: 'IP non-starters',
+  ctq0003: 'Deaths ≤ 30 days', kri0015: 'Deaths ≤ 90 days', kri0014: 'Ineligible', strat0001: 'Mis-stratified',
+  ctq0006: 'PFS censoring', kri0004: 'Important PDs', kri0003: 'Other PDs', kri0001: 'AEs', kri0002: 'SAEs',
+  kri0005: 'Grade 3+ labs', kri0008: 'Queries', kri0009: 'Slow query resolution', kri0010: 'Late data entry',
+  kri0011: 'Data changes',
+};
+
 export const METRICS = GLOSSARY.map((g, i) => ({
   MetricID: `Analysis_${g.id}`,
   Type: 'Analysis',
   ID: g.id,
   GroupLevel: g.level ?? 'Site',
   Abbreviation: g.abbr,
+  ...(Object.hasOwn(SHORT_NAMES, g.id) && { ShortName: SHORT_NAMES[/** @type {keyof typeof SHORT_NAMES} */ (g.id)] }),
   Metric: g.name,
   Numerator: g.num,
   Denominator: g.den,
