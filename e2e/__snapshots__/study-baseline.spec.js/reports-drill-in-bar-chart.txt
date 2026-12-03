@@ -1,5 +1,5 @@
 state: drill-in-bar-chart (reports)
-dom: sha256 af520318856ebaf4a0062e3f1b60bc5026f3e7bb26a98342fe1e34a425583cdf (63465 characters)
+dom: sha256 f8e3c574ab2a0df9e003cfaace261faa9313794562c7126c69461f38eca53ee8 (63526 characters)
 tooltip: none
 drill-in: AE · Bar chart · gsm.viz · barChart · AE: charts 1
   type undefined; labels: SITE0007 | SITE0006 | SITE0016 | SITE0004 | SITE0011 | SITE0013 | SITE0017 | SITE0008 | SITE0002 | SITE0015 | SITE0010 | SITE0012 | SITE0003 | SITE0001 | SITE0005 | SITE0009 | SITE0014
@@ -56,6 +56,7 @@ accessibility:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:

@@ -1,5 +1,5 @@
 state: tooltip-definition (reports)
-dom: sha256 f1ce778bbde5683daf7a8059b6c55d611b11e703d9fda514c4ef42137e21c706 (60326 characters)
+dom: sha256 db852b2dcb498139b7d478d593d11e6152e3f5bb53a0030a917e5a560907be90 (60387 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
@@ -35,6 +35,7 @@ accessibility:
       - 'listitem "Eligible: 96.5%, 848 of 879"': Eligible 96.5% (848)
       - 'listitem "Ineligible: 3.5%, 31 of 879"': Ineligible 3.5% (31)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:

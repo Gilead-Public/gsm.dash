@@ -1,5 +1,5 @@
 state: drill-in-scatter-plot (reports)
-dom: sha256 ef97f0584838aaca976f042674f28b576ed934c7b200e7d3f83a02f226098f0f (63468 characters)
+dom: sha256 9ff733550f090c709cb5ee9df7e51f3fe990ffd08783b0452aa3267083008ca7 (63529 characters)
 tooltip: none
 drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
   type undefined; labels: 
@@ -64,6 +64,7 @@ accessibility:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:

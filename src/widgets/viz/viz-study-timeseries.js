@@ -2,6 +2,7 @@
 import { registerWidget } from '../registry.js';
 import { chartConfig, clone, gsmVizApi, renderChart } from './adapter.js';
 import { esc, fmtInt, fmtPct } from '../../util/format.js';
+import { openOverlay } from '../overlay.js';
 
 // A metric's study rate at every snapshot (#17), drawn by gsm.viz's timeSeries as one study line.
 
@@ -57,17 +58,39 @@ function noteHtml(state, series) {
 }
 
 /**
- * The part's heading: its card's title, with what each point is in its hover.
+ * The part's heading: its card's title, with what each point is in its hover. None for a note without a title; a chart
+ * always has one, to hold its Full chart link.
  * @param {any} metric
  * @param {string | undefined} title
  */
 function headHtml(metric, title) {
-  if (!title) return '';
-  const tip = `<b>${esc(title)}</b><br>${esc(metric.Numerator ?? 'Numerator')} ÷ ${esc(metric.Denominator ?? 'Denominator')}, at each snapshot`;
+  if (title === undefined) return '';
+  const tip = `<b>${esc(title || metric.Metric)}</b><br>${esc(subtitle(metric))}`;
   return `<div class="sec-head ts-head" data-tip="${esc(tip)}"><div class="sub-h">${esc(title)}</div></div>`;
 }
 
+/** The full chart's height: up to 420px, less on a short screen, so the dialog fits. */
+const fullHeight = () => Math.max(160, Math.min(420, Math.floor(globalThis.innerHeight - 200)));
+
+/** What each point is. @param {any} metric */
+const subtitle = (metric) => `${metric.Numerator ?? 'Numerator'} ÷ ${metric.Denominator ?? 'Denominator'}, at each snapshot`;
+
 /**
+ * Draws the chart into `container`; returns what to destroy.
+ * @param {HTMLElement} container
+ * @param {{ studyId: string, metric: any }} data
+ * @param {SeriesRow[]} series
+ * @param {number} height
+ */
+const drawChart = (container, data, series, height) =>
+  renderChart(container, { chartName: 'timeSeries', title: data.metric.Abbreviation, height, caption: false }, (box) =>
+    gsmVizApi().timeSeries(box, chartRows(series), chartOptions(data.metric, data.studyId), [], null, null),
+  );
+
+/**
+ * Draws the series in its part: 240px tall in a Side by side panel, 190px in one column (Stacked, Bars, or a card of its
+ * own), unless `config.height` says otherwise. Once it has drawn, a Full chart link opens it at full width over the
+ * page; a chart that fails to draw leaves the adapter's placeholder and no link.
  * @param {any} el
  * @param {{ studyId: string, metric: any, series?: SeriesRow[] }} data
  * @param {{ height?: number, title?: string }} [config]
@@ -76,16 +99,28 @@ export function renderStudyTimeSeries(el, data, config = {}) {
   const series = data.series ?? [];
   const state = seriesState(series);
   el.dataset.state = 'ok';
-  const head = headHtml(data.metric, config.title);
   const table = seriesTableHtml(data.metric, series);
   if (state !== 'chart') {
-    el.innerHTML = `<div class="ts-widget" data-state="${state}">${head}${noteHtml(state, series)}${table}</div>`;
+    el.innerHTML = `<div class="ts-widget" data-state="${state}">${headHtml(data.metric, config.title)}${noteHtml(state, series)}${table}</div>`;
     return {};
   }
-  el.innerHTML = `<div class="ts-widget" data-state="chart">${head}<div class="ts-chart"></div>${table}</div>`;
-  return renderChart(el.querySelector('.ts-chart'), { chartName: 'timeSeries', title: data.metric.Abbreviation, height: config.height ?? 240, caption: false }, (container) =>
-    gsmVizApi().timeSeries(container, chartRows(series), chartOptions(data.metric, data.studyId), [], null, null),
+  el.innerHTML = `<div class="ts-widget" data-state="chart">${headHtml(data.metric, config.title ?? '')}<div class="ts-chart"></div>${table}</div>`;
+  const drawn = drawChart(el.querySelector('.ts-chart'), data, series, config.height ?? (el.closest?.('.card.panel.wide') ? 240 : 190));
+  if (!drawn.chart) return drawn;
+  el.querySelector('.ts-head').insertAdjacentHTML('beforeend', '<button type="button" class="ts-expand">Full chart ↗</button>');
+  el.querySelector('.ts-expand').addEventListener('click', (/** @type {MouseEvent} */ e) =>
+    openOverlay({
+      title: config.title ?? data.metric.Metric,
+      subtitle: subtitle(data.metric),
+      opener: /** @type {HTMLElement} */ (e.currentTarget),
+      draw: (body) => {
+        body.innerHTML = `<div class="ts-chart"></div>${table}`;
+        const { chart } = drawChart(/** @type {HTMLElement} */ (body.querySelector('.ts-chart')), data, series, fullHeight());
+        return () => chart?.destroy?.();
+      },
+    }),
   );
+  return drawn;
 }
 
 registerWidget({

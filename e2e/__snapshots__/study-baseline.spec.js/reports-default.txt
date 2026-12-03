@@ -1,5 +1,5 @@
 state: default (reports)
-dom: sha256 8dc78ff2ee6e19caab9e2466c0bdd28477436560c9410952119aefd715cde1f7 (60457 characters)
+dom: sha256 1da99ea596455ad95130e4f4db587a7951deba30b75bac4a89c5c6b3592f2691 (60518 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -35,6 +35,7 @@ accessibility:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:

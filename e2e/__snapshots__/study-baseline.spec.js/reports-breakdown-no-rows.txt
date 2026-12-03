@@ -1,5 +1,5 @@
 state: breakdown-no-rows (reports)
-dom: sha256 f54a63d09a74dbe054d102670422335097ccf5447bcdf216829990d73cae24ec (56954 characters)
+dom: sha256 0ad53f7162853476255e0e10a13b954d6b11122b2d32dbbd115f80c1c567272b (57015 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -35,6 +35,7 @@ accessibility:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:

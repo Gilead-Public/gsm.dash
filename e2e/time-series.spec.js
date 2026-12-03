@@ -2,6 +2,7 @@
 // The study time series (#17): ineligibility over time under Eligibility Status.
 import { expect, readData, test } from './fixtures/app.js';
 import { card } from './fixtures/tiles.js';
+import { trackCharts } from './fixtures/charts.js';
 import { expectedSeries } from '../test/qual/study-series.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -202,4 +203,111 @@ test('17.07: a chart that isn\'t between two breakdowns of a Side by side panel 
       expect(seen.parts.map((p) => p.box.top), `${what}: in configured order`).toEqual([...seen.parts.map((p) => p.box.top)].sort((x, y) => x - y));
     }
   }
+});
+
+/** @param {Page} page @param {string} id */
+const chartHeight = (page, id) => card(page, id).locator('.viz').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+
+test('17.07: under Stacked and Bars the chart follows Eligibility Status in one column, and under Separate it is a card of its own after it, 190px tall where it has a column to itself and 240px Side by side (#17)', async ({ app, page }) => {
+  await app.openStudy(study.StudyID);
+  await card(page, SERIES).locator('canvas').waitFor();
+  expect(await chartHeight(page, SERIES), 'Side by side').toBe(240);
+  for (const layout of ['stacked', 'bars']) {
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, `#eligibility=${layout}`);
+    await card(page, SERIES).locator('canvas').waitFor();
+    const parts = await page.locator('.card.panel[data-panel="eligibility"] .panel-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), Math.round(e.getBoundingClientRect().top)]));
+    expect(parts.map(([id]) => id), layout).toEqual(['eligibility-status', SERIES, 'ie-criteria']);
+    expect(parts.map(([, top]) => Number(top)), `${layout}: one under another`).toEqual(parts.map(([, top]) => Number(top)).sort((a, b) => a - b));
+    expect(await chartHeight(page, SERIES), layout).toBe(190);
+  }
+  await page.goto('about:blank');
+  await app.openStudy(study.StudyID, undefined, '#eligibility=separate');
+  await card(page, SERIES).locator('canvas').waitFor();
+  const cards = await page.locator('.tiles.cards > .card').evaluateAll((els) => els.map((e) => [...e.querySelectorAll('.panel-part[data-card]')].map((p) => p.getAttribute('data-card')).join(',')));
+  expect(cards.indexOf(SERIES), 'Separate: a card of its own after Eligibility Status').toBe(cards.indexOf('eligibility-status') + 1);
+  expect(await chartHeight(page, SERIES), 'separate').toBe(190);
+});
+
+test('17.07: Full chart opens the chart at full width over the page with its data table; Tab moves between the close button and the chart; Escape, the close button or the backdrop close it, destroying its chart, and focus returns to the link (#17)', async ({ app, page }) => {
+  await page.addInitScript(trackCharts);
+  await app.openStudy(study.StudyID);
+  await card(page, SERIES).locator('canvas').waitFor();
+  const live = () => page.evaluate(() => /** @type {any} */ (window).__liveCharts());
+  expect(await live(), 'the inline chart').toBe(1);
+  const link = card(page, SERIES).locator('.ts-expand');
+  await expect(link).toHaveText('Full chart ↗');
+  const dialog = page.locator('.chart-dialog[role="dialog"][aria-modal="true"]');
+  const focused = () => page.evaluate(() => document.activeElement?.className ?? '');
+  const want = expectedTable(expectedSeries(snapshotsOf(study), study.StudyID, IE.MetricID));
+  for (const how of ['Escape', 'close button', 'backdrop']) {
+    await link.click();
+    await expect(dialog, how).toBeVisible();
+    await expect(dialog.locator('#chart-dialog-title')).toHaveText('Ineligibility Over Time');
+    await dialog.locator('canvas').waitFor();
+    expect(await live(), `${how}: the full chart is live`).toBe(2);
+    const points = await dialog.locator('canvas').evaluate((c) => /** @type {any} */ (c).chart.data.datasets.find((/** @type {any} */ d) => d.purpose === 'highlight').data.length);
+    expect(points, 'every snapshot').toBe(study.snapshots.length);
+    expect(await dialog.locator('table.sr-only tbody tr').evaluateAll((rows) => rows.map((r) => [...r.children].map((c) => c.textContent?.trim() ?? ''))), 'its data table').toEqual(want);
+    const [wide, narrow] = [await dialog.locator('.viz').boundingBox(), await card(page, SERIES).locator('.viz').boundingBox()];
+    expect(/** @type {any} */ (wide).width, 'wider than the part').toBeGreaterThan(2 * /** @type {any} */ (narrow).width);
+    expect(await focused(), 'focus in the dialog').toBe('chart-dialog-close');
+    await page.keyboard.press('Tab');
+    expect(await focused(), 'Tab: the chart and its data').toBe('chart-dialog-body');
+    await page.keyboard.press('Tab');
+    expect(await focused(), 'Tab again: back to the close button').toBe('chart-dialog-close');
+    if (how === 'Escape') await page.keyboard.press('Escape');
+    else if (how === 'close button') await dialog.locator('.chart-dialog-close').click();
+    else await page.mouse.click(5, 5);
+    await expect(page.locator('.chart-overlay'), how).toHaveCount(0);
+    expect(await focused(), `${how}: focus back on the link`).toBe('ts-expand');
+    await expect.poll(live, `${how}: the full chart destroyed`).toBe(1);
+  }
+});
+
+test('17.07: on a short screen the Full chart dialog fits the viewport, its chart shorter, and what doesn\'t fit scrolls by keyboard (#17)', async ({ app, page }) => {
+  await app.openStudy(study.StudyID);
+  await card(page, SERIES).locator('canvas').waitFor();
+  const dialog = page.locator('.chart-dialog');
+  // [viewport height, the full chart's height (420px less on a short screen, 160px at least), whether the dialog overflows]
+  for (const [height, chartTall, overflows] of /** @type {Array<[number, number, boolean]>} */ ([[480, 280, false], [360, 160, false], [220, 160, true]])) {
+    await page.setViewportSize({ width: 1000, height });
+    await card(page, SERIES).locator('.ts-expand').click();
+    await dialog.locator('canvas').waitFor();
+    expect(await dialog.locator('.viz').evaluate((e) => Math.round(e.getBoundingClientRect().height)), `${height}px: the chart's height`).toBe(chartTall);
+    const box = /** @type {{ y: number, height: number }} */ (await dialog.boundingBox());
+    expect(box.y, `${height}px: the dialog's top on screen`).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, `${height}px: its bottom on screen`).toBeLessThanOrEqual(height);
+    expect((await dialog.evaluate((d) => d.scrollHeight - d.clientHeight)) > 1, `${height}px: overflows`).toBe(overflows);
+    if (overflows) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect.poll(() => dialog.evaluate((d) => Math.round(d.scrollHeight - d.clientHeight - d.scrollTop)), `${height}px: End scrolls to the bottom`).toBeLessThanOrEqual(1);
+    }
+    const chart = /** @type {{ y: number, height: number }} */ (await dialog.locator('.viz').boundingBox());
+    expect(chart.y + chart.height, `${height}px: the chart's foot in view`).toBeLessThanOrEqual(box.y + box.height + 1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.chart-overlay')).toHaveCount(0);
+  }
+});
+
+test('17.07: Full chart is offered only once the chart has drawn: a chart that can\'t draw keeps its placeholder and no link (#17)', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    /** @type {any} */
+    let api;
+    Object.defineProperty(window, 'gsmViz', {
+      configurable: true,
+      get: () => api,
+      set(value) {
+        value.default.timeSeries = () => {
+          throw new Error('cannot draw here');
+        };
+        api = value;
+      },
+    });
+  });
+  await app.openStudy(study.StudyID);
+  await expect(card(page, SERIES).locator('.viz-placeholder'), 'the adapter\'s placeholder').toBeVisible();
+  await expect(card(page, SERIES).locator('.ts-expand'), 'no Full chart link').toHaveCount(0);
+  await expect(card(page, SERIES).locator('.sub-h'), 'the heading stays').toHaveText('Ineligibility Over Time');
 });

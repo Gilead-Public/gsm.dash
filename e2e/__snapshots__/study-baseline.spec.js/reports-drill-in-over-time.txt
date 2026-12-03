@@ -1,5 +1,5 @@
 state: drill-in-over-time (reports)
-dom: sha256 12e292cb8d854823e8f317b4f59d81e5f2c1a3b4b53ba7550e49554911d7ebb6 (63467 characters)
+dom: sha256 fe12e8c3f94d37b0138781487195a5bad4eb3395c5e95e292fd5cb001454e6e7 (63528 characters)
 tooltip: none
 drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   type undefined; labels: 2026-02-28 | 2026-03-31 | 2026-04-30 | 2026-05-31 | 2026-06-30
@@ -65,6 +65,7 @@ accessibility:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:

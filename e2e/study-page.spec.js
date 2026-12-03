@@ -2,6 +2,7 @@
 // Characterization of the study page, written against its markup contract (class names and data attributes): the
 // panels the configuration lists (#10, #32), the visit scrubber and the chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
+import { trackCharts } from './fixtures/charts.js';
 import { card, CHARTS, DEFAULT_CARDS, panelOf, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
@@ -120,36 +121,6 @@ test('the study page sits in the app shell: brand, inside the page margins', asy
   expect(content?.x ?? 0, 'inside the page margins').toBeGreaterThanOrEqual(20);
 });
 
-/** Counts the gsm.viz charts the page has made and not destroyed, by wrapping the bundle's chart functions as it loads. */
-function trackCharts() {
-  const live = new Set();
-  /** @type {any} */
-  let api;
-  Object.defineProperty(window, 'gsmViz', {
-    configurable: true,
-    get: () => api,
-    set(value) {
-      const charts = value.default;
-      for (const [name, make] of Object.entries(charts)) {
-        if (typeof make !== 'function') continue;
-        charts[name] = (/** @type {any[]} */ ...args) => {
-          const chart = make(...args);
-          if (typeof chart?.destroy === 'function') {
-            live.add(chart);
-            const destroy = chart.destroy.bind(chart);
-            chart.destroy = () => {
-              live.delete(chart);
-              return destroy();
-            };
-          }
-          return chart;
-        };
-      }
-      api = value;
-    },
-  });
-  /** @type {any} */ (window).__liveCharts = () => live.size;
-}
 
 test('12.02: switching the drill-in between cards and between chart tabs leaves one live gsm.viz chart per chart shown (#12)', async ({ app, page }) => {
   await page.addInitScript(trackCharts);

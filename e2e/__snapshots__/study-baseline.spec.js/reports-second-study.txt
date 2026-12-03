@@ -1,5 +1,5 @@
 state: second-study (reports)
-dom: sha256 f1ce778bbde5683daf7a8059b6c55d611b11e703d9fda514c4ef42137e21c706 (60326 characters)
+dom: sha256 db852b2dcb498139b7d478d593d11e6152e3f5bb53a0030a917e5a560907be90 (60387 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -35,6 +35,7 @@ accessibility:
       - 'listitem "Eligible: 96.5%, 848 of 879"': Eligible 96.5% (848)
       - 'listitem "Ineligible: 3.5%, 31 of 879"': Ineligible 3.5% (31)
 - text: Ineligibility Over Time
+- button "Full chart ↗"
 - table "Eligibility at each snapshot":
   - caption: Eligibility at each snapshot
   - rowgroup:
