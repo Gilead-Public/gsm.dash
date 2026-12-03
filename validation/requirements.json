@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "90189edea472606da2d1f401d74ee8773694475ee09808a8f8003b59173cdc6e",
+  "hash": "3e6e4403bd9578a1740fe83435ef4f6db39fbec0103d2b1770a2e9b1625ef356",
   "issues": [
     {
       "number": 8,
@@ -459,12 +459,12 @@
       "title": "Add a reusable time-series widget, first for ineligibility over time",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- A time-series widget that plots the configured metric's study-level result (percent, with n/N) against snapshot date.\n- For a site-level metric, the study-level value is the dashboard's study rollup of its site results (Σ numerator / Σ denominator). A study-level metric is plotted as published.\n- **Default configuration:** `kri0014`, ineligible ÷ enrolled, as #52's `time-series` widget in a full-width row of the Eligibility panel, below its status and criteria.\n- **What it draws:** the study line and its points. A point's hover gives its snapshot date, ineligible, enrolled and the rate. No study-distribution overlay and no flag legend.\n- **History:** every snapshot the study document carries, with date labels thinned to stay legible.\n- Built on the gsm.viz `timeSeries` module. A study-line-only mode is a gsm.viz change, through its process.\n- An empty state for a study with a single snapshot.\n\n**Out:**\n- Making past snapshots available to the render step. That's a deployment dependency: it needs read access to the snapshot history.\n- Any new eligibility calculation.",
+      "scopeSection": "**In:**\n- **What it plots:** a configured site-level proportion's study rate (percent) at each snapshot: the dashboard's study rollup of its site results (Σ numerator ÷ Σ denominator).\n- **Exposure metrics:** a metric reported per 28 days of exposure is a rate per day, not a proportion, so it isn't plotted: its widget shows the placeholder of #12, naming the metric and the reason.\n- **Default configuration:** `kri0014`, ineligible ÷ enrolled, as #52's `time-series` widget in the Eligibility panel, directly under Eligibility Status and one column wide; I/E Criteria keeps the other column. Under the Admin panel's Eligibility layouts (#46) it follows Status: Stacked, Status then a shorter chart then Criteria; Separate, a card of its own after Eligibility Status; Bars, under the bars.\n- **Full chart:** a \"Full chart ↗\" link opens the same chart at full width over the page. Escape or × closes it, and focus returns to the link.\n- **What it draws:** the study line and its points, the rate in %. A point's hover gives its snapshot date, the rate, ineligible and enrolled. No study-distribution overlay and no legend, so no flag entry, \"No Flag\" included.\n- **Style:** the dashboard's colours (line, points, text, grid, tooltip) and font in the light and dark themes, redrawn when the theme changes.\n- **History:** every snapshot the study document carries, each on the axis, with date labels thinned to stay legible.\n- **Snapshots without a usable rate:** a rate is usable when the snapshot's pooled denominator is above 0.\n  - A snapshot with no results for the metric, or with a pooled denominator of 0, keeps its date on the axis as a gap: no point, a break in the line, nothing to hover. A rate of 0% with enrolled participants is a point.\n  - An accessible table lists every snapshot with its ineligible and enrolled counts and its rate, \"—\" where the rate isn't usable.\n- **States:** with no usable rate in any snapshot (a single snapshot with no data included), a note says no rate is available yet, and no chart is drawn. A study with one snapshot and a usable rate shows a note with its rate, ineligible and enrolled. Two or more snapshots with at least one usable rate show the chart.\n- Built on the gsm.viz `timeSeries` module, from the release with the changes in Gilead-Public/gsm.viz#645 (the rate as a percentage, no empty interval line, the legend off, gaps kept as gaps, style options).\n\n**Out:**\n- Study-level metrics plotted as published, and exposure metrics plotted per 28 days: separate issues if they are needed.\n- Making past snapshots available to the render step. That's a deployment dependency: it needs read access to the snapshot history.\n- Any new eligibility calculation.",
       "criteria": [
         {
           "id": "17.01",
-          "text": "The plotted values equal the configured metric's study-level values at each snapshot, computed independently from the fixture (test).",
-          "sha256": "39e218057a5638f3131655b057c0a6bda4686def3c4a2f7b25448c7f1261fb49",
+          "text": "The plotted values equal the configured metric's study rate at each snapshot (Σ numerator ÷ Σ denominator of its site results), computed independently from the fixture (test).",
+          "sha256": "01589fdce5c5be23fb5eb7453ee1d39c1de27dfc6d47cae7112f7278a3d9932b",
           "kind": "unit",
           "reviewed": false
         },
@@ -477,15 +477,15 @@
         },
         {
           "id": "17.03",
-          "text": "The single-snapshot and missing-metric states are tested.",
-          "sha256": "649216ca4ad813475a837a699a8e90874e9fef9215ed454a8d5a6d6f72c8a5da",
+          "text": "Each state is tested: no usable rate in any snapshot (a single snapshot with no data included) shows a note and no chart; one snapshot with a usable rate shows a note with its rate, ineligible and enrolled; a snapshot with no results, or with a pooled denominator of 0, is a gap with no point, distinct from a 0% point, and the accessible table gives its counts and \"—\"; a missing metric, or an exposure metric, shows the placeholder of #12 (test).",
+          "sha256": "220b0f51eac0f713a7d81cdf584d25f5e128654fd4322bd9ab6ceb4b255c06f4",
           "kind": "unit",
           "reviewed": false
         },
         {
           "id": "17.04",
-          "text": "A second metric renders from configuration alone (test).",
-          "sha256": "2e6fcb7f5d20df0a7e4368a0db9e58840b0089499bc22afeb86c607999174df1",
+          "text": "A second site-level proportion, `strat0001`, renders from configuration alone (test).",
+          "sha256": "8aaaba84e59733d524e446cb38d22833136212eabac8a0be4a092fdd8fc9edd1",
           "kind": null,
           "reviewed": false
         },
@@ -498,15 +498,15 @@
         },
         {
           "id": "17.06",
-          "text": "The chart shows the study line and its points only, with no distribution overlay or flag legend; each point's hover gives ineligible, enrolled and the rate (test).",
-          "sha256": "5bfe45c5ae18d7337f5227916416e673388f686979fd9eb545222d9ac9647437",
+          "text": "The chart shows the study line and its points only, the rate in %, with no distribution overlay and no legend, so no flag entry, \"No Flag\" included; it takes the dashboard's colours and font in the light and dark themes; each point's hover gives its snapshot date, the rate, ineligible and enrolled, and a gap has none (test).",
+          "sha256": "b5cecbbd2aacf4aa55457d9663ad394d166c66a9d01458119992fecf137fdafe",
           "kind": null,
           "reviewed": false
         },
         {
           "id": "17.07",
-          "text": "By default the chart is a full-width row of the Eligibility panel, below its status and criteria, and plots every snapshot in the study document (test).",
-          "sha256": "3a359d7dd9662b06bc4bb07400088125a40969f7162c95c81906b916a0f55101",
+          "text": "By default the chart sits in the Eligibility panel directly under Eligibility Status, one column wide, with I/E Criteria in the other column and no card taller than without it; under Stacked (a shorter chart), Separate and Bars it follows Status; it plots every snapshot in the study document; \"Full chart ↗\" opens it at full width, and Escape closes it (test).",
+          "sha256": "27c6fe2c49939a47822142eca9fe3651670179e53ec1b47692f9a02a88fdf9b7",
           "kind": null,
           "reviewed": false
         }
