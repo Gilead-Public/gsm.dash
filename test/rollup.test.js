@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { selectLatestSnapshots, poolResults, flagDistribution, bucketStudies, filterStudies, studyValue } from '../src/data/rollup.js';
+import { selectLatestSnapshots, poolResults, bucketStudies, filterStudies, studyValue } from '../src/data/rollup.js';
 import { PortfolioStore } from '../src/data/store.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 
@@ -39,27 +39,6 @@ describe('poolResults', () => {
 
   it('returns null rate on zero denominator', () => {
     expect(poolResults([{ StudyID: 'A', Numerator: 0, Denominator: 0 }]).Rate).toBeNull();
-  });
-});
-
-describe('flagDistribution', () => {
-  it('buckets by |flag| and counts NA distinctly, inside the share denominator', () => {
-    const d = flagDistribution([
-      { Flag: -2 },
-      { Flag: 2 },
-      { Flag: 1 },
-      { Flag: -1 },
-      { Flag: 0 },
-      { Flag: 0 },
-      { Flag: null },
-      { Flag: null },
-    ]);
-    expect(d).toMatchObject({ red: 2, amber: 2, green: 2, na: 2, total: 8 });
-    expect(d.share).toBeCloseTo(4 / 8); // NA included in the denominator
-  });
-
-  it('handles empty input', () => {
-    expect(flagDistribution([]).share).toBe(0);
   });
 });
 

@@ -17,7 +17,8 @@ export function Widget({ def, store, studyId, metricId, config, version, classNa
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !def.fits || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setBox(`${el.clientWidth}x${el.clientHeight}`));
+    // Fractional sizes, so a change of less than a pixel still redraws a widget whose fit turns on it.
+    const observer = new ResizeObserver(([entry]) => setBox(`${entry.contentRect.width}x${entry.contentRect.height}`));
     observer.observe(el);
     return () => observer.disconnect();
   }, [def]);

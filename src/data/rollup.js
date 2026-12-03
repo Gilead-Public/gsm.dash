@@ -36,26 +36,29 @@ export function poolResults(rows) {
   return { Numerator: num, Denominator: den, Rate: den > 0 ? num / den : null, NumStudies: studyIDs.size };
 }
 
+/** The flag levels, from furthest below expected to furthest above, then sites without a flag. */
+export const FLAG_LEVELS = /** @type {const} */ (['red-below', 'amber-below', 'green', 'amber-above', 'red-above', 'na']);
+
 /**
- * Site flag distribution. NA (Flag null/undefined — non-evaluable sites) is a
- * distinct bucket and is INCLUDED in the share denominator; the prototype
- * silently excluded it and we surface it instead.
- * @param {Array<{Flag: (number|null)}>} siteRows
+ * A metric's sites at each flag level: red is |flag| 2, amber |flag| 1 and green 0, the sign telling below expected
+ * from above. A site without a flag can't be evaluated; it is `na`, and counts in the total.
+ * @param {Array<{ Flag: number | null }>} siteRows
+ * @returns {Record<(typeof FLAG_LEVELS)[number] | 'total', number>}
  */
-export function flagDistribution(siteRows) {
-  const d = { red: 0, amber: 0, green: 0, na: 0 };
+export function flagLevels(siteRows) {
+  const d = { 'red-below': 0, 'amber-below': 0, green: 0, 'amber-above': 0, 'red-above': 0, na: 0, total: siteRows.length };
   for (const { Flag } of siteRows) {
     if (Flag == null) d.na += 1;
-    else if (Math.abs(Flag) >= 2) d.red += 1;
-    else if (Math.abs(Flag) >= 1) d.amber += 1;
+    else if (Math.abs(Flag) >= 2) d[Flag < 0 ? 'red-below' : 'red-above'] += 1;
+    else if (Math.abs(Flag) >= 1) d[Flag < 0 ? 'amber-below' : 'amber-above'] += 1;
     else d.green += 1;
   }
-  return withShare(d);
+  return d;
 }
 
 /**
- * The same distribution from site counts per flag value (keys -2, -1, 0, 1, 2 and NA), as the portfolio summary
- * stores them.
+ * Sites by |flag| from site counts per flag value (keys -2, -1, 0, 1, 2 and NA), as the portfolio summary stores them.
+ * Sites without a flag are their own bucket and count in the flagged share's denominator.
  * @param {Record<string, number>} counts
  */
 export function flagDistributionFromCounts(counts) {

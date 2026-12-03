@@ -63,7 +63,7 @@ test.describe('study page behaviour', () => {
       await expect(page.locator('.ref-problem')).toHaveCount(0);
       for (const c of hash ? TRACKER_CARDS : DEFAULT_CARDS) {
         const body = card(page, c.id).locator('.part-body');
-        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li', table: '.sum-table tbody tr', series: '.ts-widget canvas' }[c.kind];
+        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-bar > i', table: '.sum-table tbody tr', series: '.ts-widget canvas' }[c.kind];
         await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
       }
     }
@@ -178,7 +178,7 @@ test.describe('site-flag counts on the study view', () => {
       await expect(page.locator('.card.panel .panel-part.kri'), `${what}: every flag-status widget`).toHaveCount(kris.length);
       for (const c of kris) {
         await expect(card(page, c.id).locator('.flag-bar'), `${what}: ${c.id}'s one flag bar`).toHaveCount(1);
-        await expect(card(page, c.id).locator('.flag-key li[data-flag]').first(), `${what}: ${c.id}'s flag counts`).toBeVisible();
+        await expect(card(page, c.id).locator('.flag-bar > i[data-flag] .n').first(), `${what}: ${c.id}'s flag counts`).toBeVisible();
       }
       expect(await strayFlagMarks(page), `${what}: flag counts outside a flag-status widget`).toEqual([]);
       expect(await otherText(page), what).not.toMatch(FLAG_VIEW_TEXT);

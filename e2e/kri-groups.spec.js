@@ -3,7 +3,7 @@
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta} MetricMeta */
 /** @typedef {MetricMeta & { ID: string, Metric: string }} Meta */
-import { pooled, shownMetrics } from '../test/qual/pooling.js';
+import { pooled, shownMetrics, signedFlags } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, shownCards, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
@@ -21,6 +21,17 @@ const metricOf = (id) => /** @type {Meta} */ (shown.find((m) => m.ID === id));
 const int = (/** @type {number} */ x) => x.toLocaleString('en-US');
 const one = (/** @type {number} */ x) => x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct = (/** @type {number} */ x) => `${(x * 100).toFixed(1)}%`;
+/** Each flag level as the bar names it, with the flag value it counts: none for na. */
+const LEVELS = /** @type {const} */ ([
+  ['red-below', '-2', 'Red, below expected'],
+  ['amber-below', '-1', 'Amber, below expected'],
+  ['green', '0', 'Green'],
+  ['amber-above', '1', 'Amber, above expected'],
+  ['red-above', '2', 'Red, above expected'],
+  ['na', 'na', 'No flag'],
+]);
+/** Sites by flag value, keyed by level. @param {Record<string, number>} signed */
+const byLevel = (signed) => Object.fromEntries(LEVELS.map(([key, value]) => [key, signed[value]]));
 
 /**
  * Per-metric `WidgetConfigs['kri-summary']` overrides, keyed by metric ID.
@@ -43,15 +54,15 @@ const configure = (configs) => ({
  */
 function expectedKri(m, of, asOf) {
   const p = pooled(readData, [of], m.MetricID, asOf);
+  const levels = signedFlags(readData, of, m.MetricID, asOf);
   const per28 = m.Display === 'per_28d';
-  const total = p.flags.red + p.flags.amber + p.flags.green + p.flags.na;
-  const flags = /** @type {const} */ ([['red', 'Red'], ['amber', 'Amber'], ['green', 'Green'], ['na', 'No flag']]);
+  const total = Object.values(levels).reduce((sum, n) => sum + n, 0);
   return {
     rate: p.rate === null ? '—' : per28 ? (p.rate * 28).toFixed(2) : pct(p.rate),
     unit: per28 ? 'per 28 days' : null,
     nd: `${int(p.numerator)} / ${per28 ? one(p.denominator / 28) : int(p.denominator)}`,
-    flags: flags.map(([key, label]) => [key, label, String(p.flags[key]), total ? pct(p.flags[key] / total) : '—']),
-    // The card's header gives the rate and n / N; its body only the flag counts.
+    flags: LEVELS.filter(([, value]) => levels[value] > 0).map(([key, value, label]) => [key, label, String(levels[value]), String(total), pct(levels[value] / total), true]),
+    // The card's header gives the rate and n / N; its body only the flag bar.
     body: [],
   };
 }
@@ -59,7 +70,8 @@ function expectedKri(m, of, asOf) {
 
 /**
  * What one metric's flag-status widget shows, on its own panel or in its block of a category panel (#32): its value
- * and its flag bar's key, each flag's count and share, read from visible elements only.
+ * and, for each segment of its flag bar, its level, and its hover's name, count, total and share, and whether a count
+ * drawn inside it agrees; the value and the body's other text read from visible elements only.
  * @param {Page} page
  * @param {string} id The metric's catalog ID, which is its flag-status widget's id.
  */
@@ -74,11 +86,12 @@ async function readKri(page, id) {
     const shownEl = (/** @type {Element | null} */ e) => Boolean(e?.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
     const text = (/** @type {Element | null} */ e) => (shownEl(e) ? (e?.textContent?.trim() ?? null) : null);
     return {
-      flags: [...el.querySelectorAll('.flag-key li')].map((li) => {
-        const [, share, count] = /^(\S+) \((\d+)\)$/.exec(text(li.querySelector('.v')) ?? '') ?? [];
-        return [li.getAttribute('data-flag'), text(li.querySelector('.lbl')), count ?? null, share ?? null];
+      flags: [...el.querySelectorAll('.flag-bar [data-flag]')].map((seg) => {
+        const [, label, count, total, share] = /^<b>(.*)<\/b><br>(\d+) of (\d+) sites \((\S+)\)$/.exec(seg.getAttribute('data-tip') ?? '') ?? [];
+        const inside = text(seg.querySelector('.n'));
+        return [seg.getAttribute('data-flag'), label ?? null, count ?? null, total ?? null, share ?? null, inside === null || inside === count];
       }),
-      body: [...(el.querySelector('.part-body')?.querySelectorAll('*') ?? [])].filter((e) => !e.closest('.flag-key') && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()) && shownEl(e)).map((e) => text(e)),
+      body: [...(el.querySelector('.part-body')?.querySelectorAll('*') ?? [])].filter((e) => !e.closest('.flag-bar') && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()) && shownEl(e)).map((e) => text(e)),
     };
   });
   return { ...value, ...widget };
@@ -150,21 +163,21 @@ const barOf = (page, id) =>
   }));
 
 /**
- * The segments a bar of the given width should draw: each flag with sites, in order, as wide as its share of all the
- * sites of the room the gaps leave.
- * @param {{ red: number, amber: number, green: number, na: number }} flags
+ * The segments a bar of the given width should draw: each flag level with sites, in order, as wide as its share of all
+ * the sites of the room the gaps leave.
+ * @param {Record<string, number>} flags Sites by level.
  * @param {number} width
  * @param {number} gap
  */
 const expectedSegments = (flags, width, gap) => {
-  const drawn = /** @type {const} */ (['red', 'amber', 'green', 'na']).filter((k) => flags[k] > 0);
+  const drawn = LEVELS.map(([key]) => key).filter((k) => flags[k] > 0);
   const total = drawn.reduce((sum, k) => sum + flags[k], 0);
   const room = width - gap * (drawn.length - 1);
   return drawn.map((k) => /** @type {[string, number]} */ ([k, (flags[k] / total) * room]));
 };
 
 test.describe('the flag-status widgets', () => {
-  test('32.01: every compact widget\'s rate, n / N and site counts and percentages per flag equal an independent pooling of the site rows, at the latest snapshot (#32)', async ({ app, page }) => {
+  test('32.01: every compact widget\'s rate, n / N and site counts and percentages per flag level equal an independent pooling of the site rows, at the latest snapshot (#32)', async ({ app, page }) => {
     let compared = 0;
     for (const of of [studies[0], studies[3]]) {
       await app.openStudy(of.StudyID);
@@ -177,8 +190,8 @@ test.describe('the flag-status widgets', () => {
     expect(compared).toBe(2 * KRIS.length);
   });
 
-  test('32.01: each flag bar\'s segments are as wide as their flags\' shares of the sites, in a category panel and on a metric\'s own panel, even for one site of 1,000 (#32)', async ({ app, page }) => {
-    /** @param {string} what @param {Record<string, { red: number, amber: number, green: number, na: number }>} flagsById */
+  test('32.01: each flag bar\'s segments are as wide as their flag levels\' shares of the sites, in a category panel and on a metric\'s own panel, even for one site of 1,000 (#32)', async ({ app, page }) => {
+    /** @param {string} what @param {Record<string, Record<string, number>>} flagsById */
     const check = async (what, flagsById) => {
       for (const [id, flags] of Object.entries(flagsById)) {
         const bar = await barOf(page, id);
@@ -188,7 +201,7 @@ test.describe('the flag-status widgets', () => {
       }
     };
     await app.openStudy(study.StudyID);
-    await check('the example data', Object.fromEntries(KRIS.map((id) => [id, pooled(readData, [study], metricOf(id).MetricID, null).flags])));
+    await check('the example data', Object.fromEntries(KRIS.map((id) => [id, byLevel(signedFlags(readData, study, metricOf(id).MetricID, null))])));
 
     // One red site of 1,000, on kri0005's and kri0001's blocks of a category panel, then on their own panels.
     const uneven = ['kri0005', 'kri0001'];
@@ -202,7 +215,7 @@ test.describe('the flag-status widgets', () => {
         }
       },
     };
-    const want = Object.fromEntries(uneven.map((id) => [id, { red: 1, amber: 0, green: 999, na: 0 }]));
+    const want = Object.fromEntries(uneven.map((id) => [id, byLevel({ '-2': 0, '-1': 0, 0: 999, 1: 0, 2: 1, na: 0 })]));
     for (const [hash, where] of [['', '.card.panel.category .panel-block'], [SEPARATE, '.card.panel:not(.category)']]) {
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, thousand, hash);
