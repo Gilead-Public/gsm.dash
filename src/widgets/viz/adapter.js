@@ -24,10 +24,18 @@ export function chartConfig(metric, overrides = {}) {
 export const clone = (rows) => (rows ?? []).map((r) => ({ ...r }));
 
 /**
+ * A chart's height in pixels. Catalog widget options reach it unvalidated and it is written into markup, so anything
+ * but a finite, positive number takes the default.
+ * @param {unknown} height
+ */
+export const chartHeight = (height) => (typeof height === 'number' && Number.isFinite(height) && height > 0 ? height : 320);
+
+/**
  * Render a gsm.viz chart into `el` with a caption; on failure show a
  * placeholder naming the chart and the error. Returns { chart } for cleanup.
  */
-export function renderChart(el, { chartName, title, height = 320 }, draw) {
+export function renderChart(el, { chartName, title, height: requested }, draw) {
+  const height = chartHeight(requested);
   el.innerHTML = `<div class="viz" style="height:${height}px"></div><div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>`;
   const container = el.querySelector('.viz');
   try {
