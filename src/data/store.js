@@ -543,14 +543,31 @@ export class PortfolioStore extends EventTarget {
     return study.snapshots.flatMap((date) => this.siteRows(studyId, date, metricId));
   }
 
-  /** The study's pooled rate at each of its snapshots up to the visit shown (#32's sparkline). */
-  studyTrend(studyId, metricId, upTo = this.latestDate(studyId)) {
+  /**
+   * One row per snapshot the study carries, whichever one the page shows (`asOf`), in gsm.viz's results shape, for the
+   * time-series widget (#17): the metric's site rows pooled as `studyRollup` pools them. A snapshot without the
+   * metric's site rows has no counts; one whose pooled denominator is 0 keeps its numerator. Either has no Metric.
+   * Score and Flag are null: a pooled rate has neither.
+   */
+  studySeries(studyId, metricId) {
     const study = this.studies.find((s) => s.StudyID === studyId);
-    if (!study || upTo == null) return [];
+    if (!study) return [];
     return [...study.snapshots]
-      .filter((date) => date <= upTo)
       .sort()
-      .map((date) => ({ date, rate: this.studyRollup(studyId, date, metricId)?.Metric ?? null }));
+      .map((date) => {
+        const pooled = this.studyRollup(studyId, date, metricId);
+        return {
+          GroupID: studyId,
+          GroupLevel: 'Study',
+          MetricID: metricId,
+          SnapshotDate: date,
+          Numerator: pooled?.Numerator ?? null,
+          Denominator: pooled?.Denominator ?? null,
+          Metric: pooled?.Metric ?? null,
+          Score: null,
+          Flag: null,
+        };
+      });
   }
 
   siteRows(studyId, date, metricId) {
