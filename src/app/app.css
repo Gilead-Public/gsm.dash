@@ -363,6 +363,11 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .panel.wide[data-columns="1"] > .tile-body.panel-parts { grid-template-columns: minmax(0, 1fr); }
 .panel.wide[data-columns="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
 .panel.wide:not(.category) > .panel-parts > :is(.panel-part.kri, .panel-part.summary) { grid-column: 1 / -1; }
+/* A time series spans the panel (#17); between two breakdowns, as Eligibility has it, it sits under the first and the
+   other runs beside both. */
+.panel.wide:not(.category) > .panel-parts > .panel-part.series { grid-column: 1 / -1; }
+.panel.wide:not(.category) > .panel-parts:has(> .panel-part.breakdown:first-child + .panel-part.series + .panel-part.breakdown:last-child) > .panel-part.series { grid-column: 1; grid-row: 2; }
+.panel.wide:not(.category) > .panel-parts:has(> .panel-part.breakdown:first-child + .panel-part.series + .panel-part.breakdown:last-child) > .panel-part:last-child { grid-column: 2; grid-row: 1 / span 2; }
 @container (width < 652px) {
   .tile.card.panel.wide { grid-column: auto; }
   .panel.wide > .tile-body.panel-parts { display: flex; flex-direction: column; }
@@ -446,6 +451,7 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .viz-placeholder .mono { font-size: 12px; color: #55605b; max-width: 60ch; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ts-note { margin: 4px 0; font-size: 13px; color: var(--ink-2); }
+.ts-head { margin-bottom: 4px; }
 .viz-placeholder .muted { font-size: 12.5px; color: #7d8883; }
 .viz-cap { font-size: 11px; color: var(--ink-3); margin-top: 6px; font-family: "IBM Plex Mono", monospace; }
 .small { font-size: 13px; }

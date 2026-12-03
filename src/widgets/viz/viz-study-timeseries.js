@@ -57,20 +57,33 @@ function noteHtml(state, series) {
 }
 
 /**
+ * The part's heading: its card's title, with what each point is in its hover.
+ * @param {any} metric
+ * @param {string | undefined} title
+ */
+function headHtml(metric, title) {
+  if (!title) return '';
+  const tip = `<b>${esc(title)}</b><br>${esc(metric.Numerator ?? 'Numerator')} ÷ ${esc(metric.Denominator ?? 'Denominator')}, at each snapshot`;
+  return `<div class="sec-head ts-head" data-tip="${esc(tip)}"><div class="sub-h">${esc(title)}</div></div>`;
+}
+
+/**
  * @param {any} el
  * @param {{ studyId: string, metric: any, series?: SeriesRow[] }} data
- * @param {{ height?: number }} [config]
+ * @param {{ height?: number, title?: string }} [config]
  */
 export function renderStudyTimeSeries(el, data, config = {}) {
   const series = data.series ?? [];
   const state = seriesState(series);
+  el.dataset.state = 'ok';
+  const head = headHtml(data.metric, config.title);
   const table = seriesTableHtml(data.metric, series);
   if (state !== 'chart') {
-    el.innerHTML = `<div class="ts-widget" data-state="${state}">${noteHtml(state, series)}${table}</div>`;
+    el.innerHTML = `<div class="ts-widget" data-state="${state}">${head}${noteHtml(state, series)}${table}</div>`;
     return {};
   }
-  el.innerHTML = `<div class="ts-widget" data-state="chart"><div class="ts-chart"></div>${table}</div>`;
-  return renderChart(el.querySelector('.ts-chart'), { chartName: 'timeSeries', title: data.metric.Abbreviation, height: config.height ?? 250 }, (container) =>
+  el.innerHTML = `<div class="ts-widget" data-state="chart">${head}<div class="ts-chart"></div>${table}</div>`;
+  return renderChart(el.querySelector('.ts-chart'), { chartName: 'timeSeries', title: data.metric.Abbreviation, height: config.height ?? 240, caption: false }, (container) =>
     gsmVizApi().timeSeries(container, chartRows(series), chartOptions(data.metric, data.studyId), [], null, null),
   );
 }
@@ -81,4 +94,5 @@ registerWidget({
   version: '0.1.0',
   dataSpec: { series: 'self' },
   render: renderStudyTimeSeries,
+  appliesTo: (/** @type {any} */ metric) => (metric?.Display === 'per_28d' ? 'it is reported per 28 days of exposure, and this chart plots proportions' : null),
 });

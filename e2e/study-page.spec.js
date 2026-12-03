@@ -62,7 +62,7 @@ test.describe('study page behaviour', () => {
       await expect(page.locator('.ref-problem')).toHaveCount(0);
       for (const c of hash ? TRACKER_CARDS : DEFAULT_CARDS) {
         const body = card(page, c.id).locator('.part-body');
-        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li', table: '.sum-table tbody tr' }[c.kind];
+        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li', table: '.sum-table tbody tr', series: '.ts-widget canvas' }[c.kind];
         await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
       }
     }
@@ -155,18 +155,23 @@ test('12.02: switching the drill-in between cards and between chart tabs leaves 
   await page.addInitScript(trackCharts);
   await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
   const charts = () => page.evaluate(() => ({ live: /** @type {any} */ (window).__liveCharts(), shown: document.querySelectorAll('.viz canvas').length }));
+  // The page's own gsm.viz charts, the time series (#17), before any drill-in: each drill-in chart adds one.
+  await page.locator('.ts-widget canvas').first().waitFor();
+  const base = await charts();
+  expect(base, 'the time series, live and shown').toEqual({ live: 1, shown: 1 });
+  const plus = (/** @type {number} */ n) => ({ live: base.live + n, shown: base.shown + n });
   await page.locator('button[data-detail-metric]').first().click();
-  await expect.poll(charts, 'drill-in opened').toEqual({ live: 1, shown: 1 });
+  await expect.poll(charts, 'drill-in opened').toEqual(plus(1));
   for (const at of [1, 2, 0]) {
     await page.locator('button[data-detail-metric]').nth(at).click();
-    await expect.poll(charts, `the drill-in of KRI card ${at + 1}`).toEqual({ live: 1, shown: 1 });
+    await expect.poll(charts, `the drill-in of KRI card ${at + 1}`).toEqual(plus(1));
   }
   for (const name of ['Scatter plot', 'Over time', 'Bar chart']) {
     await page.locator('.detail').getByRole('tab', { name }).click();
-    await expect.poll(charts, name).toEqual({ live: 1, shown: 1 });
+    await expect.poll(charts, name).toEqual(plus(1));
   }
   await page.locator('.detail button[data-detail-close]').click();
-  await expect.poll(charts, 'drill-in closed').toEqual({ live: 0, shown: 0 });
+  await expect.poll(charts, 'drill-in closed').toEqual(plus(0));
 });
 
 const FLAG_MARKS = '.flags, .fbar, .fcounts, .hbar, .kri-flags, [data-flag], [class*="flag-"]';

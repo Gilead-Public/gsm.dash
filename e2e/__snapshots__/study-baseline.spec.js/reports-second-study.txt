@@ -1,9 +1,10 @@
 state: second-study (reports)
-dom: sha256 1de321e95cd105f8bef00ae8500dd5202fde656d45ed22559bb0d85e343d5704 (58892 characters)
+dom: sha256 f1ce778bbde5683daf7a8059b6c55d611b11e703d9fda514c4ef42137e21c706 (60326 characters)
 tooltip: none
 drill-in: closed
 cards:
   eligibility-status · Analysis_kri0014: breakdowns 2
+  ineligibility-over-time · Analysis_kri0014: charts 1
   ie-criteria · Analysis_kri0014: breakdowns 7
   premature-deaths-summary · Analysis_kri0015: cells 9
   ip-status · Analysis_kri0019: breakdowns 7
@@ -33,6 +34,46 @@ accessibility:
     - list:
       - 'listitem "Eligible: 96.5%, 848 of 879"': Eligible 96.5% (848)
       - 'listitem "Ineligible: 3.5%, 31 of 879"': Ineligible 3.5% (31)
+- text: Ineligibility Over Time
+- table "Eligibility at each snapshot":
+  - caption: Eligibility at each snapshot
+  - rowgroup:
+    - row "Snapshot Number of ineligible participants All enrolled Eligibility":
+      - columnheader "Snapshot"
+      - columnheader "Number of ineligible participants"
+      - columnheader "All enrolled"
+      - columnheader "Eligibility"
+  - rowgroup:
+    - row "2026-01-31 18 477 3.8%":
+      - rowheader "2026-01-31"
+      - cell "18"
+      - cell "477"
+      - cell "3.8%"
+    - row "2026-02-28 23 556 4.1%":
+      - rowheader "2026-02-28"
+      - cell "23"
+      - cell "556"
+      - cell "4.1%"
+    - row "2026-03-31 21 637 3.3%":
+      - rowheader "2026-03-31"
+      - cell "21"
+      - cell "637"
+      - cell "3.3%"
+    - row "2026-04-30 34 719 4.7%":
+      - rowheader "2026-04-30"
+      - cell "34"
+      - cell "719"
+      - cell "4.7%"
+    - row "2026-05-31 27 798 3.4%":
+      - rowheader "2026-05-31"
+      - cell "27"
+      - cell "798"
+      - cell "3.4%"
+    - row "2026-06-30 31 879 3.5%":
+      - rowheader "2026-06-30"
+      - cell "31"
+      - cell "879"
+      - cell "3.5%"
 - group "Eligibility breakdowns":
   - region "Top I/E criteria not met, n of 43 criteria not met":
     - text: Top I/E criteria not met n

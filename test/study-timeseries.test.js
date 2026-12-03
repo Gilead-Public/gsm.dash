@@ -31,7 +31,7 @@ describe('the study time-series widget (#17)', () => {
   });
 
   it('draws the notes with the value as the card header formats it', () => {
-    const el = { innerHTML: '' };
+    const el = { innerHTML: '', dataset: {} };
     renderStudyTimeSeries(el, { studyId: STUDY, metric: ELIGIBILITY, series: [row('2026-06-30', 37, 988)] });
     expect(el.innerHTML).toContain('data-state="single"');
     expect(el.innerHTML).toContain('One snapshot so far, 2026-06-30: 3.7% (37 / 988).');
@@ -65,7 +65,7 @@ describe('the study time-series widget (#17)', () => {
     expect(PER_28D, 'the example catalog has a per-28-day site metric').toBeTruthy();
     const series = [{ ...row('2026-01-31', 10, 1400), MetricID: PER_28D.MetricID }];
     expect(chartRows(series)[0].Metric).toBe(10 / 1400);
-    const el = { innerHTML: '' };
+    const el = { innerHTML: '', dataset: {} };
     renderStudyTimeSeries(el, { studyId: STUDY, metric: PER_28D, series });
     expect(el.innerHTML).toContain('One snapshot so far, 2026-01-31: 0.7% (10 / 1,400).');
     expect(seriesTableHtml(PER_28D, series)).toContain('<td>10</td><td>1,400</td><td>0.7%</td>');

@@ -290,7 +290,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
   // A part that can't draw is named by its card's title.
   const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
   const part = (/** @type {import('../app/study-cards.js').Card} */ card, /** @type {number} */ i) => (
-    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : card.spec.type === 'table' ? 'panel-part summary' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
+    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : card.spec.type === 'table' ? 'panel-part summary' : card.spec.type === 'time-series' ? 'panel-part series' : card.spec.type === 'distribution' ? 'panel-part breakdown' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
       {titled(card) ? <div className="part-title">{card.title}</div> : null}
       {card.def ? (
         <Widget
@@ -316,7 +316,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
       className={`tile card panel${item.wide ? ' wide' : ''}${single ? '' : ' category'}`}
       data-panel={item.id}
       data-layout={item.layout}
-      data-columns={single ? single.cards.filter((c) => !c.kri && c.spec.type !== 'table').length : undefined}
+      data-columns={single ? single.cards.filter((c) => !c.kri && !['table', 'time-series'].includes(c.spec.type)).length : undefined}
       data-metric-id={single?.metric?.MetricID}
     >
       <div className="tile-head">

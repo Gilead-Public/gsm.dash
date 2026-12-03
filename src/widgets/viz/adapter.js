@@ -31,12 +31,13 @@ export const clone = (rows) => (rows ?? []).map((r) => ({ ...r }));
 export const chartHeight = (height) => (typeof height === 'number' && Number.isFinite(height) && height > 0 ? height : 320);
 
 /**
- * Render a gsm.viz chart into `el` with a caption; on failure show a
+ * Render a gsm.viz chart into `el`, with a caption naming it unless `caption` is false; on failure show a
  * placeholder naming the chart and the error. Returns { chart } for cleanup.
  */
-export function renderChart(el, { chartName, title, height: requested }, draw) {
+export function renderChart(el, { chartName, title, height: requested, caption = true }, draw) {
   const height = chartHeight(requested);
-  el.innerHTML = `<div class="viz" style="height:${height}px"></div><div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>`;
+  const cap = caption ? `<div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>` : '';
+  el.innerHTML = `<div class="viz" style="height:${height}px"></div>${cap}`;
   const container = el.querySelector('.viz');
   try {
     const chart = draw(container);
@@ -48,7 +49,7 @@ export function renderChart(el, { chartName, title, height: requested }, draw) {
         <span class="mono">${esc(err.message)}</span>
         <span class="muted">Placeholder — tracked for a gsm.viz widget-mode issue.</span>
       </div>
-      <div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>`;
+      ${cap}`;
     return { chart: null };
   }
 }

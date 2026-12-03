@@ -1,5 +1,5 @@
 state: drill-in-scatter-plot (reports)
-dom: sha256 b2c1be32998e9d708a41859a84a130a2934e9d09e636d3b5189cacd18b82b255 (62110 characters)
+dom: sha256 ef97f0584838aaca976f042674f28b576ed934c7b200e7d3f83a02f226098f0f (63468 characters)
 tooltip: none
 drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
   type undefined; labels: 
@@ -33,6 +33,7 @@ drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
       data: Threshold=3 stratum=3 x=2077 y=87.24; Threshold=3 stratum=3 x=2379 y=98.16; Threshold=3 stratum=3 x=2725 y=110.54; Threshold=3 stratum=3 x=3122 y=124.61; Threshold=3 stratum=3 x=3576 y=140.56; Threshold=3 stratum=3 x=4096 y=158.67; Threshold=3 stratum=3 x=4691 y=179.23; Threshold=3 stratum=3 x=5374 y=202.66; Threshold=3 stratum=3 x=6155 y=229.27; Threshold=3 stratum=3 x=7051 y=259.59; Threshold=3 stratum=3 x=8076 y=294.06; Threshold=3 stratum=3 x=9251 y=333.35; Threshold=3 stratum=3 x=10597 y=378.11; Threshold=3 stratum=3 x=12138 y=429.09
 cards:
   eligibility-status · Analysis_kri0014: breakdowns 2
+  ineligibility-over-time · Analysis_kri0014: charts 1
   ie-criteria · Analysis_kri0014: breakdowns 7
   premature-deaths-summary · Analysis_kri0015: cells 9
   ip-status · Analysis_kri0019: breakdowns 7
@@ -62,6 +63,41 @@ accessibility:
     - list:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
+- text: Ineligibility Over Time
+- table "Eligibility at each snapshot":
+  - caption: Eligibility at each snapshot
+  - rowgroup:
+    - row "Snapshot Number of ineligible participants All enrolled Eligibility":
+      - columnheader "Snapshot"
+      - columnheader "Number of ineligible participants"
+      - columnheader "All enrolled"
+      - columnheader "Eligibility"
+  - rowgroup:
+    - row "2026-02-28 30 591 5.1%":
+      - rowheader "2026-02-28"
+      - cell "30"
+      - cell "591"
+      - cell "5.1%"
+    - row "2026-03-31 31 690 4.5%":
+      - rowheader "2026-03-31"
+      - cell "31"
+      - cell "690"
+      - cell "4.5%"
+    - row "2026-04-30 30 790 3.8%":
+      - rowheader "2026-04-30"
+      - cell "30"
+      - cell "790"
+      - cell "3.8%"
+    - row "2026-05-31 38 890 4.3%":
+      - rowheader "2026-05-31"
+      - cell "38"
+      - cell "890"
+      - cell "4.3%"
+    - row "2026-06-30 37 988 3.7%":
+      - rowheader "2026-06-30"
+      - cell "37"
+      - cell "988"
+      - cell "3.7%"
 - group "Eligibility breakdowns":
   - region "Top I/E criteria not met, n of 58 criteria not met":
     - text: Top I/E criteria not met n

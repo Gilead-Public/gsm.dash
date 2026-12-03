@@ -112,7 +112,7 @@ test('52.03: in every panel, each flag bar\'s counts and shares and each breakdo
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
   for (const c of TRACKER_CARDS) {
-    if (c.kind === 'table') continue;
+    if (c.kind === 'table' || c.kind === 'series') continue;
     if (c.kind === 'kri') {
       const key = await card(page, c.id).locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim()));
       expect(key, `${c.id}: sites by flag`).toEqual(expectedFlags(c.metric));
@@ -349,7 +349,7 @@ test('52.08: a panels block that isn\'t in the configuration\'s shape is refused
   }
 });
 
-test('52.09: a well-formed panels block naming an unknown metric, an unknown breakdown, a reserved widget type, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference, the notice lists every one, each panel keeps its own widgets, and every other widget draws (#52)', async ({ app, page }) => {
+test('52.09: a well-formed panels block naming an unknown metric, an unknown breakdown, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference, the notice lists every one, each panel keeps its own widgets, and every other widget draws (#52)', async ({ app, page }) => {
   const status = { type: 'distribution', title: 'Status', section: 'Denominator:drv_eligibility_status' };
   const ie = metricOf('kri0014');
   await app.openReport(
@@ -387,7 +387,7 @@ test('52.09: a well-formed panels block naming an unknown metric, an unknown bre
     ['kri0014', ie.Metric, twiceFlag],
     ['good', null, null],
     ['nope', 'No such breakdown', cant(`Breakdown "Numerator:nope" for the card "No such breakdown": ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`)],
-    ['trend', 'Over time', cant('Widget "trend" for the card "Over time": widgets of type "time-series" are not available yet.')],
+    ['trend', null, null],
     ['twice', 'Status', cant('Widget "twice" for the card "Status": its id is used more than once in the panel configuration.')],
     ['twice', 'Status again', cant('Widget "twice" for the card "Status again": its id is used more than once in the panel configuration.')],
     ['kri0002', null, null],
@@ -401,7 +401,6 @@ test('52.09: a well-formed panels block naming an unknown metric, an unknown bre
     'Widget "twice" in the study page\'s panels: its id is used more than once.',
     'Widget "kri0014" in the study page\'s panels: its id is used more than once.',
     `Breakdown "Numerator:nope" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`,
-    'Widget "trend" in the study page\'s panels: widgets of type "time-series" are not available yet.',
   ]);
   const seen = await panelsShown(page);
   expect(seen.filter((p) => p.id === 'again').map((p) => [p.title, p.metrics.map((m) => m.widgets)]), 'two panels with one id each keep their own widgets').toEqual([['First', [['kri0002'], ['window']]], ['Second', [['related']]]]);

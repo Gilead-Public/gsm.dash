@@ -147,9 +147,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   is listed in the page's notice. A study
   document without either block, or with one that isn't in its shape
   (`schemas/study-document.schema.json`), is refused; one naming an unknown
-  metric or breakdown, a widget type reserved for later (`time-series`) or the
-  same widget id twice opens with a placeholder for each and a line in the
-  page's notice, which also lists a repeated panel id. Each panel shows the
+  metric or breakdown, or the same widget id twice, opens with a placeholder for
+  each and a line in the page's notice, which also lists a repeated panel id. Each panel shows the
   widgets of its own entry.
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts
   as widgets (`viz-bar`, `viz-scatter`, `viz-timeseries`), fed by the same

@@ -28,7 +28,7 @@ describe('the study page\'s cards in order (#32)', () => {
   it('32.03: by default the cards follow the panel configuration\'s order, a standard KRI\'s flag status then its breakdowns, each once (#32)', () => {
     const all = cards(shown);
     expect(all.map((c) => c.spec.id)).toEqual([
-      'eligibility-status', 'ie-criteria',
+      'eligibility-status', 'ineligibility-over-time', 'ie-criteria',
       'premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related',
       'ip-status', 'treatment-disposition', 'treatment-discontinuation-reasons',
       'study-disposition',

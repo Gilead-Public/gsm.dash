@@ -27,4 +27,13 @@ describe('the gsm.viz chart adapter', () => {
     expect(failed.innerHTML).toContain('viz-placeholder" style="height:320px"');
     expect(failed.innerHTML).not.toContain('<img');
   });
+
+  it('names the chart in a caption unless asked not to', () => {
+    const named = element();
+    renderChart(named, { chartName: 'timeSeries', title: 'IE' }, () => ({}));
+    expect(named.innerHTML).toContain('<div class="viz-cap">gsm.viz · timeSeries · IE</div>');
+    const bare = element();
+    renderChart(bare, { chartName: 'timeSeries', title: 'IE', caption: false }, () => ({}));
+    expect(bare.innerHTML).not.toContain('viz-cap');
+  });
 });
