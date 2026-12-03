@@ -1,6 +1,6 @@
 state: tooltip-table-header
-canonical dom: sha256 0eec697c7168909c7a0b988953fa7f84805e7e581741279d00cf96f5a06fb5a6 (195494 characters)
-computed styles: sha256 f3c3b82c383aa00868527b90d7c02950a828703b34a292209e96d7cb1d09623b (1333 elements)
+canonical dom: sha256 4d085f6f108bdde683c4bbe4a40abfa3002066ab222c9a6ee4deb8f20dc5943f (195380 characters)
+computed styles: sha256 385ba5f0d708b0ab364f4d634597d6273a180e446483483645db2d1d3bd3b098 (1332 elements)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl><span class="tip-muted">Click to sort by rate.</span>
 cell backgrounds: rgb(237, 240, 238) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20
 sparklines:
@@ -11,7 +11,6 @@ accessibility:
 - button "Reset"
 - button "Admin ▾"
 - main:
-  - paragraph: Only studies supported by Gilead Central Monitoring are included.
   - table:
     - rowgroup:
       - row "Study Population Study Disposition IP Management Early events Eligibility & integrity Endpoints Protocol Deviations Safety Data quality":

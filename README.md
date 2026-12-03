@@ -204,7 +204,7 @@ portfolio's initial grouping (`groupBy`), heatmap (`heatmap`), cell values (`sho
 hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, MetricIDs: no
 column and no checkbox in Config, whatever an address or saved view says; study reports keep
 them), optional table columns (`columns`: `name`, `enroll`,
-`status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text above the table
+`status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text beside the page title
 (`note`, one paragraph of plain text) and metric groups (`groups`: an
 ordered list of `{ "name", "metrics", "hidden" }`, each metric in one group, `hidden` starting
 its metrics off; metrics no group

@@ -121,6 +121,9 @@ header.app {
 }
 header.app .logo { display: block; height: 32px; width: auto; margin-right: -4px; }
 header.app h1 { font-family: "Archivo", "Segoe UI", system-ui, sans-serif; font-size: 22px; font-weight: 700; margin: 0; }
+header.app .header-note { margin: 0; padding-top: 8px; flex: 0 1 auto; min-width: 0; max-width: 40%; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+/* With too little room beside the title for the note and the buttons, the note takes a row of its own beneath them. */
+@media (max-width: 1040px) { header.app .header-note { order: 1; flex-basis: 100%; max-width: none; padding-top: 0; } }
 
 /* header controls: Filters (a chip bar, collapsed on load), Config and Reset, pulled right */
 /* The controls take the room beside the title, never less than the buttons need, and wrap inside it. */
@@ -534,7 +537,6 @@ tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 v
 .ref-problem b { display: block; color: var(--crit); }
 .config-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--crit); border-radius: 6px; background: color-mix(in srgb, var(--crit) 6%, var(--panel)); font-size: 13px; }
 .config-notice ul, .cycle-notice ul { margin: 6px 0 0; padding-left: 18px; }
-.portfolio-note { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
 .cycle-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 6px; background: color-mix(in srgb, var(--warn) 8%, var(--panel)); font-size: 13px; }
 
 /* #13: a metric's detailed-report link, in its tile footer. */

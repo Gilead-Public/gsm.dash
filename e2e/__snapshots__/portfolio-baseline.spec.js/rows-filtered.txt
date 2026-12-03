@@ -1,6 +1,6 @@
 state: rows-filtered
-canonical dom: sha256 028d96af87ce47670710be224c0a33319401d8194e7a62aeae3792681909b998 (76293 characters)
-computed styles: sha256 ee88ce0665d1d85dacd9356d4e68954764f092380c2a5a228268d610a8b26ff1 (520 elements)
+canonical dom: sha256 f2ec34e771b2e7ac6d4be6ac10f1f3a4f8439a0e2464f1d4644fbfa172e29c8c (76179 characters)
+computed styles: sha256 b49303d48ba56f0ed517edfeb5a4965495b2a06e64d2312de4bc0db6d91b8b65 (519 elements)
 tooltip: none
 cell backgrounds: rgb(237, 240, 238) ×3 | rgb(255, 255, 255) ×4 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×5 | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
 sparklines:
@@ -11,7 +11,6 @@ accessibility:
 - button "Reset"
 - button "Admin ▾"
 - main:
-  - paragraph: Only studies supported by Gilead Central Monitoring are included.
   - table:
     - rowgroup:
       - row "Study Population Study Disposition SF SDSC WC LTFU IP Management IPNS PTDSC Early events DTH30 DTH90 Eligibility & integrity IE STRAT Endpoints PFSC Protocol Deviations IPD PD Safety AE SAE LB Data quality QRY OQRY ODAT CDAT":

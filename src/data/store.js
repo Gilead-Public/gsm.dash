@@ -296,7 +296,7 @@ export class PortfolioStore extends EventTarget {
     return out;
   }
 
-  /** The configured note above the portfolio's table (#16), or null when it is empty or blank. */
+  /** The configured note beside the portfolio's title (#16), or null when it is empty or blank. */
   get note() {
     return this.#defaults.note.trim() ? this.#defaults.note : null;
   }

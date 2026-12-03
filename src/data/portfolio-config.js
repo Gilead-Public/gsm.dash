@@ -13,7 +13,7 @@ import { OTHER_CATEGORY } from './catalog.js';
  * @property {string[]} [exclude] MetricIDs the portfolio never offers: no column and no checkbox.
  * @property {string[]} [columns] The table's optional columns shown by default (#21).
  * @property {string} [view] The table's Cell display: compact, detailed or custom.
- * @property {string} [note] Text shown above the table as one paragraph of plain text; empty shows none.
+ * @property {string} [note] Text shown beside the page title as one paragraph of plain text; empty shows none.
  * @property {Array<{ name: string, metrics: string[], hidden?: boolean }> | null} [groups] The metric groups, in order,
  *   each with its MetricIDs and whether it starts hidden; null or empty puts every metric in one group.
  */
