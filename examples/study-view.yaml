@@ -1,6 +1,6 @@
 # The study page's configuration: the `panels` and `breakdowns` a study document carries
 # (schemas/study-document.schema.json). gsm.dash's example data and tests render from it, and gsm.dashr's
-# inst/defaults/study-view.yaml starts as a copy. Quote any string YAML 1.1 reads as a boolean (Y, N, yes, no, on, off):
+# inst/defaults/config.yaml starts as a copy. Quote any string YAML 1.1 reads as a boolean (Y, N, yes, no, on, off):
 # R's yaml package reads YAML 1.1.
 
 panels:

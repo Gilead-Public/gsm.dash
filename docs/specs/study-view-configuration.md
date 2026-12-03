@@ -10,8 +10,8 @@ breakdown reads. A change to the study page is a change to this file, not to the
 
 ## Who owns the file
 
-- **gsm.dashr** (the R wrapper) owns the default, `inst/defaults/study-view.yaml`, and writes it into every study
-  document it builds. A study may supply its own file instead.
+- **gsm.dashr** (the R wrapper) owns the default, `inst/defaults/config.yaml`, and writes it into every study
+  document it builds. A render may use a team's own file instead; one file serves every study in the render.
 - **gsm.dash** has no default of its own. Its example data, tests and demo builds use `examples/study-view.yaml`, which
   is also the first version of gsm.dashr's file. The two can differ from then on.
 
