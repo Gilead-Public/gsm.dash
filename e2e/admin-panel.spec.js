@@ -17,14 +17,14 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
+const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -130,7 +130,7 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   const backLink = async () => new URLSearchParams((await page.locator('#app a.back').getAttribute('href'))?.split('#')[1] ?? '');
 
   await app.openStudy(study);
-  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Side by side)', ...LAYOUTS]]);
+  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Stacked)', ...LAYOUTS]]);
 
   await app.open('#deaths=bars&optional=shown&eligibility=separate');
   expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !PANEL_LABELS.includes(l)));
@@ -216,6 +216,51 @@ test('46.03: with Config set to open as a side panel, Config opens at the right 
   }
 });
 
+test('46.11: by default no column heading in the portfolio\'s table shows a unit, and a metric heading\'s hover says how it is displayed; with Column units Shown, Detailed shows each metric\'s unit and Enrolled\'s n under the headings, Compact and Custom none, and the choice survives a reload (#46)', async ({ app, page }) => {
+  const units = () => page.locator('.portfolio-table thead tr.cols th .u').allTextContents();
+  const views = /** @type {const} */ (['detailed', 'custom', 'compact']);
+  await app.open();
+  for (const view of views) {
+    await chooseView(page, view);
+    expect(await units(), `${view}: no unit`).toEqual([]);
+  }
+  await chooseView(page, 'detailed');
+  await page.locator('.portfolio-table thead tr.cols th[data-sort^="Analysis_"]').first().hover();
+  const tip = page.locator('#gsm-tooltip');
+  await expect(tip).toBeVisible();
+  const lines = (await tip.innerText()).split('\n').map((l) => l.trim());
+  expect(lines[lines.indexOf('Displayed as') + 1] ?? '', 'the hover names the display').toMatch(/^(count \(% of .+\)|events per 28 days of exposure .+|percent \(n ÷ d\))$/);
+
+  await chooseAdmin(page, 'units', 'shown');
+  await closeControls(page);
+  expect(address(page).get('units')).toBe('shown');
+  const detailed = async () => {
+    const seen = await units();
+    const pops = await page.locator('.portfolio-table thead tr.cols th.pop').count();
+    const heads = await page.locator('.portfolio-table thead tr.cols th[data-sort^="Analysis_"]').count();
+    expect(heads, 'a heading per metric').toBe(shown.length);
+    expect(seen.slice(0, pops), 'Detailed: population headings').toEqual(Array(pops).fill('n'));
+    expect(seen.length, 'Detailed: a unit under each heading').toBe(pops + heads);
+    for (const u of seen.slice(pops)) expect(u, 'Detailed: a metric\'s unit').toMatch(/^(n \(% \S+\)|n \(%\)|\/ 28 d|% \S+|%)$/);
+  };
+  for (const view of views) {
+    await chooseView(page, view);
+    if (view === 'detailed') await detailed();
+    else expect(await units(), `${view}: none, even with Column units Shown`).toEqual([]);
+  }
+  // Custom showing a count alone: no rate unit over it.
+  await chooseView(page, 'custom');
+  await control(page, 'button[data-show="rate"]').click();
+  expect(await units(), 'Custom, numerator only').toEqual([]);
+  await chooseView(page, 'detailed');
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  await detailed();
+  await chooseAdmin(page, 'units', 'hidden');
+  await closeControls(page);
+  expect(await units(), 'hidden again').toEqual([]);
+});
+
 test('46.04: with the legend on and a heatmap shown, a legend between the table and the status line names the measure and its four shades from lower to higher; with the legend off or no heatmap shown, there is none (#46)', async ({ app, page }) => {
   await app.open();
   const legend = page.locator('[data-legend]');
@@ -261,7 +306,10 @@ const categoryShown = (page) =>
     const size = (/** @type {Element | null} */ e) => e?.getBoundingClientRect();
     return [...grid.querySelectorAll(':scope > .card.panel.category')].map((c) => {
       const wide = c.classList.contains('wide');
-      const one = size(grid.querySelector(`:scope > .card.panel:not(.category)${wide ? '.wide' : ':not(.wide)'}`));
+      // A one-metric panel of the same width; with none Side by side, two one-column cards and the gap between them.
+      const single = size(grid.querySelector(':scope > .card.panel:not(.category):not(.wide)'));
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const one = size(grid.querySelector(`:scope > .card.panel:not(.category)${wide ? '.wide' : ':not(.wide)'}`)) ?? (wide && single ? { width: 2 * single.width + gap, height: single.height } : undefined);
       const blocks = [...c.querySelectorAll('.panel-block')];
       const rows = blocks.map((b) => b.getBoundingClientRect());
       const values = [...c.querySelectorAll('.panel-block > .part-head .card-value')].map((v) => v.getBoundingClientRect());

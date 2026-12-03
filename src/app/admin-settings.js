@@ -17,6 +17,7 @@ export const ADMIN_SETTINGS = [
   ['perrow', '4', [['3', '3'], ['4', '4'], ['5', '5']]],
   ['cfgpanel', 'popover', [['popover', 'Popover'], ['side', 'Side panel']]],
   ['legend', 'off', [['off', 'Off'], ['on', 'On']]],
+  ['units', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
   ['deaths', 'auto', LAYOUTS],
@@ -28,7 +29,7 @@ export const ADMIN_SETTINGS = [
 export const RETIRED_ADMIN_KEYS = ['deathparts'];
 
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility' };
+export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', units: 'Column units', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility' };
 
 /** Whether the panels mark any breakdown hidden (#52). @param {PanelSpec[] | null | undefined} panels */
 const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m) => (m.widgets ?? []).some((w) => w.type === 'distribution' && w.hidden)));

@@ -1,6 +1,6 @@
 state: table-heatmap-rate
-canonical dom: sha256 e6a9ee3d3490bc641ec2c79535f1ff975531f21c0e7c632eb739afbc9b42abdc (214423 characters)
-computed styles: sha256 695018472b491a682ff2af6d935ba9752a7c67f9e8d6e23a5ed33643f107d780 (1481 elements)
+canonical dom: sha256 59e245f7149fc30d8beedfe340406d1a237cc5ed881dc9d163b8a678e0850e6e (213121 characters)
+computed styles: sha256 ef8e966a817763ad3f71a4151f0e0bbb53b161caa82b404413044e7b025b47c1 (1465 elements)
 tooltip: none
 cell backgrounds: rgb(237, 240, 238) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×4 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×4 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251)
 sparklines:
@@ -25,28 +25,28 @@ accessibility:
         - columnheader "Protocol Deviations"
         - columnheader "Safety"
         - columnheader "Data quality"
-      - row "Enr. n SF % scr. SDSC n (% enr.) WC n (% enr.) LTFU n (% enr.) IPNS n (% enr.) PTDSC n (% dosed) DTH30 n (% enr.) DTH90 n (% enr.) IE n (% enr.) STRAT n (% enr.) PFSC n (% enr.) IPD / 28 d PD / 28 d AE / 28 d SAE / 28 d LB n (%) QRY % OQRY % ODAT % CDAT %":
-        - columnheader "Enr. n"
-        - columnheader "SF % scr."
-        - columnheader "SDSC n (% enr.)"
-        - columnheader "WC n (% enr.)"
-        - columnheader "LTFU n (% enr.)"
-        - columnheader "IPNS n (% enr.)"
-        - columnheader "PTDSC n (% dosed)"
-        - columnheader "DTH30 n (% enr.)"
-        - columnheader "DTH90 n (% enr.)"
-        - columnheader "IE n (% enr.)"
-        - columnheader "STRAT n (% enr.)"
-        - columnheader "PFSC n (% enr.)"
-        - columnheader "IPD / 28 d"
-        - columnheader "PD / 28 d"
-        - columnheader "AE / 28 d"
-        - columnheader "SAE / 28 d"
-        - columnheader "LB n (%)"
-        - columnheader "QRY %"
-        - columnheader "OQRY %"
-        - columnheader "ODAT %"
-        - columnheader "CDAT %"
+      - row "Enr. SF SDSC WC LTFU IPNS PTDSC DTH30 DTH90 IE STRAT PFSC IPD PD AE SAE LB QRY OQRY ODAT CDAT":
+        - columnheader "Enr."
+        - columnheader "SF"
+        - columnheader "SDSC"
+        - columnheader "WC"
+        - columnheader "LTFU"
+        - columnheader "IPNS"
+        - columnheader "PTDSC"
+        - columnheader "DTH30"
+        - columnheader "DTH90"
+        - columnheader "IE"
+        - columnheader "STRAT"
+        - columnheader "PFSC"
+        - columnheader "IPD"
+        - columnheader "PD"
+        - columnheader "AE"
+        - columnheader "SAE"
+        - columnheader "LB"
+        - columnheader "QRY"
+        - columnheader "OQRY"
+        - columnheader "ODAT"
+        - columnheader "CDAT"
     - rowgroup:
       - row "Portfolio total 8,874 2,771 23.8% 704 7.9% 233 2.6% 143 1.6% 262 3.0% 754 9.0% 69 0.8% 184 2.1% 279 3.1% 208 2.3% 221 2.5% 3,080 0.06 20,112 0.37 64,903 1.20 5,329 0.10 8,026 4.5% 177,545 6.8% 15,960 9.0% 38,993 11.7% 86,821 3.3%":
         - cell "Portfolio total"

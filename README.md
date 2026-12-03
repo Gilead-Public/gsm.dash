@@ -83,7 +83,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   them; a band shows while any of its metrics is on);
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
-  as a popover or side panel, a heatmap legend, whether a panel's metrics
+  as a popover or side panel, a heatmap legend, the units under the Detailed
+  table's headings (hidden by default), whether a panel's metrics
   stay together, the Charts drill-in, off by default, and the layouts of the
   Premature Deaths and Eligibility panels (#46). Enrolled, the
   Population band's one column, is the summary's `ParticipantCount`, summed

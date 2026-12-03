@@ -1,6 +1,6 @@
 state: table-sorted-once
-canonical dom: sha256 315250a82f3dfd8694285cb3581fd75d8a25b2d17a555ee33fd4920be8a757dc (196930 characters)
-computed styles: sha256 6109d7d1e81d4dd344ddb433aa78a597377ff6cb6d4e543330000d4c0ed8dbcd (1350 elements)
+canonical dom: sha256 ef93610767fb7c49581ae3a979510493b88afa51c70c673e8b3f011604efdaa7 (195628 characters)
+computed styles: sha256 63a9d57a9d07810cdcaf41a3aa7639888c8951bf9746b2ced7e2abe87180b119 (1334 elements)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl><span class="tip-muted">Click to sort by rate.</span>
 cell backgrounds: rgb(237, 240, 238) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20
 sparklines:
@@ -25,28 +25,28 @@ accessibility:
         - columnheader "Protocol Deviations"
         - columnheader "Safety"
         - columnheader "Data quality"
-      - row "Enr. n SF % scr. SDSC n (% enr.) WC n (% enr.) LTFU n (% enr.) IPNS n (% enr.) PTDSC n (% dosed) DTH30 n (% enr.) DTH90 n (% enr.) IE n (% enr.) STRAT n (% enr.) PFSC n (% enr.) IPD / 28 d PD / 28 d AE / 28 d SAE / 28 d LB n (%) QRY % OQRY % ODAT % CDAT %":
-        - columnheader "Enr. n"
-        - columnheader "SF % scr."
-        - columnheader "SDSC n (% enr.)"
-        - columnheader "WC n (% enr.)"
-        - columnheader "LTFU n (% enr.)"
-        - columnheader "IPNS n (% enr.)"
-        - columnheader "PTDSC n (% dosed)"
-        - columnheader "DTH30 n (% enr.)"
-        - columnheader "DTH90 n (% enr.)"
-        - columnheader "IE n (% enr.)"
-        - columnheader "STRAT n (% enr.)"
-        - columnheader "PFSC n (% enr.)"
-        - columnheader "IPD / 28 d"
-        - columnheader "PD / 28 d"
-        - columnheader "AE / 28 d"
-        - columnheader "SAE / 28 d"
-        - columnheader "LB n (%)"
-        - columnheader "QRY %"
-        - columnheader "OQRY %"
-        - columnheader "ODAT %"
-        - columnheader "CDAT %"
+      - row "Enr. SF SDSC WC LTFU IPNS PTDSC DTH30 DTH90 IE STRAT PFSC IPD PD AE SAE LB QRY OQRY ODAT CDAT":
+        - columnheader "Enr."
+        - columnheader "SF"
+        - columnheader "SDSC"
+        - columnheader "WC"
+        - columnheader "LTFU"
+        - columnheader "IPNS"
+        - columnheader "PTDSC"
+        - columnheader "DTH30"
+        - columnheader "DTH90"
+        - columnheader "IE"
+        - columnheader "STRAT"
+        - columnheader "PFSC"
+        - columnheader "IPD"
+        - columnheader "PD"
+        - columnheader "AE"
+        - columnheader "SAE"
+        - columnheader "LB"
+        - columnheader "QRY"
+        - columnheader "OQRY"
+        - columnheader "ODAT"
+        - columnheader "CDAT"
     - rowgroup:
       - row "Portfolio total 8,874 23.8% 704 (7.9%) 233 (2.6%) 143 (1.6%) 262 (3.0%) 754 (9.0%) 69 (0.8%) 184 (2.1%) 279 (3.1%) 208 (2.3%) 221 (2.5%) 0.06 0.37 1.20 0.10 8,026 (4.5%) 6.8% 9.0% 11.7% 3.3%":
         - cell "Portfolio total"

@@ -44,6 +44,9 @@ export function PortfolioTable({ store }) {
   const { filtered, latest, flat, total, primary } = tableRows(store);
   const heatClass = heatClasses(heatmap, metrics, primary);
   const measureLabel = MEASURE_LABELS[sortMeasure(heatmap)];
+  // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than
+  // the unit names, and Compact's headings are tiles. A metric heading's hover names its display either way.
+  const units = state.admin.units === 'shown' && state.view === 'detailed';
   const shown = (/** @type {string} */ column) => state.columns.has(column);
   const popColumns = POP_COLUMNS.filter((c) => c.key !== 'enroll' || shown('enroll')).map((c, i, all) => ({ ...c, cls: i === all.length - 1 ? 'pop-last' : '' }));
   const statusCell = (/** @type {any} */ study) => shown('status') && <td className="status-col">{study?.params?.status ?? ''}</td>;
@@ -124,7 +127,7 @@ export function PortfolioTable({ store }) {
           label: (
             <>
               {col.short}
-              <span className="u">n</span>
+              {units && <span className="u">n</span>}
             </>
           ),
           classes: `pop ${col.cls} ${i === 0 ? 'gs' : ''}`,
@@ -140,7 +143,7 @@ export function PortfolioTable({ store }) {
               label: (
                 <>
                   {m.Abbreviation}
-                  <span className="u">{metricUnit(m)}</span>
+                  {units && <span className="u">{metricUnit(m)}</span>}
                 </>
               ),
               classes: i === 0 ? 'gs' : '',

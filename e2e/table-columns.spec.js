@@ -72,13 +72,13 @@ test.describe('table columns and view', () => {
   test('21.01: each optional column toggles, the built-in defaults apply, and the choice survives a reload until Reset (#21)', async ({ app, page }) => {
     await app.open();
     const [first] = studies;
-    expect(await headers(page)).toEqual(['Enr.n']);
+    expect(await headers(page)).toEqual(['Enr.']);
     for (const [column, pressed] of [['name', 'true'], ['enroll', 'true'], ['status', 'false']]) await expect(chip(page, column).locator).toHaveAttribute('aria-pressed', pressed);
     expect(await rowParts(page, first.StudyID)).toEqual({ name: first.params.nickname, status: null, pop: [countText(enrolled(first.StudyID))] });
 
     await chip(page, 'status').click();
     await chip(page, 'name').click();
-    expect(await headers(page)).toEqual(['Status', 'Enr.n']);
+    expect(await headers(page)).toEqual(['Status', 'Enr.']);
     for (const s of studies) {
       expect(await rowParts(page, s.StudyID), s.StudyID).toEqual({ name: null, status: s.params.status, pop: [countText(enrolled(s.StudyID))] });
     }
@@ -94,7 +94,7 @@ test.describe('table columns and view', () => {
     expect((await rowParts(page, first.StudyID)).name).toBeNull();
 
     await control(page, '[data-reset]').click();
-    expect(await headers(page)).toEqual(['Enr.n']);
+    expect(await headers(page)).toEqual(['Enr.']);
     expect((await rowParts(page, first.StudyID)).name).toBe(first.params.nickname);
     expect(new URL(page.url()).hash).toBe('');
   });
@@ -116,15 +116,15 @@ test.describe('table columns and view', () => {
 
   test('21.01: configured columns and View are the defaults, and Reset returns to them (#21)', async ({ app, page }) => {
     await openWith(app, page, (doc) => void (doc.config = { columns: ['enroll', 'status'], view: 'detailed' }));
-    expect(await headers(page)).toEqual(['Status', 'Enr.n']);
+    expect(await headers(page)).toEqual(['Status', 'Enr.']);
     expect((await rowParts(page, studies[0].StudyID)).name).toBeNull();
     expect([await viewControl(page), await shownView(page)]).toEqual(['detailed', 'open']);
     await chip(page, 'status').click();
     await chooseView(page, 'compact');
-    expect(await headers(page)).toEqual(['Enr.n']);
+    expect(await headers(page)).toEqual(['Enr.']);
     expect(await shownView(page)).toBe('folded');
     await control(page, '[data-reset]').click();
-    expect(await headers(page)).toEqual(['Status', 'Enr.n']);
+    expect(await headers(page)).toEqual(['Status', 'Enr.']);
     expect([await viewControl(page), await shownView(page)]).toEqual(['detailed', 'open']);
   });
 
@@ -259,24 +259,33 @@ test('21.05: a group\'s heading counts its metrics selected, "n/total selected",
 });
 
 
-test('in Compact, each band\'s label sits at the top of the header, level with POPULATION, and its abbreviations at its foot, level with the column heads', async ({ app, page }) => {
-  await app.open('#view=compact');
-  const head = page.locator('.portfolio-table thead');
-  /** The top of a header cell's own text, its first text node, and the bottom of an element in it. */
-  const textTop = (/** @type {import('@playwright/test').Locator} */ th) =>
-    th.evaluate((el) => {
+test('in Compact, each band\'s label sits at the top of the header, level with POPULATION, and its abbreviations at its foot, level with the column heads, with Column units hidden or shown, which Compact never shows', async ({ app, page }) => {
+  for (const hash of ['#view=compact', '#view=compact&units=shown']) {
+    await page.goto('about:blank');
+    await app.open(hash);
+    const head = page.locator('.portfolio-table thead');
+    /** The top of a header cell's own text, its first text node, and the bottom of an element in it. */
+    const textTop = (/** @type {import('@playwright/test').Locator} */ th) =>
+      th.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(/** @type {Node} */ ([...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
+        return range.getBoundingClientRect().top;
+      });
+    const population = await textTop(head.locator('th.bandh.pop'));
+    // The column heads' foot: the bottom of the first one's content.
+    const footOf = await head.locator('tr.cols th').first().evaluate((el) => {
       const range = document.createRange();
-      range.selectNodeContents(/** @type {Node} */ ([...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
-      return range.getBoundingClientRect().top;
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().bottom;
     });
-  const population = await textTop(head.locator('th.bandh.pop'));
-  const unitBottom = /** @type {{ y: number, height: number }} */ (await head.locator('tr.cols th .u').first().boundingBox());
-  const closed = await head.locator('th.bandh.closed').all();
-  expect(closed.length).toBeGreaterThan(1);
-  for (const th of closed) {
-    const name = await th.getAttribute('data-band');
-    expect(Math.abs((await textTop(th)) - population), `${name}: the label, level with POPULATION`).toBeLessThanOrEqual(2);
-    const tiles = /** @type {{ y: number, height: number }} */ (await th.locator('.otiles').boundingBox());
-    expect(Math.abs(tiles.y + tiles.height - (unitBottom.y + unitBottom.height)), `${name}: the abbreviations, level with the column heads' foot`).toBeLessThanOrEqual(3);
+    await expect(head.locator('tr.cols th .u'), `${hash}: no unit in Compact`).toHaveCount(0);
+    const closed = await head.locator('th.bandh.closed').all();
+    expect(closed.length).toBeGreaterThan(1);
+    for (const th of closed) {
+      const name = await th.getAttribute('data-band');
+      expect(Math.abs((await textTop(th)) - population), `${hash} ${name}: the label, level with POPULATION`).toBeLessThanOrEqual(2);
+      const tiles = /** @type {{ y: number, height: number }} */ (await th.locator('.otiles').boundingBox());
+      expect(Math.abs(tiles.y + tiles.height - footOf), `${hash} ${name}: the abbreviations, level with the column heads' foot`).toBeLessThanOrEqual(3);
+    }
   }
 });
