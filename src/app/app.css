@@ -534,6 +534,7 @@ tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 v
 .ref-problem b { display: block; color: var(--crit); }
 .config-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--crit); border-radius: 6px; background: color-mix(in srgb, var(--crit) 6%, var(--panel)); font-size: 13px; }
 .config-notice ul, .cycle-notice ul { margin: 6px 0 0; padding-left: 18px; }
+.portfolio-note { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
 .cycle-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 6px; background: color-mix(in srgb, var(--warn) 8%, var(--panel)); font-size: 13px; }
 
 /* #13: a metric's detailed-report link, in its tile footer. */

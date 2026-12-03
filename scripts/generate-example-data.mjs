@@ -82,8 +82,16 @@ export const EXAMPLE_GROUPS = [
   ['Data quality', ['kri0008', 'kri0009', 'kri0010', 'kri0011']],
 ].map(([name, ids]) => ({ name, metrics: ids.map((id) => `Analysis_${id}`) }));
 
-/** The example portfolio's configuration (#16): it opens on Detailed, and leaves the legacy discontinuation metric out. */
-export const EXAMPLE_CONFIG = { view: 'detailed', exclude: ['Analysis_kri0007'], groups: EXAMPLE_GROUPS };
+/**
+ * The example portfolio's configuration (#16): it opens on Detailed, leaves the legacy discontinuation metric out, and
+ * says which studies it covers.
+ */
+export const EXAMPLE_CONFIG = {
+  view: 'detailed',
+  exclude: ['Analysis_kri0007'],
+  note: 'Only studies supported by Gilead Central Monitoring are included.',
+  groups: EXAMPLE_GROUPS,
+};
 
 export const METRICS = GLOSSARY.map((g, i) => ({
   MetricID: `Analysis_${g.id}`,

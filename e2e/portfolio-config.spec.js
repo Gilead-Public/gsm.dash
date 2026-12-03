@@ -4,7 +4,7 @@
 import { BUILT_IN_VIEW, expect, offered, readData, test } from './fixtures/app.js';
 import { canonicalDom, capturePortfolio } from './fixtures/baseline.js';
 import { chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
-import { visibleLines } from './fixtures/visible.js';
+import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 import { cardMetrics, withCards } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -345,6 +345,78 @@ for (const [what, id] of /** @type {Array<[string, string | undefined]>} */ ([
     await expect(page.locator('#app .layout')).toHaveCount(0);
   });
 }
+
+test('16.07: a configured note shows above the table as one paragraph of plain text, in every Cell display, grouped, and with no study left; without one, or empty, nothing shows, nor on a study report (#16)', async ({ app, page }) => {
+  const note = readData('config.json').note;
+  expect(typeof note === 'string' && note.length > 0, 'the example configuration has a note').toBe(true);
+  const shown = page.locator('#app .portfolio-note');
+  const first = page.locator('#app .content > :first-child');
+  /** @param {string} what */
+  const atTop = async (what) => {
+    await expectSeen(shown, what);
+    expect(await visibleLines(shown), what).toEqual([note]);
+    expect(await first.getAttribute('class'), `${what}: first on the page, above the table`).toBe('portfolio-note');
+  };
+  await app.open();
+  await atTop('Detailed');
+  const [n, t] = [await shown.boundingBox(), await page.locator('.portfolio-table').boundingBox()];
+  expect(/** @type {any} */ (n).y + /** @type {any} */ (n).height, 'above the table').toBeLessThanOrEqual(/** @type {any} */ (t).y);
+  for (const view of /** @type {const} */ (['compact', 'custom'])) {
+    await chooseView(page, view);
+    await atTop(view);
+  }
+  await control(page, 'select[data-groupby]').selectOption('phase');
+  await atTop('grouped');
+  await control(page, 'select[data-groupby]').selectOption('none');
+  const other = /** @type {{ StudyID: string }} */ (studies.find((s) => s.params.phase !== 'P1'));
+  await control(page, 'button[data-filter="phase"][data-value="P1"]').click();
+  await control(page, `input[data-filter="study"][data-value="${other.StudyID}"]`).check();
+  await expect(page.locator('[data-empty="studies"]')).toBeVisible();
+  await atTop('no study left');
+  expect(new URL(page.url()).hash, 'the note is not in the address').not.toContain('note');
+  await control(page, '[data-reset]').click();
+
+  const markup = 'Only <b>these</b> studies & <a href="https://example.org/">no others</a>.';
+  await page.goto('about:blank');
+  await app.open('', { config: (/** @type {any} */ c) => void (c.note = markup) });
+  await expectSeen(shown, 'with markup');
+  expect(await visibleLines(shown), 'markup shows as text').toEqual([markup]);
+  await expect(shown.locator('b, a')).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  // Line breaks and repeated spaces collapse: one paragraph, on one line here.
+  await page.goto('about:blank');
+  await app.open('', { config: (/** @type {any} */ c) => void (c.note = 'Line one\n\nline   two') });
+  await expectSeen(shown, 'a multi-line note');
+  expect(await shown.evaluate((el) => /** @type {HTMLElement} */ (el).innerText), 'as rendered').toBe('Line one line two');
+  const lineHeight = await shown.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.5);
+  expect(/** @type {any} */ (await shown.boundingBox()).height, 'one line').toBeLessThan(lineHeight * 1.5);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  for (const [what, change] of /** @type {Array<[string, (c: any) => void]>} */ ([
+    ['without a note', (c) => void delete c.note],
+    ['with an empty note', (c) => void (c.note = '')],
+    ['with a blank note', (c) => void (c.note = '   ')],
+  ])) {
+    await page.goto('about:blank');
+    await app.open('', { config: change });
+    await expect(shown, what).toHaveCount(0);
+    expect(await first.getAttribute('class'), what).not.toBe('portfolio-note');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+
+  await page.goto('about:blank');
+  await app.openStudy(study);
+  await expect(page.locator('.portfolio-note')).toHaveCount(0);
+  expect(await page.locator('#app').innerText(), 'a study report').not.toContain(note);
+});
+
+test('16.07: a portfolio document whose note isn\'t text shows the error state naming the key, not the portfolio (#16)', async ({ app, page }) => {
+  await app.openReport('portfolio', configured({ note: ['Only some studies'] }));
+  await expect(page.getByRole('alert').getByRole('heading')).toHaveText("This report can't be shown");
+  await expect(page.getByRole('alert')).toContainText('config.note');
+  await expect(page.locator('#app .layout')).toHaveCount(0);
+});
 
 test('the example portfolio opens on Detailed with no address, in a browser with no saved view, and Reset returns to it', async ({ app, page }) => {
   expect(readData('config.json').view).toBe('detailed');

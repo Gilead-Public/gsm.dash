@@ -13,12 +13,13 @@ import { OTHER_CATEGORY } from './catalog.js';
  * @property {string[]} [exclude] MetricIDs the portfolio never offers: no column and no checkbox.
  * @property {string[]} [columns] The table's optional columns shown by default (#21).
  * @property {string} [view] The table's Cell display: compact, detailed or custom.
+ * @property {string} [note] Text shown above the table as one paragraph of plain text; empty shows none.
  * @property {Array<{ name: string, metrics: string[], hidden?: boolean }> | null} [groups] The metric groups, in order,
  *   each with its MetricIDs and whether it starts hidden; null or empty puts every metric in one group.
  */
 
 /** @type {Required<PortfolioConfig>} */
-const BUILT_IN = { groupBy: 'none', heatmap: 'none', show: ['num', 'rate'], metrics: [], exclude: [], columns: ['name', 'enroll'], view: 'compact', groups: null };
+const BUILT_IN = { groupBy: 'none', heatmap: 'none', show: ['num', 'rate'], metrics: [], exclude: [], columns: ['name', 'enroll'], view: 'compact', note: '', groups: null };
 
 /**
  * The MetricIDs a portfolio column can show: active, site-level metrics in the catalog.
@@ -71,7 +72,7 @@ function groupProblems(groups, allowed) {
  * @returns {string[]}
  */
 export function configProblems(config, catalog) {
-  /** @type {Record<Exclude<keyof PortfolioConfig, 'groups'>, { allowed: string[], what: string }>} */
+  /** @type {Record<Exclude<keyof PortfolioConfig, 'groups' | 'note'>, { allowed: string[], what: string }>} */
   const settings = {
     groupBy: { allowed: GROUP_BY_OPTIONS.map(([v]) => v), what: 'a Group rows by choice' },
     heatmap: { allowed: HEATMAPS.map(([v]) => v), what: 'a Heatmap choice' },
@@ -81,12 +82,13 @@ export function configProblems(config, catalog) {
     columns: { allowed: COLUMN_OPTIONS.map(([v]) => v), what: 'an optional table column' },
     view: { allowed: VIEWS.map(([v]) => v), what: 'a Cell display choice' },
   };
-  const keys = [...Object.keys(settings), 'groups'].join(', ');
+  const keys = [...Object.keys(settings), 'groups', 'note'].join(', ');
   if (typeof config !== 'object' || config === null || Array.isArray(config)) return [`config: ${JSON.stringify(config)} is not an object; allowed: ${keys}`];
   return Object.entries(config).flatMap(([key, value]) => {
     if (key === 'groups') return groupProblems(value, portfolioColumnIds(catalog));
+    if (key === 'note') return typeof value === 'string' ? [] : [`config.note: ${JSON.stringify(value)} is not text; allowed: any text`];
     if (!Object.hasOwn(settings, key)) return [`config.${key}: ${JSON.stringify(value)} is under a key that is not a setting; allowed: ${keys}`];
-    const { allowed, what } = settings[/** @type {Exclude<keyof PortfolioConfig, 'groups'>} */ (key)];
+    const { allowed, what } = settings[/** @type {Exclude<keyof PortfolioConfig, 'groups' | 'note'>} */ (key)];
     const list = Array.isArray(BUILT_IN[/** @type {keyof PortfolioConfig} */ (key)]);
     if (list && !Array.isArray(value)) return [`config.${key}: ${JSON.stringify(value)} is not a list; allowed: ${allowed.join(', ')}`];
     return (list ? value : [value])

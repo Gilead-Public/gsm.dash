@@ -296,6 +296,11 @@ export class PortfolioStore extends EventTarget {
     return out;
   }
 
+  /** The configured note above the portfolio's table (#16), or null when it is empty or blank. */
+  get note() {
+    return this.#defaults.note.trim() ? this.#defaults.note : null;
+  }
+
   /** Every catalog MetricID but those the configuration excludes (#16), which no setting or address can name. */
   #offeredIds() {
     return this.metrics.map((m) => m.MetricID).filter((id) => !this.#defaults.exclude.includes(id));

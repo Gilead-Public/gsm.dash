@@ -203,7 +203,8 @@ portfolio's initial grouping (`groupBy`), heatmap (`heatmap`), cell values (`sho
 hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, MetricIDs: no
 column and no checkbox in Config, whatever an address or saved view says; study reports keep
 them), optional table columns (`columns`: `name`, `enroll`,
-`status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47) and metric groups (`groups`: an
+`status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text above the table
+(`note`, one paragraph of plain text) and metric groups (`groups`: an
 ordered list of `{ "name", "metrics", "hidden" }`, each metric in one group, `hidden` starting
 its metrics off; metrics no group
 lists trail in an "Other" group, a reserved name; without it, or with an empty list, every metric
@@ -211,8 +212,8 @@ sits in one band, "Metrics", with no group checkboxes; #21's group checkboxes in
 a group's metrics on or off, and a study report opened from the portfolio leaves out the
 metrics switched off); every key is optional.
 Metrics carry no group of their own: the wrapper supplies the default groups, and the example
-data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, and the
-legacy treatment discontinuation metric excluded.
+data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, the
+legacy treatment discontinuation metric excluded, and a note on which studies it covers.
 The Enrolled column shows a study's count against its `ParticipantTarget` parameter when
 the study has one. It travels in the portfolio
 document, so one template serves any configuration. Its values are checked against the

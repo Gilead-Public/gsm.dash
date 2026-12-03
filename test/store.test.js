@@ -150,3 +150,15 @@ describe('metrics the configuration excludes', () => {
     expect(ids(excluding().metrics)).toContain(EXCLUDED);
   });
 });
+
+describe('the configured note', () => {
+  const portfolio = generatePortfolio();
+  const noteOf = (/** @type {any} */ config) => new PortfolioStore({ ...portfolio, config }).note;
+
+  it('16.07: is the configured text, as written, and none when absent or empty; it is not part of the address (#16)', () => {
+    expect(noteOf({ note: 'Only <b>some</b> studies.' })).toBe('Only <b>some</b> studies.');
+    expect([noteOf({}), noteOf({ note: '' }), noteOf({ note: '   ' }), noteOf(undefined)]).toEqual([null, null, null, null]);
+    const s = new PortfolioStore({ ...portfolio, config: { note: 'A note' } });
+    expect(s.programParams().toString()).toBe('');
+  });
+});

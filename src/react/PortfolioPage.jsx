@@ -67,6 +67,7 @@ export function PortfolioPage({ store }) {
     <div className="layout">
       <HeaderControls store={store} />
       <div className="content">
+        {store.note && <p className="portfolio-note">{store.note}</p>}
         <CycleNotice cycle={store.cycle} />
         <EmptyNotice store={store} />
         <PortfolioTable store={store} />
