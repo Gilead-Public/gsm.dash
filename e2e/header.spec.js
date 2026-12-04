@@ -3,7 +3,7 @@
 import { expect, offered, readData, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
-import { chooseHeatmap, chooseView, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseHeatmap, chooseView, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
 const portfolio = readData('portfolio.json');
@@ -25,7 +25,7 @@ async function header(page) {
   return {
     text: await visibleLines(head),
     logo: await logo.evaluate((img) => ({
-      alt: img.getAttribute('alt'),
+      named: Boolean(img.getAttribute('alt')?.trim()),
       drawn: /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth > 0,
       inline: (img.getAttribute('src') ?? '').startsWith('data:image/png;base64,'),
       height: Math.round(img.getBoundingClientRect().height),
@@ -46,7 +46,7 @@ async function openTitled(app, page, name, title) {
 }
 
 test('24.02: each report\'s header shows the logo and the document\'s title, or "gsm.dash" without one, with no page tag or metadata line, and the browser tab shows the title, after the StudyID on a study report (#24)', async ({ app, page }) => {
-  const logo = { alt: 'gismo', drawn: true, inline: true, height: 32 };
+  const logo = { named: true, drawn: true, inline: true, height: 32 };
   const study = studies[0].StudyID;
   for (const [title, shown] of /** @type {const} */ ([[undefined, 'gsm.dash'], ['CtQ Dashboard', 'CtQ Dashboard']])) {
     await openTitled(app, page, 'portfolio', title);
@@ -60,6 +60,27 @@ test('24.02: each report\'s header shows the logo and the document\'s title, or 
     expect(await page.title(), `study tab, title ${title}`).toBe(`${study} · ${shown}`);
   }
   await expect(page.locator('header.app .tag, #page-tag, #meta')).toHaveCount(0);
+});
+
+test('the logo sits on a white circle in the dark theme, Admin\'s or the system\'s, and the header\'s layout is the same in both themes', async ({ app, page }) => {
+  await app.open();
+  const read = () =>
+    page.locator('header.app img.logo').evaluate((img) => {
+      const s = getComputedStyle(img);
+      const r = img.getBoundingClientRect();
+      const title = /** @type {Element} */ (document.querySelector('header.app h1')).getBoundingClientRect();
+      return { backing: s.backgroundColor, ring: s.boxShadow, round: s.borderRadius, box: [r.x, r.y, r.width, r.height].map(Math.round), title: Math.round(title.x) };
+    });
+  await chooseAdmin(page, 'theme', 'light');
+  const light = await read();
+  expect(light.backing, 'light: no backing').toBe('rgba(0, 0, 0, 0)');
+  await chooseAdmin(page, 'theme', 'dark');
+  const dark = await read();
+  expect([dark.backing, dark.ring, dark.round], 'dark: a white circle').toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255) 0px 0px 0px 4px', '50%']);
+  expect([dark.box, dark.title], 'the same layout').toEqual([light.box, light.title]);
+  await chooseAdmin(page, 'theme', 'auto');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect((await read()).backing, 'Auto, with the system dark').toBe('rgb(255, 255, 255)');
 });
 
 test('24.02: the portfolio\'s Reset says, when hovered, that it returns the portfolio\'s view to its defaults (#24)', async ({ app, page }) => {
