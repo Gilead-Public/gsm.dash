@@ -5,7 +5,7 @@
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { layout } from './fixtures/card-layout.js';
-import { card, DEFAULT_CARDS, DEFAULT_PANELS, ROOM_FOR_EVERY_BAR, SHOWN, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
+import { card, DEFAULT_CARDS, DEFAULT_PANELS, HIDE, ROOM_FOR_EVERY_BAR, SHOWN, styleFromStart, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 
 /** The breakdown options every example study document carries (examples/study-view.yaml). */
 const BREAKDOWNS = readData('study-view.json').breakdowns;
@@ -74,16 +74,16 @@ const rowsOf = (/** @type {Page} */ page, /** @type {string} */ id) =>
     .locator('.dist-row')
     .evaluateAll((rows) => rows.map((r) => `${r.querySelector('.lbl')?.textContent?.trim()} ${r.querySelector('.v')?.textContent?.replace(/\s+/g, ' ').trim()}`));
 
-test('52.01: by default the study page shows the configured panels in order, each with its metrics and each metric\'s widgets in order, its hidden breakdowns when Optional breakdowns shows them (#52)', async ({ app, page }) => {
-  const shown = new Set(DEFAULT_CARDS.map((c) => c.id));
+test('52.01: by default the study page shows the configured panels in order, each with its metrics and each metric\'s widgets in order, its hidden breakdowns included, as Optional breakdowns shows them by default (#52)', async ({ app, page }) => {
+  const optional = new Set(TRACKER_CARDS.filter((c) => c.optional).map((c) => c.id));
   const want = (/** @type {boolean} */ all) =>
-    DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, wide: p.layout === 'wide', metrics: p.metrics.map((m) => ({ metric: metricOf(m.metric).MetricID, widgets: m.widgets.filter((w) => all || shown.has(w)) })) }));
+    DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, wide: p.layout === 'wide', metrics: p.metrics.map((m) => ({ metric: metricOf(m.metric).MetricID, widgets: m.widgets.filter((w) => all || !optional.has(w)) })) }));
   const panels = async () => (await panelsShown(page)).map((p) => ({ id: p.id, title: p.title, wide: p.wide, metrics: p.metrics.map((m) => ({ metric: m.metric, widgets: m.widgets })) }));
-  await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
-  expect(await panels(), 'Optional breakdowns shown').toEqual(want(true));
+  await app.openStudy(study.StudyID, undefined, `#${HIDE}`);
+  expect(await panels(), 'Optional breakdowns hidden').toEqual(want(false));
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
-  expect(await panels(), 'by default').toEqual(want(false));
+  expect(await panels(), 'by default').toEqual(want(true));
   const drawn = await page.locator('.panel-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-body')?.getAttribute('data-state') ?? (e.querySelector('.flag-bar') ? 'ok' : null), e.querySelectorAll('.ref-problem').length]));
   expect(drawn.filter(([, state, problems]) => state !== 'ok' || problems), 'every widget draws').toEqual([]);
   await expect(page.locator('.config-notice'), 'no configuration notice').toHaveCount(0);
@@ -282,7 +282,7 @@ test('52.09: a metric with breakdowns under both its ID and its MetricID shows w
   await expect(card(page, 'study-disposition').locator('.dist-sec').first(), 'another metric\'s breakdown').toBeVisible();
 });
 
-test('52.11: a hidden breakdown isn\'t on the page by default; with Optional breakdowns Shown it appears in its configured place, in any panel; its configuration problem is in the notice either way, and its placeholder shows only when shown (#52)', async ({ app, page }) => {
+test('52.11: a hidden breakdown is on the page by default, in its configured place, in any panel; with Optional breakdowns Hidden it isn\'t; its configuration problem is in the notice either way, and its placeholder shows only while it\'s shown (#52)', async ({ app, page }) => {
   const ie = metricOf('kri0014');
   const breakdown = (/** @type {string} */ id, /** @type {string} */ section, more = {}) => ({ type: 'distribution', id, title: id, section, ...more });
   const panels = [
@@ -305,31 +305,31 @@ test('52.11: a hidden breakdown isn\'t on the page by default; with Optional bre
   };
   const parts = () => page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => [e.getAttribute('data-panel'), [...e.querySelectorAll('.panel-part')].map((x) => x.getAttribute('data-card'))]));
   for (const [hash, want] of /** @type {Array<[string, any[]]>} */ ([
-    ['', [['eligibility', ['criteria']], ['safety', ['kri0001']]]],
-    [`#${SHOWN}`, [['eligibility', ['status', 'criteria', 'nope']], ['safety', ['kri0001', 'window']], ['other', ['inactive', 'inactive-typo', 'study-level']]]],
+    [`#${HIDE}`, [['eligibility', ['criteria']], ['safety', ['kri0001']]]],
+    ['', [['eligibility', ['status', 'criteria', 'nope']], ['safety', ['kri0001', 'window']], ['other', ['inactive', 'inactive-typo', 'study-level']]]],
   ])) {
-    const what = hash ? 'shown' : 'by default';
+    const what = hash ? 'hidden' : 'by default';
     await page.goto('about:blank');
     await app.openReport(study.StudyID, { document: change }, hash);
     await page.locator('.tiles.cards > .card.panel').first().waitFor();
     expect(await parts(), `${what}: each panel's parts in their configured places`).toEqual(want);
     expect(await page.locator('.config-notice li').allInnerTexts(), `${what}: the notice`).toEqual(notice);
-    await expect(page.locator('.ref-problem'), `${what}: the placeholders`).toHaveCount(hash ? 4 : 0);
+    await expect(page.locator('.ref-problem'), `${what}: the placeholders`).toHaveCount(hash ? 0 : 4);
   }
   await expect(card(page, 'nope').locator('.ref-problem')).toContainText(`Breakdown "Numerator:nope" for the card "nope"`);
-  await expect(card(page, 'status').locator('.dist-sec').first(), 'a hidden breakdown draws once shown').toBeVisible();
+  await expect(card(page, 'status').locator('.dist-sec').first(), 'a hidden breakdown draws while shown').toBeVisible();
 });
 
-test('52.09: a hidden breakdown naming an unknown section is listed in the notice by default, and shows its placeholder once Optional breakdowns shows it (#52)', async ({ app, page }) => {
+test('52.09: a hidden breakdown naming an unknown section is listed in the notice either way, and shows its placeholder while Optional breakdowns shows it, as by default (#52)', async ({ app, page }) => {
   const ie = metricOf('kri0014');
   const change = (/** @type {any} */ doc) => void doc.panels.find((/** @type {any} */ p) => p.id === 'eligibility').metrics[0].widgets.push({ type: 'distribution', id: 'typo', title: 'Typo', section: 'Numerator:ietestcdd', hidden: true });
   const listed = `Breakdown "Numerator:ietestcdd" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`;
-  for (const hash of ['', `#${SHOWN}`]) {
+  for (const hash of [`#${HIDE}`, '']) {
     await page.goto('about:blank');
     await app.openReport(study.StudyID, { document: change }, hash);
     await page.locator('.tiles.cards > .card.panel').first().waitFor();
     expect(await page.locator('.config-notice li').allInnerTexts(), hash || 'by default').toEqual([listed]);
-    await expect(card(page, 'typo').locator('.ref-problem'), hash || 'by default').toHaveCount(hash ? 1 : 0);
+    await expect(card(page, 'typo').locator('.ref-problem'), hash || 'by default').toHaveCount(hash ? 0 : 1);
   }
   await expect(card(page, 'typo').locator('.ref-problem')).toContainText('Breakdown "Numerator:ietestcdd" for the card "Typo"');
 });

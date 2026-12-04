@@ -24,7 +24,7 @@ export const ADMIN_SETTINGS = [
   ['combine', 'on', [['off', 'Off'], ['on', 'On']]],
   ['charts', 'off', [['off', 'Off'], ['on', 'On']]],
   ['deaths', 'auto', LAYOUTS],
-  ['optional', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
+  ['optional', 'shown', [['shown', 'Shown'], ['hidden', 'Hidden']]],
   ['eligibility', 'auto', LAYOUTS],
 ];
 

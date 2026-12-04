@@ -167,12 +167,12 @@ function scopeColours(bar, id, status) {
 /** @param {Page} page */
 const cardHeights = (page) => page.locator('.tiles.cards > .card').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
 
-test('10.12: by default the Premature Deaths panel is Stacked with its summary table and no breakdown shown, and the Eligibility panel Stacked with its breakdowns one above another, status first; neither shows a flag bar; each panel has one header with the metric\'s value and n / N and one footer, and each widget equals the same widget on its own card (#10)', async ({ app, page }) => {
+test('10.12: by default the Premature Deaths panel is Stacked with its summary table and then its three breakdowns, and the Eligibility panel Stacked with its breakdowns one above another, status first; neither shows a flag bar; each panel has one header with the metric\'s value and n / N and one footer, and each widget equals the same widget on its own card (#10)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   await app.openStudy(study.StudyID, undefined, SEPARATE);
   /** @type {Record<string, any>} */
   const alone = {};
-  for (const id of ELIGIBILITY) {
+  for (const id of [...ELIGIBILITY, ...DEATHS]) {
     alone[id] = await sectionsOf(page, id);
     await expect(panelOf(page, id).locator('.panel-part'), `${id}: on its own card`).toHaveCount(1);
   }
@@ -182,7 +182,7 @@ test('10.12: by default the Premature Deaths panel is Stacked with its summary t
 
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
-  for (const [id, metric, title, layout, ids] of /** @type {const} */ ([['premature-deaths', 'kri0015', 'Premature Deaths', 'stacked', [TABLE]], ['eligibility', 'kri0014', 'Eligibility', 'stacked', ELIGIBILITY]])) {
+  for (const [id, metric, title, layout, ids] of /** @type {const} */ ([['premature-deaths', 'kri0015', 'Premature Deaths', 'stacked', [TABLE, ...DEATHS]], ['eligibility', 'kri0014', 'Eligibility', 'stacked', ELIGIBILITY]])) {
     const p = pooled(readData, [study], metricOf(metric).MetricID, null);
     await expect(page.locator(`.tiles.cards > .card.panel[data-panel="${id}"]`), `${id}: one panel`).toHaveCount(1);
     const seen = await panelShown(page, id);
@@ -199,11 +199,10 @@ test('10.12: by default the Premature Deaths panel is Stacked with its summary t
       card: undefined,
     });
     await expect(page.locator(`.card.panel[data-panel="${id}"] .flag-bar`), `${id}: no flag bar (#11)`).toHaveCount(0);
-    if (id === 'eligibility') expect(stacked(seen.boxes), `${id}: its breakdowns one above another`).toBe(true);
+    expect(stacked(seen.boxes), `${id}: its parts one above another`).toBe(true);
   }
-  for (const id of DEATHS) await expect(card(page, id), `${id}: not shown by default`).toHaveCount(0);
   expect(await tableOf(page, TABLE), 'the table, as on its own card').toEqual(table);
-  for (const part of ELIGIBILITY) expect(await sectionsOf(page, part), `${part}: as on its own card`).toEqual(alone[part]);
+  for (const part of [...ELIGIBILITY, ...DEATHS]) expect(await sectionsOf(page, part), `${part}: as on its own card`).toEqual(alone[part]);
   const foot = page.locator('.card.panel[data-panel="eligibility"] > .tile-foot');
   expect(await foot.locator('.notes').getAttribute('aria-label'), 'the parts\' notes in the panel\'s footer').toContain(String(notes).replace(/^Notes: /, ''));
   await expect(page.locator('.card.panel[data-panel="premature-deaths"] > .tile-foot a.report-link'), 'the metric\'s report link, once').toHaveCount(1);

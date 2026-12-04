@@ -1,7 +1,7 @@
 // @ts-check
 // The premature deaths summary table (#10, widget 4), its Admin setting (#46) and a study's own table (#52).
 import { expect, readData, test } from './fixtures/app.js';
-import { card, panelOf, SHOWN } from './fixtures/tiles.js';
+import { card, HIDE, panelOf } from './fixtures/tiles.js';
 import { chooseAdmin } from './fixtures/controls.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
 import { expectedTable } from '../test/qual/summary-table.js';
@@ -105,7 +105,7 @@ test('10.18: by default the Premature Deaths panel shows the summary table, and 
   for (const study of studies) {
     await page.goto('about:blank');
     await app.openStudy(study.StudyID);
-    expect(await deathParts(page), `${study.StudyID}: the table, with no flag bar (#11)`).toEqual([TABLE]);
+    expect(await deathParts(page), `${study.StudyID}: the table, then its breakdowns, with no flag bar (#11)`).toEqual([TABLE, ...BREAKDOWNS]);
     const snap = latest(study);
     expect(await tableOf(page, TABLE), study.StudyID).toEqual(expectedRows(snap, SPEC));
     const enrolled = snap.results.filter((/** @type {any} */ r) => r.GroupLevel === 'Site' && r.MetricID === deaths.MetricID).reduce((/** @type {number} */ a, /** @type {any} */ r) => a + r.Denominator, 0);
@@ -144,19 +144,19 @@ test('10.19: a per-window cell without byRow reads "—" and its hover says the 
   await expect(card(page, TABLE).locator('td.na'), 'byRow configured but not published').toHaveCount(4);
 });
 
-test('46.09: by default no breakdown the panels mark hidden is shown and every other one is; Optional breakdowns Shown adds each hidden one in its configured place, in any panel, the address keeps it, and Hidden removes them again (#46)', async ({ app, page }) => {
+test('46.09: by default every breakdown the panels mark hidden is shown in its configured place, in any panel, as are the others; Optional breakdowns Hidden removes the hidden ones and the address keeps it, and Shown adds them again (#46)', async ({ app, page }) => {
   const [study] = studies;
   await app.openStudy(study.StudyID);
-  expect(await deathParts(page), 'by default').toEqual([TABLE]);
-  await chooseAdmin(page, 'optional', 'shown');
-  await expect.poll(() => deathParts(page), 'shown').toEqual([TABLE, ...BREAKDOWNS]);
+  expect(await deathParts(page), 'by default').toEqual([TABLE, ...BREAKDOWNS]);
   const tops = await page.locator('.card.panel[data-panel="premature-deaths"] .panel-part').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
   expect(tops.every((t, i) => i === 0 || t > tops[i - 1]), 'each below the one before, the breakdowns below the table').toBe(true);
-  expect(new URL(page.url()).hash).toContain(SHOWN);
-  await page.reload();
-  await expect.poll(() => deathParts(page), 'after a reload').toEqual([TABLE, ...BREAKDOWNS]);
   await chooseAdmin(page, 'optional', 'hidden');
-  await expect.poll(() => deathParts(page), 'hidden again').toEqual([TABLE]);
+  await expect.poll(() => deathParts(page), 'hidden').toEqual([TABLE]);
+  expect(new URL(page.url()).hash).toContain(HIDE);
+  await page.reload();
+  await expect.poll(() => deathParts(page), 'after a reload').toEqual([TABLE]);
+  await chooseAdmin(page, 'optional', 'shown');
+  await expect.poll(() => deathParts(page), 'shown again').toEqual([TABLE, ...BREAKDOWNS]);
   expect(new URL(page.url()).hash).not.toContain('optional');
 
   const breakdown = (/** @type {string} */ id, /** @type {string} */ section, more = {}) => ({ type: 'distribution', id, title: id, section, ...more });
@@ -165,7 +165,7 @@ test('46.09: by default no breakdown the panels mark hidden is shown and every o
     { id: 'eligibility', title: 'Eligibility', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: [breakdown('status', 'Denominator:drv_eligibility_status', { hidden: true }), breakdown('criteria', 'Numerator:ietestcd')] }] },
   ];
   const partsOf = (/** @type {string} */ id) => page.locator(`.card.panel[data-panel="${id}"] .panel-part`).evaluateAll((els) => els.map((e) => e.getAttribute('data-card')));
-  for (const [hash, eligibility] of /** @type {Array<[string, string[]]>} */ ([['', ['criteria']], [`#${SHOWN}`, ['status', 'criteria']]])) {
+  for (const [hash, eligibility] of /** @type {Array<[string, string[]]>} */ ([['', ['status', 'criteria']], [`#${HIDE}`, ['criteria']]])) {
     await page.goto('about:blank');
     await app.openReport(study.StudyID, { document: (/** @type {any} */ doc) => void (doc.panels = panels) }, hash);
     expect(await deathParts(page), `${hash || 'by default'}: a breakdown beside a table, not marked, shows`).toEqual([TABLE, 'window']);
@@ -186,7 +186,7 @@ test('52.10: a study document\'s panels may hold a summary table, which draws fr
 test('10.20: the Premature Deaths panel, light and dark, with the table alone and with its breakdowns shown, for visual comparison with the 1 Dec summary-table designs (visual comparison) (#10)', async ({ app, page, evidence }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   for (const theme of ['light', 'dark']) {
-    for (const [label, more] of [['the table alone, the default', ''], ['with its breakdowns shown', `&${SHOWN}`]]) {
+    for (const [label, more] of [['the table alone, with Optional breakdowns Hidden', `&${HIDE}`], ['with its breakdowns shown, the default', '']]) {
       await page.goto('about:blank');
       await app.openStudy(studies[0].StudyID, undefined, `#theme=${theme}${more}`);
       await expect(card(page, TABLE).locator('table')).toBeVisible();
