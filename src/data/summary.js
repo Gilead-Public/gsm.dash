@@ -7,6 +7,18 @@ export const FLAG_KEYS = ['-2', '-1', '0', '1', '2', 'NA'];
 export const POPULATIONS = { screened: 'ScreenedCount', enrolled: 'ParticipantCount', dosed: 'DosedCount' };
 
 /**
+ * The category counts the summary may carry for the enhancements prototype's Row 2 widgets (E04), each
+ * [MetricID, Source, Variable]: study disposition, screen-failure reasons, important deviations by decode and
+ * treatment-discontinuation reasons. Optional: a summary without them shows those widgets as not available.
+ */
+export const SUMMARY_DISTRIBUTIONS = [
+  ['Analysis_kri0006', 'Denominator', 'drv_study_disposition'],
+  ['Analysis_kri0012', 'Numerator', 'sf_reason'],
+  ['Analysis_kri0004', 'Numerator', 'dvdecod'],
+  ['Analysis_kri0007-2', 'Numerator', 'drv_premature_discontinuation_reason'],
+];
+
+/**
  * @typedef {object} SummaryRow
  * @property {string} StudyID
  * @property {string} SnapshotDate
@@ -20,7 +32,7 @@ export const POPULATIONS = { screened: 'ScreenedCount', enrolled: 'ParticipantCo
 /**
  * Indexes the summary, refusing one that describes different studies or snapshots than the manifest, or a study its
  * cycle doesn't list (#14).
- * @param {{ cycle: { SnapshotDate: string, studies: string[] }, studies: Array<{ StudyID: string, snapshots: string[] } & Record<string, any>>, counts: SummaryRow[] } | null | undefined} summary
+ * @param {{ cycle: { SnapshotDate: string, studies: string[] }, studies: Array<{ StudyID: string, snapshots: string[] } & Record<string, any>>, counts: SummaryRow[], distributions?: Array<{ StudyID: string, SnapshotDate: string, MetricID: string, Source: string, Variable: string, Category: string, Count: number }> } | null | undefined} summary
  * @param {Array<{ StudyID: string, snapshots: string[] }>} studies The manifest's studies.
  */
 export function indexSummary(summary, studies) {
@@ -51,6 +63,12 @@ export function indexSummary(summary, studies) {
     if (rows.has(k)) throw new Error(`the portfolio summary has more than one row for ${row.StudyID} ${row.SnapshotDate} ${row.MetricID}`);
     rows.set(k, row);
   }
+  /** @type {Map<string, any[]>} */
+  const dists = new Map();
+  for (const row of summary.distributions ?? []) {
+    const k = `${row.StudyID}\n${row.SnapshotDate}`;
+    dists.set(k, [...(dists.get(k) ?? []), row]);
+  }
   return {
     /**
      * The cycle, with the studies whose latest snapshot is on another date and the listed studies with no entry.
@@ -70,6 +88,13 @@ export function indexSummary(summary, studies) {
      * @returns {number | null}
      */
     population: (studyId, param) => entries.get(studyId)?.[param] ?? null,
+    /** Whether the summary carries any category counts (SUMMARY_DISTRIBUTIONS). */
+    hasDistributions: dists.size > 0,
+    /**
+     * The study snapshot's category counts, summed over its sites; empty when it has none.
+     * @returns {Array<{ MetricID: string, Source: string, Variable: string, Category: string, Count: number }>}
+     */
+    distributions: (studyId, date) => dists.get(`${studyId}\n${date}`) ?? [],
   };
 }
 

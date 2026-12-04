@@ -76,6 +76,24 @@
           }
         }
       }
+    },
+    "distributions": {
+      "type": "array",
+      "description": "Optional, for the enhancements prototype's Row 2 widgets (E04): per study × snapshot, the site-level category counts of study disposition, screen-failure reasons, important deviations and treatment-discontinuation reasons, summed over sites.",
+      "items": {
+        "type": "object",
+        "required": ["StudyID", "SnapshotDate", "MetricID", "Source", "Variable", "Category", "Count"],
+        "additionalProperties": false,
+        "properties": {
+          "StudyID": { "type": "string", "minLength": 1 },
+          "SnapshotDate": { "type": "string", "format": "date" },
+          "MetricID": { "type": "string", "minLength": 1 },
+          "Source": { "enum": ["Numerator", "Denominator"] },
+          "Variable": { "type": "string", "minLength": 1 },
+          "Category": { "type": "string" },
+          "Count": { "$ref": "#/$defs/count" }
+        }
+      }
     }
   },
   "$defs": {

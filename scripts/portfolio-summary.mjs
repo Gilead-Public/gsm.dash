@@ -1,6 +1,6 @@
 // The counts-only portfolio summary (#15), as the example-data generator writes it. In production the portfolio
 // repository produces the same document.
-import { FLAG_KEYS, POPULATIONS } from '../src/data/summary.js';
+import { FLAG_KEYS, POPULATIONS, SUMMARY_DISTRIBUTIONS } from '../src/data/summary.js';
 
 export const SUMMARY_SCHEMA_VERSION = '2.0.0';
 
@@ -41,6 +41,7 @@ export function buildSummary(manifest, snapshots, cycle) {
     }
     counts.push(...byMetric.values());
   }
+  const distributions = snapshots.flatMap(categoryCounts);
   return {
     schemaVersion: SUMMARY_SCHEMA_VERSION,
     generated: manifest.generated,
@@ -51,7 +52,27 @@ export function buildSummary(manifest, snapshots, cycle) {
       ...populations(snapshots.find((s) => s.StudyID === StudyID && s.SnapshotDate === [...dates].sort().at(-1))),
     })),
     counts,
+    ...(distributions.length ? { distributions } : {}),
   };
+}
+
+/**
+ * A snapshot's site-level category counts for SUMMARY_DISTRIBUTIONS, summed per category (the enhancements prototype,
+ * E04). A snapshot file without distributions adds none.
+ * @param {{ StudyID: string, SnapshotDate: string, distributions?: any[] }} snap
+ */
+function categoryCounts(snap) {
+  const wanted = new Set(SUMMARY_DISTRIBUTIONS.map((d) => d.join('\n')));
+  /** @type {Map<string, any>} */
+  const out = new Map();
+  for (const r of snap.distributions ?? []) {
+    if (r.GroupLevel !== 'Site' || !wanted.has([r.MetricID, r.Source, r.Variable].join('\n'))) continue;
+    const k = [r.MetricID, r.Source, r.Variable, r.Category].join('\n');
+    const row = out.get(k) ?? { StudyID: snap.StudyID, SnapshotDate: snap.SnapshotDate, MetricID: r.MetricID, Source: r.Source, Variable: r.Variable, Category: String(r.Category), Count: 0 };
+    row.Count += r.Count;
+    out.set(k, row);
+  }
+  return [...out.values()];
 }
 
 /** @param {{ StudyID: string, SnapshotDate: string, groups: any[] } | undefined} snap */
