@@ -171,7 +171,7 @@ function scopeColours(bar, id, status) {
 /** @param {Page} page */
 const cardHeights = (page) => page.locator('.tiles.cards > .card').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
 
-test('10.12: by default the Premature Deaths panel is Stacked with its summary table and no breakdown shown, and the Eligibility panel Stacked with its breakdowns one above another, status first; neither shows a flag bar; each panel has one header with the metric\'s value and n / N and one footer, and each widget equals the same widget on its own card (#10)', async ({ app, page }) => {
+test('10.12: by default the Premature Deaths panel is Stacked with its summary table and no breakdown shown, and the Eligibility panel Side by side with its breakdowns in columns, status first; neither shows a flag bar; each panel has one header with the metric\'s value and n / N and one footer, and each widget equals the same widget on its own card (#10)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   await app.openStudy(study.StudyID, undefined, SEPARATE);
   /** @type {Record<string, any>} */
@@ -186,7 +186,7 @@ test('10.12: by default the Premature Deaths panel is Stacked with its summary t
 
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
-  for (const [id, metric, title, layout, ids] of /** @type {const} */ ([['premature-deaths', 'kri0015', 'Premature Deaths', 'stacked', [TABLE]], ['eligibility', 'kri0014', 'Eligibility', 'stacked', ELIGIBILITY_PARTS]])) {
+  for (const [id, metric, title, layout, ids] of /** @type {const} */ ([['premature-deaths', 'kri0015', 'Premature Deaths', 'stacked', [TABLE]], ['eligibility', 'kri0014', 'Eligibility', 'wide', ELIGIBILITY_PARTS]])) {
     const p = pooled(readData, [study], metricOf(metric).MetricID, null);
     await expect(page.locator(`.tiles.cards > .card.panel[data-panel="${id}"]`), `${id}: one panel`).toHaveCount(1);
     const seen = await panelShown(page, id);
@@ -203,7 +203,7 @@ test('10.12: by default the Premature Deaths panel is Stacked with its summary t
       card: undefined,
     });
     await expect(page.locator(`.card.panel[data-panel="${id}"] .flag-bar`), `${id}: no flag bar (#11)`).toHaveCount(0);
-    if (id === 'eligibility') expect(stacked(seen.boxes), `${id}: its breakdowns one above another, the time series after Status`).toBe(true);
+    if (layout === 'wide') expect(seriesUnderFirst(seen.boxes), `${id}: its breakdowns in columns, the time series under the first`).toBe(true);
   }
   for (const id of DEATHS) await expect(card(page, id), `${id}: not shown by default`).toHaveCount(0);
   expect(await tableOf(page, TABLE), 'the table, as on its own card').toEqual(table);

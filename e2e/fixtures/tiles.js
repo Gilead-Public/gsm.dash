@@ -53,7 +53,7 @@ export const tile = (page, metricId) => page.locator(`.panel-part[data-metric-id
  * @type {Array<{ id: string, title: string, layout: 'stacked' | 'wide', metrics: Array<{ metric: string, widgets: string[] }> }>}
  */
 export const DEFAULT_PANELS = [
-  { id: 'eligibility', title: 'Eligibility', layout: 'stacked', metrics: [{ metric: 'kri0014', widgets: ['eligibility-status', 'ineligibility-over-time', 'ie-criteria'] }] },
+  { id: 'eligibility', title: 'Eligibility', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: ['eligibility-status', 'ineligibility-over-time', 'ie-criteria'] }] },
   { id: 'premature-deaths', title: 'Premature Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: ['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'] }] },
   {
     id: 'ip-treatment',

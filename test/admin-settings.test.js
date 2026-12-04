@@ -25,7 +25,7 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     const shown = (panels) => Object.fromEntries(shownSettings(panels).map(([key, , choices]) => [key, choices[0][1]]));
     const layouts = (panels) => { const s = shown(panels); return [s.deaths ?? null, s.eligibility ?? null]; };
     const panel = (id, layout) => ({ id, title: id, ...(layout && { layout }), metrics: [{ metric: 'kri0015', widgets: [{ type: 'flag-status' }] }] });
-    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Stacked)']);
+    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Side by side)']);
     expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
     expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
     for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);

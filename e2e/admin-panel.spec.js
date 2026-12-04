@@ -130,7 +130,7 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   const backLink = async () => new URLSearchParams((await page.locator('#app a.back').getAttribute('href'))?.split('#')[1] ?? '');
 
   await app.openStudy(study);
-  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Stacked)', ...LAYOUTS]]);
+  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Side by side)', ...LAYOUTS]]);
 
   await app.open('#deaths=bars&optional=shown&eligibility=separate');
   expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !PANEL_LABELS.includes(l)));
