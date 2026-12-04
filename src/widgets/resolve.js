@@ -3,7 +3,8 @@
 // Mirrors how workr resolves workflow `spec:` blocks.
 //
 // Layers: results ('self' | 'all-site'), distributions ('self'), bounds ('self'),
-// groups ('self'), history ('self' — site rows across the study's snapshots),
+// groups ('self'), history ('self' — site rows across the study's snapshots), series ('self' — the study's pooled
+// rate at every snapshot, #17),
 // external (link config only), listings (never on the exec build).
 import { reportLink } from '../app/report-links.js';
 
@@ -33,6 +34,10 @@ export function resolveData(dataSpec, { store, studyId, metricId }) {
   if (dataSpec.history === 'self' && metricId) {
     data.metric ??= store.metrics.find((m) => m.MetricID === metricId) ?? null;
     data.history = store.siteRowsHistory(studyId, metricId);
+  }
+  if (dataSpec.series === 'self' && metricId) {
+    data.metric ??= store.metrics.find((m) => m.MetricID === metricId) ?? null;
+    data.series = store.studySeries(studyId, metricId);
   }
 
   return data;

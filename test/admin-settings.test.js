@@ -25,7 +25,7 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     const shown = (panels) => Object.fromEntries(shownSettings(panels).map(([key, , choices]) => [key, choices[0][1]]));
     const layouts = (panels) => { const s = shown(panels); return [s.deaths ?? null, s.eligibility ?? null]; };
     const panel = (id, layout) => ({ id, title: id, ...(layout && { layout }), metrics: [{ metric: 'kri0015', widgets: [{ type: 'flag-status' }] }] });
-    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Stacked)']);
+    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Side by side)']);
     expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
     expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
     for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);
@@ -45,16 +45,37 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect(readAdmin(new URLSearchParams('optional=shown')).optional).toBe('shown');
   });
 
-  it('32.01: a KRI\'s flag bar has a segment for each flag with sites, as wide as its count, whose hover gives its count of all sites; the line under it gives every flag\'s share and count, No flag included (#32)', () => {
-    const el = { innerHTML: '' };
-    const key = () => [...el.innerHTML.matchAll(/<li data-flag="(\w+)">.*?<\/i><span class="lbl">(.*?)<\/span> <span class="v">(.*?)<\/span><\/li>/g)].map((m) => `${m[2]} ${m[3]}`);
+  it('32.01: a KRI\'s flag bar has a segment for each flag level with sites, as wide as its count and holding it, whose hover gives its level, count and share of all sites; the bar\'s name lists them, and there is no key (#32)', () => {
+    const el = /** @type {any} */ ({ innerHTML: '' });
+    const segments = () => [...el.innerHTML.matchAll(/<i class="flag-(\w+)" data-flag="([\w-]+)" data-count="(\d+)" style="flex-grow: (\d+)" data-tip="([^"]*)"><span class="n">(\d+)<\/span><\/i>/g)]
+      .map((m) => [m[2], m[1], Number(m[3]), Number(m[4]), m[5].replace(/&lt;\/?b&gt;|&amp;lt;\/?b&amp;gt;/g, '').replace(/&lt;\/?span[^&]*(&quot;[\w-]+&quot;)?&gt;/g, '').replace(/&lt;br&gt;/g, ' / '), Number(m[6])]);
+    const name = () => el.innerHTML.match(/role="img" aria-label="([^"]*)"/)?.[1];
     renderKriSummary(el, { siteRows: [{ Flag: 0 }, { Flag: -1 }, { Flag: 0 }] });
-    const segments = [...el.innerHTML.matchAll(/<i class="flag-\w+" data-flag="(\w+)" data-count="(\d+)" style="flex-grow: (\d+)" data-tip="([^"]*)"/g)];
-    expect(segments.map((m) => [m[1], Number(m[2]), Number(m[3])])).toEqual([['amber', 1, 1], ['green', 2, 2]]);
-    expect(segments.map((m) => m[4].replace(/&lt;\/?b&gt;/g, ''))).toEqual(['Amber: 1 of 3 sites (33.3%)', 'Green: 2 of 3 sites (66.7%)']);
-    expect(key()).toEqual(['Red 0.0% (0)', 'Amber 33.3% (1)', 'Green 66.7% (2)', 'No flag 0.0% (0)']);
-    renderKriSummary(el, { siteRows: [{ Flag: 2 }, { Flag: null }, { Flag: 0 }, { Flag: 0 }] });
-    expect(key()).toEqual(['Red 25.0% (1)', 'Amber 0.0% (0)', 'Green 50.0% (2)', 'No flag 25.0% (1)']);
+    expect(segments()).toEqual([
+      ['amber-below', 'amber', 1, 1, 'Amber, below expected / 1 of 3 sites (33.3%) / Click for every flag level', 1],
+      ['green', 'green', 2, 2, 'Green / 2 of 3 sites (66.7%) / Click for every flag level', 2],
+    ]);
+    expect(name()).toBe('Sites by flag, 3 sites: Amber, below expected 1; Green 2');
+    expect(el.innerHTML).not.toContain('<li');
+    renderKriSummary(el, { siteRows: [{ Flag: 2 }, { Flag: null }, { Flag: 0 }, { Flag: 0 }, { Flag: -2 }] });
+    expect(segments().map((s) => [s[0], s[2], s[4]])).toEqual([
+      ['red-below', 1, 'Red, below expected / 1 of 5 sites (20.0%) / Click for every flag level'],
+      ['green', 2, 'Green / 2 of 5 sites (40.0%) / Click for every flag level'],
+      ['red-above', 1, 'Red, above expected / 1 of 5 sites (20.0%) / Click for every flag level'],
+      ['na', 1, 'No flag / 1 of 5 sites (20.0%) / Click for every flag level'],
+    ]);
+  });
+
+  it('32.10: a metric with no site results shows "No sites" where its bar would be, while one whose sites all have no flag shows them as one No flag segment (#32)', () => {
+    const el = /** @type {any} */ ({ innerHTML: '' });
+    for (const siteRows of [[], undefined]) {
+      renderKriSummary(el, { siteRows });
+      expect(el.innerHTML, `site rows ${JSON.stringify(siteRows)}`).toBe('<div class="flag-summary"><div class="nd">No sites</div></div>');
+    }
+    renderKriSummary(el, { siteRows: [{ Flag: null }, { Flag: null }] });
+    expect(el.innerHTML).not.toContain('No sites');
+    expect([...el.innerHTML.matchAll(/data-flag="([\w-]+)" data-count="(\d+)"/g)].map((m) => [m[1], Number(m[2])])).toEqual([['na', 2]]);
+    expect(el.innerHTML).toContain('<span class="n">2</span>');
   });
 
   describe('arranging cards into panels (#52)', () => {

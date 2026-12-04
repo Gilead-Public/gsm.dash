@@ -12,6 +12,7 @@ import { inPanelOrder, withoutPanels } from '../app/card-arrangement.js';
 import { panelKeys } from '../app/panel-widgets.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
+import { openSitesByFlag } from '../widgets/kri-summary.js';
 
 // The study overview (#32): one grid of panels, as the panel configuration lists them, at the study's latest snapshot
 // (#48); and, with Charts on (#46), a drill-in panel of gsm.viz charts under a metric's panel.
@@ -271,6 +272,32 @@ export function VisitScrubber({ dates, visit, date, goToVisit }) {
 }
 
 /**
+ * A head's metric name; under it, where the metric's flag status shows its sites, the button that opens them by flag
+ * level (#32).
+ * @param {{ name: string, metric?: any, flags: boolean, store: any, studyId: string }} props
+ */
+function HeadName({ name, metric, flags, store, studyId }) {
+  const label = (
+    <span className="name" data-tip={metric ? metricTip(metric) : undefined}>
+      {name}
+    </span>
+  );
+  if (!flags) return label;
+  const open = (/** @type {React.MouseEvent<HTMLButtonElement>} */ e) => {
+    const date = store.latestDate(studyId);
+    openSitesByFlag({ metric, siteRows: store.siteRows(studyId, date, metric.MetricID), date, opener: e.currentTarget });
+  };
+  return (
+    <div className="name-cell">
+      {label}
+      <button type="button" className="flag-open" aria-haspopup="dialog" aria-label={`Sites by flag: ${metric.Metric}`} onClick={open}>
+        Sites by flag <span aria-hidden="true">↗</span>
+      </button>
+    </div>
+  );
+}
+
+/**
  * The card's value at the study's latest snapshot and its n / N, on the header's right (#48). Its hover names what n
  * and N count.
  * @param {{ metric: any, store: any, studyId: string }} props
@@ -328,6 +355,8 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
   const single = item.category ? null : blocks[0];
   const notes = [...new Set(Object.values(parts).flatMap((p) => (p.notes ? p.notes.split('\n') : [])))];
   const drawn = (/** @type {import('../app/study-cards.js').Block} */ b) => b.metric && b.cards.some((c) => c.def);
+  const flagged = (/** @type {import('../app/study-cards.js').Block} */ b) =>
+    Boolean(b.metric && b.cards.some((c) => c.kri && c.def) && store.siteRows(studyId, store.latestDate(studyId), b.metric.MetricID).length);
   const links = blocks.flatMap((b) => {
     const href = b.metric ? reportLink(b.metric, store.reportBase, location.href, studyId) : null;
     return href ? [{ block: b, href }] : [];
@@ -337,7 +366,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
   // A part that can't draw is named by its card's title.
   const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
   const part = (/** @type {import('../app/study-cards.js').Card} */ card, /** @type {number} */ i) => (
-    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : card.spec.type === 'table' ? 'panel-part summary' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
+    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : card.spec.type === 'table' ? 'panel-part summary' : card.spec.type === 'time-series' ? 'panel-part series' : card.spec.type === 'distribution' ? 'panel-part breakdown' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
       {titled(card) ? <div className="part-title">{card.title}</div> : null}
       {card.def ? (
         <Widget
@@ -364,13 +393,11 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
       data-panel={item.id}
       data-entry={item.panel}
       data-layout={item.layout}
-      data-columns={single ? single.cards.filter((c) => !c.kri && c.spec.type !== 'table').length : undefined}
+      data-columns={single ? single.cards.filter((c) => !c.kri && !['table', 'time-series'].includes(c.spec.type)).length : undefined}
       data-metric-id={single?.metric?.MetricID}
     >
       <div className="tile-head">
-        <span className="name" data-tip={single?.metric ? metricTip(single.metric) : undefined}>
-          {item.title}
-        </span>
+        <HeadName name={item.title} metric={single?.metric} flags={single ? flagged(single) : false} store={store} studyId={studyId} />
         {single && drawn(single) ? <CardValue metric={single.metric} store={store} studyId={studyId} /> : null}
       </div>
       <div className="tile-body panel-parts">
@@ -379,9 +406,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
           : blocks.map((b) => (
               <section key={b.place} className="panel-block" data-block={b.key} data-metric-id={b.metric?.MetricID}>
                 <div className="part-head">
-                  <span className="name" data-tip={b.metric ? metricTip(b.metric) : undefined}>
-                    {b.metric?.Metric ?? b.label ?? b.key}
-                  </span>
+                  <HeadName name={b.metric?.Metric ?? b.label ?? b.key} metric={b.metric} flags={flagged(b)} store={store} studyId={studyId} />
                   {drawn(b) ? <CardValue metric={b.metric} store={store} studyId={studyId} /> : null}
                 </div>
                 {b.cards.map(part)}

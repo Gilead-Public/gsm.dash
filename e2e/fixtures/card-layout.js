@@ -6,7 +6,8 @@
  * Every card's size; each widget's panel, its metric's title, value and n / N, and its body text; each piece of text a
  * user can't see (hidden, transparent or without a box); and each piece that lies outside its card, outside the part
  * of the card it sits in (header, value, body, footer, a metric's block or a widget's part), or outside a box that
- * would clip it. For each panel with several metrics: how many blocks it holds and, where they stack, whether each
+ * would clip it. Text for screen readers only (`.sr-only`) is meant to be unseen, and is skipped. For each panel with
+ * several metrics: how many blocks it holds and, where they stack, whether each
  * after the first starts within 12px of where the one before ends, and whether a rule sets each apart.
  * @param {Page} page
  */
@@ -32,7 +33,7 @@ export const layout = (page) =>
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const content = n.textContent?.trim() ?? '';
         const parent = /** @type {Element} */ (n.parentElement);
-        if (!content) continue;
+        if (!content || parent.closest('.sr-only')) continue;
         const range = document.createRange();
         range.selectNodeContents(n);
         const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);

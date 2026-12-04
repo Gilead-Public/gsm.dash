@@ -56,7 +56,7 @@ export const tile = (page, metricId) => page.locator(`.panel-part[data-metric-id
  * @type {Array<{ id: string, title: string, layout: 'stacked' | 'wide', metrics: Array<{ metric: string, widgets: string[] }> }>}
  */
 export const DEFAULT_PANELS = [
-  { id: 'eligibility', title: 'Eligibility', layout: 'stacked', metrics: [{ metric: 'kri0014', widgets: ['eligibility-status', 'ie-criteria'] }] },
+  { id: 'eligibility', title: 'Eligibility', layout: 'wide', metrics: [{ metric: 'kri0014', widgets: ['eligibility-status', 'ineligibility-over-time', 'ie-criteria'] }] },
   { id: 'premature-deaths', title: 'Premature Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: ['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'] }] },
   {
     id: 'ip-treatment',
@@ -85,6 +85,9 @@ export const DEFAULT_PANELS = [
 /** The summary tables of the default panels (#10), by id: the title shown above one that can't draw. */
 const TABLES = { 'premature-deaths-summary': 'Premature deaths summary' };
 
+/** The example's time series (#17), by id. */
+const SERIES = { 'ineligibility-over-time': 'Ineligibility Over Time' };
+
 /** The breakdowns the example's panels mark hidden, which the Admin panel's Optional breakdowns may hide (#46, #52). */
 const HIDDEN = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
 
@@ -107,16 +110,17 @@ const BREAKDOWNS = {
 
 /**
  * Every widget of the default panels, in page order. `kind` is what it shows: `kri` is a flag-status widget (its
- * metric's sites by flag), `table` a summary table, `bars` a breakdown, with the `section` it shows ('Source:Variable')
+ * metric's sites by flag), `table` a summary table, `series` a time series (#17), `bars` a breakdown, with the `section` it shows ('Source:Variable')
  * and any categories it leaves out (`exclude`). `panel` is its panel's id. `optional` marks a breakdown the panels mark
  * hidden, which the Admin panel's Optional breakdowns, Hidden, leaves out (#46).
- * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri' | 'table', section: string, exclude?: string[], optional?: boolean }>}
+ * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri' | 'table' | 'series', section: string, exclude?: string[], optional?: boolean }>}
  */
 export const TRACKER_CARDS = DEFAULT_PANELS.flatMap((p) =>
   p.metrics.flatMap((m) =>
     m.widgets.map((id) => {
       if (id === m.metric) return { id, title: '', metric: m.metric, panel: p.id, kind: /** @type {const} */ ('kri'), section: '' };
       if (id in TABLES) return { id, title: TABLES[/** @type {keyof typeof TABLES} */ (id)], metric: m.metric, panel: p.id, kind: /** @type {const} */ ('table'), section: '' };
+      if (id in SERIES) return { id, title: SERIES[/** @type {keyof typeof SERIES} */ (id)], metric: m.metric, panel: p.id, kind: /** @type {const} */ ('series'), section: '' };
       return { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id], ...(HIDDEN.includes(id) && { optional: true }) };
     }),
   ),

@@ -5,7 +5,7 @@
 /** @typedef {{ id: string, widget: string | null, type: string, metric: string, panel: string, place: string, title?: string, label?: string, section?: string, exclude?: string[], bar?: boolean, optional?: boolean, table?: import('../data/summary-table.js').TableSpec }} CardSpec */
 
 /** The widget each configured type draws; a type without one is reserved for later. @type {Record<string, string>} */
-const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar', table: 'summary-table' };
+const WIDGETS = { 'flag-status': 'kri-summary', distribution: 'distribution-bar', table: 'summary-table', 'time-series': 'study-timeseries' };
 
 const byId = (/** @type {any[]} */ list, /** @type {string} */ id) => list.find((m) => m.ID === id || m.MetricID === id);
 

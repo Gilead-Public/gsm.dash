@@ -129,6 +129,35 @@ export function pooled(read, studies, metricId, asOf = null) {
 }
 
 /**
+ * Sites by signed flag level: -2 for a flag of -2 or less, -1 for one from -2 up to -1, 0 for one strictly between -1
+ * and 1, then 1 and 2 likewise above; none is na. The study schema allows any number, so values beyond the five
+ * standard ones fall in by their size and sign.
+ * @param {Array<{ Flag: number | null }>} rows
+ */
+export function signedCounts(rows) {
+  /** @type {Record<string, number>} */
+  const levels = { '-2': 0, '-1': 0, 0: 0, 1: 0, 2: 0, na: 0 };
+  for (const { Flag } of rows) {
+    if (Flag === null || Flag === undefined) levels.na++;
+    else if (Flag <= -2) levels['-2']++;
+    else if (Flag <= -1) levels['-1']++;
+    else if (Flag < 1) levels[0]++;
+    else if (Flag < 2) levels[1]++;
+    else levels[2]++;
+  }
+  return levels;
+}
+
+/**
+ * A study's sites by signed flag level for one metric, as `signedCounts` gives them.
+ * @param {(path: string) => any} read
+ * @param {StudyEntry} study
+ * @param {string} metricId
+ * @param {string | null} asOf
+ */
+export const signedFlags = (read, study, metricId, asOf = null) => signedCounts(siteRows(read, study, metricId, asOf));
+
+/**
  * The pooled rate on every date any of the studies has a snapshot, each study as of that date.
  * @param {(path: string) => any} read
  * @param {StudyEntry[]} studies

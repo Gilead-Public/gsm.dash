@@ -220,7 +220,7 @@ test.describe('cards of one size, with nothing clipped', () => {
     const tall = TRACKER_CARDS.filter((c) => c.kind === 'bars' && (!SEPARABLE.includes(c.panel) || c.panel === 'eligibility')).map((c) => metricOf(c.metric).MetricID);
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${[...new Set(tall)].map((id) => `hide=${id}`).join('&')}`);
-    await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();
+    await expect(card(page, 'kri0001').locator('.flag-bar > i').first()).toBeVisible();
     await expect.poll(height, 'no card needs more room than the configured size').toBeCloseTo(configured, 0);
     const small = await layout(page);
     expect([small.sizes.length, small.unseen, small.outside], 'cards of the configured size').toEqual([1, [], []]);
@@ -239,7 +239,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       const what = separate ? 'own cards' : 'as configured, Optional breakdowns shown';
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
-      await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();
+      await expect(card(page, 'kri0001').locator('.flag-bar > i').first()).toBeVisible();
       const usual = await panelOf(page, 'kri0001').evaluate((c) => c.getBoundingClientRect().height);
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, longer, hash);

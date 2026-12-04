@@ -2,6 +2,7 @@
 // Characterization of the study page, written against its markup contract (class names and data attributes): the
 // panels the configuration lists (#10, #32), the visit scrubber and the chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
+import { trackCharts } from './fixtures/charts.js';
 import { card, CHARTS, DEFAULT_CARDS, panelOf, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
@@ -62,7 +63,7 @@ test.describe('study page behaviour', () => {
       await expect(page.locator('.ref-problem')).toHaveCount(0);
       for (const c of hash ? TRACKER_CARDS : DEFAULT_CARDS) {
         const body = card(page, c.id).locator('.part-body');
-        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-key li', table: '.sum-table tbody tr' }[c.kind];
+        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-bar > i', table: '.sum-table tbody tr', series: '.ts-widget canvas' }[c.kind];
         await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
       }
     }
@@ -120,66 +121,42 @@ test('the study page sits in the app shell: brand, inside the page margins', asy
   expect(content?.x ?? 0, 'inside the page margins').toBeGreaterThanOrEqual(20);
 });
 
-/** Counts the gsm.viz charts the page has made and not destroyed, by wrapping the bundle's chart functions as it loads. */
-function trackCharts() {
-  const live = new Set();
-  /** @type {any} */
-  let api;
-  Object.defineProperty(window, 'gsmViz', {
-    configurable: true,
-    get: () => api,
-    set(value) {
-      const charts = value.default;
-      for (const [name, make] of Object.entries(charts)) {
-        if (typeof make !== 'function') continue;
-        charts[name] = (/** @type {any[]} */ ...args) => {
-          const chart = make(...args);
-          if (typeof chart?.destroy === 'function') {
-            live.add(chart);
-            const destroy = chart.destroy.bind(chart);
-            chart.destroy = () => {
-              live.delete(chart);
-              return destroy();
-            };
-          }
-          return chart;
-        };
-      }
-      api = value;
-    },
-  });
-  /** @type {any} */ (window).__liveCharts = () => live.size;
-}
 
 test('12.02: switching the drill-in between cards and between chart tabs leaves one live gsm.viz chart per chart shown (#12)', async ({ app, page }) => {
   await page.addInitScript(trackCharts);
   await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
   const charts = () => page.evaluate(() => ({ live: /** @type {any} */ (window).__liveCharts(), shown: document.querySelectorAll('.viz canvas').length }));
+  // The page's own gsm.viz charts, the time series (#17), before any drill-in: each drill-in chart adds one.
+  await page.locator('.ts-widget canvas').first().waitFor();
+  const base = await charts();
+  expect(base, 'the time series, live and shown').toEqual({ live: 1, shown: 1 });
+  const plus = (/** @type {number} */ n) => ({ live: base.live + n, shown: base.shown + n });
   await page.locator('button[data-detail-metric]').first().click();
-  await expect.poll(charts, 'drill-in opened').toEqual({ live: 1, shown: 1 });
+  await expect.poll(charts, 'drill-in opened').toEqual(plus(1));
   for (const at of [1, 2, 0]) {
     await page.locator('button[data-detail-metric]').nth(at).click();
-    await expect.poll(charts, `the drill-in of KRI card ${at + 1}`).toEqual({ live: 1, shown: 1 });
+    await expect.poll(charts, `the drill-in of KRI card ${at + 1}`).toEqual(plus(1));
   }
   for (const name of ['Scatter plot', 'Over time', 'Bar chart']) {
     await page.locator('.detail').getByRole('tab', { name }).click();
-    await expect.poll(charts, name).toEqual({ live: 1, shown: 1 });
+    await expect.poll(charts, name).toEqual(plus(1));
   }
   await page.locator('.detail button[data-detail-close]').click();
-  await expect.poll(charts, 'drill-in closed').toEqual({ live: 0, shown: 0 });
+  await expect.poll(charts, 'drill-in closed').toEqual(plus(0));
 });
 
 const FLAG_MARKS = '.flags, .fbar, .fcounts, .hbar, .kri-flags, [data-flag], [class*="flag-"]';
 const FLAG_VIEW_TEXT = /Outlier sites|Flag distribution|Sites by flag|\b\d+R·\d+A·\d+G/;
 
 /**
- * What shows site-flag counts outside the flag-status widgets: flag bars, flag counts and flag views' rows.
+ * What shows site-flag counts outside the flag-status widgets: flag bars, flag counts and flag views' rows. A KRI's
+ * Sites by flag button opens its flag-status widget's dialog, so it counts as part of the widget.
  * @param {Page} page
  */
-const strayFlagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.filter((e) => !e.closest('.panel-part.kri')).map((e) => e.outerHTML.slice(0, 80)));
+const strayFlagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.filter((e) => !e.closest('.panel-part.kri, .flag-open')).map((e) => e.outerHTML.slice(0, 80)));
 
 /**
- * The text of every panel outside its flag-status widgets.
+ * The text of every panel outside its flag-status widgets and their Sites by flag buttons.
  * @param {Page} page
  */
 const otherText = (page) =>
@@ -187,7 +164,7 @@ const otherText = (page) =>
     els
       .map((e) => {
         const copy = /** @type {Element} */ (e.cloneNode(true));
-        for (const k of copy.querySelectorAll('.panel-part.kri')) k.remove();
+        for (const k of copy.querySelectorAll('.panel-part.kri, .flag-open')) k.remove();
         return (copy.textContent ?? '').replace(/\s+/g, ' ');
       })
       .join(' | '),
@@ -202,7 +179,7 @@ test.describe('site-flag counts on the study view', () => {
       await expect(page.locator('.card.panel .panel-part.kri'), `${what}: every flag-status widget`).toHaveCount(kris.length);
       for (const c of kris) {
         await expect(card(page, c.id).locator('.flag-bar'), `${what}: ${c.id}'s one flag bar`).toHaveCount(1);
-        await expect(card(page, c.id).locator('.flag-key li[data-flag]').first(), `${what}: ${c.id}'s flag counts`).toBeVisible();
+        await expect(card(page, c.id).locator('.flag-bar > i[data-flag] .n').first(), `${what}: ${c.id}'s flag counts`).toBeVisible();
       }
       expect(await strayFlagMarks(page), `${what}: flag counts outside a flag-status widget`).toEqual([]);
       expect(await otherText(page), what).not.toMatch(FLAG_VIEW_TEXT);

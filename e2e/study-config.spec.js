@@ -119,7 +119,7 @@ test('59.02: dragging a grip, or ↑ and ↓ on a focused one, moves its panel; 
   await closeControls(page);
 
   // With combining off and Eligibility separate, each panel's cards, several now, still move as one.
-  for (const [setting, value, key, count] of /** @type {const} */ ([['combine', 'off', 'safety', 3], ['eligibility', 'separate', 'eligibility', 2]])) {
+  for (const [setting, value, key, count] of /** @type {const} */ ([['combine', 'off', 'safety', 3], ['eligibility', 'separate', 'eligibility', 3]])) {
     await chooseAdmin(page, setting, value);
     expect((await entries(page)).filter((k) => k === key), `${setting} ${value}: ${key}'s cards`).toHaveLength(count);
     expect(runs(await entries(page)), `${setting} ${value}`).toEqual(order);

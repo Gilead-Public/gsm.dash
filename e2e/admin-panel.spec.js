@@ -130,7 +130,7 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   const backLink = async () => new URLSearchParams((await page.locator('#app a.back').getAttribute('href'))?.split('#')[1] ?? '');
 
   await app.openStudy(study);
-  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Stacked)', ...LAYOUTS]]);
+  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Side by side)', ...LAYOUTS]]);
 
   await app.open('#deaths=bars&optional=hidden&eligibility=separate');
   expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !PANEL_LABELS.includes(l)));
@@ -444,8 +444,8 @@ const categoryShown = (page) =>
   });
 
 /**
- * Each flag-status widget's metric name, value with n / N, sites by flag (those with any) and each flag's share and
- * count, by widget id: the name and value from its metric's block, or from its panel's header where the panel has one
+ * Each flag-status widget's metric name, value with n / N, sites by flag level (those with any) and each level's hover,
+ * which gives its share and count, by widget id: the name and value from its metric's block, or from its panel's header where the panel has one
  * metric (#32).
  * @param {Page} page
  */
@@ -456,8 +456,8 @@ const kriShown = (page) =>
         const text = (/** @type {Element | null | undefined} */ el) => el?.textContent?.replace(/\s+/g, ' ').trim();
         const head = e.closest('.panel-block')?.querySelector(':scope > .part-head') ?? e.closest('.card')?.querySelector(':scope > .tile-head');
         const flags = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => [i.getAttribute('data-flag'), Number(i.getAttribute('data-count'))]);
-        const key = [...e.querySelectorAll('.flag-key li')].map((li) => text(li));
-        return [e.getAttribute('data-card'), { name: text(head?.querySelector('.name')), value: text(head?.querySelector('.card-value')), nd: text(head?.querySelector('.card-value .card-nd')), flags: Object.fromEntries(flags), key }];
+        const tips = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => i.getAttribute('data-tip'));
+        return [e.getAttribute('data-card'), { name: text(head?.querySelector('.name')), value: text(head?.querySelector('.card-value')), nd: text(head?.querySelector('.card-value .card-nd')), flags: Object.fromEntries(flags), tips }];
       }),
     ),
   );
@@ -503,7 +503,7 @@ test('32.09: by default the standard KRIs show in the category panels, in the co
     expect(combined[id].nd, `${id}: its n / N`).toMatch(/^[\d,.]+ \/ [\d,.]+$/);
     expect(String(combined[id].value).length, `${id}: its value before n / N`).toBeGreaterThan(String(combined[id].nd).length);
     expect(Object.keys(combined[id].flags).length, `${id}: its flag bar`).toBeGreaterThan(0);
-    expect(combined[id].key.length, `${id}: each flag's share and count`).toBeGreaterThan(0);
+    expect(combined[id].tips.length, `${id}: each flag level's share and count`).toBeGreaterThan(0);
   }
   const seen = await layout(page);
   expect([seen.unseen, seen.outside], 'every category panel\'s text seen and inside its block').toEqual([[], []]);
