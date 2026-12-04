@@ -23,7 +23,7 @@ import { metricTip } from './tooltip.js';
  */
 
 /** The Population band's columns: enrolled participants, on by default; screened shows in the hovers only. */
-export const POP_COLUMNS = [{ key: 'enroll', short: 'Enr.', long: 'Enrolled', param: 'ParticipantCount', cls: 'pop-last' }];
+export const POP_COLUMNS = [{ key: 'enroll', long: 'Enrolled', param: 'ParticipantCount', cls: 'pop-last' }];
 
 /**
  * @param {any} pop

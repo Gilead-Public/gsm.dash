@@ -1,6 +1,6 @@
 state: table-sorted-once
-canonical dom: sha256 7db27c7435b36f931deeb1874e4c0c971aee24ef8a53084e35cebb9cffecb9fd (231426 characters)
-computed styles: sha256 06ddba7965eebce590723ad4f668e251748e182b8153d21f38d88689c1a9966d (1593 elements)
+canonical dom: sha256 5f7e647e91531d3bc738b8c12f006d947684ba31e19f29acb68f989be0164881 (231970 characters)
+computed styles: sha256 115d1c8d28323a6baff83edc1c3b560790d70a8189aa16eaf0e996225e123227 (1605 elements)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · Screen failures</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl><span class="tip-muted">Click to sort by rate.</span>
 cell backgrounds: rgb(237, 240, 238) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20
 sparklines:
@@ -24,8 +24,8 @@ accessibility:
         - columnheader "Protocol Deviations"
         - columnheader "Safety"
         - columnheader "Data quality"
-      - row "Enr. SF SDSC WC LTFU IPNS PTDSC DTH30 DTH90 IE STRAT PFSC IPD PD AE SAE LB QRY OQRY ODAT CDAT":
-        - columnheader "Enr."
+      - row "Enrolled SF SDSC WC LTFU IPNS PTDSC DTH30 DTH90 IE STRAT PFSC IPD PD AE SAE LB QRY OQRY ODAT CDAT":
+        - columnheader "Enrolled"
         - columnheader "SF"
         - columnheader "SDSC"
         - columnheader "WC"

@@ -1,6 +1,6 @@
 state: rows-metric-hidden
-canonical dom: sha256 d3a6e2cbf2fc9f0992728961a7568d47ac43d419abeb8b41471a8935b7cd864c (103358 characters)
-computed styles: sha256 783ad6003d5e97aca227331d6c92738ecd807c6c79a38f787525f1ed9ad30713 (766 elements)
+canonical dom: sha256 5aad6aa7762d2bab889f22b154fec1fa113728a8f04fda9327db0696216c923c (103497 characters)
+computed styles: sha256 cd1227683c98fa2b36bd03da66e1944125e557cd9e0ba3703649a8c8ba656300 (769 elements)
 tooltip: none
 cell backgrounds: rgb(237, 240, 238) ×3 | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×5 | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
 sparklines:
@@ -24,8 +24,8 @@ accessibility:
         - columnheader "Protocol Deviations IPD PD"
         - columnheader "Safety AE SAE LB"
         - columnheader "Data quality QRY OQRY ODAT CDAT"
-      - row "Enr.":
-        - columnheader "Enr."
+      - row "Enrolled":
+        - columnheader "Enrolled"
     - rowgroup:
       - row "Portfolio total 2,394 6.6% 3.1% 1.9% 2.8% 9.4% 0.7% 1.6% 4.1% 2.6% 2.5% 0.06 0.39 0.98 0.10 4.1% 6.2% 9.2% 11.4% 2.7%":
         - cell "Portfolio total"

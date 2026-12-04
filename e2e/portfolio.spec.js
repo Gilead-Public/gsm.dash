@@ -77,7 +77,7 @@ async function expectHeadings(page, table) {
   expect(table.bands, 'category headings and their metric labels, from the catalog').toEqual(
     bands.map((b) => ({ category: b.category, abbrs: b.metrics.map((m) => m.Abbreviation) })),
   );
-  expect(table.populationHeadings).toEqual(['Enr.']);
+  expect(table.populationHeadings).toEqual(['Enrolled']);
   const head = page.locator('.portfolio-table table.po thead');
   await expectEachVisible(head.locator('th.bandh:not(.pop)'), bands.length, 'category heading');
   await expectEachVisible(head.locator('th.bandh .tlab'), catalog.length, 'metric heading');
@@ -96,7 +96,7 @@ async function expectRow(page, table, label, members) {
   const index = table.rows.findIndex((r) => r.label === label);
   expect(index, `a row labelled ${label}`).toBeGreaterThanOrEqual(0);
   const row = table.rows[index];
-  expect(row.population, `${label}: Enr.`).toEqual([countText(population(readData, members, 'ParticipantCount'))]);
+  expect(row.population, `${label}: Enrolled`).toEqual([countText(population(readData, members, 'ParticipantCount'))]);
   expect(row.tiles.map((t) => t.length), `${label}: values under each category`).toEqual(bands.map((b) => b.metrics.length));
   const tr = page.locator('.portfolio-table table.po tbody tr').nth(index);
   await expectSeen(tr.locator(row.kind === 'study' ? 'td.grp a[data-study]' : 'td.grp'), `${label}: row label`);

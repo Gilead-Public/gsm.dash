@@ -132,7 +132,7 @@ export function PortfolioTable({ store }) {
           k: col.key,
           label: (
             <>
-              {col.short}
+              {col.long}
               {units && <span className="u">n</span>}
             </>
           ),
@@ -260,9 +260,12 @@ export function PortfolioTable({ store }) {
             {study.StudyID}
           </a>
           {shown('name') && nick && (
-            <span className="nick" data-tip={tip}>
-              {nick}
-            </span>
+            <>
+              <wbr />
+              <span className="nick" data-tip={tip}>
+                {nick}
+              </span>
+            </>
           )}
         </td>
         {child && <td className="nstud"></td>}
