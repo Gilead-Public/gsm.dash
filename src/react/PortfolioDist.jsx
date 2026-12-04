@@ -1,7 +1,6 @@
 // @ts-check
-// Not rendered: the 19 Nov 2026 design review removed the Distribution view, and it's kept here, unwired, in case it's
-// wanted again. Wiring it back is a new requirement: render it from PortfolioPage, add its tab, carry it in the address
-// and add PortfolioDist.css to the stylesheet.
+// The 19 Nov 2026 design review removed the Distribution view; the enhancements prototype brings it back as E02, a tab
+// beside the table that PortfolioPage renders only while E02 is on. The tab isn't carried in the address.
 import { useState } from 'react';
 import { metricUnit } from '../util/format.js';
 import { distRow, distShowing, distStudies } from '../app/portfolio-dist.js';

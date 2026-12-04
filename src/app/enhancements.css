@@ -1,0 +1,141 @@
+/* The enhancements prototype (enhancements.js): each block styles one enhancement, rendered only while it is on. */
+
+/* Admin: the enhancements' switches. */
+.admin-pop:has(.enh-ctl) { max-height: calc(100vh - 90px); overflow-y: auto; }
+.enh-ctl { gap: 3px; padding-top: 8px; border-top: 1px solid var(--line); }
+.enh-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.enh-row b { font: 600 12px "IBM Plex Mono", monospace; color: var(--accent); margin-right: 4px; }
+.enh-row .seg button { font-size: 12px; padding: 2px 9px; }
+
+/* E01 the status strip: one line that scrolls sideways rather than wrapping. */
+.status-strip { display: flex; gap: 4px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: thin; }
+.ss-tile { display: flex; flex-direction: column; flex: 1 0 auto; padding: 2px 8px 3px; border: 1px solid var(--line-2); background: var(--panel); box-shadow: var(--shadow); border-radius: 7px; }
+.ss-tile[data-ss-group] { cursor: pointer; }
+.ss-tile[data-ss-group]:hover { border-color: var(--accent); }
+.ss-head { display: flex; align-items: center; gap: 4px; color: var(--ink-2); white-space: nowrap; font: 700 11.5px/16px "Archivo", sans-serif; }
+.ss-ico { color: var(--accent); flex: none; display: inline-block; }
+.ss-ms { display: flex; justify-content: space-between; gap: 10px; }
+.ss-m { display: flex; flex-direction: column; cursor: help; }
+.ss-ab { color: var(--ink-3); font: 500 10.5px/12px "IBM Plex Mono", monospace; }
+.ss-v { font: 600 15px/17px "Source Sans 3", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.ss-pop { cursor: help; }
+.ss-popv { display: flex; align-items: center; gap: 6px; height: 29px; }
+.ss-big { font: 700 21px/1 "Archivo", sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ss-sub { color: var(--ink-3); font-size: 11px; line-height: 12px; white-space: nowrap; }
+
+/* E02 the switch between the table and the Distribution view. */
+.enh-tabs { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.enh-tabs .seg button { font-size: 12.5px; padding: 3px 11px; }
+
+/* E03 the header rugs and the sparse emphasis, in place of the heatmap. */
+table.po th svg.rug { display: block; overflow: visible; margin: 0 0 3px auto; }
+table.po th svg.rug .rug-base { stroke: #b9c4c0; }
+table.po th svg.rug .rug-line { stroke: var(--ink); stroke-width: 1.2; }
+table.po th svg.rug circle { fill: #627880; fill-opacity: 0.65; cursor: pointer; }
+table.po th svg.rug circle.em { fill: #2b3a40; fill-opacity: 1; }
+table.po th svg.rug circle.on { fill: #d4a017; fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+table.po th .sc { display: block; font: 400 10px/12px "Source Sans 3", sans-serif; color: var(--ink-3); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+table.po .glyph { display: inline-block; vertical-align: -1px; margin-right: 2px; fill: #2b3a40; }
+table.po .em { font-weight: 700; }
+.portfolio-table[data-rug] tr.study.hl td { background-color: #fbf6e6; }
+:root[data-theme="dark"] table.po .glyph { fill: var(--ink); }
+:root[data-theme="dark"] .portfolio-table[data-rug] tr.study.hl td { background-color: color-mix(in srgb, #d4a017 18%, var(--panel)); }
+.rug-note { cursor: help; }
+
+/* E04 Row 2: three panels, the second and third each switching between two widgets. Flag colour stays in here. */
+.r2-wrap { container: r2 / inline-size; margin: 0 0 6px; }
+.r2-wrap .r2 { display: grid; grid-template-columns: 0.8fr 1.1fr 1.1fr; gap: 6px; height: 216px; }
+.r2-wrap .r2-card { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; box-shadow: var(--shadow); overflow: hidden; }
+.r2-wrap .r2-h { display: flex; align-items: center; gap: 6px; height: 24px; flex: none; padding: 0 6px 0 7px; background: var(--card-head); border-bottom: 1px solid var(--line); white-space: nowrap; min-width: 0; }
+.r2-wrap .r2-h b { font: 700 12.5px/1 "Archivo", sans-serif; color: var(--ink); }
+.r2-wrap .q { font-size: 11px; line-height: 1; color: var(--ink-3); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.r2-wrap .pn { font: 600 10px/1 "IBM Plex Mono", monospace; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 3px 4px; flex: none; }
+.r2-wrap .r2-ab { display: inline-flex; flex: none; border: 1px solid var(--line-2); border-radius: 5px; overflow: hidden; }
+.r2-wrap .r2-ab button { font: 600 11.5px/1 "Archivo", sans-serif; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--ink-2); padding: 3px 7px 3px 5px; cursor: pointer; }
+.r2-wrap .r2-ab button:last-child { border-right: 0; }
+.r2-wrap .r2-ab button i { font: 600 10px/1 "IBM Plex Mono", monospace; font-style: normal; color: var(--ink-3); margin-right: 3px; }
+.r2-wrap .r2-ab button.on { background: var(--accent-soft); color: var(--accent); }
+.r2-wrap .r2-ab button.on i { color: var(--accent); }
+.r2-wrap .pab { flex: 1; display: grid; min-height: 0; min-width: 0; }
+/* a and b share one cell, so switching doesn't move the row. */
+.r2-wrap .pab > .w { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.r2-wrap .pab > .w:not(.on) { visibility: hidden; }
+.r2-wrap .w-b { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 3px 7px; container: wb / inline-size; }
+.r2-wrap .w-f { flex: none; font-size: 10.5px; line-height: 14px; color: var(--ink-3); padding: 1px 7px 2px; border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r2-wrap .sh { font: 600 9.5px/13px "Archivo", sans-serif; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); display: flex; gap: 5px; align-items: center; white-space: nowrap; overflow: hidden; flex: none; }
+.r2-wrap .sh .r { margin-left: auto; text-transform: none; letter-spacing: 0; font: 500 10.5px/13px "IBM Plex Mono", monospace; color: var(--ink-2); }
+.r2-wrap .fill { flex: 1; display: grid; grid-auto-rows: minmax(var(--rh, 17px), 1fr); align-content: stretch; min-height: 0; }
+.r2-wrap .hb { display: grid; grid-template-columns: var(--lw, 110px) minmax(20px, 1fr) var(--vw, 60px); gap: 6px; align-items: center; font-size: 12px; line-height: 1.2; min-height: var(--rh, 17px); border-radius: 3px; padding: 0 2px; min-width: 0; }
+.r2-wrap .hb[data-study], .r2-wrap .hb[data-band] { cursor: pointer; }
+.r2-wrap .hb[data-study]:hover, .r2-wrap .hb[data-band]:hover { background: var(--panel-2); }
+.r2-wrap .hb.sel { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.r2-wrap .hb .l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); min-width: 0; }
+.r2-wrap .hb .l b { font: 500 10.5px/1 "IBM Plex Mono", monospace; color: var(--accent); margin-right: 4px; }
+.r2-wrap .hb .v { font: 500 11px/1 "IBM Plex Mono", monospace; text-align: right; color: var(--ink); white-space: nowrap; }
+.r2-wrap .of { color: var(--ink-3); }
+.r2-wrap .tk { height: 10px; background: var(--panel-2); border-radius: 2px; display: flex; gap: 1px; overflow: hidden; }
+.r2-wrap .tk i { display: block; height: 100%; flex: none; }
+.r2-wrap .fb-r { background: var(--crit); }
+.r2-wrap .fb-a { background: var(--warn); }
+.r2-wrap .fb-g { background: var(--good); }
+.r2-wrap .fb-n { background: var(--na); opacity: 0.4; }
+.r2-wrap .c-acc { background: var(--accent); }
+.r2-wrap .c-acc2 { background: color-mix(in srgb, var(--accent) 50%, var(--panel)); }
+.r2-wrap .c-acc3 { background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
+.r2-wrap .c-neu { background: color-mix(in srgb, var(--ink-2) 60%, var(--panel)); }
+.r2-wrap .dl { font: 600 10px/1 "IBM Plex Mono", monospace; border-radius: 3px; padding: 2px 3px; margin-left: 3px; }
+.r2-wrap .dl.up { color: var(--crit); background: color-mix(in srgb, var(--crit) 11%, transparent); }
+.r2-wrap .dl.down { color: var(--good); background: color-mix(in srgb, var(--good) 13%, transparent); }
+.r2-wrap .dl.flat { color: var(--ink-3); background: var(--panel-2); }
+.r2-wrap .lg { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.r2-wrap .lg i { width: 10px; height: 8px; border-radius: 2px; display: inline-block; }
+.r2-wrap .r2-empty { color: var(--ink-3); font-size: 12px; padding: 6px 2px; }
+/* 1 Enrollment */
+.r2-wrap .ec { flex: 1; min-height: 40px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; border-bottom: 1px solid var(--line-2); margin: 0 2px; }
+.r2-wrap .eb { position: relative; min-width: 0; }
+.r2-wrap .eb i { position: absolute; left: 14%; right: 14%; bottom: 0; height: calc(var(--h) * (100% - 13px)); border-radius: 2px 2px 0 0; background: var(--accent); opacity: 0.55; }
+.r2-wrap .eb.cur i { opacity: 1; }
+.r2-wrap .eb.part i { opacity: 0.3; outline: 1px dashed var(--accent); outline-offset: -1px; }
+.r2-wrap .eb span { position: absolute; left: -4px; right: -4px; bottom: calc(var(--h) * (100% - 13px) + 1px); text-align: center; font: 500 10px/12px "IBM Plex Mono", monospace; color: var(--ink-2); white-space: nowrap; }
+.r2-wrap .eb.cur span { color: var(--ink); font-weight: 600; }
+.r2-wrap .em { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0 2px 2px; font-size: 10px; line-height: 12px; color: var(--ink-3); text-align: center; flex: none; }
+.r2-wrap .e-top { flex: none; display: grid; grid-auto-rows: 17px; }
+/* 2a Participant flow */
+.r2-wrap .fl { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; min-height: 0; }
+.r2-wrap .fl > div { display: flex; flex-direction: column; min-width: 0; }
+.r2-wrap .ds { height: 10px; display: flex; gap: 1px; border-radius: 2px; overflow: hidden; margin: 2px 2px 3px; flex: none; }
+.r2-wrap .ds i { display: block; height: 100%; }
+.r2-wrap .dsl { display: grid; grid-template-columns: auto 1fr auto; gap: 0 5px; align-items: center; font-size: 11.5px; line-height: 15px; color: var(--ink-2); padding: 0 2px; }
+.r2-wrap .dsl i { width: 10px; height: 8px; border-radius: 2px; display: inline-block; }
+.r2-wrap .dsl .v { font: 500 11px/15px "IBM Plex Mono", monospace; text-align: right; color: var(--ink); }
+/* 2b Reasons */
+.r2-wrap .rs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; min-height: 0; }
+.r2-wrap .rs > div { display: flex; flex-direction: column; min-width: 0; }
+.r2-wrap .rr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 4px; gap: 1px 4px; align-content: center; font-size: 11.5px; line-height: 13px; color: var(--ink-2); padding: 0 2px; }
+.r2-wrap .rr .l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r2-wrap .rr .v { font: 500 10.5px/13px "IBM Plex Mono", monospace; color: var(--ink); }
+.r2-wrap .rr .t { grid-column: 1 / -1; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
+.r2-wrap .rr .t i { display: block; height: 100%; }
+.r2-wrap .rr.more { grid-template-rows: auto; color: var(--ink-3); }
+.r2-wrap .rr.more .v { color: var(--ink-3); }
+/* 3a Studies by red flags */
+.r2-wrap .ts { flex: 1; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 6), minmax(17px, 1fr)); gap: 0 10px; min-height: 0; }
+/* 3b Flag composition */
+.r2-wrap .cp .hb.all .l { color: var(--ink); font-weight: 600; }
+/* Narrow: Enrollment above the other two, then everything stacks, each panel as tall as its content. */
+@container r2 (max-width: 1099px) {
+  .r2-wrap .r2 { grid-template-columns: 1fr 1fr; height: auto; grid-auto-rows: 216px; }
+  .r2-wrap .r2 > .p1 { grid-column: 1 / -1; }
+}
+@container r2 (max-width: 699px) {
+  .r2-wrap .r2 { grid-template-columns: 1fr; }
+}
+@container wb (max-width: 380px) {
+  .r2-wrap .fl { grid-template-columns: 1fr; }
+  .r2-wrap .ts { --cols: 1 !important; grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; grid-auto-rows: minmax(17px, 1fr); }
+}
+@container wb (max-width: 420px) {
+  .r2-wrap .rs { grid-template-columns: 1fr; gap: 4px; }
+}
+/* E03: an emphasised value stays on one line, widening its column a little rather than doubling its row. */
+table.po[data-cells="detailed"] td.metric .cell-main.em { white-space: nowrap; overflow-wrap: normal; }
