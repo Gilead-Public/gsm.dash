@@ -104,7 +104,7 @@ export function PortfolioTable({ store }) {
         if (!g.collapsed) {
           return (
             <th key={g.category} colSpan={n} className="bandh gs open" data-band={g.category}>
-              {g.category}
+              <span className="btitle">{g.category}</span>
             </th>
           );
         }

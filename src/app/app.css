@@ -245,7 +245,7 @@ button:focus-visible, .chip:focus-visible, select:focus-visible, a:focus-visible
 .showing { font-size: 13px; color: var(--ink-2); margin: 8px 0 2px; }
 .tblwrap { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); }
 /* As wide as its columns, so a few metrics don't stretch across the page (#21). */
-table.po { border-collapse: collapse; width: auto; font-variant-numeric: tabular-nums; color: var(--ink); }
+table.po { border-collapse: collapse; width: max-content; font-variant-numeric: tabular-nums; color: var(--ink); }
 table.po th, table.po td { padding: 7px 8px; text-align: right; font-size: 14px; white-space: nowrap; }
 table.po th.status-col, table.po td.status-col { text-align: left; }
 table.po thead th {
@@ -551,15 +551,17 @@ table.po thead tr.band th.closed .otiles { display: flex; position: absolute; le
 /* Overview tiles: one headline value per metric */
 table.po .otiles { display: inline-flex; gap: 2px; vertical-align: middle; }
 table.po .otile, table.po .tlab { width: var(--tile, 46px); flex: none; text-align: center; }
-/* Each metric column of Detailed and Custom is 104px: its heading, and a band's title over fewer columns, wrap rather
-   than widen it, breaking a word too long for it (#21). */
-table.po th.metric { white-space: normal; overflow-wrap: anywhere; width: 104px; min-width: 104px; max-width: 104px; line-height: 1.2; }
-table.po td.metric { min-width: 104px; }
+/* Each metric column of Detailed and Custom is as wide as it needs, up to 104px: its heading, and a band's title over
+   fewer columns, wrap rather than widen it, breaking a word too long for it (#21). */
+table.po th.metric { white-space: normal; overflow-wrap: anywhere; max-width: 104px; line-height: 1.2; }
 /* A Detailed value too long for its column wraps between its count and its percentage, and a part too long for it
    breaks, so the column keeps its width; Custom's cells may widen it. */
 table.po[data-cells="detailed"] td.metric { max-width: 104px; }
 table.po[data-cells="detailed"] td.metric, table.po[data-cells="detailed"] td.metric .cell-main { white-space: normal; overflow-wrap: anywhere; }
-table.po thead tr.band th.bandh.open { white-space: normal; overflow-wrap: anywhere; }
+/* A band's title wraps to the width its columns' headings and values give them, widening them only to fit its
+   longest word, and no further than a 104px column, its 6px sides included: a longer word breaks (#21). */
+table.po thead tr.band th.bandh.open { white-space: normal; }
+table.po thead tr.band th.bandh.open .btitle { display: inline-block; width: min-content; min-width: 100%; max-width: calc(104px - 12px); overflow-wrap: break-word; }
 /* Names, not abbreviations (#46): the page's text face; in Compact, wider tiles with the names on two or more lines
    beneath the band's title, the row as tall as its longest name. */
 table.po:is([data-labels="short"], [data-labels="full"]) th.metric { font: 600 12px "Source Sans 3", sans-serif; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }
