@@ -50,6 +50,7 @@ export const SPEC_ARTIFACTS = {
   'e2e/report-links.spec.js': ['reports'],
   'e2e/study-page.spec.js': ['reports'],
   'e2e/summary.spec.js': ['reports'],
+  'e2e/enhancements.spec.js': ['reports'],
   'e2e/reports.spec.js': ['reports'],
   'e2e/portfolio-link.spec.js': ['reports'],
 };

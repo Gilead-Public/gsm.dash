@@ -112,6 +112,17 @@ To share a build for feedback without releasing it: every CI run that passes als
   folder: a report opened with no view in its address restores it, and Reset
   or a return to the defaults forgets it. Where the browser refuses storage,
   the reports work from the address alone.
+  **Enhancements prototype** (this branch only): the Admin panel's
+  Enhancements section switches four portfolio additions, all on by default.
+  E01 is a status strip of the Portfolio total row's values by metric group;
+  E02 a Table | Distribution switch (a dot per study for each metric); E03 a
+  dot strip of the studies in each metric heading, in place of the heatmap,
+  with ▲/▼ on the few cells both statistically and materially away from the
+  portfolio; and E04 a row of three panels: enrollment, participant flow or
+  reasons, and studies by red flags or flag composition. The address keeps
+  them as `enh` (`#enh=E01,E03`, `#enh=none`); with none on, the page is as
+  before. For E04 the summary may carry `distributions`: each study's
+  category counts at its latest snapshot.
   `src/app/` holds the rules and text both pages share.
 - `src/widgets/` — the **widget framework** (see the Widget Framework
   proposal artifact): a build-time registry of small composable views. Each

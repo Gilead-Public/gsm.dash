@@ -25,6 +25,8 @@ const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
 const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
+/** The portfolio's own Admin section, the enhancements prototype's switches (enhancements.js), shows only while open. */
+const PORTFOLIO_LABELS = [...LABELS.filter((l) => !PANEL_LABELS.includes(l)), 'Enhancements (prototype)'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -61,7 +63,7 @@ const portfolioShown = (page) => page.locator('#app > .layout').waitFor();
 const studyShown = (page, id) => page.locator(`#app > [data-study="${id}"] .card`).first().waitFor();
 
 test('46.01: the Admin button on both reports opens the panel with its settings at their defaults; a changed setting survives a reload, a study link and its back link, and Reset restores the defaults (#46)', async ({ app, page }) => {
-  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !PANEL_LABELS.includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS, DEFAULTS]])) {
+  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), PORTFOLIO_LABELS, onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS, DEFAULTS]])) {
     await open();
     await page.locator('#header-controls [data-open="admin"]').click();
     await expect(page.locator('.admin-pop')).toBeVisible();
