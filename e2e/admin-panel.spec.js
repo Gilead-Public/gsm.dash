@@ -17,8 +17,8 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'hidden', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'shown', eligibility: 'separate' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
@@ -132,15 +132,15 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   await app.openStudy(study);
   expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Side by side)', ...LAYOUTS]]);
 
-  await app.open('#deaths=bars&optional=shown&eligibility=separate');
+  await app.open('#deaths=bars&optional=hidden&eligibility=separate');
   expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !PANEL_LABELS.includes(l)));
   await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
   await studyShown(page, study);
-  expect(await adminShown(page), 'its study link carries them').toMatchObject({ deaths: 'bars', optional: 'shown', eligibility: 'separate' });
+  expect(await adminShown(page), 'its study link carries them').toMatchObject({ deaths: 'bars', optional: 'hidden', eligibility: 'separate' });
 
   const deaths = (/** @type {string} */ layout) => ({ id: 'premature-deaths', title: `Deaths ${layout}`, layout, metrics: [{ metric: 'kri0015', widgets: [{ type: 'distribution', id: `window-${layout}`, title: 'Window', section: 'Numerator:drv_premature_death_status' }] }] });
   await page.goto('about:blank');
-  await app.openReport(study, { document: (/** @type {any} */ doc) => void (doc.panels = [deaths('wide'), deaths('stacked')]) }, '#optional=shown&eligibility=separate');
+  await app.openReport(study, { document: (/** @type {any} */ doc) => void (doc.panels = [deaths('wide'), deaths('stacked')]) }, '#optional=hidden&eligibility=separate');
   await page.locator('.tiles.cards > .card.panel').first().waitFor();
   expect(await labels(), 'no Eligibility panel and nothing hidden, so neither setting').toEqual(LABELS.filter((l) => !['Optional breakdowns', 'Eligibility'].includes(l)));
   expect(await choices('deaths'), 'named for the first of the two panels').toEqual(['Default (Side by side)', ...LAYOUTS]);
@@ -148,7 +148,7 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   expect(await layouts()).toEqual(['wide', 'stacked']);
   await chooseAdmin(page, 'deaths', 'bars');
   expect(await layouts(), 'a choice changes both').toEqual(['bars', 'bars']);
-  expect([address(page).get('eligibility'), (await backLink()).get('eligibility'), address(page).get('optional'), (await backLink()).get('optional')], 'the address and back link keep the settings left out').toEqual(['separate', 'separate', 'shown', 'shown']);
+  expect([address(page).get('eligibility'), (await backLink()).get('eligibility'), address(page).get('optional'), (await backLink()).get('optional')], 'the address and back link keep the settings left out').toEqual(['separate', 'separate', 'hidden', 'hidden']);
 });
 
 test('46.02: with Theme on Auto both reports follow the system\'s light or dark setting; Light and Dark override it (#46)', async ({ app, page }) => {

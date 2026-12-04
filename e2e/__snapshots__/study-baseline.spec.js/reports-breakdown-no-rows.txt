@@ -1,5 +1,5 @@
 state: breakdown-no-rows (reports)
-dom: sha256 758ea4c49db497eba20467e78d45ce729059d7de587939ae403268318e181ba3 (58271 characters)
+dom: sha256 1b66d612a10dde893b5c2e58c70b8123f4fab8b09051d4f507e9c1b161dffa62 (62734 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -7,6 +7,9 @@ cards:
   ineligibility-over-time · Analysis_kri0014: charts 1
   ie-criteria · Analysis_kri0014: breakdowns 7
   premature-deaths-summary · Analysis_kri0015: cells 9
+  premature-deaths-window · Analysis_kri0015: breakdowns 2
+  premature-deaths-eligibility · Analysis_kri0015: breakdowns 2
+  premature-deaths-related · Analysis_kri0015: breakdowns 2
   ip-status · Analysis_kri0019: breakdowns 7
   treatment-disposition · Analysis_kri0007-2: breakdowns 4
   treatment-discontinuation-reasons · Analysis_kri0007-2: breakdowns 6
@@ -108,6 +111,25 @@ accessibility:
         - cell "10 (1.0%)"
         - cell "Not available by time window yet.": —
         - cell "Not available by time window yet.": —
+- group "Early Deaths (90 days) breakdowns":
+  - region "Deaths by time from enrolment, n of 16 deaths":
+    - text: Deaths by time from enrolment n
+    - list:
+      - 'listitem "31–90 days: 10 of 16"': 31–90 days 10
+      - 'listitem "1–30 days: 6 of 16"': 1–30 days 6
+- group "Early Deaths (90 days) breakdowns":
+  - region "Deaths by eligibility, n of 16 deaths":
+    - text: Deaths by eligibility n
+    - list:
+      - 'listitem "Eligible: 13 of 16"': Eligible 13
+      - 'listitem "Ineligible: 3 of 16"': Ineligible 3
+- group "Early Deaths (90 days) breakdowns":
+  - region "Deaths by relatedness to treatment, n of 16 deaths":
+    - text: Deaths by relatedness to treatment n
+    - list:
+      - 'listitem "Treatment related: 4 of 16"': Treatment related 4
+      - 'listitem "Not recorded: 12 of 16"': Not recorded 12
+- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
 - text: IP and treatment IP Non-starters 3.0% 30 / 988
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 988 enrolled":

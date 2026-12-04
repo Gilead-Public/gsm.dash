@@ -446,6 +446,8 @@ test('17.06: the chart takes the dashboard\'s colours and font in the light and 
         const chart = /** @type {any} */ (c).chart;
         const o = chart.options;
         const meta = chart.getDatasetMeta(chart.data.datasets.findIndex((/** @type {any} */ d) => d.purpose === 'highlight'));
+        // A chart destroyed for a redraw has no line: read again.
+        if (!meta?.dataset) return null;
         return { line: meta.dataset.options.borderColor, points: [...new Set(meta.data.map((/** @type {any} */ p) => p.options.backgroundColor))].join(), text: [o.scales.x.ticks.color, o.scales.y.ticks.color], grid: o.scales.y.grid.color, tip: o.plugins.tooltip.backgroundColor, tipText: o.plugins.tooltip.bodyColor, font: o.scales.y.ticks.font?.family };
       });
   const expected = (/** @type {Awaited<ReturnType<typeof tokens>>} */ t) => ({ line: t.line, points: t.line, text: [t.text, t.text], grid: t.grid, tip: t.tip, tipText: t.tipText, font: t.font });
@@ -455,7 +457,7 @@ test('17.06: the chart takes the dashboard\'s colours and font in the light and 
   await app.openStudy(study.StudyID);
   await card(page, SERIES).locator('canvas').waitFor();
   const light = await tokens();
-  expect(await styled(), 'Auto, a light system').toEqual(expected(light));
+  await expect.poll(styled, 'Auto, a light system').toEqual(expected(light));
   const lightText = await chartTextFailures(page);
   expect([lightText.checked > 0, lightText.failures], 'light: axis text').toEqual([true, []]);
 

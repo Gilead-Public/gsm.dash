@@ -247,7 +247,7 @@ test('48.06: a card with notes has a "* Notes" marker in its footer, whose hover
     expect([withNotes > 0, without > 0], `${where}: cards with notes and without checked`).toEqual([true, true]);
   };
   await app.openStudy(study.StudyID);
-  await check('by default', DEFAULT_PANELS.map((p) => ({ widget: p.metrics[0].widgets[0], breakdowns: BREAKDOWNS.filter((c) => c.panel === p.id && !c.shownBy) })));
+  await check('by default', DEFAULT_PANELS.map((p) => ({ widget: p.metrics[0].widgets[0], breakdowns: BREAKDOWNS.filter((c) => c.panel === p.id) })));
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, undefined, SEPARATE);
   await check(

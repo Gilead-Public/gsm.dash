@@ -26,8 +26,11 @@ export const panelOf = (page, id) => page.locator(`.tiles.cards > .card.panel:ha
 export const valueOf = (page, id) =>
   page.locator(`.panel-block:has(.panel-part[data-card="${id}"]) > .part-head .card-value, .card.panel:not(.category):has(.panel-part[data-card="${id}"]) > .tile-head .card-value`);
 
-/** The address setting that shows the breakdowns the panels mark hidden: the Admin panel's Optional breakdowns (#46). */
+/** The address setting that shows the breakdowns the panels mark hidden, the Admin panel's Optional breakdowns (#46): its default. */
 export const SHOWN = 'optional=shown';
+
+/** The address setting that leaves out the breakdowns the panels mark hidden (#46). */
+export const HIDE = 'optional=hidden';
 
 /**
  * The address settings that give each premature-death and eligibility widget a card of its own, the hidden
@@ -85,7 +88,7 @@ const TABLES = { 'premature-deaths-summary': 'Premature deaths summary' };
 /** The example's time series (#17), by id. */
 const SERIES = { 'ineligibility-over-time': 'Ineligibility Over Time' };
 
-/** The breakdowns the example's panels mark hidden, shown only with the Admin panel's Optional breakdowns (#46, #52). */
+/** The breakdowns the example's panels mark hidden, which the Admin panel's Optional breakdowns may hide (#46, #52). */
 const HIDDEN = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
 
 /** @type {Record<string, { title: string, section: string, exclude?: string[] }>} */
@@ -108,9 +111,9 @@ const BREAKDOWNS = {
 /**
  * Every widget of the default panels, in page order. `kind` is what it shows: `kri` is a flag-status widget (its
  * metric's sites by flag), `table` a summary table, `series` a time series (#17), `bars` a breakdown, with the `section` it shows ('Source:Variable')
- * and any categories it leaves out (`exclude`). `panel` is its panel's id. `shownBy` marks a breakdown the panels mark
- * hidden, which the page shows only with the Admin panel's Optional breakdowns Shown (#46).
- * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri' | 'table' | 'series', section: string, exclude?: string[], shownBy?: string }>}
+ * and any categories it leaves out (`exclude`). `panel` is its panel's id. `optional` marks a breakdown the panels mark
+ * hidden, which the Admin panel's Optional breakdowns, Hidden, leaves out (#46).
+ * @type {Array<{ id: string, title: string, metric: string, panel: string, kind: 'bars' | 'kri' | 'table' | 'series', section: string, exclude?: string[], optional?: boolean }>}
  */
 export const TRACKER_CARDS = DEFAULT_PANELS.flatMap((p) =>
   p.metrics.flatMap((m) =>
@@ -118,13 +121,16 @@ export const TRACKER_CARDS = DEFAULT_PANELS.flatMap((p) =>
       if (id === m.metric) return { id, title: '', metric: m.metric, panel: p.id, kind: /** @type {const} */ ('kri'), section: '' };
       if (id in TABLES) return { id, title: TABLES[/** @type {keyof typeof TABLES} */ (id)], metric: m.metric, panel: p.id, kind: /** @type {const} */ ('table'), section: '' };
       if (id in SERIES) return { id, title: SERIES[/** @type {keyof typeof SERIES} */ (id)], metric: m.metric, panel: p.id, kind: /** @type {const} */ ('series'), section: '' };
-      return { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id], ...(HIDDEN.includes(id) && { shownBy: SHOWN }) };
+      return { id, metric: m.metric, panel: p.id, kind: /** @type {const} */ ('bars'), ...BREAKDOWNS[id], ...(HIDDEN.includes(id) && { optional: true }) };
     }),
   ),
 );
 
-/** The widgets the default page shows, in page order: every one but the breakdowns beside a summary table (#46). */
-export const DEFAULT_CARDS = TRACKER_CARDS.filter((c) => !c.shownBy);
+/** The widgets the default page shows, in page order: every one, Optional breakdowns being Shown by default (#46). */
+export const DEFAULT_CARDS = TRACKER_CARDS;
+
+/** The widgets the page shows with Optional breakdowns Hidden: every one but the breakdowns the panels mark hidden. */
+export const WITHOUT_OPTIONAL = TRACKER_CARDS.filter((c) => !c.optional);
 
 /**
  * The widgets shown, in page order: id, the title shown above a part that can't draw (otherwise empty), and metric ID.
