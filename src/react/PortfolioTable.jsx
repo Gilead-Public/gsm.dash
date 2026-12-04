@@ -215,9 +215,11 @@ export function PortfolioTable({ store }) {
       }
     }
     if (custom && show.has('trend')) lines.push(<Sparkline key="trend" index={sparks++} series={row.trend(metric.MetricID)} label={`${label} trend`} />);
+    // Only a rate and a single count make a pair to set side by side; with both counts the rate stays beneath (#47).
+    const beside = custom && state.pct === 'beside' && show.has('rate') && show.has('num') !== show.has('den');
     return (
       <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
-        <div className="cell">{lines}</div>
+        <div className={beside ? 'cell beside' : 'cell'}>{lines}</div>
       </td>
     );
   };
@@ -312,7 +314,7 @@ export function PortfolioTable({ store }) {
   return (
     <div className="portfolio-table" ref={ref} onClick={onClick}>
       <div className="tblwrap">
-        <table className="po" data-cells={state.view} data-labels={state.admin.labels} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
+        <table className="po" data-cells={state.view} data-pct={state.pct} data-labels={state.admin.labels} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}
             {colRow}

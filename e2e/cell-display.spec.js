@@ -53,13 +53,14 @@ const tableShows = (page) =>
 /** @param {Page} page */
 const pressed = (page) => control(page, 'button[data-display][aria-pressed="true"]').locator.evaluateAll((els) => els.map((e) => e.getAttribute('data-display')));
 
-test('47.01: Config\'s left section, Cells, holds Cell display, with Show in each cell and Heatmap only under Custom; its right section, Columns, holds Study columns, then Metrics; Group rows by is in Filters, not Config; configured metric groups start closed behind a caret, a 24px button the keyboard works, and stay as left while Config closes and reopens; with no groups, or one, the list is open (#47)', async ({ app, page }) => {
+test('47.01: Config\'s left section, Cells, holds Cell display, then Value and percentage only under Detailed and Custom, then Show in each cell and Heatmap only under Custom; its right section, Columns, holds Study columns, then Metrics; Group rows by is in Filters, not Config; configured metric groups start closed behind a caret, a 24px button the keyboard works, and stay as left while Config closes and reopens; with no groups, or one, the list is open (#47)', async ({ app, page }) => {
   await app.open();
   for (const view of /** @type {const} */ (['compact', 'detailed', 'custom'])) {
     await chooseView(page, view);
     const seen = await configColumns(page);
     const custom = view === 'custom' ? ['Show in each cell', 'Heatmap (also drives column sort)'] : [];
-    expect(seen, view).toEqual({ left: ['Cells', 'Cell display', ...custom], right: ['Columns', 'Study columns', 'Metrics'], sideBySide: true, groupBy: 0 });
+    const pct = view === 'compact' ? [] : ['Value and percentage'];
+    expect(seen, view).toEqual({ left: ['Cells', 'Cell display', ...pct, ...custom], right: ['Columns', 'Study columns', 'Metrics'], sideBySide: true, groupBy: 0 });
   }
   await page.locator('#header-controls [data-open="config"]').click();
   expect(await page.locator('#header-controls button[data-column]').allTextContents(), 'Study columns holds the table\'s columns').toEqual(['Study name', 'Enrolled', 'Status']);
@@ -232,4 +233,177 @@ test('47.06: Config stays inside the window when it is narrow or zoomed in, at 7
     expect(cells.y + cells.height <= columns.y + 0.5, `${width}px: the sections stacked`).toBe(width < 640);
     await closeControls(page);
   }
+});
+
+/**
+ * Where each figure of a metric cell sits: in Detailed, the count and its percentage; in Custom, the counts, the rate
+ * and the trend. `beside` and `below` compare the percentage or rate with the count; `line` is the width the count
+ * and the percentage or rate take together, with the cell's padding.
+ * @param {import('@playwright/test').Locator} cells
+ */
+const cellLayout = (cells) =>
+  cells.evaluateAll((tds) =>
+    tds.map((td) => {
+      const box = td.getBoundingClientRect();
+      const style = getComputedStyle(td);
+      const main = td.querySelector('.cell-main');
+      const textOf = (/** @type {Element} */ el) => {
+        const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+        if (!node) return null;
+        const r = document.createRange();
+        r.selectNodeContents(node);
+        return r.getBoundingClientRect();
+      };
+      const count = main ? textOf(main) : td.querySelector('.cell-nums')?.getBoundingClientRect() ?? null;
+      const second = (main ? main.querySelector('.pc') : td.querySelector('.cell-rate'))?.getBoundingClientRect() ?? null;
+      const spark = td.querySelector('.spark')?.getBoundingClientRect() ?? null;
+      const line = count && second ? Math.max(second.right, count.right) - Math.min(second.left, count.left) : 0;
+      return {
+        text: /** @type {HTMLElement} */ (td).innerText.replace(/\s+/g, ' ').trim(),
+        pair: !!(count && second),
+        beside: !!(count && second) && second.top < /** @type {DOMRect} */ (count).bottom - 2 && second.left >= /** @type {DOMRect} */ (count).right - 1,
+        below: !!(count && second) && second.top >= /** @type {DOMRect} */ (count).bottom - 1,
+        trendBelow: !spark || !count || spark.top >= Math.max(count.bottom, second?.bottom ?? 0) - 1,
+        line: line + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+        height: box.height,
+      };
+    }),
+  );
+
+test('47.07: Value and percentage has two buttons, Side by side by default; Detailed puts a percentage beside its count, beneath it only when its column is too narrow, or beneath it when Stacked, a rate alone and a missing value unchanged; Custom keeps the rate beneath both counts, beside one count when Side by side, the trend beneath, its columns no wider than they need; Compact is unchanged; the choice survives a reload, the saved view and a study report\'s back link, the address carries it only when Stacked, and Reset returns Side by side (#47)', async ({ app, page }) => {
+  const [first, second] = studies;
+  const sdsc = 'Analysis_kri0006';
+  const wc = 'Analysis_ctq0001';
+  await app.open('#view=detailed', {
+    summary: (/** @type {any} */ summary) => {
+      // An oversized pair for the first study's SDSC, and no counts at all for the second study's WC.
+      const rows = summary.counts.filter((/** @type {any} */ r) => r.StudyID === first.StudyID && r.MetricID === sdsc);
+      Object.assign(rows.reduce((/** @type {any} */ a, /** @type {any} */ r) => (r.SnapshotDate > a.SnapshotDate ? r : a)), { Numerator: 1234567, Denominator: 1234567 });
+      summary.counts = summary.counts.filter((/** @type {any} */ r) => !(r.StudyID === second.StudyID && r.MetricID === wc));
+    },
+  });
+  const pressed = () => page.locator('#header-controls button[data-pct]').evaluateAll((bs) => bs.map((b) => [b.textContent?.trim(), b.getAttribute('aria-pressed')]));
+  await page.locator('#header-controls [data-open="config"]').click();
+  expect(await pressed(), 'two buttons, Side by side pressed').toEqual([['Side by side', 'true'], ['Stacked', 'false']]);
+  await closeControls(page);
+  expect(address(page), 'Side by side: not in the address').not.toContain('pct');
+
+  const column = async (/** @type {string} */ id) => page.locator(`${TABLE} thead tr.cols th.metric`).evaluateAll((ths, m) => ths.findIndex((t) => t.getAttribute('data-sort') === m), id);
+  const rowCells = (/** @type {string} */ study) => page.locator(`${TABLE} tbody tr.study[data-hl="${study}"] td.metric`);
+  const detailed = async () => {
+    const all = await cellLayout(page.locator(`${TABLE} tbody tr.study td.metric`));
+    const big = (await cellLayout(rowCells(first.StudyID)))[await column(sdsc)];
+    const missing = (await cellLayout(rowCells(second.StudyID)))[await column(wc)];
+    return { all, big, missing };
+  };
+  const side = await detailed();
+  const pairs = side.all.filter((c) => c.pair && c.text !== side.big.text);
+  expect(pairs.length, 'count-and-percentage cells').toBeGreaterThan(20);
+  expect(pairs.every((c) => c.beside), 'Detailed, Side by side: each percentage beside its count').toBe(true);
+  expect([side.big.text, side.big.below], 'Detailed, Side by side: an oversized pair wraps beneath only because its column is too narrow').toEqual(['1,234,567 (100.0%)', true]);
+  expect(side.missing.text, 'a missing value').toBe('—');
+
+  await control(page, 'button[data-pct="below"]').click();
+  await closeControls(page);
+  const stacked = await detailed();
+  expect(stacked.all.filter((c) => c.pair).every((c) => c.below), 'Detailed, Stacked: each percentage beneath its count').toBe(true);
+  const alone = (/** @type {Awaited<ReturnType<typeof detailed>>} */ d) => d.all.filter((c) => !c.pair).map((c) => [c.text, Math.round(c.height)]);
+  expect(alone(stacked).map(([t]) => t), 'Detailed: rates alone and missing values, the same text').toEqual(alone(side).map(([t]) => t));
+  expect(side.all.filter((c) => !c.pair).length, 'rates alone and missing values exist').toBeGreaterThan(5);
+  expect(address(page), 'Stacked: in the address').toContain('pct=below');
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+  // Custom: with both counts the rate stays beneath; with one count it sits beside under Side by side.
+  const columnWidths = () => page.locator(`${TABLE} thead tr.cols th.metric`).evaluateAll((ths) => ths.map((t) => t.getBoundingClientRect().width));
+  for (const [shows, both] of /** @type {Array<[string, boolean]>} */ ([['show=num&show=den&show=rate&show=trend', true], ['show=num&show=rate&show=trend', false], ['show=den&show=rate&show=trend', false], ['show=num&show=rate', false]])) {
+    /** @type {number[]} */
+    let stackedWidths = [];
+    for (const pct of ['below', 'beside']) {
+      await page.goto('about:blank');
+      await app.open(`#view=custom&${shows}${pct === 'below' ? '&pct=below' : ''}`);
+      const all = await cellLayout(page.locator(`${TABLE} tbody td.metric`));
+      const cells = all.filter((c) => c.pair);
+      const widths = await columnWidths();
+      if (pct === 'below') stackedWidths = widths;
+      const what = `Custom, ${shows}, ${pct === 'below' ? 'Stacked' : 'Side by side'}`;
+      expect(cells.length, `${what}: cells`).toBeGreaterThan(20);
+      expect(cells.every((c) => (both || pct === 'below' ? c.below : c.beside)), `${what}: the rate ${both || pct === 'below' ? 'beneath' : 'beside'} the count`).toBe(true);
+      expect(cells.every((c) => c.trendBelow), `${what}: the trend beneath`).toBe(true);
+      // Side by side, a column is as wide as Stacked made it, or its widest count-and-rate line: the trend beneath adds
+      // nothing to its width.
+      if (!both && pct === 'beside') {
+        const lines = widths.map((_, i) => Math.max(0, ...all.filter((_, j) => j % widths.length === i).map((c) => c.line)));
+        expect(widths.filter((w, i) => w > Math.max(stackedWidths[i], lines[i]) + 2).length, `${what}: no column wider than Stacked or its widest line`).toBe(0);
+      }
+    }
+  }
+
+  // A single figure, a rate or a count alone, has nothing beside it: it keeps the table's right alignment under both.
+  for (const shows of ['show=rate', 'show=num', 'show=rate&show=trend']) {
+    const placed = async (/** @type {string} */ pct) => {
+      await page.goto('about:blank');
+      await app.open(`#view=custom&${shows}${pct}`);
+      return page.locator(`${TABLE} tbody td.metric`).evaluateAll((tds) =>
+        tds.map((td) => {
+          const edge = td.getBoundingClientRect().right - parseFloat(getComputedStyle(td).paddingRight);
+          return Math.round(edge - /** @type {Element} */ (td.querySelector('.cell > span')).getBoundingClientRect().right);
+        }),
+      );
+    };
+    const side = await placed('');
+    expect(side.every((gap) => Math.abs(gap) <= 1), `Custom, ${shows}, Side by side: each figure at its cell's right edge`).toBe(true);
+    expect(side, `Custom, ${shows}: the same under Stacked`).toEqual(await placed('&pct=below'));
+  }
+
+  // Compact looks the same under both.
+  const compact = async (/** @type {string} */ hash) => {
+    await page.goto('about:blank');
+    await app.open(hash);
+    return page.locator(`${TABLE} tbody td`).evaluateAll((tds) => tds.map((td) => `${/** @type {HTMLElement} */ (td).innerText.trim()} ${Math.round(td.getBoundingClientRect().width)}x${Math.round(td.getBoundingClientRect().height)}`));
+  };
+  expect(await compact('#view=compact&pct=below'), 'Compact, Stacked against Side by side').toEqual(await compact('#view=compact'));
+
+  // The choice survives a reload, the saved view and a study report's back link; Reset returns Side by side.
+  await page.goto('about:blank');
+  await app.open('#view=detailed');
+  await control(page, 'button[data-pct="below"]').click();
+  await closeControls(page);
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  await page.locator('#header-controls [data-open="config"]').click();
+  expect(await pressed(), 'after a reload').toEqual([['Side by side', 'false'], ['Stacked', 'true']]);
+  await closeControls(page);
+  await page.goto(page.url().split('#')[0]);
+  await page.locator('#app > .layout').waitFor();
+  expect(address(page), 'the saved view, opened with no address').toContain('pct=below');
+  const link = page.locator(`${TABLE} tbody a[data-study="${first.StudyID}"]`);
+  expect(await link.getAttribute('href'), 'the study link carries it').toContain('pct=below');
+  await link.click();
+  await page.locator('#app > .study-page').waitFor();
+  expect(await page.locator('#app .back').getAttribute('href'), 'the study report\'s back link carries it').toContain('pct=below');
+  await page.locator('#app .back').click();
+  await page.locator('#app > .layout').waitFor();
+  expect(address(page), 'back from a study report').toContain('pct=below');
+  expect((await cellLayout(page.locator(`${TABLE} tbody tr.study td.metric`))).filter((c) => c.pair).every((c) => c.below), 'back from a study report: Stacked').toBe(true);
+  await control(page, '[data-reset]').click();
+  await page.locator('#header-controls [data-open="config"]').click();
+  expect(await pressed(), 'Reset').toEqual([['Side by side', 'true'], ['Stacked', 'false']]);
+  await closeControls(page);
+  expect(address(page), 'Reset: not in the address').not.toContain('pct');
+
+  // An unknown value in a link carries no view: the saved view, a filter included, opens and is kept.
+  const phase = phases[0];
+  await control(page, `button[data-filter="phase"][data-value="${phase}"]`).click();
+  await closeControls(page);
+  expect(address(page), 'a filter saved with the view').toContain(`phase=${phase}`);
+  const bare = page.url().split('#')[0];
+  await page.goto('about:blank');
+  await page.goto(`${bare}#pct=bogus`);
+  await page.locator('#app > .layout').waitFor();
+  expect(address(page), 'pct=bogus: the saved view opens').toContain(`phase=${phase}`);
+  await page.goto('about:blank');
+  await page.goto(bare);
+  await page.locator('#app > .layout').waitFor();
+  expect(address(page), 'and is kept').toContain(`phase=${phase}`);
 });

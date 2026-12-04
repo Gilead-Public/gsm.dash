@@ -1,7 +1,7 @@
 // @ts-check
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, SHOW_OPTIONS, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, SHOW_OPTIONS, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
 import { useDismiss } from './parts.jsx';
@@ -241,6 +241,18 @@ function ConfigPanel({ store }) {
           </div>
           <p className="sb-hint">{VIEW_HINTS[state.view]}</p>
         </div>
+        {state.view !== 'compact' && (
+          <div className="ctl sub">
+            <label>Value and percentage</label>
+            <div className="seg" role="group" aria-label="Value and percentage">
+              {PCT_LAYOUTS.map(([value, label]) => (
+                <button key={value} type="button" data-pct={value} aria-pressed={state.pct === value} className={state.pct === value ? 'on' : ''} onClick={() => store.set('pct', value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {state.view === 'custom' && (
           <>
             <div className="ctl sub">
