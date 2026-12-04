@@ -1,6 +1,6 @@
 // @ts-check
 // #24: the reports' headers, and the portfolio's status line below its table.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 import { chooseHeatmap, chooseView, control } from './fixtures/controls.js';
@@ -9,7 +9,7 @@ import { chooseHeatmap, chooseView, control } from './fixtures/controls.js';
 const portfolio = readData('portfolio.json');
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = portfolio.studies;
-const metrics = shownMetrics(portfolio.metrics);
+const metrics = offered(shownMetrics(portfolio.metrics));
 
 
 /**
@@ -51,7 +51,8 @@ test('24.02: each report\'s header shows the logo and the document\'s title, or 
   for (const [title, shown] of /** @type {const} */ ([[undefined, 'gsm.dash'], ['CtQ Dashboard', 'CtQ Dashboard']])) {
     await openTitled(app, page, 'portfolio', title);
     await page.locator('#app > .layout').waitFor();
-    expect(await header(page), `portfolio, title ${title}`).toEqual({ text: [shown, 'Filters & grouping', 'Config', 'Reset', 'Admin'], logo });
+    // The example configuration's note sits beside the title (#16).
+    expect(await header(page), `portfolio, title ${title}`).toEqual({ text: [shown, readData('config.json').note, 'Filters & grouping', 'Config', 'Reset', 'Admin'], logo });
     expect(await page.title(), `portfolio tab, title ${title}`).toBe(shown);
     await openTitled(app, page, study, title);
     await page.locator('#app .tile').first().waitFor();
@@ -173,19 +174,22 @@ test('24.02: the status line names every active sort and its direction, marking 
 });
 
 test('the header\'s buttons, Admin included, stay on the title\'s row at any width; the open filter bar sits beside them when there\'s room and on a row beneath them when there isn\'t; and opening Admin closes Config', async ({ app, page }) => {
-  for (const [width, beside] of /** @type {Array<[number, boolean]>} */ ([[1900, true], [1100, false], [700, false]])) {
+  // The example portfolio's note shares the title's row (#16), leaving the open bar no room beside the buttons even on
+  // the widest page; without a note it fits there.
+  for (const [width, beside, note] of /** @type {Array<[number, boolean, boolean]>} */ ([[1900, true, false], [1900, false, true], [1100, false, true], [700, false, true]])) {
     await page.setViewportSize({ width, height: 600 });
     await page.goto('about:blank');
-    await app.open();
+    await app.open('', note ? undefined : { config: (/** @type {any} */ c) => void delete c.note });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
     await page.locator('#header-controls [data-open="filters"]').click();
     const middle = (/** @type {string} */ s) => page.locator(s).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
     const title = await middle('header.app .logo');
     for (const button of ['[data-open="filters"]', '[data-open="config"]', '[data-reset]', '[data-open="admin"]']) {
-      expect(Math.abs((await middle(`#header-controls ${button}`)) - title), `${width}px: ${button} level with the title`).toBeLessThanOrEqual(2);
+      expect(Math.abs((await middle(`#header-controls ${button}`)) - title), `${width}px${note ? ', with the note' : ''}: ${button} level with the title`).toBeLessThanOrEqual(2);
     }
     const bar = /** @type {{ y: number }} */ (await page.locator('#header-controls .filter-bar').boundingBox());
     const buttons = /** @type {{ y: number, height: number }} */ (await page.locator('#header-controls .hbtns').boundingBox());
-    expect(beside ? Math.abs(bar.y + 0 - buttons.y) <= buttons.height : bar.y >= buttons.y + buttons.height, `${width}px: the bar ${beside ? 'beside' : 'beneath'} the buttons`).toBe(true);
+    expect(beside ? Math.abs(bar.y + 0 - buttons.y) <= buttons.height : bar.y >= buttons.y + buttons.height, `${width}px${note ? ', with the note' : ''}: the bar ${beside ? 'beside' : 'beneath'} the buttons`).toBe(true);
   }
   const host = page.locator('#header-controls');
   await host.locator('[data-open="config"]').click();

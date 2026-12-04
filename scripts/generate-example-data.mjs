@@ -72,12 +72,36 @@ const GLOSSARY = [
 // The portfolio's metric groups (#16's `groups`), written as the example configuration: the groups shown at the 24 Nov
 // demo, until the stakeholders say which metrics leave Disposition. Moving a metric is a change here, not in code.
 export const EXAMPLE_GROUPS = [
-  ['Disposition', ['kri0012', 'kri0006', 'kri0007', 'kri0007-2', 'ctq0001', 'ctq0002']],
-  ['Early events', ['ctq0003', 'kri0015', 'kri0019']],
-  ['Eligibility & integrity', ['kri0014', 'strat0001', 'ctq0006']],
-  ['Safety & deviations', ['kri0001', 'kri0002', 'kri0003', 'kri0004', 'kri0005']],
+  ['Study Disposition', ['kri0012', 'kri0006', 'ctq0001', 'ctq0002']],
+  ['IP Management', ['kri0019', 'kri0007-2']],
+  ['Early events', ['ctq0003', 'kri0015']],
+  ['Eligibility & integrity', ['kri0014', 'strat0001']],
+  ['Endpoints', ['ctq0006']],
+  ['Protocol Deviations', ['kri0004', 'kri0003']],
+  ['Safety', ['kri0001', 'kri0002', 'kri0005']],
   ['Data quality', ['kri0008', 'kri0009', 'kri0010', 'kri0011']],
 ].map(([name, ids]) => ({ name, metrics: ids.map((id) => `Analysis_${id}`) }));
+
+/**
+ * The example portfolio's configuration (#16): it opens on Detailed, leaves the legacy discontinuation metric out, and
+ * says which studies it covers.
+ */
+export const EXAMPLE_CONFIG = {
+  view: 'detailed',
+  exclude: ['Analysis_kri0007'],
+  note: 'Only studies supported by Gilead Central Monitoring are included.',
+  groups: EXAMPLE_GROUPS,
+};
+
+/** Short metric names for the portfolio's Metric labels setting (#46), made up for the example data. */
+export const SHORT_NAMES = {
+  kri0012: 'Screen failures', kri0006: 'Study discontinuation', 'kri0007-2': 'Treatment discontinuation',
+  ctq0001: 'Withdrawal of consent', ctq0002: 'Lost to follow-up', kri0019: 'IP non-starters',
+  ctq0003: 'Deaths ≤ 30 days', kri0015: 'Deaths ≤ 90 days', kri0014: 'Ineligible', strat0001: 'Mis-stratified',
+  ctq0006: 'PFS censoring', kri0004: 'Important PDs', kri0003: 'Other PDs', kri0001: 'AEs', kri0002: 'SAEs',
+  kri0005: 'Grade 3+ labs', kri0008: 'Queries', kri0009: 'Slow query resolution', kri0010: 'Late data entry',
+  kri0011: 'Data changes',
+};
 
 export const METRICS = GLOSSARY.map((g, i) => ({
   MetricID: `Analysis_${g.id}`,
@@ -85,6 +109,7 @@ export const METRICS = GLOSSARY.map((g, i) => ({
   ID: g.id,
   GroupLevel: g.level ?? 'Site',
   Abbreviation: g.abbr,
+  ...(Object.hasOwn(SHORT_NAMES, g.id) && { ShortName: SHORT_NAMES[/** @type {keyof typeof SHORT_NAMES} */ (g.id)] }),
   Metric: g.name,
   Numerator: g.num,
   Denominator: g.den,
@@ -401,7 +426,7 @@ export function writeExampleData(outDir = OUT, viewFile = EXAMPLE_STUDY_VIEW) {
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'portfolio.json'), JSON.stringify(manifest, null, 1));
   writeFileSync(join(outDir, 'summary.json'), JSON.stringify(summary));
-  writeFileSync(join(outDir, 'config.json'), JSON.stringify({ groups: EXAMPLE_GROUPS }, null, 1));
+  writeFileSync(join(outDir, 'config.json'), JSON.stringify(EXAMPLE_CONFIG, null, 1));
   writeFileSync(join(outDir, 'study-view.json'), JSON.stringify(view, null, 1));
   for (const snap of snapshots) {
     const dir = join(outDir, 'studies', snap.StudyID);

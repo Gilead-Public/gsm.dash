@@ -2,7 +2,7 @@ import { orderMetrics, normalizeMetric, pivotGroups, indexResults } from './norm
 import { selectLatestSnapshots, poolResults, bucketStudies, filterStudies, studyValue } from './rollup.js';
 import { indexSummary, poolSummary, POPULATIONS } from './summary.js';
 import { nextSort } from './sort.js';
-import { groupAsConfigured, ungrouped } from './catalog.js';
+import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
 import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, HEATMAPS, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
@@ -46,6 +46,12 @@ export function currentParams(params) {
   else if (view != null && view !== params.get('view')) out.set('view', view);
   return out;
 }
+
+const moved = (/** @type {any[]} */ list, /** @type {number} */ from, /** @type {number} */ to) => {
+  const out = [...list];
+  out.splice(to, 0, ...out.splice(from, 1));
+  return out;
+};
 
 /**
  * The known values of a set the user can empty. An emptied set is written as one empty value; a set whose values are
@@ -119,6 +125,7 @@ export class PortfolioStore extends EventTarget {
       groupBy: this.#defaults.groupBy, // 'none' (one row per study) | a study param
       filters: { therapeutic_area: new Set(), phase: new Set(), status: new Set(), product: new Set(), study: new Set() },
       hiddenMetrics: new Set(this.#defaultHidden()), // MetricIDs switched off; a band shows while any of its metrics is on
+      order: /** @type {string[] | null} */ (null), // the reader's metric order (#56), every MetricID offered; null is the configured order
       collapsed: new Set(), // group-by buckets closed by the user; every group opens by default (#47)
       sort: { key: null, dir: null }, // key: 'label' | 'meta' | a MetricID
       detail: { metricId: null, tab: 'viz-bar' }, // study-page drill-in panel (W4)
@@ -154,7 +161,7 @@ export class PortfolioStore extends EventTarget {
    * future release — and are held back rather than mis-aggregated.
    */
   supportedMetrics() {
-    return this.metrics.filter((m) => m.GroupLevel === 'Site');
+    return this.metrics.filter((m) => m.GroupLevel === 'Site' && !this.#defaults.exclude.includes(m.MetricID));
   }
 
   /** Supported catalog minus the metrics switched off — what views should render. */
@@ -162,9 +169,50 @@ export class PortfolioStore extends EventTarget {
     return this.supportedMetrics().filter((m) => !this.state.hiddenMetrics.has(m.MetricID));
   }
 
-  /** Metrics banded into groups: as configured (#16's `groups`), or all in one. */
+  /** Metrics banded into groups: as configured (#16's `groups`), or all in one; in the reader's order, if any (#56). */
   metricCategories(metrics = this.visibleMetrics()) {
+    const configured = this.#configuredCategories(metrics);
+    const order = this.state?.order;
+    return order ? inOrder(configured, order) : configured;
+  }
+
+  /** @param {any[]} metrics */
+  #configuredCategories(metrics) {
     return this.#defaults.groups ? groupAsConfigured(metrics, this.#defaults.groups) : ungrouped(metrics);
+  }
+
+  /** Moves a metric to place `to` (from 0) in its group (#56). */
+  moveMetric(metricId, to) {
+    const groups = this.metricCategories(this.supportedMetrics());
+    const group = groups.find((g) => g.metrics.some((/** @type {any} */ m) => m.MetricID === metricId));
+    if (!group || to < 0 || to >= group.metrics.length) return;
+    const from = group.metrics.findIndex((/** @type {any} */ m) => m.MetricID === metricId);
+    this.#setOrder(groups.map((g) => (g === group ? { ...g, metrics: moved(g.metrics, from, to) } : g)));
+  }
+
+  /** Moves a group, with its metrics, to place `to` (from 0) among the groups (#56). */
+  moveGroup(name, to) {
+    const groups = this.metricCategories(this.supportedMetrics());
+    const from = groups.findIndex((g) => g.category === name);
+    if (from < 0 || to < 0 || to >= groups.length) return;
+    this.#setOrder(moved(groups, from, to));
+  }
+
+  /** @param {Array<{ metrics: any[] }>} groups */
+  #setOrder(groups) {
+    this.state.order = this.#orderOf(groups);
+    this.#emit();
+  }
+
+  /** The groups' MetricIDs in order, or null when that is the configured order. @param {Array<{ metrics: any[] }>} groups */
+  #orderOf(groups) {
+    const ids = groups.flatMap((g) => g.metrics.map((m) => m.MetricID));
+    const configured = this.#configuredOrder();
+    return ids.length === configured.length && ids.every((id, i) => id === configured[i]) ? null : ids;
+  }
+
+  #configuredOrder() {
+    return this.#configuredCategories(this.supportedMetrics()).flatMap((g) => g.metrics.map((/** @type {any} */ m) => m.MetricID));
   }
 
   /**
@@ -187,7 +235,8 @@ export class PortfolioStore extends EventTarget {
   /** The metrics off by default: those the configuration hides, and those of a group it marks hidden (#16). */
   #defaultHidden() {
     const hiddenGroups = (this.#defaults.groups ?? []).filter((g) => g.hidden).map((g) => g.name);
-    return [...new Set([...this.#defaults.metrics, ...this.#metricsOfGroups(hiddenGroups)])];
+    const configured = this.#defaults.metrics.filter((id) => !this.#defaults.exclude.includes(id));
+    return [...new Set([...configured, ...this.#metricsOfGroups(hiddenGroups)])];
   }
 
   /** A group's checkbox (#21): with all its metrics on, switches them all off; otherwise switches them all on. */
@@ -208,7 +257,7 @@ export class PortfolioStore extends EventTarget {
   /**
    * The portfolio view as URL params, so a link reopens the same view and a study report can carry it there and back.
    * Defaults are left out, so the default view has no params. A list is one param per value, in catalog order, since
-   * study values may contain commas.
+   * study values may contain commas; `order` (#56) is in the reader's order.
    */
   programParams() {
     const { state } = this;
@@ -226,10 +275,11 @@ export class PortfolioStore extends EventTarget {
     if (COLUMN_PARTS.some((p) => state.columns.has(p) !== this.#defaults.columns.includes(p))) addSet('cols', COLUMN_PARTS.filter((p) => state.columns.has(p)));
     const options = this.filterOptions();
     for (const param of Object.keys(state.filters)) add(`filter.${param}`, options[param].filter((v) => state.filters[param].has(v)));
-    const hidden = this.metrics.map((m) => m.MetricID).filter((id) => state.hiddenMetrics.has(id));
+    const hidden = this.#offeredIds().filter((id) => state.hiddenMetrics.has(id));
     // Written even when it equals the configured default: a study report has no configuration, and takes the hidden
     // metrics from the link.
     if (hidden.length || this.#defaultHidden().length) addSet('hide', hidden);
+    if (state.order) add('order', state.order);
     return writeAdmin(params, state.admin);
   }
 
@@ -244,13 +294,14 @@ export class PortfolioStore extends EventTarget {
     state.collapsed = new Set(state.groupBy === 'none' ? [] : known(params.getAll('collapse'), this.#bucketValues()));
     state.admin = readAdmin(params);
     const [sortKey, dir] = [params.get('sort'), params.get('dir')];
-    const sortable = ['label', 'meta', ...POP_COLUMNS.map((c) => c.key), ...this.metrics.map((m) => m.MetricID)];
+    const sortable = ['label', 'meta', ...POP_COLUMNS.map((c) => c.key), ...this.#offeredIds()];
     state.sort = sortable.includes(sortKey) && (dir === 'asc' || dir === 'desc') ? { key: sortKey, dir } : { key: null, dir: null };
     state.show = new Set(chosen(params, 'show', SHOW_PARTS, this.#defaults.show));
     state.columns = new Set(chosen(params, 'cols', COLUMN_PARTS, this.#defaults.columns));
     const options = this.filterOptions();
     for (const param of Object.keys(state.filters)) state.filters[param] = new Set(known(params.getAll(`filter.${param}`), options[param]));
     this.#applyMetricParams(params, this.#defaultHidden());
+    this.#applyOrder(params.getAll('order'));
     // An older address or saved view hid whole groups apart from their metrics; it opens with those metrics off.
     for (const id of this.#metricsOfGroups(params.getAll('hidegroup'))) state.hiddenMetrics.add(id);
     this.#emit();
@@ -267,9 +318,59 @@ export class PortfolioStore extends EventTarget {
     this.#emit();
   }
 
+  /**
+   * An address's metric order (#56): the metrics it names, once each, first in their group and their groups first; the
+   * rest in their configured order. Null when that is the configured order.
+   * @param {string[]} values
+   */
+  #applyOrder(values) {
+    const offered = new Set(this.supportedMetrics().map((m) => m.MetricID));
+    const named = [...new Set(values)].filter((id) => offered.has(id));
+    this.state.order = named.length ? named : null;
+    if (this.state.order) this.state.order = this.#orderOf(this.metricCategories(this.supportedMetrics()));
+  }
+
   /** @param {URLSearchParams} params @param {string[]} fallback */
   #applyMetricParams(params, fallback) {
-    this.state.hiddenMetrics = new Set(chosen(params, 'hide', this.metrics.map((m) => m.MetricID), fallback));
+    this.state.hiddenMetrics = new Set(chosen(params, 'hide', this.#offeredIds(), fallback));
+  }
+
+  /**
+   * An address in its current form (`currentParams`), without what it says of the metrics the configuration excludes
+   * (#16): their `hide` and older `hidebygroup` values, and a sort by one; and without the `order` values (#56) of any
+   * metric the portfolio doesn't offer, whether excluded or gone from the catalog. So an old link that names only them
+   * carries no view, and the view saved in the browser opens instead. An emptied `hide`, which shows every metric, is
+   * kept.
+   * @param {URLSearchParams} params
+   */
+  currentForm(params) {
+    const out = currentParams(params);
+    const offered = new Set(this.supportedMetrics().map((m) => m.MetricID));
+    const keep = (/** @type {string} */ key, /** @type {(id: string) => boolean} */ kept) => {
+      const values = out.getAll(key);
+      if (values.every(kept)) return;
+      out.delete(key);
+      for (const id of values) if (kept(id)) out.append(key, id);
+    };
+    keep('order', (id) => offered.has(id));
+    const excluded = this.#defaults.exclude;
+    if (!excluded.length) return out;
+    for (const key of ['hide', 'hidebygroup']) keep(key, (id) => !excluded.includes(id));
+    if (excluded.includes(out.get('sort') ?? '')) {
+      out.delete('sort');
+      out.delete('dir');
+    }
+    return out;
+  }
+
+  /** The configured note beside the portfolio's title (#16), or null when it is empty or blank. */
+  get note() {
+    return this.#defaults.note.trim() ? this.#defaults.note : null;
+  }
+
+  /** Every catalog MetricID but those the configuration excludes (#16), which no setting or address can name. */
+  #offeredIds() {
+    return this.metrics.map((m) => m.MetricID).filter((id) => !this.#defaults.exclude.includes(id));
   }
 
   #bucketValues() {

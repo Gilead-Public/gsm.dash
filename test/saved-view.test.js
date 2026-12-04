@@ -38,6 +38,7 @@ describe('the portfolio view saved in the browser', () => {
   it('opens with the address when it carries a view, and otherwise with the saved one, in its current form, and the address\'s Admin settings', () => {
     const saved = p('filter.phase=P1&view=overview&expand=1&theme=light');
     expect(openingParams(p('group=status&theme=dark'), saved, currentParams).toString()).toBe('group=status&theme=dark');
+    expect(openingParams(p('group=status&expand=1&view=details'), saved, currentParams).toString(), 'the address in its current form').toBe('group=status&view=detailed');
     expect(openingParams(p('theme=dark'), saved, currentParams).toString()).toBe('filter.phase=P1&view=compact&theme=dark');
     expect(openingParams(p(''), null, currentParams).toString()).toBe('');
     expect(openingParams(p('ramp=teal&expand=1'), saved, currentParams).toString(), 'only retired params: no view').toBe('filter.phase=P1&view=compact');

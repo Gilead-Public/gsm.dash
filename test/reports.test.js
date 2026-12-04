@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { init } from 'es-module-lexer';
-import { EXAMPLE_GROUPS, writeExampleData } from '../scripts/generate-example-data.mjs';
+import { EXAMPLE_CONFIG, writeExampleData } from '../scripts/generate-example-data.mjs';
 import { assertNoImports, flatten, packagePage, readData, REPORTS, writeReports } from '../scripts/package-reports.mjs';
 import { inject, PLACEHOLDER } from '../scripts/inject.mjs';
 import { buildStudyDocument } from '../scripts/study-document.mjs';
@@ -181,13 +181,28 @@ describe('the portfolio document', () => {
     expect(buildPortfolioDocument(data)).not.toHaveProperty('config');
   });
 
+  it('16.07: a note is carried as written, and one that isn\'t text is refused when the portfolio document is built, naming the key and the value (#16)', () => {
+    const note = 'Only <b>these</b> studies & no others';
+    expect(buildPortfolioDocument({ ...data, config: { note } }).config).toEqual({ note });
+    expect(buildPortfolioDocument({ ...data, config: { note: '' } }).config).toEqual({ note: '' });
+    for (const value of [3, ['a'], null, { text: 'a' }, true]) {
+      let message = '';
+      try {
+        buildPortfolioDocument({ ...data, config: { note: value } });
+      } catch (e) {
+        message = /** @type {Error} */ (e).message;
+      }
+      expect(message, JSON.stringify(value)).toContain(`config.note: ${JSON.stringify(value)} is not text`);
+    }
+  });
+
   it('16.02: a configuration with an unknown key, a value outside the Controls panel\'s choices, or a MetricID with no portfolio column is refused when the portfolio document is built, naming the key, the value and the allowed values (#16)', () => {
     const { metrics } = data.manifest;
     const eligible = metrics.filter((m) => m.Active !== false && m.GroupLevel === 'Site').map((m) => m.MetricID);
     const inactive = metrics.find((m) => m.Active === false && m.GroupLevel === 'Site')?.MetricID;
     const studyLevel = metrics.find((m) => m.Active !== false && m.GroupLevel === 'Study')?.MetricID;
     expect([inactive, studyLevel].every(Boolean), 'the catalog has an inactive and a study-level metric').toBe(true);
-    const settings = ['groupBy', 'heatmap', 'show', 'metrics', 'columns', 'view', 'groups'];
+    const settings = ['groupBy', 'heatmap', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note'];
     const groupBy = ['none', 'therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
     const show = ['num', 'den', 'rate', 'trend'];
     const refused = [
@@ -200,6 +215,9 @@ describe('the portfolio document', () => {
       [{ metrics: ['Analysis_nope'] }, 'metrics', 'Analysis_nope', eligible],
       [{ metrics: [inactive] }, 'metrics', inactive, eligible],
       [{ metrics: [studyLevel] }, 'metrics', studyLevel, eligible],
+      [{ exclude: ['Analysis_nope'] }, 'exclude', 'Analysis_nope', eligible],
+      [{ exclude: [inactive] }, 'exclude', inactive, eligible],
+      [{ exclude: eligible[0] }, 'exclude', eligible[0], eligible],
       [{ columns: ['name', 'site'] }, 'columns', 'site', ['name', 'enroll', 'status']],
       [{ columns: 'name' }, 'columns', 'name', ['name', 'enroll', 'status']],
       [{ view: 'mixed' }, 'view', 'mixed', ['compact', 'detailed', 'custom']],
@@ -308,7 +326,7 @@ describe('the portfolio document', () => {
   });
 
   it('16.01: the portfolio report\'s document is written with the configuration from config.json in the data folder, and without one when there is none (#16)', () => {
-    expect(readData(dir).config, 'the example data\'s own').toEqual({ groups: EXAMPLE_GROUPS });
+    expect(readData(dir).config, 'the example data\'s own').toEqual(EXAMPLE_CONFIG);
     const withConfig = mkdtempSync(join(tmpdir(), 'gsm-dash-config-'));
     try {
       for (const file of ['portfolio.json', 'summary.json']) writeFileSync(join(withConfig, file), readFileSync(join(dir, file)));

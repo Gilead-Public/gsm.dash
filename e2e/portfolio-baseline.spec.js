@@ -34,6 +34,7 @@ async function expectState(page, testInfo, name) {
 test.describe('the portfolio against its recorded baseline', () => {
   test('11.03: the table matches its baseline under each Cell display, sorted both ways, and with a heatmap (#11)', async ({ app, page }, testInfo) => {
     await app.open();
+    await chooseView(page, 'compact');
     await expectState(page, testInfo, 'table-compact');
     await chooseView(page, 'detailed');
     await expectState(page, testInfo, 'table-detailed');
@@ -50,6 +51,7 @@ test.describe('the portfolio against its recorded baseline', () => {
 
   test('11.03: the table matches its baseline grouped with every group open and with one closed, filtered, and with a metric hidden (#11)', async ({ app, page }, testInfo) => {
     await app.open();
+    await chooseView(page, 'compact');
     await control(page, 'select[data-groupby]').selectOption('phase');
     await expectState(page, testInfo, 'rows-grouped');
     await page.locator('tr[data-bucket] td.grp').first().click();
@@ -65,6 +67,7 @@ test.describe('the portfolio against its recorded baseline', () => {
 
   test('11.03: tooltips on the table match their baseline (#11)', async ({ app, page }, testInfo) => {
     await app.open();
+    await chooseView(page, 'compact');
     await page.locator('#app .otile').first().hover();
     await expectState(page, testInfo, 'tooltip-table-cell');
     await chooseView(page, 'detailed');

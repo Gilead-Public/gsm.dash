@@ -6,7 +6,7 @@
 panels:
   - id: eligibility
     title: Eligibility
-    layout: wide
+    layout: stacked
     metrics:
       - metric: kri0014
         widgets:

@@ -64,14 +64,15 @@ export function writeView(storage, key, view, defaults) {
 }
 
 /**
- * The params a report opens with: its address's when that carries a view, retired params aside; otherwise the saved
+ * The params a report opens with: its address's, in its current form, when that carries a view; otherwise the saved
  * view, in its current form, with the address's Admin settings.
  * @param {URLSearchParams} address
  * @param {URLSearchParams | null} saved
  * @param {(params: URLSearchParams) => URLSearchParams} current Rewrites old params in their current form.
  */
 export function openingParams(address, saved, current) {
-  if (hasView(current(address)) || !saved) return address;
+  const now = current(address);
+  if (hasView(now) || !saved) return now;
   const out = viewParams(current(saved));
   for (const [key, value] of address) if (ADMIN_KEYS.has(key)) out.append(key, value);
   return out;

@@ -1,6 +1,6 @@
 // @ts-check
 // #44: the portfolio's planned metrics carry no hatching, and its text is readable.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, test } from './fixtures/app.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -8,7 +8,7 @@ import { shownMetrics } from '../test/qual/pooling.js';
 test.describe.configure({ timeout: 120_000 });
 
 const portfolio = readData('portfolio.json');
-const shown = new Set(shownMetrics(portfolio.metrics).map((m) => m.MetricID));
+const shown = new Set(offered(shownMetrics(portfolio.metrics)).map((m) => m.MetricID));
 /** @type {Array<Record<string, any>>} */
 const planned = portfolio.metrics.filter((/** @type {Record<string, any>} */ m) => shown.has(m.MetricID) && m.Status === 'Planned');
 const TABLE = '.portfolio-table';
@@ -68,7 +68,7 @@ test('44.01: no metric, planned ones included, shows a hatch pattern or a dashed
 });
 
 test('44.02: the portfolio\'s text renders at 12px or more in every view, popover and hover, and its study and total rows at 14px (#44)', async ({ app, page }) => {
-  await app.open('', withMissingValue);
+  await app.open('#view=compact', withMissingValue);
   await expect(page.locator(`${TABLE} tr[data-hl="${missing.study}"]`), 'a missing value to check').toContainText('—');
   expect(await smallText(page), 'Overview').toEqual([]);
   expect(await rowSizes(page), 'Overview rows').toEqual(['14px']);

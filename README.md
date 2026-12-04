@@ -83,7 +83,9 @@ To share a build for feedback without releasing it: every CI run that passes als
   them; a band shows while any of its metrics is on);
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
-  as a popover or side panel, a heatmap legend, whether a panel's metrics
+  as a popover or side panel, a heatmap legend, the units under the Detailed
+  table's headings (hidden by default), the portfolio's metric labels
+  (abbreviation by default, or a catalog `ShortName` or full name), whether a panel's metrics
   stay together, the Charts drill-in, off by default, and the layouts of the
   Premature Deaths and Eligibility panels (#46). Enrolled, the
   Population band's one column, is the summary's `ParticipantCount`, summed
@@ -200,16 +202,23 @@ holds the catalog, the study's manifest entry and all its snapshots. Either may 
 
 Portfolio defaults (#16): an optional `config.json` beside `portfolio.json` sets the
 portfolio's initial grouping (`groupBy`), heatmap (`heatmap`), cell values (`show`),
-hidden metrics (`metrics`, MetricIDs), optional table columns (`columns`: `name`, `enroll`,
-`status`; #21), view (`view`: `overview` or `details`) and metric groups (`groups`: an
+hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, MetricIDs: no
+column and no checkbox in Config, whatever an address or saved view says; study reports keep
+them), optional table columns (`columns`: `name`, `enroll`,
+`status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text beside the page title
+(`note`, one paragraph of plain text) and metric groups (`groups`: an
 ordered list of `{ "name", "metrics", "hidden" }`, each metric in one group, `hidden` starting
 its metrics off; metrics no group
 lists trail in an "Other" group, a reserved name; without it, or with an empty list, every metric
 sits in one band, "Metrics", with no group checkboxes; #21's group checkboxes in Config switch
 a group's metrics on or off, and a study report opened from the portfolio leaves out the
-metrics switched off); every key is optional.
+metrics switched off); every key is optional. `groups` sets the order the portfolio opens in:
+in Config a reader can move a metric within its group, or a group among the groups, by its
+grip, dragged or moved with ↑ and ↓ (#56); the address's `order` and the saved view keep the
+reader's order, and Reset returns the configured one.
 Metrics carry no group of their own: the wrapper supplies the default groups, and the example
-data writes its own `config.json` with the groups shown at the 24 Nov demo.
+data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, the
+legacy treatment discontinuation metric excluded, and a note on which studies it covers.
 The Enrolled column shows a study's count against its `ParticipantTarget` parameter when
 the study has one. It travels in the portfolio
 document, so one template serves any configuration. Its values are checked against the

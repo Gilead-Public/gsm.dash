@@ -108,7 +108,8 @@ test('a saved view naming studies, values or metrics the data no longer has, or 
     ),
   );
   await reopen(page, app);
-  expect(address(page).toString()).toBe('filter.phase=P1');
+  // The old Overview is Compact, which the example configuration's Detailed default makes a choice the address holds.
+  expect(address(page).toString()).toBe('view=compact&filter.phase=P1');
   expect(await studiesShown(page)).toBe('4');
   await expect(page.getByText(/restored/i)).toHaveCount(0);
 });

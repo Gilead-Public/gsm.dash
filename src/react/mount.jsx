@@ -47,7 +47,7 @@ function syncHash(store) {
     writeView(storage, key, viewParams(params), defaults);
     applyAdmin(store.state.admin);
   };
-  store.applyProgramParams(openingParams(hashParams(), readView(storage, key), currentParams));
+  store.applyProgramParams(openingParams(hashParams(), readView(storage, key), (params) => store.currentForm(params)));
   write();
   store.addEventListener('change', write);
 }
@@ -98,6 +98,8 @@ export function mount(el) {
   if (heading) heading.textContent = title;
   if (page === 'portfolio') {
     const store = portfolioStoreFor(/** @type {import('./document.js').PortfolioDocument} */ (result.doc));
+    // The configured note sits beside the title (#16), as plain text.
+    if (store.note) heading?.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { className: 'header-note', textContent: store.note }));
     document.title = title;
     syncHash(store);
     return root.render(<PortfolioPage store={store} />);

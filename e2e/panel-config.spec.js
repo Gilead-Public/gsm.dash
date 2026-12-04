@@ -147,10 +147,11 @@ test('52.05: each panel takes its configured layout: Side by side spans two colu
   expect(new Set(at1440.map((b) => b.height)).size, 'one height').toBe(1);
   let seen = await layout(page);
   expect([seen.outside, seen.unseen], 'nothing clipped or unseen at 1440px').toEqual([[], []]);
-  // Side by side: a one-metric panel's breakdowns share a row; a panel of several puts its metrics side by side.
+  // Stacked: a one-metric panel's breakdowns one above another. Side by side: a panel of several puts its metrics side by
+  // side (a one-metric panel's breakdowns in columns is 10.13's).
   const tops = (/** @type {string[]} */ ids) => Promise.all(ids.map((id) => card(page, id).evaluate((e) => Math.round(e.getBoundingClientRect().top))));
   const [status, criteria] = await tops(['eligibility-status', 'ie-criteria']);
-  expect(status, 'eligibility: its breakdowns in columns').toBe(criteria);
+  expect(criteria, 'eligibility: Stacked, its breakdowns one above another').toBeGreaterThan(status);
   const [ip, treatment] = await tops(['ip-status', 'treatment-disposition']);
   expect(ip, 'IP and treatment: one metric per column').toBe(treatment);
 

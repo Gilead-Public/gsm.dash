@@ -307,14 +307,14 @@ test('48.09: at 3, 4 and 5 columns, with a Side by side panel that leaves a row\
         .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 1 ? a.r.top - b.r.top : a.r.left - b.r.left))
         .map((x) => x.i),
     );
-  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '3', '&deaths=wide'], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=stacked&eligibility=stacked']])) {
+  for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '3', '&eligibility=wide&deaths=wide'], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=stacked&eligibility=stacked']])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}&${CHARTS}`);
     const count = await page.locator('.tiles.cards > *').count();
     expect(await reading(), `${perrow} columns${more}`).toEqual([...Array(count).keys()]);
     expect(await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel'))), `${perrow} columns${more}: the configuration's order`).toEqual(DEFAULT_PANELS.map((p) => p.id));
-    if (more === '&deaths=wide') {
+    if (more === '&eligibility=wide&deaths=wide') {
       // Two Side by side panels can't share a row of three, so the first row's last place stays empty.
       const [first, second] = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.slice(0, 2).map((e) => ({ wide: e.classList.contains('wide'), top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom })));
       expect([first.wide, second.wide, second.top >= first.bottom - 1], 'the first row holds one Side by side panel and an empty place').toEqual([true, true, true]);

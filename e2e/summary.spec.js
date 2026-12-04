@@ -63,7 +63,7 @@ test.describe('the portfolio reads the counts-only summary', () => {
       },
     };
     const total = (before.numerator + delta) / before.denominator;
-    await app.open('', overrides);
+    await app.open('#view=compact', overrides);
     const shownTotal = await shownValue(page, '.total');
     expect(near(shownTotal.rate, total), `total ${shownTotal.rate}`).toBe(true);
     expect(shownTotal.nd).toEqual([countText(before.numerator + delta), countText(before.denominator)]);
@@ -101,7 +101,7 @@ test.describe('the portfolio reads the counts-only summary', () => {
     /** @type {string[]} */
     const requests = [];
     page.on('request', (r) => requests.push(r.url()));
-    await app.open('');
+    await app.open('#view=compact');
     const doc = JSON.parse((await page.locator('#gsm-data').textContent()) ?? '');
     expect(Object.keys(doc).sort(), 'the portfolio report holds the catalog, the studies, the summary and its configuration').toEqual(['config', 'generated', 'metrics', 'schemaVersion', 'studies', 'summary']);
     expect(JSON.stringify(doc), 'no study file rows or file lists').not.toMatch(/"(results|files)":/);

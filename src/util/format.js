@@ -40,6 +40,45 @@ export function metricUnit(metric) {
   }
 }
 
+/** @param {string | undefined} name A name, or nothing when it is missing or blank. */
+const named = (name) => (typeof name === 'string' && name.trim() ? name : null);
+
+/**
+ * A metric's label in the portfolio (#46): its abbreviation, its short name or its full name, falling back to the
+ * abbreviation when the catalog has no such name, or a blank one.
+ * @param {{ Abbreviation: string, ShortName?: string, Metric?: string }} metric
+ * @param {string} [choice] abbr, short or full
+ */
+export const metricLabel = (metric, choice = 'abbr') =>
+  (choice === 'short' ? named(metric.ShortName) : choice === 'full' ? named(metric.Metric) : null) ?? metric.Abbreviation;
+
+/** A name as it reads on the page, its spaces collapsed, so two that look the same compare the same. @param {string} name */
+const asRead = (name) => name.trim().replace(/\s+/g, ' ');
+
+/**
+ * Of `names`, those that aren't blank and read differently from what is already `shown` and from each other (#46).
+ * @param {Array<string | null | undefined>} shown
+ * @param {Array<string | null | undefined>} names
+ * @returns {string[]}
+ */
+export const distinctNames = (shown, names) => {
+  const seen = new Set(shown.map((n) => named(n ?? undefined)).filter((n) => n != null).map(asRead));
+  return /** @type {string[]} */ (names.map((n) => named(n ?? undefined)).filter((n) => {
+    if (n == null || seen.has(asRead(n))) return false;
+    seen.add(asRead(n));
+    return true;
+  }));
+};
+
+/**
+ * A metric's other names, beside its label (#46): of its full name, abbreviation and short name, those that read
+ * differently from the label and from each other, so a hover gives each name once and Config never shows one twice.
+ * @param {{ Abbreviation: string, ShortName?: string, Metric?: string }} metric
+ * @param {string} [choice]
+ */
+export const otherNames = (metric, choice = 'abbr') =>
+  distinctNames([metricLabel(metric, choice)], [metric.Metric, metric.Abbreviation, metric.ShortName]);
+
 /** Long form of the display rule, for tooltips and the glossary. */
 export function displayLabel(metric) {
   switch (metric?.Display) {

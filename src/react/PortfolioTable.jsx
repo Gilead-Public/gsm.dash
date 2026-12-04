@@ -1,6 +1,6 @@
 // @ts-check
 import { metricTip } from '../app/tooltip.js';
-import { fmtInt, fmtRate, metricUnit } from '../util/format.js';
+import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
   POP_COLUMNS, MEASURE_LABELS, cellTip, enrollTarget, heatClasses, metricHeadTip, popHeadTip, popTip, popValue, sortMeasure,
   studyTip, tableRows, tableShowing, tileTip,
@@ -34,6 +34,9 @@ function HeatLegend({ measure }) {
  * report. Cells and tiles don't link while #25 is on hold (35.12).
  * @param {{ store: any }} props
  */
+/** Compact's tile width by metric label (#46): an abbreviation's, then names on two or more lines. @type {Record<string, number>} */
+const TILE_WIDTHS = { abbr: 46, short: 92, full: 104 };
+
 export function PortfolioTable({ store }) {
   const ref = useHoverTooltip();
   const { state } = store;
@@ -44,6 +47,12 @@ export function PortfolioTable({ store }) {
   const { filtered, latest, flat, total, primary } = tableRows(store);
   const heatClass = heatClasses(heatmap, metrics, primary);
   const measureLabel = MEASURE_LABELS[sortMeasure(heatmap)];
+  // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than
+  // the unit names, and Compact's headings are tiles. A metric heading's hover names its display either way.
+  const units = state.admin.units === 'shown' && state.view === 'detailed';
+  // Each metric's label, abbreviation or name (#46); Compact's tiles widen to hold a name on two or more lines.
+  const labelOf = (/** @type {any} */ m) => metricLabel(m, state.admin.labels);
+  const tile = TILE_WIDTHS[state.admin.labels] ?? TILE_WIDTHS.abbr;
   const shown = (/** @type {string} */ column) => state.columns.has(column);
   const popColumns = POP_COLUMNS.filter((c) => c.key !== 'enroll' || shown('enroll')).map((c, i, all) => ({ ...c, cls: i === all.length - 1 ? 'pop-last' : '' }));
   const statusCell = (/** @type {any} */ study) => shown('status') && <td className="status-col">{study?.params?.status ?? ''}</td>;
@@ -100,13 +109,13 @@ export function PortfolioTable({ store }) {
           );
         }
         return (
-          // The abbreviations sit at the cell's foot, out of its flow, so its width is theirs: 46px tiles, 2px apart, 9px in.
-          <th key={g.category} rowSpan={2} className="bandh gs closed" data-band={g.category} style={{ minWidth: 48 * n + 16 }}>
+          // The labels sit at the cell's foot, out of its flow, so its width is theirs: tiles 2px apart, 9px in.
+          <th key={g.category} rowSpan={2} className="bandh gs closed" data-band={g.category} style={{ minWidth: (tile + 2) * n + 16 }}>
             {g.category}
             <span className="otiles">
               {g.metrics.map((/** @type {any} */ m) => (
                 <span key={m.MetricID} className="tlab" data-abbr={m.Abbreviation} data-tip={metricTip(m, { technical: false })}>
-                  {m.Abbreviation}
+                  {labelOf(m)}
                 </span>
               ))}
             </span>
@@ -124,7 +133,7 @@ export function PortfolioTable({ store }) {
           label: (
             <>
               {col.short}
-              <span className="u">n</span>
+              {units && <span className="u">n</span>}
             </>
           ),
           classes: `pop ${col.cls} ${i === 0 ? 'gs' : ''}`,
@@ -139,11 +148,11 @@ export function PortfolioTable({ store }) {
               k: m.MetricID,
               label: (
                 <>
-                  {m.Abbreviation}
-                  <span className="u">{metricUnit(m)}</span>
+                  {labelOf(m)}
+                  {units && <span className="u">{metricUnit(m)}</span>}
                 </>
               ),
-              classes: i === 0 ? 'gs' : '',
+              classes: `metric${i === 0 ? ' gs' : ''}`,
               tip: metricHeadTip(m, measureLabel),
               abbr: m.Abbreviation,
             }),
@@ -177,7 +186,7 @@ export function PortfolioTable({ store }) {
    */
   const cell = (row, metric, first) => {
     const rollup = row.rollup(metric.MetricID);
-    const label = `${row.label} · ${metric.Abbreviation}`;
+    const label = `${row.label} · ${labelOf(metric)}`;
     const { show } = state;
     const custom = state.view === 'custom';
     /** @type {import('react').ReactNode[]} */
@@ -207,7 +216,7 @@ export function PortfolioTable({ store }) {
     }
     if (custom && show.has('trend')) lines.push(<Sparkline key="trend" index={sparks++} series={row.trend(metric.MetricID)} label={`${label} trend`} />);
     return (
-      <td key={metric.MetricID} className={`${first ? 'gs ' : ''}${heatClass(row, metric)}`} data-tip={cellTip(rollup, metric, label)}>
+      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
         <div className="cell">{lines}</div>
       </td>
     );
@@ -223,7 +232,7 @@ export function PortfolioTable({ store }) {
                 {g.metrics.map((/** @type {any} */ m) => {
                   const rollup = row.rollup(m.MetricID);
                   const className = `otile ${heatClass(row, m)}`;
-                  const tip = tileTip(row.label, m, rollup);
+                  const tip = tileTip(row.label, m, rollup, state.admin.labels);
                   return (
                     <span key={m.MetricID} className={className} data-tip={tip}>
                       {fmtRate(m, rollup.Rate)}
@@ -300,7 +309,7 @@ export function PortfolioTable({ store }) {
   return (
     <div className="portfolio-table" ref={ref} onClick={onClick}>
       <div className="tblwrap">
-        <table className="po">
+        <table className="po" data-cells={state.view} data-labels={state.admin.labels} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}
             {colRow}
