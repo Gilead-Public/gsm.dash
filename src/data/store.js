@@ -267,7 +267,15 @@ export class PortfolioStore extends EventTarget {
    * @param {boolean} on
    */
   setEnh(id, on) {
-    this.state.enh = withEnh(this.state.enh, id, on);
+    this.setEnhValue(withEnh(this.state.enh, id, on));
+  }
+
+  /**
+   * Switches the prototype's enhancements to a canonical value (enhancements.js), as an edited address asks.
+   * @param {string} value
+   */
+  setEnhValue(value) {
+    this.state.enh = value;
     if (!this.enhanced('E02') && !this.enhanced('E04')) this.state.highlightStudy = null;
     this.#emit();
   }

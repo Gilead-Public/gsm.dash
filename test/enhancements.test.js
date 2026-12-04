@@ -66,6 +66,17 @@ describe('the enhancement switches', () => {
     store.setEnh('E04', false);
     expect(store.state.highlightStudy).toBeNull();
   });
+
+  it('takes a whole value at once, as a hand-edited address gives it, and tells its listeners', () => {
+    let calls = 0;
+    store.addEventListener('change', () => calls++);
+    store.highlight(store.studies[0].StudyID);
+    store.setEnhValue('E01');
+    expect(['E01', 'E02', 'E03', 'E04'].map((id) => store.enhanced(id))).toEqual([true, false, false, false]);
+    expect(store.state.highlightStudy).toBeNull();
+    expect(store.programParams().get('enh')).toBe('E01');
+    expect(calls).toBeGreaterThan(0);
+  });
 });
 
 describe('E01 the status strip', () => {

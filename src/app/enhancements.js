@@ -51,6 +51,13 @@ export function enhDefault() {
   return (typeof override === 'string' && parseEnh(override)) || 'all';
 }
 
+/**
+ * Whether the header's temporary prototype switches show: always, unless a test harness sets
+ * `globalThis.__GSM_DASH_ENH_CHIPS__ = false` before the page loads, as the specs written for the page without the
+ * prototype do, so its header is as it was.
+ */
+export const enhChipsShown = () => /** @type {any} */ (globalThis).__GSM_DASH_ENH_CHIPS__ !== false;
+
 /** @param {URLSearchParams} params */
 export const readEnh = (params) => parseEnh(params.get(ENH_PARAM)) ?? enhDefault();
 

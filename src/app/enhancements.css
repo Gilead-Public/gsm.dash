@@ -7,6 +7,22 @@
 .enh-row b { font: 600 12px "IBM Plex Mono", monospace; color: var(--accent); margin-right: 4px; }
 .enh-row .seg button { font-size: 12px; padding: 2px 9px; }
 
+/* Header: the temporary switches, hatched amber so nobody takes them for product UI. As tall as the header's buttons. */
+.enh-chips { display: inline-flex; align-items: center; gap: 3px; height: 32px; box-sizing: border-box; padding: 0 3px 0 7px; border: 1px dashed var(--warn); border-radius: 8px; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--warn) 10%, transparent) 6px 12px); }
+.enh-chips-tag { font: 700 12px "Archivo", sans-serif; color: color-mix(in srgb, var(--warn) 70%, var(--ink)); margin-right: 3px; white-space: nowrap; cursor: help; }
+.enh-chip { font: 600 12px/1 "IBM Plex Mono", monospace; padding: 5px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink-3); cursor: pointer; }
+.enh-chip.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.enh-chip:hover { border-color: var(--accent); }
+/* Too narrow for the tag beside the buttons: the hatching alone marks the chips as the prototype's. And while the note
+   still sits beside the title, it leaves the title and the buttons (about 710px) their room by wrapping, rather than the
+   buttons dropping a row or running over it. */
+@media (max-width: 1240px) {
+  .enh-chips-tag { display: none; }
+  .enh-chips { gap: 2px; padding: 0 3px; }
+  .enh-chip { padding: 5px 4px; }
+}
+@media (min-width: 1041px) and (max-width: 1240px) { header.app:has(.enh-chips) .header-note { max-width: max(240px, calc(100% - 710px)); } }
+
 /* E01 the status strip: one line that scrolls sideways rather than wrapping. */
 .status-strip { display: flex; gap: 4px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: thin; }
 .ss-tile { display: flex; flex-direction: column; flex: 1 0 auto; padding: 2px 8px 3px; border: 1px solid var(--line-2); background: var(--panel); box-shadow: var(--shadow); border-radius: 7px; }

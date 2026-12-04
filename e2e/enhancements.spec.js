@@ -1,12 +1,13 @@
 // @ts-check
 // The portfolio enhancements prototype (src/app/enhancements.js): E01 the status strip, E02 the Distribution view, E03
 // the header rugs and E04 Row 2, each switched on or off in the Admin panel and kept in the address as `enh`. Every
-// other spec sees the page with the prototype off (fixtures/app.js); this one sees it as the reports open, all on.
+// other spec sees the page with the prototype off and no switches in its header (fixtures/app.js); this one sees it as
+// the reports open, all on, with the header's temporary switches.
 import { expect, readData, test } from './fixtures/app.js';
 import { chooseHeatmap, closeControls, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
-test.use({ enhDefault: 'all' });
+test.use({ enhDefault: 'all', enhChips: true });
 
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = readData('portfolio.json').studies;
@@ -227,5 +228,80 @@ test('E03 replaces the heatmap with a rug in each metric heading: hovering a stu
   await expect(page.locator('table.po td[class*="hot"]')).toHaveCount(0);
   await enhSwitch(page, 'E03', 'off');
   expect(await page.locator('table.po td[class*="hot"]').count(), 'the heatmap is back with E03 off').toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('the header carries temporary Prototype switches, beside its buttons without adding height, which drive the same state as Admin, live', async ({ app, page }) => {
+  const errors = consoleErrors(page);
+  await app.open();
+  const group = page.locator('#header-controls .hbtns > [data-enh-chips]');
+  await expect(group).toBeVisible();
+  await expect(group.locator('.enh-chips-tag')).toHaveText('Prototype');
+  const chip = (/** @type {string} */ id) => group.locator(`button[data-enh-chip="${id}"]`);
+  await expect(group.locator('button[data-enh-chip]')).toHaveText(Object.keys(MARKS));
+  await expect(chip('E01')).toHaveAttribute('title', /^E01 Status strip/);
+  for (const id of Object.keys(MARKS)) await expect(chip(id)).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('#header-controls .hbtns > *').first().getAttribute('data-enh-chips'), 'first, before Filters & grouping').not.toBeNull();
+
+  for (const width of [1600, 1440, 1280, 1100, 900, 700]) {
+    await page.setViewportSize({ width, height: 900 });
+    const measure = () =>
+      page.evaluate(() => {
+        const mid = (/** @type {Element | null} */ el) => {
+          const b = /** @type {Element} */ (el).getBoundingClientRect();
+          return b.top + b.height / 2;
+        };
+        const chips = document.querySelector('[data-enh-chips]');
+        const note = /** @type {HTMLElement} */ (document.querySelector('header.app .header-note'));
+        const beside = chips && note.getBoundingClientRect().top < chips.getBoundingClientRect().bottom;
+        return {
+          header: Math.round(document.querySelector('header.app')?.getBoundingClientRect().height ?? 0),
+          level: chips ? Math.abs(mid(chips) - mid(document.querySelector('#header-controls [data-open="admin"]'))) : 0,
+          // On the title's row the note ends before the switches start, and its text fits its box.
+          clear: !beside || (note.getBoundingClientRect().right <= chips.getBoundingClientRect().left && note.scrollWidth <= note.clientWidth),
+        };
+      });
+    const shown = await measure();
+    expect(shown.level, `${width}px: level with Admin`).toBeLessThanOrEqual(1);
+    expect(shown.clear, `${width}px: clear of the note`).toBe(true);
+    const hide = await page.addStyleTag({ content: '[data-enh-chips] { display: none !important; }' });
+    const hidden = await measure();
+    await hide.evaluate((el) => /** @type {Element} */ (el).remove());
+    // Between 1041 and about 1150px the note beside the title wraps to make room: a line taller, and only there.
+    if (width === 1100) expect(shown.header - hidden.header, `${width}px: at most the note's second line`).toBeLessThanOrEqual(10);
+    else expect(shown.header, `${width}px: no taller than without the switches`).toBe(hidden.header);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // No reload: the page keeps what only lives in it.
+  await page.evaluate(() => {
+    /** @type {any} */ (window).__stay = true;
+  });
+  await chip('E03').click();
+  expect(await shownMarks(page)).toEqual({ E01: true, E02: true, E03: false, E04: true });
+  await expect(chip('E03')).toHaveAttribute('aria-pressed', 'false');
+  expect(enhParam(page)).toBe('E01,E02,E04');
+  await openAdmin(page);
+  await expect(page.locator('#header-controls button[data-enh="E03"][data-value="off"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#header-controls button[data-enh="E01"][data-value="off"]').click();
+  await expect(chip('E01'), 'Admin moves the switch').toHaveAttribute('aria-pressed', 'false');
+  await closeControls(page);
+  expect(enhParam(page)).toBe('E02,E04');
+
+  // Editing the address's `enh` by hand applies at once too.
+  await page.evaluate(() => {
+    location.hash = 'enh=E01';
+  });
+  await expect(chip('E01')).toHaveAttribute('aria-pressed', 'true');
+  expect(await shownMarks(page)).toEqual({ E01: true, E02: false, E03: false, E04: false });
+  for (const id of ['E02', 'E03', 'E04']) await expect(chip(id)).toHaveAttribute('aria-pressed', 'false');
+  await chip('E04').click();
+  expect(await shownMarks(page)).toEqual({ E01: true, E02: false, E03: false, E04: true });
+  expect(enhParam(page)).toBe('E01,E04');
+
+  await page.locator('#header-controls [data-reset]').click();
+  expect(await shownMarks(page), 'Reset switches them all back on').toEqual({ E01: true, E02: true, E03: true, E04: true });
+  for (const id of Object.keys(MARKS)) await expect(chip(id)).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => /** @type {any} */ (window).__stay)).toBe(true);
   expect(errors).toEqual([]);
 });

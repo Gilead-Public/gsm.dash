@@ -152,14 +152,17 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 /** @typedef {import('@playwright/test').PlaywrightTestArgs & import('@playwright/test').PlaywrightTestOptions} TestArgs */
 /** @typedef {import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions} WorkerArgs */
 
-export const test = base.extend(/** @type {import('@playwright/test').Fixtures<{ app: App, evidence: Evidence, pageErrors: string[], endState: void, enhDefault: string, enhInit: void }, {}, TestArgs, WorkerArgs>} */ ({
-  // The enhancements prototype (src/app/enhancements.js) is on by default in the reports; the specs written for the
-  // page without it see it off unless they ask for it with `test.use({ enhDefault: 'all' })`.
+export const test = base.extend(/** @type {import('@playwright/test').Fixtures<{ app: App, evidence: Evidence, pageErrors: string[], endState: void, enhDefault: string, enhChips: boolean, enhInit: void }, {}, TestArgs, WorkerArgs>} */ ({
+  // The enhancements prototype (src/app/enhancements.js) is on by default in the reports, with its temporary switches
+  // in the portfolio header; the specs written for the page without it see it off and the header without the switches
+  // unless they ask for them with `test.use({ enhDefault: 'all', enhChips: true })`.
   enhDefault: ['none', { option: true }],
-  enhInit: [async ({ context, enhDefault }, use) => {
-    await context.addInitScript((value) => {
+  enhChips: [false, { option: true }],
+  enhInit: [async ({ context, enhDefault, enhChips }, use) => {
+    await context.addInitScript(([value, chips]) => {
       /** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__ = value;
-    }, enhDefault);
+      /** @type {any} */ (globalThis).__GSM_DASH_ENH_CHIPS__ = chips;
+    }, /** @type {[string, boolean]} */ ([enhDefault, enhChips]));
     await use();
   }, { auto: true }],
 

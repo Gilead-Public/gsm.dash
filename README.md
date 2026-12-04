@@ -121,7 +121,10 @@ To share a build for feedback without releasing it: every CI run that passes als
   portfolio; and E04 a row of three panels: enrollment, participant flow or
   reasons, and studies by red flags or flag composition. The address keeps
   them as `enh` (`#enh=E01,E03`, `#enh=none`); with none on, the page is as
-  before. For E04 the summary may carry `distributions`: each study's
+  before. Temporary switches marked Prototype in the portfolio's header
+  (E01–E04, hatched amber) drive the same setting, as does editing `enh` in
+  the address by hand, without a reload; the e2e harness hides them
+  (`__GSM_DASH_ENH_CHIPS__ = false`) except in `e2e/enhancements.spec.js`. For E04 the summary may carry `distributions`: each study's
   category counts at its latest snapshot.
   `src/app/` holds the rules and text both pages share.
 - `src/widgets/` — the **widget framework** (see the Widget Framework

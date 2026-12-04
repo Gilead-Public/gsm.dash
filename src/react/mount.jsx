@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { applyAdmin, readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { PortfolioStore, currentParams } from '../data/store.js';
+import { readEnh } from '../app/enhancements.js';
 import { browserStorage, openingParams, readView, viewKey, viewParams, writeView } from '../app/saved-view.js';
 import '../widgets/index.js';
 import { readPortfolioDocument, readStudyDocument } from './document.js';
@@ -50,6 +51,11 @@ function syncHash(store) {
   store.applyProgramParams(openingParams(hashParams(), readView(storage, key), (params) => store.currentForm(params)));
   write();
   store.addEventListener('change', write);
+  // The enhancements prototype: an `enh` edited in the address applies at once, without a reload.
+  window.addEventListener('hashchange', () => {
+    const enh = readEnh(hashParams());
+    if (enh !== store.state.enh) store.setEnhValue(enh);
+  });
 }
 
 /** @param {URLSearchParams} params */
