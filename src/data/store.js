@@ -3,7 +3,7 @@ import { selectLatestSnapshots, poolResults, bucketStudies, filterStudies, study
 import { indexSummary, poolSummary, POPULATIONS } from './summary.js';
 import { nextSort } from './sort.js';
 import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
-import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, HEATMAPS, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
 import { portfolioDefaults } from './portfolio-config.js';
@@ -13,6 +13,7 @@ const SCALARS = [
   ['group', 'groupBy', GROUP_BY_OPTIONS],
   ['view', 'view', VIEWS],
   ['heatmap', 'heatmap', HEATMAPS],
+  ['pct', 'pct', PCT_LAYOUTS],
 ];
 const SHOW_PARTS = SHOW_OPTIONS.map(([part]) => part);
 const COLUMN_PARTS = COLUMN_OPTIONS.map(([part]) => part);
@@ -44,6 +45,10 @@ export function currentParams(params) {
   for (const key of RETIRED_PARAMS) out.delete(key);
   if (view != null && !VIEWS.some(([choice]) => choice === view)) out.delete('view');
   else if (view != null && view !== params.get('view')) out.set('view', view);
+  // An unknown Value and percentage carries no view, so it can't stand in for the saved one (#47).
+  const pct = out.getAll('pct').find((v) => PCT_LAYOUTS.some(([choice]) => choice === v));
+  out.delete('pct');
+  if (pct) out.set('pct', pct);
   return out;
 }
 
@@ -86,7 +91,8 @@ export class PortfolioStore extends EventTarget {
    */
   constructor({ manifest, snapshots, summary, config }) {
     super();
-    this.#defaults = portfolioDefaults(config);
+    // Value and percentage has no configuration key: Side by side is always its default (#47).
+    this.#defaults = { ...portfolioDefaults(config), pct: 'beside' };
     const { active, inactive } = orderMetrics(manifest.metrics.map(normalizeMetric));
     this.metrics = active;
     this.inactiveMetrics = inactive;
@@ -122,6 +128,7 @@ export class PortfolioStore extends EventTarget {
       columns: new Set(this.#defaults.columns), // the table's optional columns shown: name | enroll | status (#21)
       view: this.#defaults.view, // the Cell display (#47): 'compact' (headline tiles) | 'detailed' (as defined) | 'custom' (`show` and the heatmap)
       heatmap: this.#defaults.heatmap, // 'none' | 'num' | 'den' | 'rate'; applies under Custom only (activeHeatmap)
+      pct: this.#defaults.pct, // 'beside' | 'below': a cell's percentage beside its count or beneath it (#47)
       groupBy: this.#defaults.groupBy, // 'none' (one row per study) | a study param
       filters: { therapeutic_area: new Set(), phase: new Set(), status: new Set(), product: new Set(), study: new Set() },
       hiddenMetrics: new Set(this.#defaultHidden()), // MetricIDs switched off; a band shows while any of its metrics is on

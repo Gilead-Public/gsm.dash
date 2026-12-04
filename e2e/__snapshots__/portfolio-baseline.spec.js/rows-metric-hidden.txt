@@ -1,8 +1,8 @@
 state: rows-metric-hidden
-canonical dom: sha256 d3a6e2cbf2fc9f0992728961a7568d47ac43d419abeb8b41471a8935b7cd864c (103358 characters)
-computed styles: sha256 783ad6003d5e97aca227331d6c92738ecd807c6c79a38f787525f1ed9ad30713 (766 elements)
+canonical dom: sha256 a842e4943ea5b04324d5d04b983a6c29b0d932ddaaca9d586f35a5e61b8ad17f (104588 characters)
+computed styles: sha256 c259b2f6b544969caac4ccc047e007c1886c62c2e06bbd4837f12e376643760d (779 elements)
 tooltip: none
-cell backgrounds: rgb(237, 240, 238) ×3 | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) | rgb(237, 240, 238) | rgb(255, 255, 255) ×2 | rgb(237, 240, 238) | rgb(255, 255, 255) ×3 | rgb(237, 240, 238) | rgb(255, 255, 255) ×5 | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
+cell backgrounds: rgb(224, 238, 236) ×3 | rgb(255, 255, 255) ×3 | rgb(224, 238, 236) | rgb(255, 255, 255) ×2 | rgb(224, 238, 236) | rgb(255, 255, 255) ×2 | rgb(224, 238, 236) | rgb(255, 255, 255) ×2 | rgb(224, 238, 236) | rgb(255, 255, 255) | rgb(224, 238, 236) | rgb(255, 255, 255) ×2 | rgb(224, 238, 236) | rgb(255, 255, 255) ×3 | rgb(224, 238, 236) | rgb(255, 255, 255) ×5 | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
 sparklines:
   none
 accessibility:
@@ -24,8 +24,8 @@ accessibility:
         - columnheader "Protocol Deviations IPD PD"
         - columnheader "Safety AE SAE LB"
         - columnheader "Data quality QRY OQRY ODAT CDAT"
-      - row "Enr.":
-        - columnheader "Enr."
+      - row "Enrolled":
+        - columnheader "Enrolled"
     - rowgroup:
       - row "Portfolio total 2,394 6.6% 3.1% 1.9% 2.8% 9.4% 0.7% 1.6% 4.1% 2.6% 2.5% 0.06 0.39 0.98 0.10 4.1% 6.2% 9.2% 11.4% 2.7%":
         - cell "Portfolio total"

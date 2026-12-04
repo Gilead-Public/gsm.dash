@@ -1,0 +1,266 @@
+// @ts-check
+// #58: the portfolio's table and the study page's cards, in the light and dark themes, and the Admin panel's Group tint
+// and Row stripes. The expected colours are the issue's own, written here rather than read from the code.
+import { expect, readData, test } from './fixtures/app.js';
+import { chooseAdmin, control } from './fixtures/controls.js';
+import { contrastFailures } from './fixtures/contrast.js';
+/** @typedef {import('@playwright/test').Page} Page */
+
+const TABLE = '.portfolio-table table.po';
+const study = readData('portfolio.json').studies[0].StudyID;
+const THEMES = {
+  light: { head: '#e3e9e6', rule: '#6f7d77', quiet: '#5f6a65', bucket: '#e8eeeb', alt: '#f1f5f3', altHead: '#d7dfdb', zebra: '#eef2f0', both: '#e5ebe8', soft: '#e0eeec', accent: '#0e6e64', ink: '#1b2320', panel: '#ffffff' },
+  dark: { head: '#2a3441', rule: '#7c8da1', quiet: '#9aa6b3', bucket: '#27303c', alt: '#212a35', altHead: '#333f4e', zebra: '#232c37', both: '#29323e', soft: '#17383a', accent: '#4cc2b0', ink: '#eef2f6', panel: '#1b222c' },
+};
+const rgb = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+/** @param {string} hex */
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (/** @type {string} */ a, /** @type {string} */ b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+/** A computed colour, as `rgb()` or `color(srgb …)`, in hex. @param {string} c */
+const toHex = (c) => {
+  const srgb = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
+  const channels = srgb ? srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255)) : (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  return `#${channels.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+};
+
+/**
+ * Computed styles of every element `selector` matches, with its classes and its row's.
+ * @param {Page} page
+ * @param {string} selector
+ */
+const styles = (page, selector) =>
+  page.locator(selector).evaluateAll((els) =>
+    els.map((el) => {
+      const s = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      return {
+        cls: el.className,
+        row: el.closest('tr')?.className ?? '',
+        bg: s.backgroundColor,
+        ink: s.color,
+        weight: Number(s.fontWeight),
+        size: parseFloat(s.fontSize),
+        top: [parseFloat(s.borderTopWidth), s.borderTopColor],
+        bottom: [parseFloat(s.borderBottomWidth), s.borderBottomColor],
+        left: [parseFloat(s.borderLeftWidth), s.borderLeftColor],
+        x: (box.left + box.right) / 2,
+      };
+    }),
+  );
+
+test('58.01: in both themes the portfolio\'s headings sit on the heading background in full ink and semibold over a heavier rule, groups are parted by 2px darker lines, values are bold and percentages quieter, the total row is tinted, bold and ruled, and group rows are grey, bold and ruled above, their studies untinted (#58)', async ({ app, page }) => {
+  for (const [theme, c] of Object.entries(THEMES)) {
+    for (const grouped of [false, true]) {
+      await page.goto('about:blank');
+      await app.open(`#view=detailed&theme=${theme}${grouped ? '&group=phase' : ''}`);
+      const what = `${theme}, ${grouped ? 'grouped' : 'ungrouped'}`;
+      const heads = await styles(page, `${TABLE} thead th`);
+      expect(heads.filter((h) => h.bg !== rgb(c.head) || h.ink !== rgb(c.ink) || h.weight < 600 || h.bottom[1] !== rgb(c.rule)).map((h) => h.cls), `${what}: headings`).toEqual([]);
+      expect((await styles(page, `${TABLE} thead tr.cols th.metric`)).every((h) => Number(h.bottom[0]) >= 2), `${what}: a heavier rule beneath the headings`).toBe(true);
+      const lines = await styles(page, `${TABLE} td.gs, ${TABLE} th.gs`);
+      expect(lines.length, `${what}: lines between groups`).toBeGreaterThan(10);
+      expect(lines.filter((l) => l.left[0] !== 2 || l.left[1] !== rgb(c.rule)).length, `${what}: 2px darker lines between groups`).toBe(0);
+      const values = await styles(page, `${TABLE} tbody td.metric .cell-main`);
+      expect(values.length > 20 && values.every((v) => v.weight >= 600), `${what}: values bold`).toBe(true);
+      const pcs = await styles(page, `${TABLE} tbody td.metric .pc`);
+      expect(pcs.length > 20 && pcs.every((p) => p.ink === rgb(c.quiet) && p.weight === 400), `${what}: percentages regular in the quieter ink`).toBe(true);
+      const total = await styles(page, `${TABLE} tbody tr.total td`);
+      expect(total.filter((t) => t.bg !== rgb(c.soft) || t.weight < 700 || t.bottom[0] !== 2 || t.bottom[1] !== rgb(c.accent)).map((t) => t.cls), `${what}: the total row`).toEqual([]);
+      if (grouped) {
+        const buckets = await styles(page, `${TABLE} tbody tr.bucket td`);
+        expect(buckets.length, `${what}: group rows`).toBeGreaterThan(3);
+        expect(buckets.filter((b) => b.bg !== rgb(c.bucket) || b.weight < 700 || b.top[0] !== 2 || b.top[1] !== rgb(c.rule)).map((b) => b.cls), `${what}: group rows`).toEqual([]);
+        const page_ = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+        expect((await styles(page, `${TABLE} tbody tr.study.child td.metric`)).every((s) => s.bg === page_), `${what}: a group's studies keep their background`).toBe(true);
+      }
+    }
+    // The other Cell displays: Custom's counts, or its rate alone, bold and a rate with counts quieter; Compact's tiles bold.
+    await page.goto('about:blank');
+    await app.open(`#view=custom&show=num&show=den&show=rate&theme=${theme}`);
+    const counts = await styles(page, `${TABLE} tbody tr.study td.metric .cell-nums`);
+    const rates = await styles(page, `${TABLE} tbody tr.study td.metric .cell-rate`);
+    expect(counts.length > 20 && counts.every((n) => n.weight >= 600), `${theme}, Custom: counts bold`).toBe(true);
+    expect(rates.length > 20 && rates.every((r) => r.ink === rgb(c.quiet) && r.weight === 400), `${theme}, Custom: a rate with counts quieter`).toBe(true);
+    await page.goto('about:blank');
+    await app.open(`#view=custom&show=rate&theme=${theme}`);
+    const alone = await styles(page, `${TABLE} tbody tr.study td.metric .cell-rate`);
+    expect(alone.length > 20 && alone.every((r) => r.weight >= 600), `${theme}, Custom: a rate alone bold`).toBe(true);
+    await page.goto('about:blank');
+    await app.open(`#view=compact&theme=${theme}`);
+    const tiles = await styles(page, `${TABLE} tbody tr.study .otile`);
+    expect(tiles.length > 20 && tiles.every((t) => t.weight >= 600), `${theme}, Compact: tiles bold`).toBe(true);
+  }
+});
+
+test('58.02: Group tint and Row stripes are off by default; Group tint tints every other metric group\'s columns, headings included, Row stripes every other study row in each run, both together a shade darker, never the total or group rows; both survive a reload and a study report\'s links, and Reset turns them off (#58)', async ({ app, page }) => {
+  const c = THEMES.light;
+  await app.open('#view=detailed&theme=light&group=phase');
+  /** Every study, total and group row's metric cells, each with whether it lies under every other band. */
+  const cells = async () => {
+    const bands = await page.locator(`${TABLE} thead tr.band th.bandh:not(.pop)`).evaluateAll((ths) => ths.map((t) => { const b = t.getBoundingClientRect(); return [b.left, b.right]; }));
+    const under = (/** @type {number} */ x) => bands.findIndex(([l, r]) => x >= l && x <= r) % 2 === 1;
+    return (await styles(page, `${TABLE} tbody td.metric`)).map((s) => ({ ...s, odd: under(s.x) }));
+  };
+  const runs = async () => page.locator(`${TABLE} tbody tr`).evaluateAll((trs) => {
+    let n = 0;
+    return trs.map((tr) => (tr.classList.contains('study') ? n++ % 2 === 1 : ((n = 0), null)));
+  });
+  const shade = async () => {
+    const [all, striped] = [await cells(), await runs()];
+    const rowsOf = await page.locator(`${TABLE} tbody tr`).evaluateAll((trs) => trs.map((tr) => tr.querySelectorAll('td.metric').length));
+    /** @type {boolean[]} */
+    const stripeOf = rowsOf.flatMap((n, i) => Array(n).fill(striped[i] === true));
+    return all.map((s, i) => ({ ...s, stripe: stripeOf[i] }));
+  };
+
+  const off = await shade();
+  expect(off.filter((s) => s.row.includes('study')).every((s) => s.bg === off.find((x) => x.row.includes('study'))?.bg), 'off: every study row\'s cells one background').toBe(true);
+  expect((await styles(page, `${TABLE} thead th`)).every((h) => h.bg === rgb(c.head)), 'off: headings untinted').toBe(true);
+
+  await chooseAdmin(page, 'grouptint', 'on');
+  const tint = await shade();
+  const base = off.find((s) => s.row.includes('study'))?.bg;
+  expect(tint.filter((s) => s.row.includes('study') && s.bg !== (s.odd ? rgb(c.alt) : base)).length, 'Group tint: every other group\'s columns tinted, no other').toBe(0);
+  expect(tint.some((s) => s.odd) && tint.some((s) => !s.odd), 'Group tint: both kinds of column').toBe(true);
+  expect(tint.filter((s) => s.row.includes('total') && s.bg !== rgb(c.soft)).length + tint.filter((s) => s.row.includes('bucket') && s.bg !== rgb(c.bucket)).length, 'Group tint: total and group rows untouched').toBe(0);
+  const altHeads = await styles(page, `${TABLE} thead th.alt`);
+  expect(altHeads.length > 0 && altHeads.every((h) => h.bg === rgb(c.altHead)), 'Group tint: its headings tinted').toBe(true);
+
+  await chooseAdmin(page, 'grouptint', 'off');
+  await chooseAdmin(page, 'stripes', 'on');
+  const stripes = await shade();
+  expect(stripes.filter((s) => s.row.includes('study') && s.bg !== (s.stripe ? rgb(c.zebra) : base)).length, 'Row stripes: every other study row in each run').toBe(0);
+  expect(stripes.some((s) => s.stripe), 'Row stripes: some rows striped').toBe(true);
+  expect(stripes.filter((s) => s.row.includes('total') && s.bg !== rgb(c.soft)).length + stripes.filter((s) => s.row.includes('bucket') && s.bg !== rgb(c.bucket)).length, 'Row stripes: total and group rows untouched').toBe(0);
+
+  await chooseAdmin(page, 'grouptint', 'on');
+  const both = await shade();
+  const want = (/** @type {{ odd: boolean, stripe: boolean }} */ s) => (s.odd && s.stripe ? rgb(c.both) : s.stripe ? rgb(c.zebra) : s.odd ? rgb(c.alt) : base);
+  expect(both.filter((s) => s.row.includes('study') && s.bg !== want(s)).length, 'both: the cells they share a shade darker').toBe(0);
+
+  const attrs = () => page.locator(TABLE).evaluate((t) => [t.getAttribute('data-grouptint'), t.getAttribute('data-stripes')]);
+  expect(new URL(page.url()).hash, 'in the address').toMatch(/grouptint=on.*stripes=on|stripes=on.*grouptint=on/);
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  expect(await attrs(), 'after a reload').toEqual(['on', 'on']);
+  const link = page.locator(`${TABLE} tbody a[data-study="${study}"]`);
+  expect(await link.getAttribute('href'), 'the study link').toMatch(/grouptint=on/);
+  await link.click();
+  await page.locator('#app > .study-page').waitFor();
+  expect(await page.locator('#app .back').getAttribute('href'), 'the study report\'s back link').toMatch(/stripes=on/);
+  await page.locator('#app .back').click();
+  await page.locator('#app > .layout').waitFor();
+  expect(await attrs(), 'back from a study report').toEqual(['on', 'on']);
+  await control(page, '[data-reset]').click();
+  expect(await attrs(), 'Reset').toEqual(['off', 'off']);
+});
+
+test('58.03: in both themes each study card\'s header is tinted with a 16px bold title; a metric\'s name in a card of several is 15px bold, its first section 20px below, and side-by-side metric heads one height; section titles are full ink, bold and ruled, 8px above their rows; a card\'s first section is 13px below its header; stacked metrics are parted by a 1px rule and side-by-side ones by 40px of space (#58)', async ({ app, page }) => {
+  for (const [theme, c] of Object.entries(THEMES)) {
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, `#theme=${theme}`);
+    const seen = await page.locator('.tiles.cards').evaluate((grid) => {
+      const gap = (/** @type {Element} */ a, /** @type {Element | null | undefined} */ b) => (b ? Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) : null);
+      const cards = [...grid.querySelectorAll(':scope > .card')];
+      const heads = cards.map((card) => card.querySelector(':scope > .tile-head'));
+      const blocks = [...grid.querySelectorAll('.panel-block')];
+      const titles = [...grid.querySelectorAll('.sec-head')];
+      const wide = [...grid.querySelectorAll('.panel.wide.category > .panel-parts')].filter((p) => getComputedStyle(p).display === 'grid');
+      const stacked = [...grid.querySelectorAll('.panel:not(.wide) > .panel-parts > .panel-block + .panel-block')];
+      const partGaps = [...grid.querySelectorAll('.panel > .tile-body.panel-parts')].map((p) => getComputedStyle(p).rowGap);
+      return {
+        heads: heads.map((h) => { const s = getComputedStyle(/** @type {Element} */ (h)); const n = getComputedStyle(/** @type {Element} */ (h?.querySelector('.name'))); return [s.backgroundColor, parseFloat(n.fontSize), Number(n.fontWeight)]; }),
+        bodyGaps: cards.map((card) => gap(/** @type {Element} */ (card.querySelector(':scope > .tile-head')), card.querySelector(':scope > .tile-body'))),
+        names: blocks.map((b) => { const n = getComputedStyle(/** @type {Element} */ (b.querySelector(':scope > .part-head .name'))); return [parseFloat(n.fontSize), Number(n.fontWeight)]; }),
+        below: blocks.map((b) => gap(/** @type {Element} */ (b.querySelector(':scope > .part-head')), b.querySelector(':scope > .part-head')?.nextElementSibling)),
+        titles: titles.map((t) => { const s = getComputedStyle(t); const h = getComputedStyle(/** @type {Element} */ (t.querySelector('.sub-h'))); return [h.color, Number(h.fontWeight), parseFloat(s.borderBottomWidth), gap(t, t.nextElementSibling)]; }),
+        partGaps,
+        stacked: stacked.map((b) => { const s = getComputedStyle(b); return [parseFloat(s.borderTopWidth), s.borderTopColor]; }),
+        wide: wide.map((p) => {
+          const [a, b] = [...p.querySelectorAll(':scope > .panel-block')];
+          const sb = getComputedStyle(b);
+          const heights = [a, b].map((x) => Math.round(/** @type {Element} */ (x.querySelector(':scope > .part-head')).getBoundingClientRect().height));
+          return [Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right), parseFloat(sb.borderLeftWidth) + parseFloat(sb.borderTopWidth), getComputedStyle(b, '::before').content, heights[0] === heights[1]];
+        }),
+      };
+    });
+    expect(seen.heads.every(([bg, size, weight]) => bg === rgb(c.soft) && size === 16 && Number(weight) >= 700), `${theme}: card headers`).toBe(true);
+    expect(seen.bodyGaps.every((g) => g === 13), `${theme}: 13px from a card's header to its first section`).toBe(true);
+    expect(seen.names.length > 3 && seen.names.every(([size, weight]) => size === 15 && weight >= 700), `${theme}: metric names in cards of several`).toBe(true);
+    expect(seen.below.every((g) => g === 20), `${theme}: a metric's first section 20px below its head`).toBe(true);
+    expect(seen.titles.length > 5 && seen.titles.every(([ink, weight, rule, gap]) => ink === rgb(c.ink) && Number(weight) >= 700 && rule === 1 && Number(gap) >= 8), `${theme}: section titles`).toBe(true);
+    expect(seen.partGaps.length > 5 && seen.partGaps.every((g) => g === '22px'), `${theme}: 22px between a card's parts, Side by side panels included`).toBe(true);
+    expect(seen.stacked.length > 0 && seen.stacked.every(([w, color]) => w === 1 && color === rgb(c.rule)), `${theme}: stacked metrics parted by a 1px rule`).toBe(true);
+    expect(seen.wide.length > 0 && seen.wide.every(([space, border, before, level]) => space === 40 && border === 0 && (before === 'none' || before === 'normal') && level), `${theme}: side-by-side metrics 40px apart, no rule, heads one height`).toBe(true);
+    // A narrow grid stacks a Side by side panel's metrics: they're parted as stacked metrics.
+    await page.setViewportSize({ width: 600, height: 900 });
+    const narrow = await page.locator('.tiles.cards').evaluate((grid) =>
+      [...grid.querySelectorAll('.panel.wide.category > .panel-parts > .panel-block + .panel-block')].map((b) => {
+        const s = getComputedStyle(b);
+        const prev = /** @type {Element} */ (b.previousElementSibling).getBoundingClientRect();
+        return [parseFloat(s.borderTopWidth), s.borderTopColor, Math.round(b.getBoundingClientRect().top - prev.bottom), parseFloat(s.paddingTop)];
+      }),
+    );
+    expect(narrow.length > 0 && narrow.every(([w, color, gap, pad]) => w === 1 && color === rgb(c.rule) && gap === 28 && pad === 16), `${theme}, one per row: a Side by side panel's metrics parted as stacked`).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+});
+
+test('58.04: in the light and dark themes, ungrouped and grouped, with Group tint and Row stripes off and on, every text in the portfolio\'s table and the study page\'s cards has at least 4.5:1, and the lines between groups 3:1 against the table\'s body (#58)', async ({ app, page }) => {
+  for (const theme of ['light', 'dark']) {
+    for (const view of ['view=detailed', 'view=custom&heatmap=rate']) {
+      for (const options of ['', '&grouptint=on&stripes=on']) {
+        for (const group of ['', '&group=phase']) {
+          await page.goto('about:blank');
+          await app.open(`#${view}&theme=${theme}${group}${options}`);
+          const what = `${theme}, ${view}${group ? ', grouped' : ''}${options ? ', tint and stripes' : ''}`;
+          expect(await contrastFailures(page, '.portfolio-table'), `${what}: text`).toEqual([]);
+          // Each line between groups against the surfaces either side of it, heatmap shading aside.
+          const touching = await page.locator(`${TABLE} :is(td, th).gs`).evaluateAll((cells) =>
+            cells.flatMap((cell) => {
+              const heat = (/** @type {Element | null} */ e) => !e || /\bhot\d/.test(e.className);
+              const line = getComputedStyle(cell).borderLeftColor;
+              const surface = (/** @type {Element | null} */ e) => {
+                for (; e; e = e.parentElement) {
+                  const bg = getComputedStyle(e).backgroundColor;
+                  if (bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg)) return bg;
+                }
+                return getComputedStyle(document.body).backgroundColor;
+              };
+              return [cell, cell.previousElementSibling].filter((e) => !heat(e)).map((e) => [line, surface(e)]);
+            }),
+          );
+          const low = [...new Set(touching.filter(([line, bg]) => ratio(toHex(line), toHex(bg)) < 3).map(([line, bg]) => `${line} on ${bg}`))];
+          expect(touching.length, `${what}: lines measured`).toBeGreaterThan(20);
+          expect(low, `${what}: lines between groups at 3:1 against what they touch`).toEqual([]);
+        }
+      }
+    }
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, `#theme=${theme}`);
+    // Text only: the cards' borders and bars are #46's, at 3:1 in the dark theme.
+    expect((await contrastFailures(page, '.tiles.cards')).filter((f) => f.startsWith('text ')), `${theme}: the study page's cards`).toEqual([]);
+  }
+});
+
+test('58.05: the portfolio, ungrouped and grouped, with Group tint and Row stripes off and on, and the study page, in the light and dark themes, for visual comparison with this issue\'s Scope (#58)', async ({ app, page, evidence }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const theme of ['light', 'dark']) {
+    for (const [options, named] of [['', 'options off'], ['&grouptint=on&stripes=on', 'Group tint and Row stripes on']]) {
+      for (const [group, grouping] of [['', 'ungrouped'], ['&group=phase', 'grouped by phase']]) {
+        await page.goto('about:blank');
+        await app.open(`#view=detailed&theme=${theme}${group}${options}`);
+        await evidence.shot(page, `Portfolio, ${theme}, ${grouping}, ${named}`);
+      }
+    }
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, `#theme=${theme}`);
+    await evidence.shot(page, `Study page, ${theme}`);
+  }
+});

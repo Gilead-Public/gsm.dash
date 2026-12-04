@@ -44,6 +44,14 @@ describe('the portfolio view saved in the browser', () => {
     expect(openingParams(p('ramp=teal&expand=1'), saved, currentParams).toString(), 'only retired params: no view').toBe('filter.phase=P1&view=compact');
   });
 
+  it('47.07: an unknown Value and percentage in the address carries no view, so the saved view opens; a known one does (#47)', () => {
+    const saved = p('filter.phase=P1&pct=below');
+    expect(openingParams(p('pct=bogus'), saved, currentParams).toString(), 'unknown: the saved view').toBe('filter.phase=P1&pct=below');
+    expect(openingParams(p('pct=bogus&theme=dark'), saved, currentParams).toString(), 'unknown, with an Admin setting').toBe('filter.phase=P1&pct=below&theme=dark');
+    expect(openingParams(p('pct=beside'), saved, currentParams).toString(), 'known: the address').toBe('pct=beside');
+    expect(currentParams(p('pct=bogus&pct=below')).toString(), 'the first known value kept').toBe('pct=below');
+  });
+
   it('treats the retired deathparts parameter as an Admin one: no view of its own, left out of a saved view, so the saved view still opens', () => {
     const saved = p('filter.phase=P1&hide=Analysis_kri0001');
     expect([hasView(p('deathparts=shown')), viewParams(p('deathparts=shown&group=phase')).toString()]).toEqual([false, 'group=phase']);

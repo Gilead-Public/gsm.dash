@@ -294,7 +294,7 @@ test('10.13: Separate shows each widget of the two panels in a panel of its own;
   const criteria = metricOf('kri0014').MetricID;
   const longNames = {
     snapshot: (/** @type {any} */ snap) => {
-      for (const d of snap.distributions ?? []) if (d.MetricID === criteria && d.Variable === 'ietestcd' && d.Category !== 'Not recorded') d.Category = `${d.Category}: ${'a criterion whose name wraps over lines '.repeat(3)}`;
+      for (const d of snap.distributions ?? []) if (d.MetricID === criteria && d.Variable === 'ietestcd' && d.Category !== 'Not recorded') d.Category = `${d.Category}: ${'a criterion whose name wraps over lines '.repeat(6)}`;
     },
   };
   let apart = 0;

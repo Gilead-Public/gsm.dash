@@ -74,7 +74,8 @@ export const layout = (page) =>
       const gaps = blocks.slice(1).map((p, i) => {
         const end = Number(blocks[i].lastElementChild?.getBoundingClientRect().bottom);
         const next = p.getBoundingClientRect().top;
-        return { close: next >= end - 1 && next - end <= 12, ruled: Number.parseFloat(getComputedStyle(p).borderTopWidth) >= 1 };
+        // Close: the gap #58 sets between stacked metrics, 22px between a card's parts and 6px above the rule.
+        return { close: next >= end - 1 && next - end <= 30, ruled: Number.parseFloat(getComputedStyle(p).borderTopWidth) >= 1 };
       });
       return { panel: c.getAttribute('data-panel'), blocks: blocks.length, stacked, close: !stacked || gaps.every((g) => g.close), ruled: !stacked || gaps.every((g) => g.ruled) };
     });
