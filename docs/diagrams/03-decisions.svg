@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="The main architecture decisions">
+<title>The main architecture decisions</title>
+<style>  .title { font-size: 34px; font-weight: 700; fill: #1d252e; }
+  .sub { font-size: 19px; fill: #4f5b67; }
+  .nt { font-weight: 700; }
+  .nl { fill: #26303a; }
+  .bul { fill: #8a94a0; }
+  .gl { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+  .el { font-size: 15px; fill: #2d3640; font-weight: 600; }
+  .lg { font-size: 15px; fill: #3b4652; }</style>
+<rect width="1600" height="900" fill="#fff"/>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5562"/></marker>
+</defs>
+<text x="40" y="52" class="title">The main architecture decisions</text>
+<text x="40" y="84" class="sub">Each decision with its reason.</text>
+
+
+<g class="node" data-id="d0"><rect x="30" y="190" width="490" height="210" rx="12" fill="#e3f4f3" stroke="#1f6b66" stroke-width="2"/><text x="48" y="234" class="nt" font-size="26" fill="#1f6b66">One self-contained file per</text><text x="48" y="264" class="nt" font-size="26" fill="#1f6b66">report</text><text x="48" y="295" class="nl" font-size="19">Opens offline, under any path and on Connect;</text><text x="48" y="320" class="nl" font-size="19">per-study files match per-study access.</text></g>
+<g class="node" data-id="d1"><rect x="555" y="190" width="490" height="210" rx="12" fill="#e3f4f3" stroke="#1f6b66" stroke-width="2"/><text x="573" y="234" class="nt" font-size="26" fill="#1f6b66">R renders; the JavaScript is</text><text x="573" y="264" class="nt" font-size="26" fill="#1f6b66">built once</text><text x="573" y="295" class="nl" font-size="19">Templates are built and validated in CI;</text><text x="573" y="320" class="nl" font-size="19">gsm.dashr injects the data in base R.</text></g>
+<g class="node" data-id="d2"><rect x="1080" y="190" width="490" height="210" rx="12" fill="#e3f4f3" stroke="#1f6b66" stroke-width="2"/><text x="1098" y="234" class="nt" font-size="26" fill="#1f6b66">Checked before writing and</text><text x="1098" y="264" class="nt" font-size="26" fill="#1f6b66">when it opens</text><text x="1098" y="295" class="nl" font-size="19">gsm.dashr stops on anything the report would</text><text x="1098" y="320" class="nl" font-size="19">flag; a document that still fails shows an</text><text x="1098" y="345" class="nl" font-size="19">error, never numbers.</text></g>
+<g class="node" data-id="d3"><rect x="30" y="440" width="490" height="210" rx="12" fill="#e6eefa" stroke="#2b5fa8" stroke-width="2"/><text x="48" y="484" class="nt" font-size="26" fill="#2b5fa8">React is the current vehicle</text><text x="48" y="515" class="nl" font-size="19">It’s the UI layer only and can be swapped:</text><text x="48" y="540" class="nl" font-size="19">the data modules, widgets, contracts and</text><text x="48" y="565" class="nl" font-size="19">delivery don’t depend on it.</text></g>
+<g class="node" data-id="d4"><rect x="555" y="440" width="490" height="210" rx="12" fill="#efe9fa" stroke="#6342b0" stroke-width="2"/><text x="573" y="484" class="nt" font-size="26" fill="#6342b0">The pipeline computes; the</text><text x="573" y="514" class="nt" font-size="26" fill="#6342b0">dashboard displays</text><text x="573" y="545" class="nl" font-size="19">Only display arithmetic (sums, percentages,</text><text x="573" y="570" class="nl" font-size="19">bins); every pooled number is double</text><text x="573" y="595" class="nl" font-size="19">programmed.</text></g>
+<g class="node" data-id="d5"><rect x="1080" y="440" width="490" height="210" rx="12" fill="#fbe9ec" stroke="#a32e48" stroke-width="2"/><text x="1098" y="484" class="nt" font-size="26" fill="#a32e48">Requirements → tests →</text><text x="1098" y="514" class="nt" font-size="26" fill="#a32e48">evidence</text><text x="1098" y="545" class="nl" font-size="19">Issues with numbered criteria trace to named</text><text x="1098" y="570" class="nl" font-size="19">tests and each run’s matrix; only what a</text><text x="1098" y="595" class="nl" font-size="19">business source backs is built.</text></g>
+
+
+<g><rect x="40" y="856" width="22" height="22" rx="5" fill="#e3f4f3" stroke="#1f6b66" stroke-width="2"/><text x="72" y="873" class="lg">delivery</text></g><g><rect x="285" y="856" width="22" height="22" rx="5" fill="#e6eefa" stroke="#2b5fa8" stroke-width="2"/><text x="317" y="873" class="lg">code</text></g><g><rect x="530" y="856" width="22" height="22" rx="5" fill="#efe9fa" stroke="#6342b0" stroke-width="2"/><text x="562" y="873" class="lg">data and numbers</text></g><g><rect x="775" y="856" width="22" height="22" rx="5" fill="#fbe9ec" stroke="#a32e48" stroke-width="2"/><text x="807" y="873" class="lg">requirements and QC</text></g>
+</svg>

@@ -4,13 +4,30 @@
 > framework are all subject to change. Every number in the example data is
 > simulated.
 
-Executive dashboard components and app shell for the gsm ecosystem.
+Executive dashboard reports for the gsm ecosystem: a portfolio overview and one report per study.
+
+## Intended use
+
+gsm.dash displays precomputed clinical-trial oversight metrics for central monitoring review, for one study or
+across a portfolio of studies.
+
+- **Users:** central monitoring and study teams reviewing study and portfolio status.
+- **Inputs:** aggregated outputs of the gsm.reporting data model (results, groups, bounds, distributions). No
+  participant-level data.
+- **What it computes:** display arithmetic on those outputs only: summing site rows to study or portfolio level,
+  percentages of displayed counts, sorting and grouping.
+- **What it does not do:** derive metrics, scores or flags (the upstream gsm pipeline does), make decisions, or
+  write data back.
+- **Validation:** its regulatory classification is not yet confirmed, so it is developed to the GxP standard in
+  the meantime. Requirements are GitHub issues with numbered acceptance criteria, every test names the criterion
+  it evidences, and each validation run produces a traceability matrix and a hashed evidence bundle (see
+  `validation/`).
 References in code comments to "design doc §n", "Qn" and "Wn" point at this
 project's internal requirements and design documentation.
 
 gsm.dash consumes **standardized metric outputs from the gsm.reporting data
-model** — never raw clinical data. It is a framework-free web-component
-library plus a thin static app shell (vanilla JS, no runtime dependencies).
+model** — never raw clinical data. Each report is one self-contained HTML file,
+built with Astro and React, that opens from disk or from any static host.
 
 **Input model:** site-level metrics are the core input. The dashboard derives
 study rates and multi-study rates itself by pooling site-level rows, so any
@@ -22,48 +39,125 @@ and are held back until a future release.
 
 ```sh
 npm install
-npm run dev        # generates example data, serves the app
-npm test           # rollup/normalize units + contract schema conformance
+npm test               # rollup/normalize units + contract schema conformance
+npm run build:reports  # portfolio.html and one report per study in dist/reports; each opens from disk
 ```
 
-## What's here (v1: the program page)
+## Publishing
 
-- `src/data/` — `PortfolioStore` plus the load / normalize / **rollup** modules.
+GitHub Pages shows only a release: the reports from a validation run that came from a push to main, reviewed and
+published byte for byte.
+
+1. Download that run's artifact (`validation-run-<id>-<attempt>`). After comparing the screenshots it lists, accept
+   every in-scope visual criterion:
+   `node validation/accept.js <run folder> <ids> --accept --reviewer "<name>"`.
+2. Tag the run's commit and create a GitHub release on the tag, with the run folder's `acceptance.json` attached.
+3. `gh workflow run pages.yml --ref main -f tag=<tag>`. The workflow checks the run with `validation/release.js` and
+   publishes its reports. On any problem, it publishes nothing.
+
+The run's artifact must still exist, which is 90 days by default.
+
+To share a build for feedback without releasing it: every CI run that passes also uploads
+`gsm-dash-reports-<id>-<attempt>`, which holds just its tested reports and a read-me. It isn't a reviewed release.
+
+## What's here
+
+- `src/data/` — `PortfolioStore` plus the normalize / **rollup** modules.
   `rollup.js` is the numeric heart (pooled Σn/Σd, per-study latest-snapshot
   selection, NA-inclusive flag distributions) and the double-programming QC
   target.
-- `src/components/` — light-DOM custom elements: `<gsm-filter-bar>` (D2),
-  `<gsm-portfolio-table>` (D1/D3/D4 + D5 trend row), and `<gsm-study-page>`,
-  which composes the study view from widgets. The table carries an **Enrolled**
-  column — `Reporting_Groups` `ParticipantCount` summed over the row's studies
-  at the same latest snapshots the metric rollups use — and every metric header
-  carries an ⓘ with that metric's definition from `Reporting_Metrics`
-  (numerator, denominator, model, score, thresholds, accrual rule).
+- `src/pages/`, `src/react/` — the reports: an Astro page each for the
+  portfolio and a study, with one React root rendering it from one injected
+  document (gsm.viz inlined into study reports). Hovering a metric's header
+  shows its definition from `Reporting_Metrics` (#20). The portfolio's
+  controls sit in its header (#22, #24): **Filters & grouping**, a chip bar collapsed on
+  load (Study, Product, Therapeutic area, Phase, Status; a field no study has a
+  value for gets no chip, and a blank value is no value), then Group rows by;
+  a table with no studies or no metrics says which, with Clear filters or Show
+  all metrics;
+  **Config**, by what it changes: Cells (the Cell display: Compact, Detailed,
+  or Custom with its cell contents and heatmap; #47) and Columns (Study
+  columns: study name, **Enrolled**, on by default, Status, #21; and the
+  metrics, each configured group's heading with a checkbox over its metrics,
+  ticked, half-ticked or clear, and a caret, closed by default, that shows
+  them; a band shows while any of its metrics is on);
+  **Reset**; and
+  **Admin**, a demo tool for the theme, the study grid's cards per row, Config
+  as a popover or side panel, a heatmap legend, the units under the Detailed
+  table's headings (hidden by default), the portfolio's metric labels
+  (abbreviation by default, or a catalog `ShortName` or full name), whether a panel's metrics
+  stay together, the Charts drill-in, off by default, and the layouts of the
+  Premature Deaths and Eligibility panels (#46). Enrolled, the
+  Population band's one column, is the summary's `ParticipantCount`, summed
+  over the row's studies; screened shows in the hovers. The study page
+  is one grid of panels at the study's latest snapshot (#48), as the panel
+  configuration lists them: each holds one metric or several related ones,
+  and each metric its widgets: its breakdowns, or for premature deaths a
+  summary table of them (#10), and for a standard KRI a flag bar of its sites
+  (#11). A panel with one
+  metric gives its value and n / N in its header; one with several gives each
+  metric's beside its name. A panel is one card wide (Stacked) or two (Side by
+  side), and every card has one height. The Admin panel can override the two
+  panels' layouts (Stacked, Side by side, Bars or Separate), show the
+  breakdowns the configuration hides (Optional breakdowns), and give each
+  metric of a panel a panel of its own.
+  A breakdown names its total, its notes sit behind a footer marker, and
+  it shows its whole top N, then "+ k more" and "Not recorded"; every card
+  grows to fit, so nothing is clipped. Breakdowns read gsm.roadmap#617's
+  production columns, and a section's entry in the study document's
+  `breakdowns` can name its categories, its blank one included. Its back link reads
+  "← Portfolio". Links
+  between reports are relative and carry the portfolio's view in the hash.
+  The browser also keeps the view, without the Admin settings, per reports
+  folder: a report opened with no view in its address restores it, and Reset
+  or a return to the defaults forgets it. Where the browser refuses storage,
+  the reports work from the address alone.
+  `src/app/` holds the rules and text both pages share.
 - `src/widgets/` — the **widget framework** (see the Widget Framework
   proposal artifact): a build-time registry of small composable views. Each
   widget declares a `dataSpec` naming the contract layers it needs; the host
   resolves the data against its layer allow-list (the exec build never
-  carries `listings`) and degrades unsatisfiable widgets along their
-  `fallback` chain. Metric tiles bind via metric metadata
-  (`Category`/`Widget`/`WidgetConfig`); page-level widgets come from the
-  minimal spec in `src/app/study-page-spec.js`. Shipped set: `scalar-tile`
-  (default), `breakdown-bar` (contract `details`), `link-out`, and
-  `threshold-list` (watch sites — its derivation is a pure, unit-tested
-  export per the "widgets render, the pipeline computes" boundary).
-- `src/widgets/views/` — the **standard tile views** every site-level metric
-  gets for free from the reporting layer: Overview (text), Details, Scatter
-  (n vs d), Numerator by site, Outlier sites, Flag distribution, Trend over
-  time. A metric tile pages through these (and any custom views bound to the
-  metric) with ‹ › arrows. Each tile carries a **Standard / Custom** badge
-  derived from the data layers the view declares: reporting-layer-only
-  (`results`, `history`, `bounds`, `groups`) is Standard; anything reading
-  `details`, `listings` or an external link is Custom. These small views
-  live here for now; their long-term home is gsm.viz.
+  carries `listings`). A widget that is unknown, needs a layer the host
+  doesn't carry, or doesn't apply to the metric (`appliesTo`) is never
+  swapped for another: its card shows a placeholder naming it and the
+  reason, and configuration no card can show is listed above the study
+  page (`src/app/references.js`). Shipped set: `distribution-bar` (#10),
+  `kri-summary` (a standard KRI's sites by flag, as one bar with each flag's
+  share and count, #32), and `threshold-list` (watch sites — its
+  derivation is a pure, unit-tested export per the "widgets render, the
+  pipeline computes" boundary).
+- **The study view** — the study page's configuration, which every study
+  document carries in two blocks (#52; `docs/specs/study-view-configuration.md`):
+  `panels`, each panel's title, layout and metrics, and each metric's widgets
+  in order, a flag-status widget and its breakdowns, each naming the one
+  section it shows, or a summary table of a section's categories
+  (`src/data/summary-table.js`); and `breakdowns`, each metric's breakdown
+  options (`src/config/distributions.js`). The dashboard has none of its own:
+  the R wrapper writes them, and gsm.dash's own reports take them from
+  `examples/study-view.yaml`, after gsm.roadmap#617's widget configuration.
+  Only the panels select widgets; the catalog's `WidgetConfigs` may extend a
+  metric's breakdown options. A breakdown marked `hidden` shows only with the
+  Admin panel's Optional breakdowns (#46). A widget whose metric is unknown or
+  inactive, which doesn't apply to its metric, or which names an unknown
+  section shows a placeholder (#12).
+  Metrics the portfolio hides are left out (#27), with any panel left empty,
+  and metrics hidden by default appear after the one "Show more" control. The
+  tile views are retired (#35): a catalog entry's `Widgets`, or a `Widget` or
+  `WidgetConfigs` naming Details, Trend over time, a flag view or Report link,
+  is listed in the page's notice. A study
+  document without either block, or with one that isn't in its shape
+  (`schemas/study-document.schema.json`), is refused; one naming an unknown
+  metric or breakdown, a widget type reserved for later (`time-series`) or the
+  same widget id twice opens with a placeholder for each and a line in the
+  page's notice, which also lists a repeated panel id. Each panel shows the
+  widgets of its own entry.
 - `src/widgets/viz/` — **gsm.viz adapters**: the standard KRI-report charts
   as widgets (`viz-bar`, `viz-scatter`, `viz-timeseries`), fed by the same
   site-level rows, group metadata, bounds and snapshot history the contract
-  already carries. On the study page every metric tile opens a drill-in
-  panel with these as tabs. Each adapter guards the gsm.viz call and
+  already carries. With the Admin panel's Charts on (#46; off by default),
+  each metric with a flag bar on the study page opens a Charts drill-in panel
+  with these as tabs, across the grid after the card (#32); CTQ cards have
+  none (#35). Each adapter guards the gsm.viz call and
   degrades to a labeled placeholder if a chart cannot run in widget mode.
   gsm.viz 2.3.0 is vendored under `public/vendor/` (see its README) until
   it ships as an ESM package.
@@ -83,24 +177,77 @@ npm test           # rollup/normalize units + contract schema conformance
 - `src/charts/sparkline.js` — D5 renderer. Deliberate seam: swaps to
   `@gilead-biostats/gsm.viz`'s `sparkline` once gsm.viz ships as an ESM
   package (design doc §7).
-- `schemas/` — the **normative JSON contract**: `portfolio.json` manifest +
+- `schemas/` — the **normative JSON contract**: `portfolio.json` manifest,
+  the counts-only `summary.json` that every portfolio number comes from, and
   one study-snapshot file per study × snapshot date, columns mirroring the
   gsm.core reporting data model exactly. The R-side export writer validates
   against these.
+- `scripts/package-reports.mjs` inlines each built page into a template;
+  `scripts/inject.mjs` puts one data document into it (built by
+  `scripts/portfolio-document.mjs` or `scripts/study-document.mjs`, with a
+  schema in `schemas/`); `Rscript scripts/inject.R` does the same in base R,
+  writing the same bytes. A document that fails its schema shows an error state.
 - `scripts/generate-example-data.mjs` — deterministic simulated portfolio
   (12 studies × ~6 monthly snapshots, real gsm.kri metric catalog IDs, all
   numbers fake).
 
-## Data loading
+## Data
 
-One contract, two modes (auto-detected): **fetched** (static host serving
-`portfolio.json` + `studies/...`) or **embedded**
-(`<script type="application/json" data-gsm="portfolio|snapshot">` blocks for
-self-contained HTML / htmlwidget embedding).
+Each report carries its data as one injected document (`<script type="application/json"
+id="gsm-data">`), checked against its schema when it loads. The portfolio's holds the
+catalog, the studies, the counts-only summary and its configuration, if any. A study's
+holds the catalog, the study's manifest entry and all its snapshots. Either may carry a
+`title` (#24), which the render step sets; the header and the browser tab show it, and
+"gsm.dash" when there is none.
 
-## Events
+Portfolio defaults (#16): an optional `config.json` beside `portfolio.json` sets the
+portfolio's initial grouping (`groupBy`), heatmap (`heatmap`), cell values (`show`),
+hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, MetricIDs: no
+column and no checkbox in Config, whatever an address or saved view says; study reports keep
+them), optional table columns (`columns`: `name`, `enroll`,
+`status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text beside the page title
+(`note`, one paragraph of plain text) and metric groups (`groups`: an
+ordered list of `{ "name", "metrics", "hidden" }`, each metric in one group, `hidden` starting
+its metrics off; metrics no group
+lists trail in an "Other" group, a reserved name; without it, or with an empty list, every metric
+sits in one band, "Metrics", with no group checkboxes; #21's group checkboxes in Config switch
+a group's metrics on or off, and a study report opened from the portfolio leaves out the
+metrics switched off); every key is optional. `groups` sets the order the portfolio opens in:
+in Config a reader can move a metric within its group, or a group among the groups, by its
+grip, dragged or moved with ↑ and ↓ (#56); the address's `order` and the saved view keep the
+reader's order, and Reset returns the configured one.
+Metrics carry no group of their own: the wrapper supplies the default groups, and the example
+data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, the
+legacy treatment discontinuation metric excluded, and a note on which studies it covers.
+The Enrolled column shows a study's count against its `ParticipantTarget` parameter when
+the study has one. It travels in the portfolio
+document, so one template serves any configuration. Its values are checked against the
+controls' choices and the catalog when the document is built and when the report
+loads. A setting in the address's hash overrides its configured default.
 
-Components extend the gsm.viz CustomEvent vocabulary
-(`riskSignalSelected` / `groupSelected`): the table dispatches bubbling
-`studySelected` events; the app shell answers with navigation. Hosts that
-embed components without the shell subscribe to the same events.
+Study view (#52): every study document carries the study page's `panels` and
+`breakdowns`; `docs/specs/study-view-configuration.md` describes both. The R
+wrapper writes them from its own file. For gsm.dash's own reports, the example
+data writes `examples/study-view.yaml` to `study-view.json` in the data folder,
+and packaging puts it into each study document; it refuses to write study reports
+from a data folder without one, before it replaces any report. Quote any value
+YAML 1.1 reads as a boolean (`Y`, `N`, `yes`, `no`, `on`, `off`), since R reads
+YAML 1.1.
+
+A study document carries `portfolio: false` when no portfolio report sits beside
+it, as when the R wrapper renders one study on its own (#54); its study page then
+has no Portfolio link.
+
+Snapshot cycle (#14): the summary's `cycle` names one snapshot date and every study taking
+part. A study whose latest snapshot is on another date is left out of the table and the
+totals, and a notice names it with its latest snapshot; a listed study with no
+data is named as missing. Trends keep every study's history before the cycle date; their
+point on the cycle date, like the totals, leaves off-cycle studies out, and they end there. A
+summary holding a study its cycle doesn't list is refused.
+
+Detailed-report links (#13): a catalog entry's `ReportLink` is a path to that metric's
+report, resolved against the manifest's optional `reportBase`, which itself resolves
+against the page; a relative base therefore works wherever the dashboard is hosted.
+A metric without `ReportLink` shows no link. A `{StudyID}` in the path is replaced by each
+study's ID, URL-encoded, so each study gets its own report. The links show on the study
+report's cards only: the portfolio's cells and tiles don't link while #25 is on hold.

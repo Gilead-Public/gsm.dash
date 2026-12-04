@@ -1,0 +1,729 @@
+// @ts-check
+// #46: the Admin panel, a demo tool kept in the address; the dark palette's contrast; and no metric status on either
+// report.
+import { expect, offered, readData, test } from './fixtures/app.js';
+import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
+import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
+import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { layout } from './fixtures/card-layout.js';
+/** @typedef {import('@playwright/test').Page} Page */
+
+const portfolio = readData('portfolio.json');
+/** @type {Array<{ StudyID: string, snapshots: string[], params: Record<string, string> }>} */
+const studies = portfolio.studies;
+/** @type {Array<{ MetricID: string, ID: string, Metric: string, GroupLevel: string, Active?: boolean, Status?: string, Abbreviation: string }>} */
+const catalog = portfolio.metrics;
+const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site'));
+const planned = shown.filter((m) => m.Status === 'Planned');
+const study = 'STUDY004';
+const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate' };
+/** The panel settings, which show only on a study report whose panels they act on (#46). */
+const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
+const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
+/** @param {Record<string, string>} settings */
+const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
+const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
+const LIGHT = 'rgb(246, 247, 246)';
+const DARK = 'rgb(12, 16, 21)';
+
+/** @param {Page} page */
+const address = (page) => new URLSearchParams(new URL(page.url()).hash.slice(1));
+/** @param {URLSearchParams} params */
+const adminParams = (params) => Object.fromEntries([...params].filter(([k]) => k in DEFAULTS));
+/** @param {URLSearchParams} params */
+const viewParams = (params) => [...params].filter(([k]) => !(k in DEFAULTS));
+
+/**
+ * The Admin panel's settings as its pressed buttons show them.
+ * @param {Page} page
+ */
+const adminShown = (page) =>
+  page.locator('#header-controls .admin-pop').evaluate((pop) =>
+    Object.fromEntries([...pop.querySelectorAll('button[data-admin][aria-pressed="true"]')].map((b) => [b.getAttribute('data-admin'), b.getAttribute('data-value')])),
+  );
+
+/**
+ * What the settings that act on the whole page did to it.
+ * @param {Page} page
+ */
+const applied = (page) =>
+  page.evaluate(() => ({ theme: document.documentElement.dataset.theme ?? 'auto', perrow: getComputedStyle(document.documentElement).getPropertyValue('--per-row').trim() }));
+
+/** @param {Page} page */
+const background = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+/** @param {Page} page */
+const portfolioShown = (page) => page.locator('#app > .layout').waitFor();
+
+/** @param {Page} page @param {string} id */
+const studyShown = (page, id) => page.locator(`#app > [data-study="${id}"] .card`).first().waitFor();
+
+test('46.01: the Admin button on both reports opens the panel with its settings at their defaults; a changed setting survives a reload, a study link and its back link, and Reset restores the defaults (#46)', async ({ app, page }) => {
+  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !PANEL_LABELS.includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS, DEFAULTS]])) {
+    await open();
+    await page.locator('#header-controls [data-open="admin"]').click();
+    await expect(page.locator('.admin-pop')).toBeVisible();
+    expect(await page.locator('.admin-pop .ctl > label').allTextContents()).toEqual(labels);
+    expect(await adminShown(page)).toEqual(defaults);
+    expect(await applied(page)).toEqual({ theme: 'auto', perrow: '4' });
+    await closeControls(page);
+  }
+
+  await app.open(`#${new URLSearchParams(Object.entries(CHANGED).filter(([k]) => PANEL_SETTINGS.includes(k)))}`);
+  for (const [key, value] of Object.entries(onPortfolio(CHANGED))) await chooseAdmin(page, key, value);
+  expect(adminParams(address(page))).toEqual(CHANGED);
+  const left = page.url();
+  await page.reload();
+  await portfolioShown(page);
+  expect(page.url(), 'reload').toBe(left);
+  expect([await adminShown(page), await applied(page)], 'reload').toEqual([onPortfolio(CHANGED), { theme: 'dark', perrow: '3' }]);
+
+  await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
+  await studyShown(page, study);
+  expect([await adminShown(page), await applied(page)], 'the study report').toEqual([CHANGED, { theme: 'dark', perrow: '3' }]);
+  await page.locator('#app a.back').click();
+  await portfolioShown(page);
+  expect(page.url(), 'back link').toBe(left);
+  expect(await adminShown(page), 'back link').toEqual(onPortfolio(CHANGED));
+
+  await control(page, '[data-reset]').click();
+  expect([await adminShown(page), await applied(page)], 'Reset').toEqual([onPortfolio(DEFAULTS), { theme: 'auto', perrow: '4' }]);
+  expect(new URL(page.url()).hash, 'Reset').toBe('');
+});
+
+test('46.01: Admin settings changed on a study report survive its reload and its back link, which returns the portfolio\'s own settings unchanged (#46)', async ({ app, page }) => {
+  await app.open();
+  for (const id of [study, other.StudyID]) await control(page, `input[data-filter="study"][data-value="${id}"]`).check();
+  await control(page, 'select[data-groupby]').selectOption('phase');
+  await page.locator(`tr[data-bucket="${other.params.phase}"] td.grp`).click();
+  await chooseHeatmap(page, 'rate');
+  const before = address(page);
+  expect(before.getAll('collapse'), 'a group closed').toEqual([other.params.phase]);
+
+  await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
+  await studyShown(page, study);
+  for (const [key, value] of Object.entries(CHANGED)) await chooseAdmin(page, key, value);
+  const back = new URLSearchParams((await page.locator('#app a.back').getAttribute('href'))?.split('#')[1] ?? '');
+  expect([adminParams(back), viewParams(back)], 'the back link, before a reload').toEqual([CHANGED, viewParams(before)]);
+  await page.reload();
+  await studyShown(page, study);
+  expect([await adminShown(page), await applied(page)], 'the study report, reloaded').toEqual([CHANGED, { theme: 'dark', perrow: '3' }]);
+  expect(viewParams(address(page)), 'the study report keeps the portfolio\'s view it arrived with').toEqual(viewParams(before));
+
+  await page.locator('#app a.back').click();
+  await portfolioShown(page);
+  const after = address(page);
+  expect(viewParams(after), 'the portfolio\'s own settings').toEqual(viewParams(before));
+  expect(adminParams(after), 'the Admin settings set on the study report').toEqual(CHANGED);
+  expect(await adminShown(page)).toEqual(onPortfolio(CHANGED));
+  await expect(page.locator(`tr[data-bucket="${other.params.phase}"] td.grp .tri`)).toHaveCount(1);
+  await expect(page.locator('.portfolio-table tr.study.child'), 'the closed group stays closed').toHaveCount(1);
+  expect(await control(page, 'select[data-heatmap]').inputValue()).toBe('rate');
+});
+
+test('46.10: a study report names each layout setting\'s default for its panel\'s layout in the study\'s own panels, the first one\'s when two share the id, whose choice then changes both; it leaves out a layout setting whose panel it lacks, and Optional breakdowns when nothing is hidden; the portfolio leaves out all three, and the address keeps them for the reports\' links (#46)', async ({ app, page }) => {
+  const LAYOUTS = ['Stacked', 'Side by side', 'Bars', 'Separate'];
+  const choices = (/** @type {string} */ key) => page.locator(`.admin-pop button[data-admin="${key}"]`).allTextContents();
+  const labels = () => page.locator('.admin-pop .ctl > label').allTextContents();
+  const backLink = async () => new URLSearchParams((await page.locator('#app a.back').getAttribute('href'))?.split('#')[1] ?? '');
+
+  await app.openStudy(study);
+  expect([await choices('deaths'), await choices('eligibility')], 'the example panels').toEqual([['Default (Stacked)', ...LAYOUTS], ['Default (Stacked)', ...LAYOUTS]]);
+
+  await app.open('#deaths=bars&optional=hidden&eligibility=separate');
+  expect(await labels(), 'the portfolio has no panels').toEqual(LABELS.filter((l) => !PANEL_LABELS.includes(l)));
+  await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
+  await studyShown(page, study);
+  expect(await adminShown(page), 'its study link carries them').toMatchObject({ deaths: 'bars', optional: 'hidden', eligibility: 'separate' });
+
+  const deaths = (/** @type {string} */ layout) => ({ id: 'premature-deaths', title: `Deaths ${layout}`, layout, metrics: [{ metric: 'kri0015', widgets: [{ type: 'distribution', id: `window-${layout}`, title: 'Window', section: 'Numerator:drv_premature_death_status' }] }] });
+  await page.goto('about:blank');
+  await app.openReport(study, { document: (/** @type {any} */ doc) => void (doc.panels = [deaths('wide'), deaths('stacked')]) }, '#optional=hidden&eligibility=separate');
+  await page.locator('.tiles.cards > .card.panel').first().waitFor();
+  expect(await labels(), 'no Eligibility panel and nothing hidden, so neither setting').toEqual(LABELS.filter((l) => !['Optional breakdowns', 'Eligibility'].includes(l)));
+  expect(await choices('deaths'), 'named for the first of the two panels').toEqual(['Default (Side by side)', ...LAYOUTS]);
+  const layouts = () => page.locator('.card.panel[data-panel="premature-deaths"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-layout')));
+  expect(await layouts()).toEqual(['wide', 'stacked']);
+  await chooseAdmin(page, 'deaths', 'bars');
+  expect(await layouts(), 'a choice changes both').toEqual(['bars', 'bars']);
+  expect([address(page).get('eligibility'), (await backLink()).get('eligibility'), address(page).get('optional'), (await backLink()).get('optional')], 'the address and back link keep the settings left out').toEqual(['separate', 'separate', 'hidden', 'hidden']);
+});
+
+test('46.02: with Theme on Auto both reports follow the system\'s light or dark setting; Light and Dark override it (#46)', async ({ app, page }) => {
+  for (const name of ['portfolio', study]) {
+    for (const scheme of /** @type {const} */ (['light', 'dark'])) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const [theme, colour] of [['auto', scheme === 'dark' ? DARK : LIGHT], ['light', LIGHT], ['dark', DARK]]) {
+        await page.goto('about:blank');
+        await app.openReport(name, undefined, theme === 'auto' ? '' : `#theme=${theme}`);
+        expect(await background(page), `${name}, system ${scheme}, theme ${theme}`).toBe(colour);
+      }
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await app.open();
+  await chooseAdmin(page, 'theme', 'dark');
+  expect(await background(page), 'Dark chosen in the panel').toBe(DARK);
+  await chooseAdmin(page, 'theme', 'auto');
+  expect(await background(page), 'Auto chosen in the panel').toBe(LIGHT);
+});
+
+test('46.03: with Config set to open as a side panel, Config opens at the right edge at full height with the popover\'s controls, as a modal: focus moves into it, neither Tab nor a click reaches the page behind it, and it closes on Escape, an outside click and its close button, focus returning to Config (#46)', async ({ app, page }) => {
+  await app.open();
+  const host = page.locator('#header-controls');
+  const pop = host.locator('[data-pop="config"]');
+  const opener = host.locator('[data-open="config"]');
+  await opener.click();
+  const controls = await pop.locator('.ctl > label').allTextContents();
+  await expect(pop).not.toHaveClass(/drawer/);
+  await closeControls(page);
+  await chooseAdmin(page, 'cfgpanel', 'side');
+  const viewport = /** @type {{ width: number, height: number }} */ (page.viewportSize());
+  const inside = () => page.evaluate(() => Boolean(document.querySelector('#header-controls [data-pop="config"]')?.contains(document.activeElement)));
+  const link = page.locator('#app .portfolio-table a[data-study]').first();
+  for (const close of ['Escape', 'an outside click', 'the close button']) {
+    await opener.click();
+    await expect(pop, close).toBeVisible();
+    await expect(pop).toHaveAttribute('role', 'dialog');
+    await expect(pop).toHaveAttribute('aria-modal', 'true');
+    await expect.poll(async () => {
+      const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await pop.boundingBox());
+      return [Math.round(box.x + box.width), Math.round(box.y), Math.round(box.height)];
+    }, `${close}: at the right edge, full height`).toEqual([viewport.width, 0, viewport.height]);
+    expect(await pop.locator('.ctl > label').allTextContents(), 'the same controls').toEqual(controls);
+    expect(await inside(), 'focus moves into the panel').toBe(true);
+    const stops = await pop.locator('button, select, input').count();
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let i = 0; i < stops + 2; i++) {
+        await page.keyboard.press(key);
+        expect(await inside(), `${key} ${i + 1}: focus stays in the panel`).toBe(true);
+      }
+    }
+    if (close === 'Escape') await page.keyboard.press('Escape');
+    else if (close === 'the close button') await pop.locator('[data-close="config"]').click();
+    else {
+      // A click on a study link behind the panel closes the panel and follows nothing.
+      const at = /** @type {{ x: number, y: number }} */ (await link.boundingBox());
+      const url = page.url();
+      await page.mouse.click(at.x + 4, at.y + 4);
+      await page.waitForTimeout(300);
+      expect(page.url(), 'no link behind the panel is followed').toBe(url);
+    }
+    await expect(pop, `closed by ${close}`).toBeHidden();
+    await expect(opener, `${close}: focus returns to Config`).toBeFocused();
+  }
+});
+
+test('46.11: by default no column heading in the portfolio\'s table shows a unit, and a metric heading\'s hover says how it is displayed; with Column units Shown, Detailed shows each metric\'s unit and Enrolled\'s n under the headings, Compact and Custom none, and the choice survives a reload (#46)', async ({ app, page }) => {
+  const units = () => page.locator('.portfolio-table thead tr.cols th .u').allTextContents();
+  const views = /** @type {const} */ (['detailed', 'custom', 'compact']);
+  await app.open();
+  for (const view of views) {
+    await chooseView(page, view);
+    expect(await units(), `${view}: no unit`).toEqual([]);
+  }
+  await chooseView(page, 'detailed');
+  await page.locator('.portfolio-table thead tr.cols th[data-sort^="Analysis_"]').first().hover();
+  const tip = page.locator('#gsm-tooltip');
+  await expect(tip).toBeVisible();
+  const lines = (await tip.innerText()).split('\n').map((l) => l.trim());
+  expect(lines[lines.indexOf('Displayed as') + 1] ?? '', 'the hover names the display').toMatch(/^(count \(% of .+\)|events per 28 days of exposure .+|percent \(n ÷ d\))$/);
+
+  await chooseAdmin(page, 'units', 'shown');
+  await closeControls(page);
+  expect(address(page).get('units')).toBe('shown');
+  const detailed = async () => {
+    const seen = await units();
+    const pops = await page.locator('.portfolio-table thead tr.cols th.pop').count();
+    const heads = await page.locator('.portfolio-table thead tr.cols th[data-sort^="Analysis_"]').count();
+    expect(heads, 'a heading per metric').toBe(shown.length);
+    expect(seen.slice(0, pops), 'Detailed: population headings').toEqual(Array(pops).fill('n'));
+    expect(seen.length, 'Detailed: a unit under each heading').toBe(pops + heads);
+    for (const u of seen.slice(pops)) expect(u, 'Detailed: a metric\'s unit').toMatch(/^(n \(% \S+\)|n \(%\)|\/ 28 d|% \S+|%)$/);
+  };
+  for (const view of views) {
+    await chooseView(page, view);
+    if (view === 'detailed') await detailed();
+    else expect(await units(), `${view}: none, even with Column units Shown`).toEqual([]);
+  }
+  // Custom showing a count alone: no rate unit over it.
+  await chooseView(page, 'custom');
+  await control(page, 'button[data-show="rate"]').click();
+  expect(await units(), 'Custom, numerator only').toEqual([]);
+  await chooseView(page, 'detailed');
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  await detailed();
+  await chooseAdmin(page, 'units', 'hidden');
+  await closeControls(page);
+  expect(await units(), 'hidden again').toEqual([]);
+});
+
+test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s metrics in Detailed\'s and Custom\'s headings, Compact\'s tiles, Config\'s metric list, a value\'s hover and the sort in the status line with each metric\'s abbreviation, short name or full name, the abbreviation where the catalog has none or a blank one; every hover gives each available, distinct name once; Compact\'s tiles widen for names and stay clear of the band\'s title; the choice survives a reload (#46)', async ({ app, page }) => {
+  const bare = /** @type {any} */ (shown.find((m) => m.ID === 'kri0011'));
+  const blank = /** @type {any} */ (shown.find((m) => m.ID === 'kri0010'));
+  const empty = /** @type {any} */ (shown.find((m) => m.ID === 'kri0009'));
+  const unnamed = /** @type {any} */ (shown.find((m) => m.ID === 'kri0005'));
+  const long = /** @type {any} */ (shown.find((m) => m.ID === 'kri0008'));
+  const lookalike = /** @type {any} */ (shown.find((m) => m.ID === 'kri0004'));
+  /** A short name that reads the same as the full name, but for its spaces. */
+  const LOOKALIKE = ` ${lookalike.Metric.replace(' ', '  ')} `;
+  const LONG = 'A much longer short name that wraps onto several lines';
+  /** No short name, a blank one, an empty one (which the schema accepts), a long one, and an empty full name. */
+  const changed = {
+    portfolio: (/** @type {any} */ p) => {
+      const find = (/** @type {string} */ id) => p.metrics.find((/** @type {any} */ m) => m.MetricID === id);
+      delete find(bare.MetricID).ShortName;
+      find(blank.MetricID).ShortName = '   ';
+      find(empty.MetricID).ShortName = '';
+      find(long.MetricID).ShortName = LONG;
+      find(unnamed.MetricID).Metric = '';
+      find(lookalike.MetricID).ShortName = LOOKALIKE;
+    },
+  };
+  /** A name as it reads on the page. */
+  const read = (/** @type {string} */ n) => n.trim().replace(/\s+/g, ' ');
+  const nameless = new Set([bare, blank, empty]);
+  const shortOf = (/** @type {any} */ m) => (nameless.has(m) ? null : m === long ? LONG : m === lookalike ? read(LOOKALIKE) : m.ShortName);
+  const fullOf = (/** @type {any} */ m) => (m === unnamed ? null : m.Metric);
+  const names = { abbr: (/** @type {any} */ m) => m.Abbreviation, short: (/** @type {any} */ m) => shortOf(m) ?? m.Abbreviation, full: (/** @type {any} */ m) => fullOf(m) ?? m.Abbreviation };
+  /** A metric's names, as the catalog gives them, blank ones left out and those that read the same counted once. */
+  const allNames = (/** @type {any} */ m) => [...new Set([fullOf(m), m.Abbreviation, shortOf(m)].filter(Boolean))];
+  /** Config's second name: the first of the full name, the abbreviation and the short name that isn't the label. */
+  const second = (/** @type {any} */ m, /** @type {'abbr' | 'short' | 'full'} */ labels) => allNames(m).find((n) => n !== names[labels](m)) ?? '';
+  expect(shown.every((m) => /** @type {any} */ (m).ShortName), 'the example catalog has short names').toBe(true);
+  const headings = () => page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els) => els.map((e) => [e.getAttribute('data-sort'), [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim()]));
+  /** @returns {Promise<Array<[string, string, number]>>} */
+  const tiles = () => page.locator('.portfolio-table thead .tlab').evaluateAll((els) => els.map((e) => [e.getAttribute('data-abbr') ?? '', (e.textContent ?? '').trim(), Math.round(e.getBoundingClientRect().width)]));
+  const byId = Object.fromEntries(shown.map((m) => [m.MetricID, m]));
+  const byAbbr = Object.fromEntries(shown.map((m) => [m.Abbreviation, m]));
+  const first = /** @type {any} */ (shown.find((m) => m.ID === 'kri0012'));
+  const tip = page.locator('#gsm-tooltip');
+  /** The hover's headline and the names line under it. */
+  const hover = async () => [await tip.locator('b').first().innerText(), (await tip.locator('.tip-muted').first().innerText()).split(' · ')];
+
+  await app.open('', changed);
+  // Sorted by one metric throughout, so the status line names it under each label.
+  await chooseView(page, 'detailed');
+  await page.locator(`th[data-sort="${first.MetricID}"]`).click();
+  for (const [labels, width] of /** @type {Array<['abbr' | 'short' | 'full', number]>} */ ([['abbr', 46], ['short', 92], ['full', 104]])) {
+    if (labels !== 'abbr') {
+      await chooseAdmin(page, 'labels', labels);
+      await closeControls(page);
+    }
+    expect(address(page).get('labels'), labels).toBe(labels === 'abbr' ? null : labels);
+    for (const view of /** @type {const} */ (['detailed', 'custom'])) {
+      await chooseView(page, view);
+      const seen = await headings();
+      expect(seen.length, `${labels}, ${view}: a heading per metric`).toBe(shown.length);
+      for (const [id, text] of seen) expect(read(/** @type {string} */ (text)), `${labels}, ${view}: ${id}`).toBe(names[labels](byId[/** @type {string} */ (id)]));
+    }
+    await chooseView(page, 'detailed');
+    for (const m of [first, bare, blank, empty, unnamed, long, lookalike]) {
+      const column = (await headings()).findIndex(([id]) => id === m.MetricID);
+      await page.locator(`.portfolio-table tbody tr.total td.metric`).nth(column).hover();
+      const [head, rest] = await hover();
+      expect(head, `${labels}: ${m.Abbreviation}'s hover`).toBe(`Portfolio total · ${names[labels](m)}`);
+      expect([names[labels](m), ...rest].sort(), `${labels}: ${m.Abbreviation}'s hover gives all three names`).toEqual(allNames(m).sort());
+    }
+    // A heading's hover: the full name, then each other name that reads differently, once.
+    for (const m of [first, bare, blank, unnamed, long, lookalike]) {
+      await page.locator(`th[data-sort="${m.MetricID}"]`).hover();
+      const given = [read(await tip.locator('b').first().innerText()), ...(await tip.locator('.tip-muted.mono').first().innerText()).split(' · ').map(read)].filter(Boolean);
+      expect(given, `${labels}: ${m.Abbreviation}'s heading hover, each name once`).toEqual(allNames(m));
+    }
+    await expect(page.locator('.showing'), `${labels}: the status line`).toContainText(`sorted by ${names[labels](first)} `);
+    await page.locator('#header-controls [data-open="config"]').click();
+    /** @type {Array<[string, string[]]>} */
+    const list = await page.locator('#header-controls .metric-opt').evaluateAll((els) => els.map((e) => [e.querySelector('input')?.getAttribute('data-metric') ?? '', [...e.querySelectorAll(':scope > span')].map((x) => x.textContent?.trim() ?? '')]));
+    expect(list.length, `${labels}: Config lists every metric`).toBe(shown.length);
+    for (const [id, [label, other]] of list) {
+      const m = byId[id];
+      expect([read(label), read(other)], `${labels}: Config's ${m.Abbreviation}`).toEqual([names[labels](m), second(m, labels)]);
+      expect(read(label) === read(other), `${labels}: Config's ${m.Abbreviation}, no name twice`).toBe(false);
+    }
+    await closeControls(page);
+    await chooseView(page, 'compact');
+    for (const [abbr, text, w] of await tiles()) {
+      expect(read(text), `${labels}: ${abbr}'s tile`).toBe(names[labels](byAbbr[abbr]));
+      expect(Math.abs(w - width), `${labels}: ${abbr}'s tile width`).toBeLessThanOrEqual(1);
+    }
+    for (const m of [first, bare, empty, unnamed, long, lookalike]) {
+      const place = (await tiles()).findIndex(([abbr]) => abbr === m.Abbreviation);
+      await page.locator(`.portfolio-table tbody tr.total .otile`).nth(place).hover();
+      const [head, rest] = await hover();
+      expect(head, `${labels}: ${m.Abbreviation}'s tile hover`).toBe(`Portfolio total · ${names[labels](m)}`);
+      expect([names[labels](m), ...rest].sort(), `${labels}: ${m.Abbreviation}'s tile hover gives all three names`).toEqual(allNames(m).sort());
+    }
+    await page.mouse.move(0, 0);
+    const clipped = await page.locator('.portfolio-table thead .tlab').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(clipped, `${labels}: no tile label clipped`).toEqual([]);
+    // Every label below its band's title, the longest included.
+    const overlaps = await page.locator('.portfolio-table thead th.bandh.closed').evaluateAll((ths) =>
+      ths.flatMap((th) => {
+        const range = document.createRange();
+        range.selectNodeContents(/** @type {Node} */ ([...th.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
+        const title = range.getBoundingClientRect().bottom;
+        return [...th.querySelectorAll('.tlab')].filter((t) => t.getBoundingClientRect().top < title - 0.5).map((t) => t.textContent);
+      }),
+    );
+    expect(overlaps, `${labels}: labels clear of their band's title`).toEqual([]);
+  }
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  const [abbr, text] = (await tiles())[0];
+  expect(text, 'reloaded').toBe(names.full(byAbbr[abbr]));
+});
+
+test('46.04: with the legend on and a heatmap shown, a legend between the table and the status line names the measure and its four shades from lower to higher; with the legend off or no heatmap shown, there is none (#46)', async ({ app, page }) => {
+  await app.open();
+  const legend = page.locator('[data-legend]');
+  await chooseAdmin(page, 'legend', 'on');
+  await expect(legend, 'no heatmap').toHaveCount(0);
+  for (const [measure, name] of [['num', 'numerator'], ['den', 'denominator'], ['rate', 'rate']]) {
+    await chooseHeatmap(page, measure);
+    await expect(legend, name).toBeVisible();
+    expect(await legend.innerText(), name).toMatch(new RegExp(`^Heatmap: ${name}, shaded within each column\\s+lower\\s+higher$`));
+    const shades = await legend.locator('.heat-scale i').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    const cells = await page.locator('.portfolio-table table.po').evaluate((table) =>
+      [1, 2, 3, 4].map((i) => {
+        const cell = table.querySelector(`td.hot${i}`);
+        return cell ? getComputedStyle(cell).backgroundColor : null;
+      }),
+    );
+    expect(shades, `${name}: the four shades, lower to higher, as the cells use them`).toEqual(cells);
+    const [table, key, status] = await Promise.all(['.portfolio-table .tblwrap', '[data-legend]', '.portfolio-table .showing'].map((s) => page.locator(s).boundingBox()));
+    expect(/** @type {any} */ (key).y, `${name}: below the table`).toBeGreaterThanOrEqual(/** @type {any} */ (table).y + /** @type {any} */ (table).height - 0.5);
+    expect(/** @type {any} */ (status).y, `${name}: above the status line`).toBeGreaterThanOrEqual(/** @type {any} */ (key).y + /** @type {any} */ (key).height - 0.5);
+  }
+  await chooseView(page, 'detailed');
+  await expect(legend, 'Detailed shows no heatmap').toHaveCount(0);
+  await chooseView(page, 'custom');
+  await expect(legend).toBeVisible();
+  await chooseAdmin(page, 'legend', 'off');
+  await expect(legend, 'the legend off').toHaveCount(0);
+});
+
+/** The default panels with several metrics, as the fixture writes them out. */
+const CATEGORY = DEFAULT_PANELS.filter((p) => p.metrics.length > 1);
+const STANDARD_KRIS = ['kri0004', 'kri0003', 'kri0001', 'kri0002', 'kri0005', 'kri0008', 'kri0009', 'kri0010', 'kri0011'];
+
+/**
+ * Each panel with several metrics on the study page: its title, layout and metrics in order, whether its blocks sit as
+ * its layout says (each below the one before, or side by side), whether their values line up (one right edge where they
+ * stack, one top where they sit side by side), whether it is the size of a one-metric panel of the same width, and the
+ * metrics its footer's Charts buttons open.
+ * @param {Page} page
+ */
+const categoryShown = (page) =>
+  page.locator('.tiles.cards').evaluate((grid) => {
+    const size = (/** @type {Element | null} */ e) => e?.getBoundingClientRect();
+    return [...grid.querySelectorAll(':scope > .card.panel.category')].map((c) => {
+      const wide = c.classList.contains('wide');
+      // A one-metric panel of the same width; with none Side by side, two one-column cards and the gap between them.
+      const single = size(grid.querySelector(':scope > .card.panel:not(.category):not(.wide)'));
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const one = size(grid.querySelector(`:scope > .card.panel:not(.category)${wide ? '.wide' : ':not(.wide)'}`)) ?? (wide && single ? { width: 2 * single.width + gap, height: single.height } : undefined);
+      const blocks = [...c.querySelectorAll('.panel-block')];
+      const rows = blocks.map((b) => b.getBoundingClientRect());
+      const values = [...c.querySelectorAll('.panel-block > .part-head .card-value')].map((v) => v.getBoundingClientRect());
+      const box = c.getBoundingClientRect();
+      return {
+        id: c.getAttribute('data-panel'),
+        title: c.querySelector(':scope > .tile-head')?.textContent?.trim(),
+        layout: c.getAttribute('data-layout'),
+        ids: blocks.map((b) => b.getAttribute('data-block')),
+        arranged: rows.every((r, i) => i === 0 || (wide ? Math.abs(r.top - rows[0].top) < 1 && r.left >= rows[i - 1].right - 1 : r.top >= rows[i - 1].bottom - 1)),
+        aligned: values.length === blocks.length && new Set(values.map((v) => Math.round(wide ? v.top : v.right))).size === 1,
+        oneCard: Boolean(one && Math.abs(box.width - one.width) < 1 && Math.abs(box.height - one.height) < 1),
+        charts: [...c.querySelectorAll(':scope > .tile-foot [data-detail-metric]')].map((b) => b.getAttribute('data-detail-metric')),
+      };
+    });
+  });
+
+/**
+ * Each flag-status widget's metric name, value with n / N, sites by flag (those with any) and each flag's share and
+ * count, by widget id: the name and value from its metric's block, or from its panel's header where the panel has one
+ * metric (#32).
+ * @param {Page} page
+ */
+const kriShown = (page) =>
+  page.locator('.tiles.cards > .card.panel .panel-part.kri').evaluateAll((els) =>
+    Object.fromEntries(
+      els.map((e) => {
+        const text = (/** @type {Element | null | undefined} */ el) => el?.textContent?.replace(/\s+/g, ' ').trim();
+        const head = e.closest('.panel-block')?.querySelector(':scope > .part-head') ?? e.closest('.card')?.querySelector(':scope > .tile-head');
+        const flags = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => [i.getAttribute('data-flag'), Number(i.getAttribute('data-count'))]);
+        const key = [...e.querySelectorAll('.flag-key li')].map((li) => text(li));
+        return [e.getAttribute('data-card'), { name: text(head?.querySelector('.name')), value: text(head?.querySelector('.card-value')), nd: text(head?.querySelector('.card-value .card-nd')), flags: Object.fromEntries(flags), key }];
+      }),
+    ),
+  );
+
+test('32.09: by default the standard KRIs show in the category panels, in the configuration\'s order, each a block with its name, value and n / N above its flag bar and each flag\'s share and count, as in a panel of its own; a category panel is the size of a one-metric panel of its width, its footer holding each metric\'s configured detailed-report link and, with Charts on, its Charts button; a hidden metric leaves its panel to the others; with Combine similar KRI cards off, every metric of a category panel has its own panel, and the address keeps the setting (#32)', async ({ app, page }) => {
+  const entry = (/** @type {string} */ id) => /** @type {{ MetricID: string, Metric: string }} */ (catalog.find((m) => m.ID === id));
+  const metricOf = (/** @type {string} */ id) => entry(id).MetricID;
+  /** @type {Record<string, string>} */
+  const paths = { [metricOf('kri0004')]: 'pd/{StudyID}.html', [metricOf('kri0002')]: 'sae.html' };
+  const withLinks = {
+    portfolio: (/** @type {any} */ p) => {
+      p.reportBase = 'https://reports.example.org/';
+      for (const m of p.metrics) if (m.MetricID in paths) m.ReportLink = paths[m.MetricID];
+    },
+  };
+  const own = CATEGORY.flatMap((p) => p.metrics.map((m) => ({ panel: `${p.id}:${m.metric}`, title: entry(m.metric).Metric, widgets: m.widgets })));
+  /** Each metric of a category panel in a panel of its own: its id, title, widgets, and whether its header has a value. */
+  const ownShown = () =>
+    page.locator('.tiles.cards > .card.panel[data-panel*=":"]').evaluateAll((els) =>
+      els.map((e) => ({
+        panel: e.getAttribute('data-panel'),
+        title: e.querySelector(':scope > .tile-head .name')?.textContent?.trim(),
+        widgets: [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card')),
+        value: Boolean(e.querySelector(':scope > .tile-head .card-value .card-nd')?.textContent?.trim()),
+      })),
+    );
+  await app.openStudy(study, withLinks, '#combine=off');
+  await expect(page.locator('.card.panel.category'), 'off').toHaveCount(0);
+  expect(await ownShown(), 'off: a panel per metric of a category panel, titled with its name, its value in the header').toEqual(own.map((o) => ({ ...o, value: true })));
+  const alone = await kriShown(page);
+
+  await page.goto('about:blank');
+  await app.openStudy(study, withLinks, `#${CHARTS}`);
+  expect(await categoryShown(page), 'on by default').toEqual(
+    CATEGORY.map((p) => ({ id: p.id, title: p.title, layout: p.layout, ids: p.metrics.map((m) => m.metric), arranged: true, aligned: true, oneCard: true, charts: p.metrics.filter((m) => m.widgets.includes(m.metric)).map((m) => metricOf(m.metric)) })),
+  );
+  const combined = await kriShown(page);
+  expect(combined, 'each metric\'s name, value, n / N, sites by flag and their shares and counts, combined').toEqual(alone);
+  const inCategory = new Set(CATEGORY.flatMap((p) => p.metrics.map((m) => m.metric)));
+  for (const id of STANDARD_KRIS) {
+    expect(inCategory.has(id), `${id}: in a category panel`).toBe(true);
+    expect(combined[id].name, `${id}: its name`).toBe(entry(id).Metric);
+    expect(combined[id].nd, `${id}: its n / N`).toMatch(/^[\d,.]+ \/ [\d,.]+$/);
+    expect(String(combined[id].value).length, `${id}: its value before n / N`).toBeGreaterThan(String(combined[id].nd).length);
+    expect(Object.keys(combined[id].flags).length, `${id}: its flag bar`).toBeGreaterThan(0);
+    expect(combined[id].key.length, `${id}: each flag's share and count`).toBeGreaterThan(0);
+  }
+  const seen = await layout(page);
+  expect([seen.unseen, seen.outside], 'every category panel\'s text seen and inside its block').toEqual([[], []]);
+  expect(seen.category, 'stacked blocks close together and ruled apart').toEqual(CATEGORY.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: true })));
+  const order = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel')));
+  expect(order, 'each panel at its place in the configuration').toEqual(DEFAULT_PANELS.map((p) => p.id));
+  const links = await page.locator('.card.panel.category > .tile-foot a.report-link').evaluateAll((els) =>
+    els.map((a) => [a.closest('.card')?.getAttribute('data-panel'), a.getAttribute('data-report-for'), a.textContent?.trim(), /** @type {HTMLAnchorElement} */ (a).href, a.getAttribute('target')]),
+  );
+  expect(links, 'each configured metric\'s report link, in its panel\'s footer').toEqual([
+    ['protocol-deviations', 'kri0004', 'Important PD ↗', `https://reports.example.org/pd/${study}.html`, '_blank'],
+    ['safety', 'kri0002', 'SAE ↗', 'https://reports.example.org/sae.html', '_blank'],
+  ]);
+  await card(page, 'kri0004').locator('.flag-bar [data-flag]').first().hover();
+  await expect(page.locator('#gsm-tooltip'), 'a segment\'s hover gives its count of all sites').toContainText(/\d+ of \d+ sites/);
+  await page.locator(`.card.panel.category [data-detail-metric="${metricOf('kri0003')}"]`).click();
+  await expect(page.locator('.detail .detail-title'), 'the second button opens the second metric\'s charts').toHaveText(/Non-Important Protocol Deviation Rate/);
+
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, `#hide=${metricOf('kri0003')}`);
+  expect((await categoryShown(page)).map((p) => p.ids), 'kri0003 hidden: kri0004 alone in its panel').toEqual(CATEGORY.map((p) => p.metrics.map((m) => m.metric).filter((id) => id !== 'kri0003')));
+
+  await chooseAdmin(page, 'combine', 'off');
+  await expect(page.locator('.card.panel.category'), 'off again').toHaveCount(0);
+  expect((await ownShown()).map((o) => o.panel), 'off again: a panel per metric shown').toEqual(own.map((o) => o.panel).filter((id) => !id.endsWith(':kri0003')));
+  expect(address(page).get('combine'), 'the address keeps the setting').toBe('off');
+});
+
+/**
+ * Every contrast failure in the dark theme on both reports, in the states a reader meets.
+ * @param {Page} page
+ * @param {import('./fixtures/app.js').App} app
+ */
+async function darkStates(page, app) {
+  /** @type {Record<string, string[]>} */
+  const found = {};
+  const check = async (/** @type {string} */ state, scope = 'body') => {
+    found[state] = await contrastFailures(page, scope);
+  };
+  await app.open('#theme=dark');
+  await check('portfolio, Detailed');
+  await chooseView(page, 'compact');
+  await check('portfolio, Compact');
+  await page.locator('.portfolio-table .otile').first().hover();
+  await check('portfolio, a tile hover');
+  await closeControls(page);
+  await page.locator('#header-controls [data-open="filters"]').click();
+  await page.locator('#header-controls [data-open="filter:study"]').click();
+  await check('portfolio, Filters and the Study choices');
+  await closeControls(page);
+  await page.locator('#header-controls [data-open="config"]').click();
+  await check('portfolio, Config');
+  await closeControls(page);
+  await page.locator('#header-controls [data-open="admin"]').click();
+  await check('portfolio, the Admin panel');
+  await closeControls(page);
+  await control(page, 'select[data-groupby]').selectOption('phase');
+  await chooseHeatmap(page, 'rate');
+  await chooseAdmin(page, 'legend', 'on');
+  for (const measure of ['num', 'den', 'rate']) {
+    await chooseHeatmap(page, measure);
+    await check(`portfolio, Custom with the ${measure} heatmap, grouped, with its legend`);
+  }
+  await chooseAdmin(page, 'cfgpanel', 'side');
+  await page.locator('#header-controls [data-open="config"]').click();
+  await check('portfolio, Config as a side panel');
+  await closeControls(page);
+
+  await app.openStudy(study, undefined, '#theme=dark&deaths=bars&eligibility=bars');
+  await check('study report, the panels drawn as bars');
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, `#theme=dark&${CHARTS}`);
+  await check('study report');
+  await page.locator('.card .card-value').first().hover();
+  await check('study report, a value hover');
+  await page.locator('.tile-foot .notes').first().focus();
+  await check('study report, the notes');
+  await closeControls(page);
+  const kri = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0001'));
+  await page.locator(`[data-detail-metric="${kri.MetricID}"]`).click();
+  /** @type {Array<{ checked: number, failures: string[] }>} */
+  const charts = [];
+  for (const tab of ['Bar chart', 'Scatter plot', 'Over time']) {
+    await page.locator('.detail').getByRole('tab', { name: tab }).click();
+    await page.locator('.detail .viz canvas').waitFor();
+    await check(`study report, the Charts panel on ${tab}`);
+    charts.push(await chartTextFailures(page));
+  }
+  return { found, charts };
+}
+
+
+test('46.08: by default no card or panel on the study page has a Charts button or a chart panel, in any layout; with Charts on, each metric with a flag-status widget has its button, which opens its charts, and off takes them away again (#46)', async ({ app, page }) => {
+  const kris = TRACKER_CARDS.filter((c) => c.kind === 'kri').map((c) => /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === c.metric)).MetricID).sort();
+  for (const hash of ['', SEPARATE, '#combine=off', '#deaths=stacked&eligibility=bars']) {
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, hash);
+    await expect(page.locator('[data-detail-metric], .detail'), `${hash || 'default'}: no Charts`).toHaveCount(0);
+    await expect(page.locator('.tiles.cards').getByText('Charts', { exact: false }), `${hash || 'default'}: no Charts label`).toHaveCount(0);
+  }
+  // A drill-in left open in an address doesn't show while Charts is off.
+  await chooseAdmin(page, 'charts', 'on');
+  await closeControls(page);
+  expect(await page.locator('[data-detail-metric]').evaluateAll((els) => els.map((b) => b.getAttribute('data-detail-metric')).sort()), 'on: a button per metric with a flag-status widget').toEqual(kris);
+  await page.locator(`[data-detail-metric="${kris[0]}"]`).click();
+  await expect(page.locator('.tiles.cards > .detail .viz canvas').first(), 'its charts open').toBeVisible();
+  expect(new URL(page.url()).hash, 'the address keeps the setting').toContain('charts=on');
+  await chooseAdmin(page, 'charts', 'off');
+  await closeControls(page);
+  await expect(page.locator('[data-detail-metric], .detail'), 'off again: the button and the open panel go').toHaveCount(0);
+});
+
+test('46.05: in the dark theme, on both reports, text has at least 4.5:1 against its surface, borders and bars 3:1, cell text 4.5:1 on each heat step, and each open chart\'s axis and legend text 4.5:1 against its surface (#46)', async ({ app, page }) => {
+  test.setTimeout(120_000);
+  // The measure itself: white text on a white `color()` surface, and on a `color-mix()` of white, fails it.
+  await app.open('#theme=dark');
+  await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.id = 'contrast-probe';
+    probe.innerHTML = '<p style="background: color(srgb 1 1 1); color: color(srgb 1 1 1)">white on white</p><p style="background: color-mix(in srgb, white 50%, white); color: white">mixed white</p>';
+    document.body.append(probe);
+  });
+  expect(await contrastFailures(page, '#contrast-probe'), 'the measure flags white on white').toEqual(['text "white on white" in p: 1.00', 'text "mixed white" in p: 1.00']);
+  await page.evaluate(() => document.getElementById('contrast-probe')?.remove());
+  const { found, charts } = await darkStates(page, app);
+  for (const [state, failures] of Object.entries(found)) expect(failures, state).toEqual([]);
+  expect(charts.reduce((n, c) => n + c.checked, 0), 'chart text colours measured').toBeGreaterThan(0);
+  for (const c of charts) expect(c.failures).toEqual([]);
+});
+
+test('46.06: both reports in the dark theme, for visual comparison with this issue\'s Scope (#46)', async ({ app, page, evidence }) => {
+  await app.open('#theme=dark');
+  await evidence.shot(page, 'portfolio, Compact');
+  await control(page, 'select[data-groupby]').selectOption('phase');
+  await chooseHeatmap(page, 'rate');
+  await chooseAdmin(page, 'legend', 'on');
+  await evidence.shot(page, 'portfolio, Custom with a heatmap and its legend');
+  await page.locator('#header-controls [data-open="config"]').click();
+  await evidence.shot(page, 'portfolio, Config open');
+  await closeControls(page);
+  await app.openStudy(study, undefined, `#theme=dark&${CHARTS}`);
+  await evidence.shot(page, 'study report');
+  const kri = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0001'));
+  await page.locator(`[data-detail-metric="${kri.MetricID}"]`).click();
+  await page.locator('.detail .viz canvas').waitFor();
+  await evidence.shot(page, 'study report, Charts open');
+});
+
+/**
+ * A metric status anywhere on the page, Config's metric list included: a tag's markup, a status word standing as a
+ * label of its own, a status filter chip, or a hover's tag or planned note. A catalog note that mentions a planned
+ * metric in a sentence is the data's own text, not a status.
+ * @param {Page} page
+ */
+const statusTraces = (page) =>
+  page.evaluate(() => {
+    const traces = [...document.querySelectorAll('.pill, [data-status], .status-off, .tip-warn')].map((e) => e.outerHTML.slice(0, 60));
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (/^(planned|new|released)$/i.test(n.textContent?.trim() ?? '')) traces.push(`a label "${n.textContent?.trim()}"`);
+    for (const e of document.querySelectorAll('[data-tip], [title]')) {
+      for (const t of [e.getAttribute('data-tip') ?? '', e.getAttribute('title') ?? '']) if (/not yet released|>\s*(planned|new|released)\s*</i.test(t)) traces.push(t.slice(0, 80));
+    }
+    return traces;
+  });
+
+test('46.07: neither report shows a metric status tag, a planned hover, muted planned values or status filter chips, and an address\'s statuses parameter is ignored and removed (#46)', async ({ app, page }) => {
+  expect(planned.length, 'planned metrics in the example data').toBeGreaterThan(0);
+  await app.open('#statuses=Released');
+  expect(new URL(page.url()).hash, 'the statuses parameter is removed').toBe('');
+  await chooseView(page, 'compact');
+  await expect(page.locator('.portfolio-table .tlab'), 'every metric shown').toHaveCount(shown.length);
+  await page.locator('#header-controls [data-open="config"]').click();
+  expect(await statusTraces(page), 'Compact, Config open').toEqual([]);
+  await closeControls(page);
+  for (const view of /** @type {const} */ (['detailed', 'custom'])) {
+    await chooseView(page, view);
+    await closeControls(page);
+    expect(await statusTraces(page), view).toEqual([]);
+    // A planned metric's values are the colour of any other's.
+    const colours = await page.locator('.portfolio-table tr.total').evaluate((tr, ids) => {
+      const head = [...document.querySelectorAll('thead th[data-sort^="Analysis_"]')].map((th) => th.getAttribute('data-sort'));
+      const cells = [...tr.querySelectorAll('td[data-tip]:not(.pop)')];
+      return [...new Set(cells.map((td, i) => `${ids.includes(head[i] ?? '') ? 'planned' : 'other'} ${getComputedStyle(td).color}`))].map((s) => s.split(' ').slice(1).join(' '));
+    }, planned.map((m) => m.MetricID));
+    expect(new Set(colours).size, `${view}: planned and other values share one colour`).toBe(1);
+  }
+  // Back to the defaults, so no view saved in the browser fills a study address that carries none.
+  await control(page, '[data-reset]').click();
+  // A study report keeps the portfolio's view in its address and back link, without the retired parameter (#47's
+  // rewrite of an old View included), and an Admin change there doesn't bring it back.
+  const hidden = /** @type {{ MetricID: string }} */ (catalog.find((m) => m.ID === 'kri0005')).MetricID;
+  await app.openStudy(study, undefined, `#statuses=Released&hide=${hidden}&theme=dark&view=details&cell=custom`);
+  await expect(page.locator('.tiles.cards > .card.panel .panel-part'), 'every card shown but the hidden metric\'s').toHaveCount(DEFAULT_CARDS.filter((c) => c.metric !== 'kri0005').length);
+  const kept = `hide=${hidden}&theme=dark&view=custom`;
+  expect(new URL(page.url()).hash, 'the study report\'s address').toBe(`#${kept}`);
+  expect(await page.locator('#app a.back').getAttribute('href'), 'its back link').toBe(`./portfolio.html#${kept}`);
+  await chooseAdmin(page, 'perrow', '3');
+  expect(new URL(page.url()).hash, 'after an Admin change').toBe(`#${kept}&perrow=3`);
+  expect(await page.locator('#app a.back').getAttribute('href'), 'its back link after an Admin change').toBe(`./portfolio.html#${kept}&perrow=3`);
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, '#statuses=Released');
+  await expect(page.locator('.tiles.cards > .card.panel .panel-part'), 'every card shown').toHaveCount(DEFAULT_CARDS.length);
+  expect(new URL(page.url()).hash, 'the statuses parameter alone, removed').toBe('');
+  await page.locator('.card .tile-head .name').first().hover();
+  expect(await statusTraces(page), 'the study report').toEqual([]);
+});
+
+test('a study report opened at an address with the retired panels parameter removes it and shows the default panels', async ({ app, page }) => {
+  await app.openStudy(study, undefined, '#panels=all&perrow=3');
+  expect(new URL(page.url()).hash, 'the panels parameter is removed, the rest kept').toBe('#perrow=3');
+  const panels = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) =>
+    els.map((e) => ({
+      id: e.getAttribute('data-panel'),
+      title: e.querySelector(':scope > .tile-head .name')?.textContent?.trim(),
+      layout: e.getAttribute('data-layout'),
+      widgets: [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card')),
+    })),
+  );
+  expect(panels).toEqual(DEFAULT_PANELS.map((p) => ({ id: p.id, title: p.title, layout: p.layout, widgets: DEFAULT_CARDS.filter((c) => c.panel === p.id).map((c) => c.id) })));
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, '#panels=all');
+  expect(new URL(page.url()).hash, 'the panels parameter alone, removed').toBe('');
+});
