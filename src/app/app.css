@@ -397,7 +397,7 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 /* The card header (#48), as the 23 Nov mockup: a tinted band across the card, ruled off from the body, with the title on
    the left and the value and n / N on the right, behind a thin rule. */
 .tile-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
-.tile.card .tile-head { margin: 0 calc(-1 * var(--pad-x)); padding: 10px var(--pad-x); background: var(--card-head); border-bottom: 1px solid var(--line); }
+.tile.card .tile-head { margin: 0 calc(-1 * var(--pad-x)); padding: 10px var(--pad-x); background: var(--card-head); border-bottom: 1px solid var(--line); min-height: var(--head-min, 0px); }
 .tile.card > .tile-head { border-radius: 8px 8px 0 0; }
 .tile-head .name { font-size: 15px; color: var(--ink); font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .sub-h { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }

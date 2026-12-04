@@ -22,7 +22,7 @@ const fitScopes = new WeakMap();
 /**
  * Every card has one height (#32): the configured one, or more while some card's content needs it.
  * Until the page state or the grid's width changes the height only grows, so a breakdown given more room doesn't
- * shrink it again.
+ * shrink it again. Every card header has one height too (#48), the tallest header's need, refitted each time.
  * @param {HTMLElement} grid
  * @param {string} state
  */
@@ -33,12 +33,33 @@ function fitCards(grid, state) {
     grid.style.removeProperty('--card-min');
   }
   const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll(':scope > .card')]);
+  // A header's need comes from its title and value, not from the height it was given, so headers can shrink.
+  let head = 0;
+  for (const c of cards) {
+    const h = c.querySelector(':scope > .tile-head');
+    if (!h) continue;
+    const s = getComputedStyle(h);
+    const content = Math.max(0, ...[...h.children].map((k) => k.getBoundingClientRect().height));
+    head = Math.max(head, content + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth));
+  }
+  if (head) grid.style.setProperty('--head-min', `${Math.ceil(head)}px`);
+  else grid.style.removeProperty('--head-min');
   let need = 0;
   for (const c of cards) {
     const body = c.querySelector(':scope > .tile-body');
     if (!body) continue;
-    const wanted = c.offsetHeight - body.clientHeight + body.scrollHeight;
-    if (wanted > c.offsetHeight) need = Math.max(need, wanted);
+    // From every part's own height, the body's from its content: a header taller than the card would otherwise leave
+    // the body no height and itself partly outside the card, uncounted.
+    const s = getComputedStyle(c);
+    const parts = [...c.children].filter((p) => p.getClientRects().length && !['absolute', 'fixed'].includes(getComputedStyle(p).position));
+    const wanted =
+      parts.reduce((n, p) => {
+        const ps = getComputedStyle(p);
+        return n + (p === body ? body.scrollHeight : p.getBoundingClientRect().height) + parseFloat(ps.marginTop) + parseFloat(ps.marginBottom);
+      }, 0) +
+      Math.max(0, parts.length - 1) * (parseFloat(s.rowGap) || 0) +
+      parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
+    if (wanted > c.offsetHeight + 0.5) need = Math.max(need, Math.ceil(wanted));
   }
   if (need) grid.style.setProperty('--card-min', `${need}px`);
 }

@@ -32,6 +32,12 @@ async function capture(page, name, artifact) {
   const dom = await root.evaluate((el) => {
     const copy = /** @type {Element} */ (el.cloneNode(true));
     for (const link of copy.querySelectorAll('.report-link')) link.remove();
+    // The headers' common height (#48) is measured from text that may wrap differently with another platform's fonts;
+    // 48.10 checks it, so the record leaves it out.
+    for (const grid of /** @type {HTMLElement[]} */ ([...copy.querySelectorAll('.tiles.cards')])) {
+      grid.style.removeProperty('--head-min');
+      if (!grid.getAttribute('style')) grid.removeAttribute('style');
+    }
     return copy.innerHTML;
   });
   await root.evaluate((el) => el.querySelectorAll('.report-link').forEach((a) => a.setAttribute('hidden', '')));
