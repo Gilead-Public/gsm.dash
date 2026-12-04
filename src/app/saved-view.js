@@ -4,8 +4,10 @@
 // the Admin settings stay in the address only. Every storage call is guarded: a browser that refuses storage leaves
 // the reports working from the address alone.
 import { ADMIN_SETTINGS, RETIRED_ADMIN_KEYS } from './admin-settings.js';
+import { ENH_PARAM } from './enhancements.js';
 
-const ADMIN_KEYS = new Set([...ADMIN_SETTINGS.map(([key]) => key), ...RETIRED_ADMIN_KEYS]);
+// The enhancements prototype's switches stay in the address too.
+const ADMIN_KEYS = new Set([...ADMIN_SETTINGS.map(([key]) => key), ...RETIRED_ADMIN_KEYS, ENH_PARAM]);
 
 /** @param {string} pathname The page's path; its folder names the portfolio. */
 export const viewKey = (pathname) => `gsm.dash:view:${pathname.replace(/[^/]*$/, '')}`;

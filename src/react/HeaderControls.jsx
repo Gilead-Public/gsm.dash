@@ -439,7 +439,7 @@ function Controls({ store }) {
         <button type="button" className="hbtn" data-reset="" title="Return the whole view to its defaults" onClick={() => store.reset()}>
           Reset
         </button>
-        <AdminMenu admin={state.admin} onChange={(key, value) => store.setAdmin(key, value)} onOpen={() => setOpen(null)} />
+        <AdminMenu admin={state.admin} onChange={(key, value) => store.setAdmin(key, value)} onOpen={() => setOpen(null)} enh={state.enh} onEnh={(id, on) => store.setEnh(id, on)} />
       </div>
     </div>
   );

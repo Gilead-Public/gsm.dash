@@ -5,6 +5,7 @@ import { nextSort } from './sort.js';
 import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
 import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, HEATMAPS, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
+import { enhOn, readEnh, withEnh, writeEnh } from '../app/enhancements.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
 import { portfolioDefaults } from './portfolio-config.js';
 
@@ -131,6 +132,7 @@ export class PortfolioStore extends EventTarget {
       detail: { metricId: null, tab: 'viz-bar' }, // study-page drill-in panel (W4)
       asOf: null, // view the portfolio as of this date; the study page's visit scrubber drives it
       admin: readAdmin(new URLSearchParams()), // the Admin panel's settings (#46)
+      enh: readEnh(new URLSearchParams()), // the enhancements prototype switched on (enhancements.js), in canonical form
       // StudyID marked in the table. Unwired since the 19 Nov 2026 design review (#35): nothing sets it, and the address
       // doesn't carry it; kept for a possible enhanced version of the page.
       highlightStudy: null,
@@ -254,6 +256,22 @@ export class PortfolioStore extends EventTarget {
     this.#emit();
   }
 
+  /** Whether an enhancement of the prototype is on. @param {string} id */
+  enhanced(id) {
+    return enhOn(this.state.enh, id);
+  }
+
+  /**
+   * Switches one enhancement of the prototype. Only E02 and E04 highlight a study, so with both off nothing does.
+   * @param {string} id
+   * @param {boolean} on
+   */
+  setEnh(id, on) {
+    this.state.enh = withEnh(this.state.enh, id, on);
+    if (!this.enhanced('E02') && !this.enhanced('E04')) this.state.highlightStudy = null;
+    this.#emit();
+  }
+
   /**
    * The portfolio view as URL params, so a link reopens the same view and a study report can carry it there and back.
    * Defaults are left out, so the default view has no params. A list is one param per value, in catalog order, since
@@ -280,7 +298,7 @@ export class PortfolioStore extends EventTarget {
     // metrics from the link.
     if (hidden.length || this.#defaultHidden().length) addSet('hide', hidden);
     if (state.order) add('order', state.order);
-    return writeAdmin(params, state.admin);
+    return writeEnh(writeAdmin(params, state.admin), state.enh);
   }
 
   /** Restore what programParams() wrote: an absent param is its configured default, and unknown values are dropped. One 'change'. */
@@ -293,6 +311,7 @@ export class PortfolioStore extends EventTarget {
     }
     state.collapsed = new Set(state.groupBy === 'none' ? [] : known(params.getAll('collapse'), this.#bucketValues()));
     state.admin = readAdmin(params);
+    state.enh = readEnh(params);
     const [sortKey, dir] = [params.get('sort'), params.get('dir')];
     const sortable = ['label', 'meta', ...POP_COLUMNS.map((c) => c.key), ...this.#offeredIds()];
     state.sort = sortable.includes(sortKey) && (dir === 'asc' || dir === 'desc') ? { key: sortKey, dir } : { key: null, dir: null };
@@ -464,6 +483,16 @@ export class PortfolioStore extends EventTarget {
 
   latestFor(studies = this.filteredStudies()) {
     return selectLatestSnapshots(studies, this.state.asOf);
+  }
+
+  /** One study snapshot's summary counts for a metric, or null (the enhancements prototype, E04). */
+  summaryRow(studyId, date, metricId) {
+    return this.#index.row(studyId, date, metricId);
+  }
+
+  /** One study snapshot's category counts from the summary, and whether the summary has any (E04). */
+  summaryDistributions(studyId, date) {
+    return { available: this.#index.hasDistributions, rows: this.#index.distributions(studyId, date) };
   }
 
   #entry(studyId, date) {
