@@ -9,7 +9,7 @@
   --card-head: #f7f9f8;
   --ink: #1b2320;
   --ink-2: #55605b;
-  --ink-3: #7d8883;
+  --ink-3: #5f6a65;
   --line: #dde3e0;
   --line-2: #c9d1cd;
   --accent: #0e6e64;
@@ -25,6 +25,14 @@
   --on-accent: #ffffff;
   --shadow: none;
   --muted-bar: 0.5;
+  --head-bg: #e3e9e6;
+  --rule-strong: #6f7d77;
+  --quiet: #5f6a65;
+  --bucket: #e8eeeb;
+  --band-alt: #f1f5f3;
+  --band-alt-head: #d7dfdb;
+  --zebra: #eef2f0;
+  --zebra-alt: #e5ebe8;
   color-scheme: light;
 }
 /* Dark (Slate, #46): every text at least 4.5:1 on its surface, borders and bars at least 3:1. It follows the OS
@@ -53,6 +61,14 @@
     --ramp4: #2f538a;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
     --muted-bar: 0.85;
+    --head-bg: #2a3441;
+    --rule-strong: #7c8da1;
+    --quiet: #9aa6b3;
+    --bucket: #27303c;
+    --band-alt: #212a35;
+    --band-alt-head: #333f4e;
+    --zebra: #232c37;
+    --zebra-alt: #29323e;
     color-scheme: dark;
   }
 }
@@ -79,6 +95,14 @@
   --ramp4: #2f538a;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
   --muted-bar: 0.85;
+  --head-bg: #2a3441;
+  --rule-strong: #7c8da1;
+  --quiet: #9aa6b3;
+  --bucket: #27303c;
+  --band-alt: #212a35;
+  --band-alt-head: #333f4e;
+  --zebra: #232c37;
+  --zebra-alt: #29323e;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -585,3 +609,46 @@ tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 v
 .tile-foot .report-link:hover { text-decoration: underline; }
 .tile-foot .foot-links { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .tile-foot .foot-links .report-link { margin-left: 0; }
+
+/* #58: a clearer look for the portfolio's table and the study page's cards. */
+table.po thead th, table.po thead th:is(.grp, .pop, .status-col) { background: var(--head-bg); color: var(--ink); font-weight: 600; border-bottom-color: var(--rule-strong); }
+table.po thead th .u { color: var(--ink-2); }
+/* The group line's extra width comes off a band title's maximum, so its column stays within 104px (#21). */
+table.po thead tr.band th.bandh.open .btitle { max-width: calc(104px - 14px); }
+table.po thead tr.band th.bandh { color: var(--ink); border-bottom-color: var(--rule-strong); }
+table.po th.gs, table.po td.gs { border-left: 2px solid var(--rule-strong); }
+table.po td.metric .cell-main { font-weight: 600; }
+table.po td .pc, table.po td .cell-rate.secondary { color: var(--quiet); font-weight: 400; }
+table.po td :is(.cell-nums, .cell-rate:not(.secondary)) { font-weight: 600; }
+table.po tr:not(.total) .otile { font-weight: 600; }
+/* On the darker heatmap steps the quieter inks fall below 4.5:1, so text takes the full ink (#23). */
+table.po td:is(.hot2, .hot3, .hot4), table.po td:is(.hot2, .hot3, .hot4) :is(.pc, .cell-rate.secondary) { color: var(--ink); }
+table.po tr.total td:not([class*="hot"]) { background: var(--accent-soft); }
+table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent); }
+table.po tr.bucket td:not([class*="hot"]) { background: var(--bucket); }
+table.po tr.bucket td { font-weight: 700; color: var(--ink); border-top: 2px solid var(--rule-strong); }
+table.po tr:is(.total, .bucket) td.nstud { color: var(--quiet); }
+table.po[data-grouptint="on"] thead th.alt { background: var(--band-alt-head); }
+table.po[data-grouptint="on"] tr.study td.alt:not([class*="hot"]) { background: var(--band-alt); }
+table.po[data-stripes="on"] tr.study.stripe td:not([class*="hot"]) { background: var(--zebra); }
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([class*="hot"]) { background: var(--zebra-alt); }
+.tile.card { gap: 13px; }
+.tile.card .tile-head { background: var(--accent-soft); border-bottom-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.tile.card > .tile-head .name { font-size: 16px; }
+.panel-block { gap: 12px; }
+.panel-block > .part-head { margin-bottom: 8px; min-height: var(--part-head-min, 0px); }
+.panel-block > .part-head .name { font-size: 15px; font-weight: 700; }
+.panel > .tile-body.panel-parts { gap: 22px; }
+.dist { gap: 18px; }
+.dist-bars { gap: 6px; }
+.dist-row { row-gap: 3px; }
+.sec-head { border-bottom: 1px solid var(--line-2); padding-bottom: 4px; margin-bottom: 8px; }
+.sec-head .sub-h, .sec-head .dist-cols { color: var(--ink); font-weight: 700; }
+:is(.panel-part + .panel-part, .dist-sec + .dist-sec) .sec-head { margin-top: 14px; }
+.panel:not(.wide) > .panel-parts > .panel-block + .panel-block { border-top-color: var(--rule-strong); padding-top: 16px; margin-top: 6px; }
+.panel.wide > .tile-body.panel-parts { row-gap: 22px; }
+.panel.wide.category > .tile-body.panel-parts { column-gap: 40px; }
+/* A Side by side panel a narrow grid stacks parts its metrics as stacked metrics. */
+@container (width < 652px) {
+  .panel.wide > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 1px solid var(--rule-strong); padding-top: 16px; margin-top: 6px; }
+}

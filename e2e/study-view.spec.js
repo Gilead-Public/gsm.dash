@@ -456,7 +456,8 @@ test('48.10: every card header in the grid is one height, as tall as its tallest
       return problems;
     });
   await expect.poll(fits, { message: 'one per row, a very long title: every card holds its header, body and footer' }).toEqual([]);
-  expect((await cardHeads(page))[0].height, "the shared header is taller than a card's set height").toBeGreaterThan(400);
+  const setHeight = Number.parseFloat(await page.locator('.tiles.cards').evaluate((g) => getComputedStyle(g).getPropertyValue('--card-h')));
+  expect((await cardHeads(page))[0].height, "the shared header is taller than a card's set height").toBeGreaterThan(setHeight);
   expect(await page.evaluate(() => [...new Set(/** @type {any} */ (window).cardCuts)]), 'every card height given holds every card\'s header, body and footer, from the first').toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.setViewportSize({ width: 1440, height: 900 });

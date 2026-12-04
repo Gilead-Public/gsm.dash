@@ -33,17 +33,22 @@ function fitCards(grid, state) {
     grid.style.removeProperty('--card-min');
   }
   const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll(':scope > .card')]);
-  // A header's need comes from its title and value, not from the height it was given, so headers can shrink.
-  let head = 0;
-  for (const c of cards) {
-    const h = c.querySelector(':scope > .tile-head');
-    if (!h) continue;
+  // A head's need comes from its title and value, not from the height it was given, so heads can shrink.
+  const needOf = (/** @type {Element} */ h) => {
     const s = getComputedStyle(h);
     const content = Math.max(0, ...[...h.children].map((k) => k.getBoundingClientRect().height));
-    head = Math.max(head, content + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth));
-  }
+    return content + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
+  };
+  const head = Math.max(0, ...cards.flatMap((c) => [...c.querySelectorAll(':scope > .tile-head')].map(needOf)));
   if (head) grid.style.setProperty('--head-min', `${Math.ceil(head)}px`);
   else grid.style.removeProperty('--head-min');
+  // Metric heads side by side in one card take the taller's height, so what follows them starts level (#58).
+  for (const c of cards) {
+    const parts = c.querySelector(':scope > .tile-body.panel-parts');
+    const heads = [...c.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')];
+    if (parts && heads.length > 1 && getComputedStyle(parts).display === 'grid') c.style.setProperty('--part-head-min', `${Math.ceil(Math.max(...heads.map(needOf)))}px`);
+    else c.style.removeProperty('--part-head-min');
+  }
   let need = 0;
   for (const c of cards) {
     const body = c.querySelector(':scope > .tile-body');

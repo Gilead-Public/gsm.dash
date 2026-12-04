@@ -32,11 +32,12 @@ async function capture(page, name, artifact) {
   const dom = await root.evaluate((el) => {
     const copy = /** @type {Element} */ (el.cloneNode(true));
     for (const link of copy.querySelectorAll('.report-link')) link.remove();
-    // The headers' common height (#48) is measured from text that may wrap differently with another platform's fonts;
-    // 48.10 checks it, so the record leaves it out.
-    for (const grid of /** @type {HTMLElement[]} */ ([...copy.querySelectorAll('.tiles.cards')])) {
-      grid.style.removeProperty('--head-min');
-      if (!grid.getAttribute('style')) grid.removeAttribute('style');
+    // The headers' common heights (#48, #58) are measured from text that may wrap differently with another platform's
+    // fonts; 48.10 and 58.03 check them, so the record leaves them out.
+    for (const el of /** @type {HTMLElement[]} */ ([...copy.querySelectorAll('.tiles.cards, .tiles.cards > .card')])) {
+      el.style.removeProperty('--head-min');
+      el.style.removeProperty('--part-head-min');
+      if (!el.getAttribute('style')) el.removeAttribute('style');
     }
     return copy.innerHTML;
   });

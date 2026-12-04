@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "4d805c974d9f5ad93a80f9bf9b7230af35241a25912d2cb032c5e260eae2ed30",
+  "hash": "8891726bd9aeba6b90baeacdf67719675c4f5b5e5cd8a5c0fc549e34a2eff821",
   "issues": [
     {
       "number": 8,
@@ -1484,42 +1484,42 @@
       "title": "Give the portfolio table and the study cards more contrast and room, in light and dark",
       "parent": null,
       "userTest": true,
-      "scopeSection": "**In:**\n- **Portfolio headings:** the column headings and band headings sit on a darker heading background (light #e3e9e6, dark #2a3441), in full ink and semibold, with a heavier rule beneath them.\n- **Lines between groups:** 2px, in a darker grey (light #808e88, dark #7c8da1).\n- **Figures:** a metric's value is bold; its percentage is regular weight in a quieter ink (light #5f6a65, dark #9aa6b3).\n- **Total row:** the accent tint, bold, with a 2px accent rule beneath it.\n- **Group rows** (Group rows by, #22): grey (light #e8eeeb, dark #27303c), bold, with a 2px rule above each; the study count in the quieter ink. A group's studies keep the table's background.\n- **Admin options (#46), both Off by default, carried in the address like the other Admin settings:**\n  - **Group tint:** every other metric group's columns, headings included, carry a faint tint.\n  - **Row stripes:** every other study row within a group carries a faint tint, starting again after each group row.\n- **Study card headers:** the accent tint (light #e0eeec, dark #17383a) with a rule beneath in the accent; the card's title 16px bold.\n- **Metric heads, in a card holding several metrics (#52):** the metric's name 15px bold, so it outranks the section titles beneath it; its first section starts 20px below the head.\n- **Sections in a card:** each section's title in full ink and bold, with a 1px rule beneath it and 8px before its first row; 13px between a card's header and its first section; more room between sections (22px between a card's parts, 18px between the sections of one breakdown); rows within a section 6px apart.\n- **Metrics in one card:** stacked metrics, such as Safety's KRIs, are divided by a 1px rule in the darker grey with 16px above the next; metrics side by side are set apart by 40px of space, with no rule.\n- **Contrast:** every text in the table and the cards at least 4.5:1 against its composited background, in both themes, with the Admin options on or off; the lines between groups at least 3:1 against the table's body.\n\n**Out:**\n- Changing any value, label, column, or the cards' order or height rules (#21, #48).\n- Theme choices beyond light and dark (#46).",
+      "scopeSection": "**In:**\n- **Portfolio headings:** the column headings and band headings sit on a darker heading background (light #e3e9e6, dark #2a3441), in full ink and semibold, with a heavier rule beneath them.\n- **Lines between groups:** 2px, in a darker grey (light #6f7d77, dark #7c8da1).\n- **Figures, in every Cell display:** the leading figure is bold and a percentage or secondary rate is regular weight in a quieter ink (light #5f6a65, dark #9aa6b3). Detailed: a metric's value bold, its percentage quieter. Custom: the counts bold, or the rate when it stands alone; a rate with counts quieter. Compact: each tile's rate bold. On the three darker heatmap steps (#23), quieter text takes the full ink.\n- **Total row:** the accent tint, bold, with a 2px accent rule beneath it.\n- **Group rows** (Group rows by, #22): grey (light #e8eeeb, dark #27303c), bold, with a 2px rule above each; the study count in the quieter ink. A group's studies keep the table's background.\n- **Admin options (#46), both Off by default, carried in the address like the other Admin settings:**\n  - **Group tint:** every other metric group's columns, headings included, carry a faint tint.\n  - **Row stripes:** every other study row within a group carries a faint tint, starting again after each group row.\n- **Study card headers:** the accent tint (light #e0eeec, dark #17383a) with a rule beneath in the accent; the card's title 16px bold.\n- **Metric heads, in a card holding several metrics (#52):** the metric's name 15px bold, so it outranks the section titles beneath it; its first section starts 20px below the head. Metric heads side by side in one card take the taller one's height, so what follows them starts level.\n- **Sections in a card:** each section's title in full ink and bold, with a 1px rule beneath it and 8px before its first row; 13px between a card's header and its first section; more room between sections (22px between a card's parts, in every layout, 18px between the sections of one breakdown); rows within a section 6px apart.\n- **Metrics in one card:** stacked metrics, such as Safety's KRIs, are divided by a 1px rule in the darker grey with 16px above the next; metrics side by side are set apart by 40px of space, with no rule; when a narrow card stacks a Side by side panel's metrics, they're parted as stacked metrics.\n- **Contrast:** every text in the table and the cards at least 4.5:1 against its composited background, in both themes, with the Admin options on or off and with a heatmap; the lines between groups at least 3:1 against every surface they touch, heatmap shading aside.\n\n**Out:**\n- Changing any value, label, column, or the cards' order or height rules (#21, #48).\n- Theme choices beyond light and dark (#46).",
       "criteria": [
         {
           "id": "58.01",
-          "text": "In both themes, the portfolio's column and band headings sit on the heading background in full ink and semibold, with a heavier rule beneath; lines between groups are 2px in the darker grey; each metric's value is bold and its percentage regular in the quieter ink; the total row is in the accent tint, bold, with a 2px accent rule beneath; and, grouped, each group row is grey, bold, with a 2px rule above it, while its studies keep the table's background (test).",
-          "sha256": "9bfe8cab566f81a32f16a345afa38b1d8dbce84f5e0e3c611a781c67423e4287",
-          "kind": null,
-          "reviewed": false
+          "text": "In both themes, the portfolio's column and band headings sit on the heading background in full ink and semibold, with a heavier rule beneath; lines between groups are 2px in the darker grey; in Detailed each metric's value is bold and its percentage regular in the quieter ink, in Custom the counts, or a rate standing alone, bold and a rate with counts regular in the quieter ink, and in Compact each tile's rate bold; the total row is in the accent tint, bold, with a 2px accent rule beneath; and, grouped, each group row is grey, bold, with a 2px rule above it, while its studies keep the table's background (test).",
+          "sha256": "0d367b4df691fbeef253bfca6b156b0ec816d84e033fb96b52ddb1a8940108ec",
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "58.02",
           "text": "Group tint and Row stripes are Off by default and change nothing until turned on. With Group tint on, every other metric group's columns, headings included, are tinted, and no other column is. With Row stripes on, every other study row within each group is tinted, starting again after each group row, and no total or group row is. Both together tint the cells they share a shade darker. Each survives a reload and a study report's back link in the address, and Reset returns both to Off (test).",
           "sha256": "070dee21a9f3c1341edab81804f8a4bdddc1ff341561438c54ba49043b848af8",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "58.03",
-          "text": "In both themes, each study card's header is in the accent tint with its title 16px bold; in a card holding several metrics, each metric's name is 15px bold and its first section starts 20px below its head; each section title is in full ink and bold, with a rule beneath it and 8px before its first row; there are 13px between a card's header and its first section; stacked metrics are divided by a 1px rule, and side-by-side metrics by 40px of space without one (test).",
-          "sha256": "a5808c51486321ad646e97f26a6da47f62134d9956da8a710d27735068542b45",
-          "kind": null,
-          "reviewed": false
+          "text": "In both themes, each study card's header is in the accent tint with its title 16px bold; in a card holding several metrics, each metric's name is 15px bold, its first section starts 20px below its head, and metric heads side by side are one height; each section title is in full ink and bold, with a rule beneath it and 8px before its first row; there are 13px between a card's header and its first section; stacked metrics are divided by a 1px rule, and side-by-side metrics by 40px of space without one, or, when a narrow card stacks them, by the 1px rule (test).",
+          "sha256": "ae4768e75acba901ed1aae5fefd672a36d78b89ad299964905b281edd42af7e2",
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "58.04",
-          "text": "Measured against composited colours, in the light and dark themes, ungrouped and grouped, with Group tint and Row stripes off and on: every text in the portfolio's table and in the study page's cards has at least 4.5:1, and the lines between groups at least 3:1 against the table's body (test).",
-          "sha256": "df7c8ff744343a58430db365571bd7e36640c279ca4cde65461ae3cb90c246b2",
-          "kind": null,
-          "reviewed": false
+          "text": "Measured against composited colours, in the light and dark themes, ungrouped and grouped, with Group tint and Row stripes off and on, in Detailed and in Custom with a heatmap: every text in the portfolio's table and in the study page's cards has at least 4.5:1, and the lines between groups at least 3:1 against every surface they touch, heatmap shading aside (test).",
+          "sha256": "a3aee9198ea37c2cb9db7b5dda7bae53a0c8d944306cd66063e4678348981f64",
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "58.05",
           "text": "A reviewer compares the portfolio, grouped and ungrouped, with the Admin options off and on, and the study page, each in the light and dark themes, with this issue's Scope and accepts them (visual comparison).",
           "sha256": "85c420549cee613c552a2dfdee86b74d938cd4cb818e15063a996dc555dc7154",
-          "kind": null,
-          "reviewed": false
+          "kind": "visual",
+          "reviewed": true
         }
       ]
     }

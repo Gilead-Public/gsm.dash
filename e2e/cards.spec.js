@@ -215,8 +215,9 @@ test.describe('cards of one size, with nothing clipped', () => {
     await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expect.poll(height, 'the cards need less room without the long labels').toBeLessThan(grown - 1);
     await expectFitted(page, 'without the long labels');
-    // Each metric left has only its flag bar, which the configured size holds.
-    const tall = TRACKER_CARDS.filter((c) => c.kind === 'bars' && !SEPARABLE.includes(c.panel)).map((c) => metricOf(c.metric).MetricID);
+    // Each metric left has only its flag bar, or Premature Deaths' table, which the configured size holds. Eligibility's
+    // criteria breakdown no longer fits it with #58's row spacing, so it goes too.
+    const tall = TRACKER_CARDS.filter((c) => c.kind === 'bars' && (!SEPARABLE.includes(c.panel) || c.panel === 'eligibility')).map((c) => metricOf(c.metric).MetricID);
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${[...new Set(tall)].map((id) => `hide=${id}`).join('&')}`);
     await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();
