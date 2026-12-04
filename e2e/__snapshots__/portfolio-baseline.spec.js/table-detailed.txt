@@ -1,6 +1,6 @@
 state: table-detailed
-canonical dom: sha256 33d7fe2ea9a3d1dc13636781832216427708a32a08dc43cbfa9216bdf487ab40 (233947 characters)
-computed styles: sha256 3a3a567b80cbf53eaf0b1a2b6da7a34bbfb43d94c8bdbc97b3587a58ec5ce20d (1619 elements)
+canonical dom: sha256 ddb760db1b5b72675380d48e5d7b32df30f7195a2ebc5bd0eff54bccecbe646b (233804 characters)
+computed styles: sha256 6fce31a94cc13ebb71e117fc12bf88f4c7450005192dd748a1e7c5d2a6374b39 (1619 elements)
 tooltip: none
 cell backgrounds: rgb(224, 238, 236) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20
 sparklines:

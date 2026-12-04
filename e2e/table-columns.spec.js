@@ -409,6 +409,29 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
       return { pcBelowCount: pc.top >= countBox.bottom - 1, inside: [...count.getClientRects()].every(within) && within(pc), spill: td.scrollWidth > td.clientWidth + 1 };
     });
     expect(lines, `${text}: count and percentage on lines of their own, inside the cell`).toEqual({ pcBelowCount: true, inside: true, spill: false });
+    // Where a count breaks depends on the fonts, so counts of every length are set in the cell in turn: whenever one
+    // takes more than a line, its percentage starts on a line beneath its last.
+    const broken = await big.evaluate((td) => {
+      const main = /** @type {Element} */ (td.querySelector('.cell-main'));
+      const node = /** @type {Text} */ ([...main.childNodes].find((x) => x.nodeType === Node.TEXT_NODE));
+      const pc = /** @type {Element} */ (main.querySelector('.pc'));
+      const cell = td.getBoundingClientRect();
+      const out = { breaks: 0, beside: /** @type {string[]} */ ([]) };
+      for (let digits = 6; digits <= 24; digits++) {
+        node.data = '1234567890'.repeat(3).slice(0, digits).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        if (new Set(rects.map((r) => Math.round(r.top))).size < 2) continue;
+        out.breaks++;
+        const last = Math.max(...rects.map((r) => r.bottom));
+        const box = pc.getBoundingClientRect();
+        if (box.top < last - 1 || box.right > cell.right + 0.5 || rects.some((r) => r.left < cell.left - 0.5)) out.beside.push(node.data);
+      }
+      return out;
+    });
+    expect(broken.breaks, `${text}: counts long enough to break`).toBeGreaterThan(3);
+    expect(broken.beside, `${text}: a broken count's percentage beneath it, inside the cell`).toEqual([]);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 
