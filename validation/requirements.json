@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "8de32c562f88b3f27f12301b7dbe8da64b3010a29a3d705de9b723c5eada8bcd",
+  "hash": "1c3c8cdb6d99e240379ad9b1f71354d78058648c1af3a095855c3aa34ca00425",
   "issues": [
     {
       "number": 8,
@@ -684,7 +684,7 @@
           "text": "In Compact, Detailed and Custom, in windows 1440px and 1000px wide, the population column is headed \"Enrolled\", not abbreviated. The Study column is as wide as its longest label needs, with at least 10px of space on either side, and at most 220px; Enrolled is as wide as its heading, the Population band's title and its values need, with at least 10px on either side, and at most 160px. Ungrouped and grouped, with a study name and a group label each longer than 220px and an enrollment of 1,234,567 / 10,000,000, the long name and label wrap between words within 220px, a grouped study's indent stays within the Study column, the enrollment wraps after the slash within 160px, and nothing spills out of its cell (test).",
           "sha256": "670c8e60c8e052136744b4faabf13e811da1f3059e66d2de8b3650b655ae3bcd",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
