@@ -70,7 +70,7 @@ function expectedFlags(/** @type {string} */ id) {
 
 /** Each segment of a metric's flag bar, as its hover reads. @param {Page} page @param {string} id */
 const flagsOf = (page, id) =>
-  card(page, id).locator('.flag-bar [data-flag]').evaluateAll((els) => els.map((i) => (i.getAttribute('data-tip') ?? '').replace(/<br>/g, ' ').replace(/<\/?b>/g, '')));
+  card(page, id).locator('.flag-bar [data-flag]').evaluateAll((els) => els.map((i) => (i.getAttribute('data-tip') ?? '').replace(/<br><span class="tip-muted">Click for every flag level<\/span>$/, '').replace(/<br>/g, ' ').replace(/<\/?b>/g, '')));
 
 /** A breakdown's rows as a user reads them, from the fixture and configuration only (test/qual/distributions.js). */
 function expectedRows(/** @type {(typeof TRACKER_CARDS)[number]} */ c) {

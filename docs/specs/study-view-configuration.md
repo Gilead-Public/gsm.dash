@@ -45,7 +45,8 @@ A metric entry:
 A widget is one of:
 
 - **`flag-status`**: the metric's study value, n / N, and its sites by flag as one bar: red and amber below expected, green,
-  amber and red above expected, then no flag, each count inside its segment where it fits (#32). No other fields.
+  amber and red above expected, then no flag, each count inside its segment where it fits; **Sites by flag ↗** under the
+  metric's name, or a click on the bar, lists every flag level (#32). No other fields.
 - **`distribution`**: one breakdown of the metric (#10).
 
   | Field | Required | Meaning |

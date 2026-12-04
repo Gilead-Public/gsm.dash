@@ -149,13 +149,14 @@ const FLAG_MARKS = '.flags, .fbar, .fcounts, .hbar, .kri-flags, [data-flag], [cl
 const FLAG_VIEW_TEXT = /Outlier sites|Flag distribution|Sites by flag|\b\d+R·\d+A·\d+G/;
 
 /**
- * What shows site-flag counts outside the flag-status widgets: flag bars, flag counts and flag views' rows.
+ * What shows site-flag counts outside the flag-status widgets: flag bars, flag counts and flag views' rows. A KRI's
+ * Sites by flag button opens its flag-status widget's dialog, so it counts as part of the widget.
  * @param {Page} page
  */
-const strayFlagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.filter((e) => !e.closest('.panel-part.kri')).map((e) => e.outerHTML.slice(0, 80)));
+const strayFlagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.filter((e) => !e.closest('.panel-part.kri, .flag-open')).map((e) => e.outerHTML.slice(0, 80)));
 
 /**
- * The text of every panel outside its flag-status widgets.
+ * The text of every panel outside its flag-status widgets and their Sites by flag buttons.
  * @param {Page} page
  */
 const otherText = (page) =>
@@ -163,7 +164,7 @@ const otherText = (page) =>
     els
       .map((e) => {
         const copy = /** @type {Element} */ (e.cloneNode(true));
-        for (const k of copy.querySelectorAll('.panel-part.kri')) k.remove();
+        for (const k of copy.querySelectorAll('.panel-part.kri, .flag-open')) k.remove();
         return (copy.textContent ?? '').replace(/\s+/g, ' ');
       })
       .join(' | '),

@@ -87,7 +87,7 @@ async function readKri(page, id) {
     const text = (/** @type {Element | null} */ e) => (shownEl(e) ? (e?.textContent?.trim() ?? null) : null);
     return {
       flags: [...el.querySelectorAll('.flag-bar [data-flag]')].map((seg) => {
-        const [, label, count, total, share] = /^<b>(.*)<\/b><br>(\d+) of (\d+) sites \((\S+)\)$/.exec(seg.getAttribute('data-tip') ?? '') ?? [];
+        const [, label, count, total, share] = /^<b>(.*)<\/b><br>(\d+) of (\d+) sites \((\S+)\)<br><span class="tip-muted">Click for every flag level<\/span>$/.exec(seg.getAttribute('data-tip') ?? '') ?? [];
         const inside = text(seg.querySelector('.n'));
         return [seg.getAttribute('data-flag'), label ?? null, count ?? null, total ?? null, share ?? null, inside === null || inside === count];
       }),

@@ -48,21 +48,21 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
   it('32.01: a KRI\'s flag bar has a segment for each flag level with sites, as wide as its count and holding it, whose hover gives its level, count and share of all sites; the bar\'s name lists them, and there is no key (#32)', () => {
     const el = /** @type {any} */ ({ innerHTML: '' });
     const segments = () => [...el.innerHTML.matchAll(/<i class="flag-(\w+)" data-flag="([\w-]+)" data-count="(\d+)" style="flex-grow: (\d+)" data-tip="([^"]*)"><span class="n">(\d+)<\/span><\/i>/g)]
-      .map((m) => [m[2], m[1], Number(m[3]), Number(m[4]), m[5].replace(/&lt;\/?b&gt;|&amp;lt;\/?b&amp;gt;/g, '').replace(/&lt;br&gt;/g, ' / '), Number(m[6])]);
+      .map((m) => [m[2], m[1], Number(m[3]), Number(m[4]), m[5].replace(/&lt;\/?b&gt;|&amp;lt;\/?b&amp;gt;/g, '').replace(/&lt;\/?span[^&]*(&quot;[\w-]+&quot;)?&gt;/g, '').replace(/&lt;br&gt;/g, ' / '), Number(m[6])]);
     const name = () => el.innerHTML.match(/role="img" aria-label="([^"]*)"/)?.[1];
     renderKriSummary(el, { siteRows: [{ Flag: 0 }, { Flag: -1 }, { Flag: 0 }] });
     expect(segments()).toEqual([
-      ['amber-below', 'amber', 1, 1, 'Amber, below expected / 1 of 3 sites (33.3%)', 1],
-      ['green', 'green', 2, 2, 'Green / 2 of 3 sites (66.7%)', 2],
+      ['amber-below', 'amber', 1, 1, 'Amber, below expected / 1 of 3 sites (33.3%) / Click for every flag level', 1],
+      ['green', 'green', 2, 2, 'Green / 2 of 3 sites (66.7%) / Click for every flag level', 2],
     ]);
     expect(name()).toBe('Sites by flag, 3 sites: Amber, below expected 1; Green 2');
     expect(el.innerHTML).not.toContain('<li');
     renderKriSummary(el, { siteRows: [{ Flag: 2 }, { Flag: null }, { Flag: 0 }, { Flag: 0 }, { Flag: -2 }] });
     expect(segments().map((s) => [s[0], s[2], s[4]])).toEqual([
-      ['red-below', 1, 'Red, below expected / 1 of 5 sites (20.0%)'],
-      ['green', 2, 'Green / 2 of 5 sites (40.0%)'],
-      ['red-above', 1, 'Red, above expected / 1 of 5 sites (20.0%)'],
-      ['na', 1, 'No flag / 1 of 5 sites (20.0%)'],
+      ['red-below', 1, 'Red, below expected / 1 of 5 sites (20.0%) / Click for every flag level'],
+      ['green', 2, 'Green / 2 of 5 sites (40.0%) / Click for every flag level'],
+      ['red-above', 1, 'Red, above expected / 1 of 5 sites (20.0%) / Click for every flag level'],
+      ['na', 1, 'No flag / 1 of 5 sites (20.0%) / Click for every flag level'],
     ]);
   });
 

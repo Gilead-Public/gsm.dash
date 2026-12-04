@@ -350,6 +350,13 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 /* Values share a column at least 8.5rem wide, so their rules line up down a panel. */
 .part-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.5rem, max-content); align-items: center; }
 .part-head .name { padding-right: 10px; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
+.name-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.part-head:has(> .name-cell) { align-items: start; }
+.part-head .name-cell { padding-right: 10px; }
+.part-head .name-cell > .name { padding-right: 0; }
+.flag-open { font: inherit; font-size: 11.5px; line-height: 1.3; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.flag-open:hover { text-decoration: underline; }
+.flag-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 .part-head .card-value { gap: 1px; padding-left: 10px; }
 .part-head .card-value .big { font-size: 15px; font-weight: 600; }
 .stack-bar { display: flex; gap: 2px; height: 12px; border-radius: 3px; overflow: hidden; background: var(--panel-2); }
@@ -359,8 +366,8 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .stack-key i { flex: none; width: 9px; height: 9px; border-radius: 2px; }
 .stack-key .lbl { overflow-wrap: anywhere; }
 .stack-key .v { flex: none; color: var(--ink); font-variant-numeric: tabular-nums; }
-.flag-bar { display: flex; gap: 2px; height: 24px; }
-.flag-bar > i { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 1 0; min-width: 0; border-radius: 3px; font-style: normal; cursor: help; }
+.flag-bar { display: flex; gap: 2px; height: 24px; cursor: pointer; }
+.flag-bar > i { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 1 0; min-width: 0; border-radius: 3px; font-style: normal; }
 .flag-bar .n { flex: none; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .flag-bar > .flag-green .n { color: var(--on-good); }
 .flag-bar > .flag-amber .n { color: var(--on-warn); }
@@ -482,6 +489,19 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .chart-dialog-title { font-weight: 600; }
 .chart-dialog-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
 .chart-dialog-close { font-size: 20px; line-height: 1; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.chart-dialog.narrow { width: min(520px, 92vw); padding-bottom: 16px; }
+.chart-dialog.narrow .chart-dialog-head { margin-bottom: 14px; }
+.chart-dialog.narrow .chart-dialog-title { font-size: 15px; font-weight: 700; }
+.chart-dialog.narrow .chart-dialog-sub { margin-top: 3px; color: var(--ink-2); }
+.sites-by-flag { gap: 9px; margin-top: 0; }
+.sites-by-flag .dist-row { font-size: 13px; }
+.sites-by-flag .dist-row .b { height: 12px; opacity: 1; }
+.sites-by-flag .dist-row .b.flag-red { background: var(--crit); }
+.sites-by-flag .dist-row .b.flag-amber { background: var(--warn); }
+.sites-by-flag .dist-row .b.flag-green { background: var(--good); }
+.sites-by-flag .dist-row .b.flag-na { background: var(--na); }
+.sites-by-flag .dist-row .vn, .sites-by-flag .dist-row.zero .v { color: var(--ink-2); }
+.sites-by-flag-foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
 .viz-placeholder .muted { font-size: 12.5px; color: #7d8883; }
 .viz-cap { font-size: 11px; color: var(--ink-3); margin-top: 6px; font-family: "IBM Plex Mono", monospace; }
 .small { font-size: 13px; }
