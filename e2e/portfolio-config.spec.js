@@ -346,7 +346,7 @@ for (const [what, id] of /** @type {Array<[string, string | undefined]>} */ ([
   });
 }
 
-test('16.07: a configured note shows in the page header beside the title, or beneath it in a narrow window, as one paragraph of plain text, in every Cell display, grouped, and with no study left; without one, or empty, nothing shows, nor on a study report (#16)', async ({ app, page }) => {
+test('16.07: a configured note shows in italics in the page header, beside the title with a rule and at least 16px either side of it, or beneath it in a narrow window, as one paragraph of plain text, in every Cell display, grouped, and with no study left; without one, or empty, nothing shows, nor on a study report (#16)', async ({ app, page }) => {
   const note = readData('config.json').note;
   expect(typeof note === 'string' && note.length > 0, 'the example configuration has a note').toBe(true);
   const shown = page.locator('header.app .header-note');
@@ -359,6 +359,24 @@ test('16.07: a configured note shows in the page header beside the title, or ben
     expect(/** @type {any} */ (n).x, `${what}: to the right of the title`).toBeGreaterThanOrEqual(/** @type {any} */ (t).x + /** @type {any} */ (t).width);
     expect(/** @type {any} */ (n).y, `${what}: on the title's row`).toBeLessThan(/** @type {any} */ (t).y + /** @type {any} */ (t).height);
     await expect(page.locator('#app .header-note'), `${what}: not in the page body`).toHaveCount(0);
+    const look = await shown.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      const rule = parseFloat(style.borderLeftWidth);
+      const alpha = /rgba\([^)]*,\s*([\d.]+)\)/.exec(style.borderLeftColor);
+      return {
+        italic: style.fontStyle,
+        rule: style.borderLeftStyle !== 'none' && rule >= 1 && style.borderLeftColor !== 'transparent' && (!alpha || Number(alpha[1]) > 0),
+        before: box.left - /** @type {Element} */ (el.previousElementSibling).getBoundingClientRect().right,
+        after: text.getBoundingClientRect().left - (box.left + rule),
+      };
+    });
+    expect(look.italic, `${what}: in italics`).toBe('italic');
+    expect(look.rule, `${what}: a vertical rule between the title and the note`).toBe(true);
+    expect(look.before, `${what}: space between the title and the rule`).toBeGreaterThanOrEqual(16);
+    expect(look.after, `${what}: space between the rule and the note`).toBeGreaterThanOrEqual(16);
   };
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.open();
@@ -385,6 +403,8 @@ test('16.07: a configured note shows in the page header beside the title, or ben
   expect(/** @type {any} */ (n).y, 'narrow: beneath the title').toBeGreaterThanOrEqual(/** @type {any} */ (t).y + /** @type {any} */ (t).height);
   expect(/** @type {any} */ (b).y, 'narrow: the buttons stay on the title\'s row').toBeLessThan(/** @type {any} */ (t).y + /** @type {any} */ (t).height);
   expect(/** @type {any} */ (n).y + /** @type {any} */ (n).height, 'narrow: inside the header').toBeLessThanOrEqual(/** @type {any} */ (h).y + /** @type {any} */ (h).height);
+  expect(await shown.evaluate((el) => getComputedStyle(el).fontStyle), 'narrow: in italics').toBe('italic');
+  expect(await shown.evaluate((el) => parseFloat(getComputedStyle(el).borderLeftWidth)), 'narrow: no rule beside it').toBe(0);
   await page.setViewportSize({ width: 1440, height: 900 });
 
   const markup = 'Only <b>these</b> studies & <a href="https://example.org/">no others</a>.';

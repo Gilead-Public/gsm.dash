@@ -85,6 +85,11 @@ export function PortfolioTable({ store }) {
     );
   };
 
+  // Every other metric group, for the Admin panel's Group tint (#58).
+  const altGroups = new Set(groups.filter((/** @type {any} */ _, /** @type {number} */ i) => i % 2 === 1).map((/** @type {any} */ g) => g.category));
+  const altMetrics = new Set(groups.filter((/** @type {any} */ g) => altGroups.has(g.category)).flatMap((/** @type {any} */ g) => g.metrics.map((/** @type {any} */ m) => m.MetricID)));
+  const alt = (/** @type {boolean} */ on) => (on ? ' alt' : '');
+
   const bandRow = (
     <tr className="band">
       {th({ k: 'label', label: flat ? 'Study' : 'Group', classes: 'grp', rowSpan: 2 })}
@@ -103,14 +108,14 @@ export function PortfolioTable({ store }) {
         const n = g.metrics.length;
         if (!g.collapsed) {
           return (
-            <th key={g.category} colSpan={n} className="bandh gs open" data-band={g.category}>
+            <th key={g.category} colSpan={n} className={`bandh gs open${alt(altGroups.has(g.category))}`} data-band={g.category}>
               <span className="btitle">{g.category}</span>
             </th>
           );
         }
         return (
           // The labels sit at the cell's foot, out of its flow, so its width is theirs: tiles 2px apart, 9px in.
-          <th key={g.category} rowSpan={2} className="bandh gs closed" data-band={g.category} style={{ minWidth: (tile + 2) * n + 16 }}>
+          <th key={g.category} rowSpan={2} className={`bandh gs closed${alt(altGroups.has(g.category))}`} data-band={g.category} style={{ minWidth: (tile + 2) * n + 16 }}>
             {g.category}
             <span className="otiles">
               {g.metrics.map((/** @type {any} */ m) => (
@@ -132,7 +137,7 @@ export function PortfolioTable({ store }) {
           k: col.key,
           label: (
             <>
-              {col.short}
+              {col.long}
               {units && <span className="u">n</span>}
             </>
           ),
@@ -152,7 +157,7 @@ export function PortfolioTable({ store }) {
                   {units && <span className="u">{metricUnit(m)}</span>}
                 </>
               ),
-              classes: `metric${i === 0 ? ' gs' : ''}`,
+              classes: `metric${i === 0 ? ' gs' : ''}${alt(altMetrics.has(m.MetricID))}`,
               tip: metricHeadTip(m, measureLabel),
               abbr: m.Abbreviation,
             }),
@@ -215,9 +220,11 @@ export function PortfolioTable({ store }) {
       }
     }
     if (custom && show.has('trend')) lines.push(<Sparkline key="trend" index={sparks++} series={row.trend(metric.MetricID)} label={`${label} trend`} />);
+    // Only a rate and a single count make a pair to set side by side; with both counts the rate stays beneath (#47).
+    const beside = custom && state.pct === 'beside' && show.has('rate') && show.has('num') !== show.has('den');
     return (
-      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
-        <div className="cell">{lines}</div>
+      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}${alt(altMetrics.has(metric.MetricID))}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
+        <div className={beside ? 'cell beside' : 'cell'}>{lines}</div>
       </td>
     );
   };
@@ -227,7 +234,7 @@ export function PortfolioTable({ store }) {
     groups.flatMap((/** @type {any} */ g) =>
       g.collapsed
         ? [
-            <td key={g.category} className="cat gs">
+            <td key={g.category} className={`cat gs${alt(altGroups.has(g.category))}`}>
               <span className="otiles">
                 {g.metrics.map((/** @type {any} */ m) => {
                   const rollup = row.rollup(m.MetricID);
@@ -248,21 +255,25 @@ export function PortfolioTable({ store }) {
   /**
    * @param {Row} row
    * @param {boolean} child
+   * @param {boolean} stripe every other study row of a run, for the Admin panel's Row stripes (#58)
    */
-  const studyRow = (row, child) => {
+  const studyRow = (row, child, stripe) => {
     const { study, date = '' } = row;
     const nick = study.params?.nickname;
     const tip = studyTip(study, date);
     return (
-      <tr key={`study ${study.StudyID}`} className={`study ${child ? 'child' : ''} ${state.highlightStudy === study.StudyID ? 'sel' : ''}`} data-hl={study.StudyID}>
+      <tr key={`study ${study.StudyID}`} className={`study ${child ? 'child' : ''} ${state.highlightStudy === study.StudyID ? 'sel' : ''}${stripe ? ' stripe' : ''}`} data-hl={study.StudyID}>
         <td className="grp">
           <a href={studyHref(store, study.StudyID)} data-study={study.StudyID} className="mono" data-tip={tip}>
             {study.StudyID}
           </a>
           {shown('name') && nick && (
-            <span className="nick" data-tip={tip}>
-              {nick}
-            </span>
+            <>
+              <wbr />
+              <span className="nick" data-tip={tip}>
+                {nick}
+              </span>
+            </>
           )}
         </td>
         {child && <td className="nstud"></td>}
@@ -283,9 +294,10 @@ export function PortfolioTable({ store }) {
       {cells(total)}
     </tr>,
   ];
+  let studies = 0;
   for (const row of primary) {
     if (row.kind === 'study') {
-      body.push(studyRow(row, false));
+      body.push(studyRow(row, false, studies++ % 2 === 1));
       continue;
     }
     body.push(
@@ -302,14 +314,14 @@ export function PortfolioTable({ store }) {
         {cells(row)}
       </tr>,
     );
-    if (row.open) for (const child of row.children ?? []) body.push(studyRow(child, true));
+    if (row.open) (row.children ?? []).forEach((/** @type {Row} */ child, /** @type {number} */ i) => body.push(studyRow(child, true, i % 2 === 1)));
   }
 
   const showing = tableShowing(store, filtered, metrics);
   return (
     <div className="portfolio-table" ref={ref} onClick={onClick}>
       <div className="tblwrap">
-        <table className="po" data-cells={state.view} data-labels={state.admin.labels} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
+        <table className="po" data-cells={state.view} data-pct={state.pct} data-labels={state.admin.labels} data-grouptint={state.admin.grouptint} data-stripes={state.admin.stripes} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}
             {colRow}

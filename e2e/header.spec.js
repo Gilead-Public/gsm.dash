@@ -56,10 +56,17 @@ test('24.02: each report\'s header shows the logo and the document\'s title, or 
     expect(await page.title(), `portfolio tab, title ${title}`).toBe(shown);
     await openTitled(app, page, study, title);
     await page.locator('#app .tile').first().waitFor();
-    expect(await header(page), `study report, title ${title}`).toEqual({ text: [shown, 'Admin'], logo });
+    expect(await header(page), `study report, title ${title}`).toEqual({ text: [shown, 'Config', 'Reset cards', 'Admin'], logo });
     expect(await page.title(), `study tab, title ${title}`).toBe(`${study} · ${shown}`);
   }
   await expect(page.locator('header.app .tag, #page-tag, #meta')).toHaveCount(0);
+});
+
+test('24.02: the portfolio\'s Reset says, when hovered, that it returns the portfolio\'s view to its defaults (#24)', async ({ app, page }) => {
+  await app.open();
+  await page.locator('#header-controls [data-reset]').hover();
+  await expect(page.locator('#gsm-tooltip')).toBeVisible();
+  await expect(page.locator('#gsm-tooltip')).toHaveText("Return the portfolio's view to its defaults.");
 });
 
 test('24.03: a document with a 60-character title shows it in full, in the portfolio and a study report (#24)', async ({ app, page }) => {

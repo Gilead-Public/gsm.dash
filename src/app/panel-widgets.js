@@ -50,6 +50,24 @@ export function repeatedPanels(panels) {
 }
 
 /**
+ * Each configured panel's key, by which a reader's arrangement names it (#59): its id, and for a later panel with the
+ * same id, its id and `~2`, or `~3` and so on when another panel already has that name, so no two keys are the same.
+ * @param {Array<{ id: string }>} panels
+ */
+export function panelKeys(panels) {
+  const ids = new Set(panels.map((p) => p.id));
+  /** @type {Set<string>} */
+  const used = new Set();
+  return panels.map((p) => {
+    let key = p.id;
+    // A made-up name never takes another panel's id, so every id stays free for its own panel.
+    for (let n = 2; used.has(key) || (key !== p.id && ids.has(key)); n++) key = `${p.id}~${n}`;
+    used.add(key);
+    return key;
+  });
+}
+
+/**
  * The options a metric's catalog entry gives a widget: its `WidgetConfigs` entry, or the older `WidgetConfig` when the
  * entry's `Widget` names that widget.
  * @param {any} metric

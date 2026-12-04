@@ -19,6 +19,8 @@ export const COLUMN_OPTIONS = [['name', 'Study name'], ['enroll', 'Enrolled'], [
  * all, each metric as its glossary defines it; Custom opens them with the chosen cell contents and heatmap.
  */
 export const VIEWS = [['compact', 'Compact'], ['detailed', 'Detailed'], ['custom', 'Custom']];
+/** Value and percentage (#47): where a cell's percentage sits, beside its count or beneath it, under Detailed and Custom. */
+export const PCT_LAYOUTS = [['beside', 'Side by side'], ['below', 'Stacked']];
 /** @type {Record<string, string>} */
 export const VIEW_HINTS = {
   compact: 'One headline rate per metric.',

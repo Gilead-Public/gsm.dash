@@ -1,5 +1,5 @@
 state: tooltip-definition (reports)
-dom: sha256 4aa6a63425e2a19b628fd961406eeb690aca4cf9dbdfdf936e034234f20e8fd9 (60657 characters)
+dom: sha256 088f6d0857bf7b571cf14027b1d00bc73bbbdbae3cec00e4ee2a80818e591d97 (60870 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
