@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "d00b1b807f7b978d1990a06478eaa5529167e23daab0a7b5d960a993fb1bab1a",
+  "hash": "3615118fbbb020ad0ff67f80b5ff30d1c6b6f0f9e600061bfb9a6793904481e7",
   "issues": [
     {
       "number": 8,
@@ -1122,84 +1122,84 @@
           "text": "The Admin button in both reports' headers opens the panel with its settings at their defaults, the portfolio's without the three panel settings. Each changed setting survives a reload, a study link and that report's back link, and Reset restores the defaults. Starting from a portfolio with non-default settings (a study filter, a grouping with one group closed, and Custom cell display with a heatmap), Admin settings are changed on a study report, the study report is reloaded and its back link followed. The portfolio returns with its own settings unchanged and the new Admin settings, in both delivery modes (test).",
           "sha256": "3f47ca4aaa7b4b53bc00da980be7db30f6e78582b86cf07e147c6c723ec9c8e8",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.02",
           "text": "With Theme on Auto, both reports follow the operating system's light or dark setting. Light and Dark override it (test).",
           "sha256": "2010e7a48e14b629804e83df4cc40aa73816355378dc4b7aa573bb7bdba26c99",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.03",
           "text": "With Config set to open as a side panel, Config opens from the right edge at full height with the same controls as the popover. It's modal: focus moves into it, and neither Tab nor a click reaches the page behind it. It closes on Escape, on an outside click and with its close button, and focus returns to Config (test).",
           "sha256": "4d054fa9ed8f8120733b95e3d6c176bc564c28cffd28facbc26edf8be7b8bda5",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.04",
           "text": "With the legend on and a heatmap shown, a legend sits between the table and the status line, naming the measure and its four shades from lower to higher. With the legend off, or with no heatmap shown, there's no legend (test).",
           "sha256": "bb0b232018057b9a568fec1300f8b9ff5d11c6b982de80258da4be8a0af86bf5",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.05",
           "text": "In the dark theme, on both reports, measured against composited colours: text has at least 4.5:1 in the header, the table, Filters, Config (popover and side panel), the Admin panel, hovers, cards and, with Charts on, the open Charts panel; card, popover and side-panel borders have at least 3:1 against the page and against their own surface; bars have at least 3:1 against the card; cell text has at least 4.5:1 on each heat step; and each open chart's axis and legend text has at least 4.5:1 against the chart's surface (test).",
           "sha256": "9ab8d2c58a7dee91af254b05c98a7886dca05f104305dfd1b322f93d4dd63e3b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.06",
           "text": "A reviewer compares both reports in the dark theme with this issue's Scope and accepts them (visual comparison).",
           "sha256": "ad692c3bbf3c4688a26dacc2f94ee518a9b13bcb6034d2493efe2d6c2e071df8",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.07",
           "text": "Neither report shows a metric status tag, a \"Planned metric\" hover, muted values for planned metrics or status filter chips. An address's `statuses` parameter is ignored and removed, from a study report's address and back link too (test).",
           "sha256": "91c33e27bb458fc2abd7b0cad993e7833d96ab248d3bbb91a2872b90f5320a40",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.08",
           "text": "By default no card or panel on the study page has a Charts button or a chart panel. With Charts on, they show as #32 gives them (test).",
           "sha256": "c83464152bb23bf19b49240f79e5bf2200fe618e602820a7f20b82264a8766e9",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.09",
           "text": "By default every breakdown the study document's panels mark hidden is shown in its configured place, in any panel, as are the others; with Optional breakdowns Hidden, none of the hidden ones is shown, the others still are, and the address keeps the setting (test).",
           "sha256": "2a61491eb21a871abea8a8f027d883c0d164d6bf6da8c67ae5000661d2d2c286",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.10",
           "text": "On a study report, each layout setting's default is named for the layout the study document's panels give its panel; with a study's own panels setting another layout, the name follows it, and with two panels sharing that id it names the first one's, and a choice changes both. A study report whose panels have no Premature Deaths or Eligibility panel leaves out that setting, and one whose panels hide no breakdown leaves out Optional breakdowns; the portfolio leaves out all three. A panel setting in the address is kept on such a page and reaches its links (test).",
           "sha256": "610786452c68e0e9ddbe8bd3719a4e851f2a38bdefde2eccde3939e8d5592d81",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.11",
           "text": "By default no column heading in the portfolio's table shows a unit, in any Cell display, and a metric heading's hover shows the metric's glossary display rule. With Column units Shown, in Detailed each metric heading shows its unit under its abbreviation and each population heading n; Compact and Custom show none, Custom with only Numerator chosen included; the choice survives a reload (test).",
           "sha256": "6198546af80e54a75292b5cc7222176b7e0ebca65dd56b8ee5ff70ba13820bc0",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "46.12",
           "text": "Metric labels is Abbreviation by default. With Short name or Full name, each metric heading in Detailed and Custom, each of Compact's tile labels, each entry in Config's metric list, the headline of a value's or a tile's hover and the sort the status line names show the metric's short or full name from the catalog, or its abbreviation where it has none or an empty or blank one; Config never shows a name twice. Under every choice, each value's hover and each metric heading's hover show each of the metric's available, distinct names once: its full name, abbreviation and short name, a blank one left out and two that read the same but for their spaces shown once. Compact's tiles widen, no label is clipped, and every label sits below its band's title, a long one included; the choice survives a reload (test).",
           "sha256": "6dc8a2d4ec24e05d149f423fd97375e1384b7abb039c32c57c655227ba0509dd",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
@@ -1352,77 +1352,77 @@
           "text": "With the example configuration, and no reader's arrangement (#59), the study page shows the eight panels of Scope's table in that order, each with its metrics and each metric's widgets in the order given, its hidden breakdowns included, as Optional breakdowns shows them by default (#46) (test).",
           "sha256": "bec196b3004cbbcc0ca5fa2df4c09d9b4d169182106ae8f0ff20f52409f41537",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.02",
           "text": "A metric panel's header shows its title and the metric's value and n / N. A category panel's header shows its title, and each metric's block shows its name, value and n / N above its widgets (test).",
           "sha256": "baca9f8ebc73f5cc98a1225b50bb81dcdb7e5f26255c16fe53cc5a914360c846",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.03",
           "text": "In every panel, each flag bar's counts and each breakdown's values equal independent computations from the fixture's rows (test).",
           "sha256": "890a8101f196b3574a28685bf85dd98837e97257cc2775ee8314e26f00da6f86",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.04",
           "text": "A metric the portfolio hides has no block; a panel whose metrics are all hidden isn't shown; a category panel with one metric left still shows it under its own name (test).",
           "sha256": "a9ac4032527dc9ad71b2bedd9588d16b4c906054653bce2cc2968f4a7c0c227f",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.05",
           "text": "Each panel takes its configured layout: Side by side spans two columns, or one when the grid has one, and Stacked spans one. Every card has one height, and nothing is clipped (test).",
           "sha256": "dd1b63d7d6b6f3f246c8632137cc60e2f56fb6e52c85cb5a4534694272f18d72",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.06",
           "text": "A reviewer compares the example configuration's page, in both themes, with Scope's table and accepts it (visual comparison).",
           "sha256": "b1e7c968155f19719cf62699fbe573afe29617aa781a1f1cc8b75968879d866c",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.07",
           "text": "The study page renders the document's `panels` and `breakdowns`, with no built-in configuration behind them: a different set of panels, metrics and widgets, including a breakdown of a metric the example configuration doesn't have and an entry keyed by MetricID, renders as the document gives it, with the catalog's options applied over `breakdowns` (#12) (test).",
           "sha256": "240df7ca1f7e09cf79dfc66fbcc060721d122da42a450a898c52f4f03aa01339",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.08",
           "text": "The study document schema refuses a document without `panels` or `breakdowns`, or with either not in Scope's shape, and the report shows its error state (test).",
           "sha256": "5b25adfbd2e867173ba0085f0d73b1d2f05e5439af05c3f1b551ea142d518544",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.09",
           "text": "A well-formed configuration naming an unknown metric, an unknown breakdown, a metric with two `breakdowns` entries, a reserved widget type, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference (a hidden breakdown once Optional breakdowns shows it, #46), the notice lists every one, each panel keeps the widgets of its own entry, and every other widget draws (test).",
           "sha256": "14086eacc35469b97a04a495e986aa585f07f35d6ba4bd6eb0a119203ec08331",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.10",
           "text": "A study document's `panels` may include a summary table: it draws from that configuration, and one naming an unknown section, or whose rows give a different number of labels and categories, shows a placeholder saying so, which the notice lists (test).",
           "sha256": "b26a28a0c274ac78feb9ee4e13532db32cf9028cdcb4989daace54722e222d14",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.11",
           "text": "A hidden breakdown is on the page by default, in its configured place, in any panel; with the Admin panel's Optional breakdowns Hidden (#46), it isn't. A hidden breakdown's configuration problem is in the notice either way, and its placeholder shows only while Optional breakdowns is Shown (test).",
           "sha256": "d4c7a4083a0768aa235a305742239fb57e1a23e048ef2280f86c53ce6a42d921",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
