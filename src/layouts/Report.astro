@@ -11,7 +11,7 @@ interface Props {
   viz?: boolean;
 }
 const { page, title, viz = false } = Astro.props;
-const vendor = (file: string) => readFileSync(`public/vendor/gsm.viz-2.3.0/${file}`, 'utf8');
+const vendor = (file: string) => readFileSync(`public/vendor/gsm.viz-pr646-6167fea/${file}`, 'utf8');
 const vizCss = viz ? vendor('main.css') : '';
 const vizJs = viz ? vendor('index.js').replace(/<\/script/gi, '<\\/script') : '';
 const logo = `data:image/png;base64,${readFileSync('src/assets/gismo-logo.png').toString('base64')}`;

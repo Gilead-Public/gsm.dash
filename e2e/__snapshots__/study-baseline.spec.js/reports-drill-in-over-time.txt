@@ -1,5 +1,5 @@
 state: drill-in-over-time (reports)
-dom: sha256 7a8cb0701b585c82b43f843442bee40bc15f8ef14513df7cb069854f76a46d9a (64460 characters)
+dom: sha256 54925dc2005095884ce1b457a8e73b0e1c5092fec380f3b6933f335e674b2321 (64682 characters)
 tooltip: none
 drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   type undefined; labels: 2026-02-28 | 2026-03-31 | 2026-04-30 | 2026-05-31 | 2026-06-30
@@ -28,10 +28,10 @@ drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   dataset 7 boxplot "Site Distribution" visible; line none
       marks: backgroundColor=rgba(0,0,0,0.1) borderColor=rgba(0,0,0,0.1) borderWidth=1 pointStyle=rect ×5
       data: 0=-1.44 1=-0.84 10=1.52 11=1.62 12=1.81 13=1.97 14=2.15 15=0 16=0 2=-0.55 3=-0.45 4=-0.13 5=-0.06 6=-0.05 7=0.69 8=1.33 9=1.41; 0=-1.47 1=-1.44 10=1.29 11=1.4 12=1.4 13=1.98 14=2.18 15=0 16=2.26 2=-1.17 3=-1.1 4=-0.83 5=-0.58 6=0.15 7=0.57 8=0.61 9=0.89; 0=-2.06 1=-1.65 10=0.2 11=0.61 12=0.69 13=1.03 14=2.07 15=2.79 16=6.15 2=-1.5 3=-0.9 4=-0.83 5=-0.56 6=-0.34 7=-0.32 8=-0.18 9=0.01; 0=-2.17 1=-1.95 10=0.27 11=0.31 12=0.62 13=0.76 14=1.11 15=1.29 16=1.84 2=-1.9 3=-1.8 4=-1.5 5=-1.22 6=-0.58 7=-0.07 8=0.06 9=0.06; 0=-2.17 1=-2.09 10=-0.04 11=0.83 12=1.09 13=1.47 14=1.89 15=3.37 16=7.39 2=-1.69 3=-1.45 4=-1.11 5=-0.94 6=-0.69 7=-0.57 8=-0.42 9=-0.3
-  annotation 0: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-2 yMin=-2 label: 
-  annotation 1: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-1 yMin=-1 label: 
-  annotation 2: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=2 yMin=2 label: 
-  annotation 3: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=3 yMin=3 label: 
+  annotation 0: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-2 yMin=-2 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
+  annotation 1: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-1 yMin=-1 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
+  annotation 2: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=2 yMin=2 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
+  annotation 3: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=3 yMin=3 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
 cards:
   eligibility-status · Analysis_kri0014: breakdowns 2
   ineligibility-over-time · Analysis_kri0014: charts 1

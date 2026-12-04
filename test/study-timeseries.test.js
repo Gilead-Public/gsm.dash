@@ -61,7 +61,7 @@ describe('the study time-series widget (#17)', () => {
     expect(rows[1]).not.toBe(series[1]);
   });
 
-  it('plots, notes and lists every metric\'s rate as pooled n ÷ pooled d in percent, with no conversion (#17\'s contract)', () => {
+  it('plots, notes and lists every metric\'s rate as pooled n ÷ pooled d in percent, with no conversion, as the widget\'s contract gives it', () => {
     expect(PER_28D, 'the example catalog has a per-28-day site metric').toBeTruthy();
     const series = [{ ...row('2026-01-31', 10, 1400), MetricID: PER_28D.MetricID }];
     expect(chartRows(series)[0].Metric).toBe(10 / 1400);

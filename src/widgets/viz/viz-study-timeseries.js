@@ -26,12 +26,54 @@ export function seriesState(series) {
 export const chartRows = (series) => clone(series);
 
 /**
- * gsm.viz's timeSeries as a single study line: the study's rows selected, no site distribution.
+ * gsm.viz's timeSeries as a single study line in percent: the study's rows selected, no site distribution and no
+ * legend, styled by `theme` (#17).
  * @param {any} metric
  * @param {string} studyId
+ * @param {object | null} [theme]
  */
-export const chartOptions = (metric, studyId) =>
-  chartConfig(metric, { GroupLevel: 'Study', y: 'Metric', selectedGroupIDs: [studyId], distributionDisplay: 'none' });
+export const chartOptions = (metric, studyId, theme = null) =>
+  chartConfig(metric, { GroupLevel: 'Study', y: 'Metric', selectedGroupIDs: [studyId], distributionDisplay: 'none', displayLegend: false, metricFormat: '.1%', theme });
+
+/**
+ * The dashboard's colours and font where the chart draws, so it follows the light or dark theme (#17). Axis text is
+ * --ink-2, which has 4.5:1 on the card in both themes.
+ * @param {Element} el
+ */
+export function chartTheme(el) {
+  const css = getComputedStyle(el);
+  const v = (/** @type {string} */ name) => css.getPropertyValue(name).trim();
+  return {
+    lineColor: v('--accent'),
+    lineWidth: 2,
+    pointColor: v('--accent'),
+    pointRadius: 3,
+    textColor: v('--ink-2'),
+    gridColor: v('--line'),
+    fontFamily: css.fontFamily,
+    fontSize: 11,
+    titleFontSize: 11,
+    tooltip: { backgroundColor: v('--ink'), borderColor: v('--ink'), textColor: v('--bg') },
+    backgroundColor: 'transparent',
+  };
+}
+
+/**
+ * Calls `redraw` whenever the page's theme changes: the Admin panel's setting, or the system's under Auto. Returns what
+ * stops watching.
+ * @param {() => void} redraw
+ */
+function onThemeChange(redraw) {
+  if (typeof MutationObserver === 'undefined') return () => {};
+  const observer = new MutationObserver(redraw);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const scheme = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+  scheme?.addEventListener?.('change', redraw);
+  return () => {
+    observer.disconnect();
+    scheme?.removeEventListener?.('change', redraw);
+  };
+}
 
 
 /**
@@ -84,8 +126,33 @@ const subtitle = (metric) => `${metric.Numerator ?? 'Numerator'} ÷ ${metric.Den
  */
 const drawChart = (container, data, series, height) =>
   renderChart(container, { chartName: 'timeSeries', title: data.metric.Abbreviation, height, caption: false }, (box) =>
-    gsmVizApi().timeSeries(box, chartRows(series), chartOptions(data.metric, data.studyId), [], null, null),
+    gsmVizApi().timeSeries(box, chartRows(series), chartOptions(data.metric, data.studyId, chartTheme(box)), null, null, null),
   );
+
+/**
+ * Draws the chart, and draws it again whenever the theme changes. What it returns destroys the current chart and stops
+ * watching; its chart is null when gsm.viz can't draw it.
+ * @param {HTMLElement} container
+ * @param {{ studyId: string, metric: any }} data
+ * @param {SeriesRow[]} series
+ * @param {number} height
+ */
+function drawThemed(container, data, series, height) {
+  let current = drawChart(container, data, series, height);
+  if (!current.chart) return current;
+  const stop = onThemeChange(() => {
+    current.chart?.destroy?.();
+    current = drawChart(container, data, series, height);
+  });
+  return {
+    chart: {
+      destroy: () => {
+        stop();
+        current.chart?.destroy?.();
+      },
+    },
+  };
+}
 
 /**
  * Draws the series in its part: 240px tall in a Side by side panel, 190px in one column (Stacked, Bars, or a card of its
@@ -105,7 +172,7 @@ export function renderStudyTimeSeries(el, data, config = {}) {
     return {};
   }
   el.innerHTML = `<div class="ts-widget" data-state="chart">${headHtml(data.metric, config.title ?? '')}<div class="ts-chart"></div>${table}</div>`;
-  const drawn = drawChart(el.querySelector('.ts-chart'), data, series, config.height ?? (el.closest?.('.card.panel.wide') ? 240 : 190));
+  const drawn = drawThemed(el.querySelector('.ts-chart'), data, series, config.height ?? (el.closest?.('.card.panel.wide') ? 240 : 190));
   if (!drawn.chart) return drawn;
   el.querySelector('.ts-head').insertAdjacentHTML('beforeend', '<button type="button" class="ts-expand">Full chart ↗</button>');
   el.querySelector('.ts-expand').addEventListener('click', (/** @type {MouseEvent} */ e) =>
@@ -115,7 +182,7 @@ export function renderStudyTimeSeries(el, data, config = {}) {
       opener: /** @type {HTMLElement} */ (e.currentTarget),
       draw: (body) => {
         body.innerHTML = `<div class="ts-chart"></div>${table}`;
-        const { chart } = drawChart(/** @type {HTMLElement} */ (body.querySelector('.ts-chart')), data, series, fullHeight());
+        const { chart } = drawThemed(/** @type {HTMLElement} */ (body.querySelector('.ts-chart')), data, series, fullHeight());
         return () => chart?.destroy?.();
       },
     }),

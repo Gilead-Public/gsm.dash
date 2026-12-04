@@ -161,7 +161,7 @@ describe('the study page\'s cards (#12, #32)', () => {
     ]);
   });
 
-  it('a time series draws for a site-level proportion, shows why for an exposure metric, and isn\'t blocked by its metric\'s duplicate breakdown options (#17)', () => {
+  it('a time series draws for a site-level proportion, shows why for an exposure metric, and isn\'t blocked by its metric\'s duplicate breakdown options', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const exposure = metric('kri0001', { Abbreviation: 'AE', Metric: 'AE Reporting Rate', Display: 'per_28d' });
     const twice = { kri0014: EXAMPLE.breakdowns.kri0014, [ie.MetricID]: EXAMPLE.breakdowns.kri0014 };

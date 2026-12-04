@@ -3,6 +3,8 @@
 import { expect, readData, test } from './fixtures/app.js';
 import { card } from './fixtures/tiles.js';
 import { trackCharts } from './fixtures/charts.js';
+import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
+import { chooseAdmin } from './fixtures/controls.js';
 import { expectedSeries } from '../test/qual/study-series.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -30,6 +32,49 @@ const plotted = (page, id) =>
       const line = chart.data.datasets.find((/** @type {any} */ d) => d.purpose === 'highlight');
       return line.data.map((/** @type {any} */ p) => [p.x, p.y]);
     });
+
+/**
+ * The study line as Chart.js lays it out: each point's position and whether it is drawn, the axis's dates, and the plot
+ * area's top and bottom.
+ * @param {Page} page
+ * @param {string} id
+ */
+const lineLayout = (page, id) =>
+  card(page, id)
+    .locator('canvas')
+    .evaluate((c) => {
+      const chart = /** @type {any} */ (c).chart;
+      const line = chart.data.datasets.findIndex((/** @type {any} */ d) => d.purpose === 'highlight');
+      return {
+        points: chart.getDatasetMeta(line).data.map((/** @type {any} */ p) => ({ x: p.x, y: p.y, drawn: !p.skip })),
+        segments: chart.getDatasetMeta(line).dataset.segments.map((/** @type {any} */ s) => [s.start, s.end]),
+        dates: [...chart.data.labels],
+        top: chart.chartArea.top,
+        bottom: chart.chartArea.bottom,
+      };
+    });
+
+/**
+ * What the chart's hover shows with the pointer at (x, y) on its canvas, after it leaves the chart: its title and lines,
+ * or null when nothing is hovered.
+ * @param {Page} page
+ * @param {string} id
+ * @param {number} x
+ * @param {number} y
+ */
+const hoverAt = async (page, id, x, y) => {
+  const canvas = card(page, id).locator('canvas');
+  const box = /** @type {{ x: number, y: number }} */ (await canvas.boundingBox());
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.mouse.move(0, 0);
+  await frames();
+  await page.mouse.move(box.x + x, box.y + y);
+  await frames();
+  return canvas.evaluate((c) => {
+    const tip = /** @type {any} */ (c).chart.tooltip;
+    return tip.getActiveElements().length ? [...tip.title, ...tip.body.flatMap((/** @type {any} */ b) => b.lines)] : null;
+  });
+};
 
 /**
  * The accessible table's rows: snapshot, numerator, denominator, rate.
@@ -63,7 +108,7 @@ test('17.01: the chart plots the study rate at every snapshot, equal to an indep
   }
 });
 
-test('17.03: no usable rate shows a note and no chart; a single snapshot shows a note with its value; a snapshot without results keeps its date, with "—" in the table; a missing or exposure metric shows the placeholder of #12 (#17)', async ({ app, page }) => {
+test('17.03: no usable rate shows a note and no chart; a single snapshot shows a note with its value; a snapshot without results keeps its date, with "—" in the table; a missing or exposure metric shows its placeholder (#17)', async ({ app, page }) => {
   const zeroDenominators = (/** @type {any} */ doc) => {
     for (const snap of doc.snapshots) for (const r of snap.results) if (r.MetricID === IE.MetricID && r.GroupLevel === 'Site') r.Denominator = 0;
   };
@@ -291,7 +336,7 @@ test('17.07: on a short screen the Full chart dialog fits the viewport, its char
   }
 });
 
-test('17.07: Full chart is offered only once the chart has drawn: a chart that can\'t draw keeps its placeholder and no link (#17)', async ({ app, page }) => {
+test('17.07: Full chart is offered only once the chart has drawn: a chart that can\'t draw keeps its placeholder and no link, the placeholder\'s text at least 4.5:1 in the light and dark themes (#17)', async ({ app, page }) => {
   await page.addInitScript(() => {
     /** @type {any} */
     let api;
@@ -310,4 +355,120 @@ test('17.07: Full chart is offered only once the chart has drawn: a chart that c
   await expect(card(page, SERIES).locator('.viz-placeholder'), 'the adapter\'s placeholder').toBeVisible();
   await expect(card(page, SERIES).locator('.ts-expand'), 'no Full chart link').toHaveCount(0);
   await expect(card(page, SERIES).locator('.sub-h'), 'the heading stays').toHaveText('Ineligibility Over Time');
+  for (const theme of ['light', 'dark']) {
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, `#theme=${theme}`);
+    await expect(card(page, SERIES).locator('.viz-placeholder')).toBeVisible();
+    expect((await contrastFailures(page, `.panel-part[data-card="${SERIES}"] .viz-placeholder`)).filter((f) => f.startsWith('text ')), `${theme}: the placeholder's text`).toEqual([]);
+  }
+});
+
+test('17.03: in one chart, a snapshot without results and one with a pooled denominator of 0 keep their dates as gaps, with no point and nothing to hover, beside usable points, while a rate of 0% is a point with its hover (#17)', async ({ app, page }) => {
+  const [noResults, zeroDenominator, zeroRate] = study.snapshots.slice(1, 4);
+  await app.openReport(study.StudyID, {
+    document: (/** @type {any} */ doc) => {
+      for (const snap of doc.snapshots) {
+        const site = (/** @type {any} */ r) => r.MetricID === IE.MetricID && r.GroupLevel === 'Site';
+        if (snap.SnapshotDate === noResults) snap.results = snap.results.filter((/** @type {any} */ r) => !site(r));
+        for (const r of snap.results.filter(site)) {
+          if (snap.SnapshotDate === zeroDenominator) r.Denominator = 0;
+          if (snap.SnapshotDate === zeroRate) r.Numerator = 0;
+        }
+      }
+    },
+  });
+  await card(page, SERIES).locator('canvas').waitFor();
+  const { points, dates, bottom, segments } = await lineLayout(page, SERIES);
+  expect(dates, 'every date on the axis').toEqual(study.snapshots);
+  const usable = study.snapshots.map((d) => d !== noResults && d !== zeroDenominator);
+  expect(points.map((p) => p.drawn), 'a gap at each unusable rate, a point at every other').toEqual(usable);
+  /** @type {number[][]} */
+  const runs = [];
+  usable.forEach((u, i) => {
+    if (!u) return;
+    const run = runs.at(-1);
+    if (run && run[1] === i - 1) run[1] = i;
+    else runs.push([i, i]);
+  });
+  expect(segments, 'the line stops before each gap and starts again after it').toEqual(runs);
+  for (const gap of [noResults, zeroDenominator]) {
+    const at = points[study.snapshots.indexOf(gap)];
+    expect(await hoverAt(page, SERIES, at.x, bottom), `${gap}: nothing to hover where 0% would be`).toBeNull();
+  }
+  const zero = points[study.snapshots.indexOf(zeroRate)];
+  expect(zero.y, '0% at the foot of the axis').toBeCloseTo(bottom, 0);
+  expect((await hoverAt(page, SERIES, zero.x, zero.y))?.slice(0, 3), '0%: a point with its hover').toEqual([`Study ${study.StudyID} on ${zeroRate}`, `${IE.Metric}: 0.0%`, `${IE.Numerator}: 0`]);
+  expect((await tableRows(page, SERIES)).find((r) => r[0] === zeroDenominator)?.[3], 'the table gives the 0-denominator snapshot no rate').toBe('—');
+});
+
+test('17.06: the chart draws the study line and its points only, the rate in %, with no distribution overlay and no legend, so no flag entry; each point\'s hover gives its snapshot date, the rate, ineligible and enrolled, as an independent recount gives them (#17)', async ({ app, page }) => {
+  await app.openStudy(study.StudyID);
+  const canvas = card(page, SERIES).locator('canvas');
+  await canvas.waitFor();
+  const drawn = await canvas.evaluate((c) => {
+    const chart = /** @type {any} */ (c).chart;
+    return {
+      legend: chart.options.plugins.legend.display,
+      withData: chart.data.datasets.filter((/** @type {any} */ d) => d.data.length).map((/** @type {any} */ d) => d.purpose ?? d.label),
+      ticks: chart.scales.y.ticks.map((/** @type {any} */ t) => t.label),
+    };
+  });
+  expect(drawn.legend, 'no legend').toBe(false);
+  expect(drawn.withData, 'the study line alone: no distribution and no flagged points').toEqual(['highlight']);
+  expect(drawn.ticks.every((t) => /^\d+\.\d%$/.test(t)), `the rate in %: ${drawn.ticks.join(' ')}`).toBe(true);
+  const want = expectedSeries(snapshotsOf(study), study.StudyID, IE.MetricID);
+  const { points } = await lineLayout(page, SERIES);
+  expect(points.length, 'a point per snapshot').toBe(want.length);
+  for (const [i, r] of want.entries()) {
+    expect(await hoverAt(page, SERIES, points[i].x, points[i].y), r.SnapshotDate).toEqual([
+      `Study ${study.StudyID} on ${r.SnapshotDate}`,
+      `${IE.Metric}: ${pct(/** @type {number} */ (r.Metric))}`,
+      `${IE.Numerator}: ${int(/** @type {number} */ (r.Numerator))}`,
+      `${IE.Denominator}: ${int(/** @type {number} */ (r.Denominator))}`,
+    ]);
+  }
+});
+
+test('17.06: the chart takes the dashboard\'s colours and font in the light and dark themes, its axis text at least 4.5:1 on its card, and is drawn again in the new theme when the system\'s changes under Auto or the Admin panel changes it (#17)', async ({ app, page }) => {
+  await page.addInitScript(trackCharts);
+  const tokens = () =>
+    card(page, SERIES)
+      .locator('.ts-chart')
+      .evaluate((e) => {
+        const css = getComputedStyle(e);
+        const v = (/** @type {string} */ name) => css.getPropertyValue(name).trim();
+        return { line: v('--accent'), text: v('--ink-2'), grid: v('--line'), tip: v('--ink'), tipText: v('--bg'), font: css.fontFamily };
+      });
+  const styled = () =>
+    card(page, SERIES)
+      .locator('canvas')
+      .evaluate((c) => {
+        const chart = /** @type {any} */ (c).chart;
+        const o = chart.options;
+        const meta = chart.getDatasetMeta(chart.data.datasets.findIndex((/** @type {any} */ d) => d.purpose === 'highlight'));
+        return { line: meta.dataset.options.borderColor, points: [...new Set(meta.data.map((/** @type {any} */ p) => p.options.backgroundColor))].join(), text: [o.scales.x.ticks.color, o.scales.y.ticks.color], grid: o.scales.y.grid.color, tip: o.plugins.tooltip.backgroundColor, tipText: o.plugins.tooltip.bodyColor, font: o.scales.y.ticks.font?.family };
+      });
+  const expected = (/** @type {Awaited<ReturnType<typeof tokens>>} */ t) => ({ line: t.line, points: t.line, text: [t.text, t.text], grid: t.grid, tip: t.tip, tipText: t.tipText, font: t.font });
+  const live = () => page.evaluate(() => /** @type {any} */ (window).__liveCharts());
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await app.openStudy(study.StudyID);
+  await card(page, SERIES).locator('canvas').waitFor();
+  const light = await tokens();
+  expect(await styled(), 'Auto, a light system').toEqual(expected(light));
+  const lightText = await chartTextFailures(page);
+  expect([lightText.checked > 0, lightText.failures], 'light: axis text').toEqual([true, []]);
+
+  const charts = await live();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const dark = await tokens();
+  expect(dark.line, 'the themes differ').not.toBe(light.line);
+  await expect.poll(styled, 'Auto, the system turned dark: drawn again in dark').toEqual(expected(dark));
+  expect(await live(), 'the light chart destroyed').toBe(charts);
+  const darkText = await chartTextFailures(page);
+  expect([darkText.checked > 0, darkText.failures], 'dark: axis text').toEqual([true, []]);
+
+  await chooseAdmin(page, 'theme', 'light');
+  await expect.poll(styled, 'the Admin panel\'s Light: drawn again in light').toEqual(expected(light));
+  expect(await live(), 'still one chart').toBe(charts);
 });

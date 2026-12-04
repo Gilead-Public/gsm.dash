@@ -1,4 +1,4 @@
-// Adapter between the widget framework and gsm.viz 2.3.0 (vendored IIFE,
+// Adapter between the widget framework and the vendored gsm.viz (an IIFE,
 // API at window.gsmViz.default). Charts stay in gsm.viz; this file only
 // translates contract data into gsm.viz's argument conventions and guards
 // the call so a chart that can't run in widget mode degrades to a visible
