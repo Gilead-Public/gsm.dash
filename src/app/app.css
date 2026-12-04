@@ -187,6 +187,12 @@ header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-
 @keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
 .drawer-close { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 18px; line-height: 1; padding: 4px 9px; background: none; border: 1px solid var(--line-2); border-radius: 6px; color: var(--ink-2); cursor: pointer; }
 .drawer-close:hover { color: var(--accent); border-color: var(--accent); }
+/* The study page's Config (#59): one list of its panels, each its title, then its metrics' abbreviations. */
+.config-pop.cards-pop { width: min(360px, calc(100vw - 32px)); grid-template-columns: minmax(0, 1fr); }
+.config-pop.cards-pop.drawer { width: min(360px, 92vw); }
+.metric-opt.card-opt { grid-template-columns: auto minmax(0, 1fr) auto; }
+.card-opt .mname { white-space: normal; overflow: visible; color: var(--ink); }
+.card-opt .mono { font-size: 11px; color: var(--ink-3); }
 /* The Admin panel (#46), a demo tool. */
 .hbtn[data-open="admin"]::after { content: "▾"; font-size: 10px; opacity: 0.7; }
 .admin-pop { width: 300px; display: flex; flex-direction: column; gap: 12px; }

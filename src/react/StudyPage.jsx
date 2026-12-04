@@ -1,5 +1,5 @@
 // @ts-check
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { attachHoverTooltip, metricTip } from '../app/tooltip.js';
 import { cardValue, cardValueTip } from '../app/card-value.js';
 import { esc } from '../util/format.js';
@@ -8,6 +8,8 @@ import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
 import { arrangePanels, studyCards, withoutOptional } from '../app/study-cards.js';
 import { ADMIN_LAYOUTS } from '../app/admin-settings.js';
+import { inPanelOrder, withoutPanels } from '../app/card-arrangement.js';
+import { panelKeys } from '../app/panel-widgets.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
 
@@ -15,6 +17,14 @@ import { Widget } from './Widget.jsx';
 // (#48); and, with Charts on (#46), a drill-in panel of gsm.viz charts under a metric's panel.
 
 const PARAMS = ['therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
+
+/** A Bars card's options, one object per card, so its widget redraws only when the card does. */
+const barred = new WeakMap();
+/** @param {any} card */
+const barConfig = (card) => {
+  if (!barred.has(card)) barred.set(card, { ...card.config, bar: true });
+  return barred.get(card);
+};
 
 /** The grid width and page state each grid's shared card height was found for. */
 const fitScopes = new WeakMap();
@@ -97,11 +107,12 @@ function ConfigNotice({ problems }) {
 }
 
 /**
- * @param {{ store: any, studyId: string, back: string | null, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean }} props `back` is the portfolio's address, with the
+ * @param {{ store: any, studyId: string, back: string | null, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean, arrangement?: import('../app/card-arrangement.js').Arrangement | null }} props `back` is the portfolio's address, with the
  *   view it was left in, or null when no portfolio report sits beside the study's (#54); `combine` keeps a panel's
- *   metrics together (#32); `layouts` holds the Admin panel's layout overrides by setting (#46).
+ *   metrics together (#32); `layouts` holds the Admin panel's layout overrides by setting (#46); `arrangement` is the
+ *   reader's order of the panels and the ones hidden (#59), which leave no card under Show more.
  */
-export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false }) {
+export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false, arrangement = null }) {
   const version = useStore(store);
   const root = useRef(/** @type {HTMLDivElement | null} */ (null));
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -119,8 +130,14 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const asOf = store.state.asOf;
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}`;
+  // A move changes no card's size, so only the hidden panels are part of the state (#59).
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}|${arrangement?.hidden.join(',')}`;
   committing.current = true;
+  // Built once per store change, so a reader's arrangement reorders the same cards and their widgets keep their draws.
+  const configured = useMemo(
+    () => studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels: store.panels ?? [], breakdowns: store.breakdowns ?? {} }),
+    [store, version],
+  );
 
   // A widget redrawn on its own, or a grid that changes width, may change the height the cards need. Within the page's
   // own render, the cards are measured once all of them are drawn.
@@ -149,13 +166,14 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const detail = store.state.detail;
   const panels = store.panels ?? [];
   const breakdowns = store.breakdowns ?? {};
-  const configured = studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels, breakdowns });
-  const cards = optional ? configured : withoutOptional(configured);
+  const keys = panelKeys(panels);
+  const cards = withoutPanels(optional ? configured : withoutOptional(configured), keys, arrangement?.hidden ?? []);
   const hidden = cards.filter((c) => c.hidden);
-  const items = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
+  const arranged = arrangePanels(expanded ? cards : cards.filter((c) => !c.hidden), panels, {
     layouts: Object.fromEntries(Object.entries(ADMIN_LAYOUTS).map(([setting, id]) => [id, layouts[setting] === 'auto' ? undefined : layouts[setting]])),
     combine,
   });
+  const items = arrangement ? inPanelOrder(arranged, arrangement.order) : arranged;
   const shared = { store, studyId, version, charts };
   const params = PARAMS.filter((p) => study.params[p] != null);
 
@@ -185,8 +203,11 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
       <div className="tiles cards" ref={grid}>
         {items.map((item, i) => {
           const opened = charts ? item.blocks.flatMap((b) => b.cards).find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
+          // Keyed by its panel and its own id, as a tuple, so a reader's move reorders the cards and each keeps its state
+          // (#59). Items alike in both come from one panel, in its order, which a move never changes.
+          const seen = items.slice(0, i).filter((o) => o.panel === item.panel && o.id === item.id).length;
           return (
-            <Fragment key={`${i}:${item.id}`}>
+            <Fragment key={JSON.stringify([item.panel, item.id, seen])}>
               <Panel item={item} opened={opened} {...shared} />
               {opened ? <DetailPanel metric={opened.metric} store={store} studyId={studyId} version={version} /> : null}
             </Fragment>
@@ -323,7 +344,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
           className="part-body"
           def={card.def}
           metricId={card.metric.MetricID}
-          config={item.bars && card.spec.bar ? { ...card.config, bar: true } : card.config}
+          config={item.bars && card.spec.bar ? barConfig(card) : card.config}
           store={store}
           studyId={studyId}
           version={version}
@@ -341,6 +362,7 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
     <div
       className={`tile card panel${item.wide ? ' wide' : ''}${single ? '' : ' category'}`}
       data-panel={item.id}
+      data-entry={item.panel}
       data-layout={item.layout}
       data-columns={single ? single.cards.filter((c) => !c.kri && c.spec.type !== 'table').length : undefined}
       data-metric-id={single?.metric?.MetricID}

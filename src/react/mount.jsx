@@ -1,8 +1,11 @@
 // @ts-check
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { applyAdmin, readAdmin, writeAdmin } from '../app/admin-settings.js';
+import { arrangementKey, arrangementParams, configured, readArrangement, withArrangement, withoutArrangement } from '../app/card-arrangement.js';
+import { panelKeys } from '../app/panel-widgets.js';
+import { attachHoverTooltip } from '../app/tooltip.js';
 import { PortfolioStore, currentParams } from '../data/store.js';
 import { browserStorage, openingParams, readView, viewKey, viewParams, writeView } from '../app/saved-view.js';
 import '../widgets/index.js';
@@ -10,7 +13,7 @@ import { readPortfolioDocument, readStudyDocument } from './document.js';
 import { ErrorState } from './ErrorState.jsx';
 import { StudyPage } from './StudyPage.jsx';
 import { PortfolioPage } from './PortfolioPage.jsx';
-import { AdminMenu } from './AdminPanel.jsx';
+import { StudyControls } from './StudyControls.jsx';
 
 /** @param {import('./document.js').StudyDocument} doc */
 function storeFor(doc) {
@@ -59,23 +62,46 @@ const writeHash = (params) => {
 };
 
 /**
- * A study report and its Admin menu (#46). An Admin change rewrites only the Admin settings in the address, keeping the
- * portfolio's view it arrived with, so the back link, built from the current address, carries both.
- * @param {{ store: PortfolioStore, studyId: string, portfolio: boolean }} props
+ * Keeps a study's arrangement of its cards (#59) in the browser, or forgets it when it is the configured one.
+ * @param {string} studyId
+ * @param {import('../app/card-arrangement.js').Arrangement} arrangement
+ * @param {string[]} keys
  */
-function StudyReport({ store, studyId, portfolio }) {
+const keepArrangement = (studyId, arrangement, keys) => writeView(browserStorage(), arrangementKey(location.pathname, studyId), arrangementParams(arrangement, keys), '');
+
+/**
+ * A study report and its header controls (#24, #46, #59). An Admin change rewrites only the Admin settings in the
+ * address, and an arrangement change only `cardorder` and `cardhide`, keeping the portfolio's view it arrived with, so
+ * the back link, built from the current address without the arrangement, carries the view and the Admin settings.
+ * @param {{ store: PortfolioStore, studyId: string, portfolio: boolean, keys: string[], opening: import('../app/card-arrangement.js').Arrangement }} props
+ */
+function StudyReport({ store, studyId, portfolio, keys, opening }) {
   const [admin, setAdmin] = useState(() => readAdmin(hashParams()));
+  const [arrangement, setArrangement] = useState(opening);
   const change = (/** @type {string} */ key, /** @type {string} */ value) => {
     const next = { ...admin, [key]: value };
     writeHash(writeAdmin(hashParams(), next));
     applyAdmin(next);
     setAdmin(next);
   };
+  const arrange = (/** @type {import('../app/card-arrangement.js').Arrangement} */ next) => {
+    writeHash(withArrangement(hashParams(), next, keys));
+    keepArrangement(studyId, next, keys);
+    setArrangement(next);
+  };
   const host = document.getElementById('header-controls');
+  useEffect(() => {
+    if (host) attachHoverTooltip(host);
+  }, [host]);
+  const view = withoutArrangement(hashParams()).toString();
   return (
     <>
-      {host && createPortal(<AdminMenu admin={admin} onChange={change} panels={store.panels} />, host)}
-      <StudyPage store={store} studyId={studyId} back={portfolio ? `./portfolio.html${location.hash}` : null} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} />
+      {host &&
+        createPortal(
+          <StudyControls admin={admin} onAdmin={change} panels={store.panels ?? []} keys={keys} catalog={[...store.metrics, ...store.inactiveMetrics]} arrangement={arrangement} onArrange={arrange} />,
+          host,
+        )}
+      <StudyPage store={store} studyId={studyId} back={portfolio ? `./portfolio.html${view ? `#${view}` : ''}` : null} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} arrangement={arrangement} />
     </>
   );
 }
@@ -109,9 +135,13 @@ export function mount(el) {
   const store = storeFor(doc);
   document.title = `${StudyID} · ${title}`;
   // The portfolio's view rides on in the address and the back link, in its current form (#46, #47); with none in the
-  // address, the view saved in the browser.
+  // address, the view saved in the browser. So does the study's own arrangement (#59), saved per study.
   const current = currentParams(openingParams(hashParams(), savedView(), currentParams));
-  if (current.toString() !== hashParams().toString()) writeHash(current);
+  const keys = panelKeys(store.panels ?? []);
+  const arrangement = readArrangement(current, keys) ?? readArrangement(readView(browserStorage(), arrangementKey(location.pathname, StudyID)), keys) ?? configured(keys);
+  const opening = withArrangement(current, arrangement, keys);
+  if (opening.toString() !== hashParams().toString()) writeHash(opening);
+  keepArrangement(StudyID, arrangement, keys);
   store.applyMetricParams(current);
-  root.render(<StudyReport store={store} studyId={StudyID} portfolio={doc.portfolio !== false} />);
+  root.render(<StudyReport store={store} studyId={StudyID} portfolio={doc.portfolio !== false} keys={keys} opening={arrangement} />);
 }
