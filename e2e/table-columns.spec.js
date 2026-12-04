@@ -290,24 +290,65 @@ test('in Compact, each band\'s label sits at the top of the header, level with P
   }
 });
 
-test('21.06: in Detailed each metric column is 104px wide whatever its label or value, a long label wrapping onto more lines, a band shown in part included, a long value wrapping between its count and percentage, and a count too long on its own breaking; in Custom each is at least that wide; and the table is only as wide as its columns, so a few metrics don\'t stretch across the page (#21)', async ({ app, page }) => {
+test('21.06: in Detailed each metric column is only as wide as its heading and values need, up to 104px, at 1440 and 1000px, never breaking a word or number that fits and never widened by a band title, a table too wide for the window scrolling in its own frame, a longer label wrapping onto more lines, a band shown in part and an oversized band title included, a long value wrapping between its count and percentage, and a word or count too long on its own breaking; and the table is only as wide as its columns, so a few metrics don\'t stretch across the page (#21)', async ({ app, page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   /** Each metric column's width, its padding included, and its heading's height. */
   const columns = () =>
     page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els) => els.map((e) => ({ width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height })));
+  /** The words and numbers in the band titles, metric headings and Detailed cells that the browser broke across lines. */
+  const broken = () =>
+    page.locator('.portfolio-table th.bandh.open, .portfolio-table th.metric, .portfolio-table td.metric').evaluateAll((cells) =>
+      cells.flatMap((cell) => {
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        const out = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent ?? '';
+          // A line may break after a hyphen, so each part up to one is a word of its own.
+          for (const m of text.matchAll(/[^\s-]+-?/g)) {
+            const range = document.createRange();
+            range.setStart(node, m.index ?? 0);
+            range.setEnd(node, (m.index ?? 0) + m[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(m[0]);
+          }
+        }
+        return out;
+      }),
+    );
   const groups = readData('config.json').groups;
   const few = groups.slice(2).flatMap((/** @type {{ metrics: string[] }} */ g) => g.metrics).map((/** @type {string} */ id) => `hide=${id}`).join('&');
   for (const labels of ['abbr', 'short', 'full']) {
-    await page.goto('about:blank');
-    await app.open(`#view=detailed&labels=${labels}`);
-    const seen = await columns();
-    expect(seen.length, labels).toBeGreaterThan(10);
-    for (const [i, c] of seen.entries()) expect(Math.abs(c.width - 104), `${labels}: column ${i + 1}`).toBeLessThanOrEqual(1);
-    if (labels === 'full') expect(Math.max(...seen.map((c) => c.height)), 'full names wrap onto more lines').toBeGreaterThan(50);
-    await chooseView(page, 'custom');
-    for (const button of ['num', 'den', 'trend']) await control(page, `button[data-show="${button}"]`).click();
-    for (const [i, c] of (await columns()).entries()) expect(c.width, `${labels}, Custom: column ${i + 1}`).toBeGreaterThanOrEqual(103);
+    for (const width of [1440, 1000]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('about:blank');
+      await app.open(`#view=detailed&labels=${labels}`);
+      const seen = await columns();
+      expect(seen.length, labels).toBeGreaterThan(10);
+      for (const [i, c] of seen.entries()) expect(c.width, `${labels}, ${width}px: column ${i + 1}`).toBeLessThanOrEqual(105);
+      if (labels === 'abbr') expect(Math.min(...seen.map((c) => c.width)), `${labels}, ${width}px: a column as narrow as it needs`).toBeLessThan(70);
+      if (labels === 'full') expect(Math.max(...seen.map((c) => c.height)), 'full names wrap onto more lines').toBeGreaterThan(50);
+      expect(await broken(), `${labels}, ${width}px: no word or number broken`).toEqual([]);
+      if (width === 1000) {
+        // Too wide for the window, the table scrolls in its own frame, far enough to show its last metric; the page doesn't.
+        const scroll = await page.locator('.portfolio-table .tblwrap').evaluate((wrap) => {
+          const overflows = wrap.scrollWidth > wrap.clientWidth + 1;
+          // Script can scroll a clipped frame too; a reader only one that scrolls.
+          const scrollable = ['auto', 'scroll'].includes(getComputedStyle(wrap).overflowX);
+          wrap.scrollLeft = wrap.scrollWidth;
+          const frame = wrap.getBoundingClientRect();
+          const last = /** @type {Element} */ ([...wrap.querySelectorAll('th.metric')].at(-1)).getBoundingClientRect();
+          const page = /** @type {Element} */ (document.scrollingElement);
+          return { overflows, scrollable, lastShown: last.left >= frame.left - 1 && last.right <= frame.right + 1, pageScrolls: page.scrollWidth > page.clientWidth + 1 };
+        });
+        expect(scroll, `${labels}: the table scrolls to its last metric`).toEqual({ overflows: true, scrollable: true, lastShown: true, pageScrolls: false });
+      }
+      // A band's title wraps rather than widen its columns past what their headings and values need.
+      const style = await page.addStyleTag({ content: '.portfolio-table th.bandh.open .btitle { display: none; }' });
+      const without = await columns();
+      await style.evaluate((el) => /** @type {Element} */ (el).remove());
+      expect(seen.map((c) => Math.round(c.width)), `${labels}, ${width}px: the same widths without the band titles`).toEqual(without.map((c) => Math.round(c.width)));
+    }
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
   // A band with one of its metrics shown, its title over one column, and a name with a word longer than a column.
   const band = groups.find((/** @type {{ name: string, metrics: string[] }} */ g) => g.name === 'Eligibility & integrity');
   const [keep, ...drop] = band.metrics;
@@ -318,15 +359,29 @@ test('21.06: in Detailed each metric column is 104px wide whatever its label or 
       portfolio: (/** @type {any} */ p) => void (p.metrics.find((/** @type {any} */ m) => m.MetricID === keep).ShortName = LONG),
     });
     const th = page.locator(`.portfolio-table thead tr.cols th[data-sort="${keep}"]`);
-    expect(Math.abs(/** @type {any} */ (await th.boundingBox()).width - 104), `${labels}: a band shown in part keeps its column 104px`).toBeLessThanOrEqual(1);
+    expect(/** @type {any} */ (await th.boundingBox()).width, `${labels}: a band shown in part keeps its column at most 104px`).toBeLessThanOrEqual(105);
     const spill = await page.locator('.portfolio-table thead th.bandh, .portfolio-table thead th.metric').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
     expect(spill, `${labels}: no heading or band title spills out of its cell`).toEqual([]);
-    for (const [i, c] of (await columns()).entries()) expect(Math.abs(c.width - 104), `${labels}, a band shown in part: column ${i + 1}`).toBeLessThanOrEqual(1);
+    for (const [i, c] of (await columns()).entries()) expect(c.width, `${labels}, a band shown in part: column ${i + 1}`).toBeLessThanOrEqual(105);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 
+  // A band over one column whose title is a word longer than 104px: it breaks within the cap.
+  const LONG_BAND = 'Eligibilityandintegritywithoutanyspace';
+  for (const labels of ['abbr', 'full']) {
+    await page.goto('about:blank');
+    await app.open(`#view=detailed&labels=${labels}&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`, {
+      config: (/** @type {any} */ c) => void (c.groups.find((/** @type {{ name: string }} */ g) => g.name === band.name).name = LONG_BAND),
+    });
+    const title = page.locator(`.portfolio-table thead th.bandh.open[data-band="${LONG_BAND}"]`);
+    const seen = await title.evaluate((th) => ({ spans: th.getAttribute('colspan'), lines: new Set([...(/** @type {Element} */ (th.querySelector('.btitle'))).getClientRects()].map((r) => Math.round(r.top))).size, spill: th.scrollWidth > th.clientWidth + 1 }));
+    expect(seen, `${labels}: an oversized band title over one column`).toEqual({ spans: '1', lines: 1, spill: false });
+    expect(await title.evaluate((th) => { const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (th.querySelector('.btitle'))); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }), `${labels}: it wraps`).toBeGreaterThan(1);
+    expect(/** @type {any} */ (await page.locator(`.portfolio-table thead tr.cols th[data-sort="${keep}"]`).boundingBox()).width, `${labels}: its column stays within 104px`).toBeLessThanOrEqual(105);
+  }
+
   // Values too long for a column, as a study's latest: one wraps between its count and its percentage; a count too
-  // long on its own breaks too. The column keeps its width either way.
+  // long on its own breaks too. The column stays within 104px either way.
   const sdsc = 'Analysis_kri0006';
   for (const [n, text] of /** @type {Array<[number, string]>} */ ([[1234567, '1,234,567 (100.0%)'], [123456789012345, '123,456,789,012,345 (100.0%)']])) {
     await page.goto('about:blank');
@@ -340,8 +395,8 @@ test('21.06: in Detailed each metric column is 104px wide whatever its label or 
     const column = await page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els, id) => els.findIndex((e) => e.getAttribute('data-sort') === id), sdsc);
     const big = page.locator(`.portfolio-table tbody tr.study[data-hl="${studies[0].StudyID}"] td.metric`).nth(column);
     expect((await big.innerText()).replace(/\s+/g, ''), `${text}: the whole value`).toBe(text.replace(/\s+/g, ''));
-    expect(Math.abs(/** @type {any} */ (await big.boundingBox()).width - 104), `${text}: its column stays 104px`).toBeLessThanOrEqual(1);
-    for (const [i, c] of (await columns()).entries()) expect(Math.abs(c.width - 104), `${text}: column ${i + 1}`).toBeLessThanOrEqual(1);
+    expect(/** @type {any} */ (await big.boundingBox()).width, `${text}: its column stays within 104px`).toBeLessThanOrEqual(105);
+    for (const [i, c] of (await columns()).entries()) expect(c.width, `${text}: column ${i + 1}`).toBeLessThanOrEqual(105);
     const lines = await big.evaluate((td) => {
       const main = /** @type {Element} */ (td.querySelector('.cell-main'));
       const count = document.createRange();
