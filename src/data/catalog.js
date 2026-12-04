@@ -25,3 +25,18 @@ export function groupAsConfigured(metrics, groups) {
   if (rest.length) out.push({ category: OTHER_CATEGORY, metrics: rest });
   return out.filter((g) => g.metrics.length);
 }
+
+/**
+ * Groups in a reader's order (#56): each group's metrics in the order `order` names them, then the rest in their
+ * configured order; the groups by their first named metric, then the rest in their configured order. No metric changes
+ * group.
+ * @param {Array<{ category: string, metrics: any[] }>} groups
+ * @param {string[]} order MetricIDs.
+ */
+export function inOrder(groups, order) {
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const at = (/** @type {any} */ m) => rank.get(m.MetricID) ?? order.length;
+  const sorted = groups.map((g) => ({ ...g, metrics: [...g.metrics].sort((a, b) => at(a) - at(b)) }));
+  const first = (/** @type {{ metrics: any[] }} */ g) => (g.metrics.length ? at(g.metrics[0]) : order.length);
+  return sorted.sort((a, b) => first(a) - first(b));
+}

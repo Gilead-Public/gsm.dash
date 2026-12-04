@@ -162,3 +162,96 @@ describe('the configured note', () => {
     expect(s.programParams().toString()).toBe('');
   });
 });
+
+describe("a reader's metric order", () => {
+  const portfolio = generatePortfolio();
+  const groups = [
+    { name: 'A', metrics: ['Analysis_kri0012', 'Analysis_kri0006', 'Analysis_ctq0001'] },
+    { name: 'B', metrics: ['Analysis_kri0004', 'Analysis_kri0003'] },
+    { name: 'C', metrics: ['Analysis_kri0001'] },
+  ];
+  const make = (/** @type {object} */ config = { groups }) => new PortfolioStore({ ...portfolio, config });
+  const bands = (/** @type {PortfolioStore} */ s, metrics = s.supportedMetrics()) =>
+    s.metricCategories(metrics).map((g) => `${g.category}: ${g.metrics.map((m) => m.MetricID.replace('Analysis_', '')).join(' ')}`);
+  const configured = bands(make());
+
+  it('56.01: a metric moves within its group and a group moves with its metrics; the table and Config follow (#56)', () => {
+    const s = make();
+    s.moveMetric('Analysis_ctq0001', 0);
+    s.moveGroup('B', 0);
+    expect(bands(s).slice(0, 3)).toEqual(['B: kri0004 kri0003', 'A: ctq0001 kri0012 kri0006', 'C: kri0001']);
+    s.toggleMetric('Analysis_kri0012');
+    s.toggleMetric('Analysis_kri0001');
+    expect(bands(s, s.visibleMetrics()).slice(0, 2), 'the bands the table shows').toEqual(['B: kri0004 kri0003', 'A: ctq0001 kri0006']);
+    s.moveMetric('Analysis_kri0012', 2);
+    expect(bands(s)[1], 'a hidden metric moves too').toBe('A: ctq0001 kri0006 kri0012');
+    s.moveGroup('C', 0);
+    expect(bands(s)[0], 'and a hidden group').toBe('C: kri0001');
+  });
+
+  it('56.01: "Other", the metrics no group lists, starts last and moves like any group (#56)', () => {
+    const s = make();
+    expect(bands(s).map((b) => b.split(':')[0])).toEqual(['A', 'B', 'C', 'Other']);
+    s.moveGroup('Other', 0);
+    expect(bands(s).map((b) => b.split(':')[0])).toEqual(['Other', 'A', 'B', 'C']);
+    expect(bands(s)[0], 'with its metrics').toBe(configured[3]);
+  });
+
+  it('56.01: a move outside its group or the groups changes nothing (#56)', () => {
+    const s = make();
+    let changes = 0;
+    s.addEventListener('change', () => changes++);
+    for (const [id, to] of [['Analysis_kri0004', 2], ['Analysis_kri0004', -1], ['Analysis_unknown', 0]]) s.moveMetric(/** @type {string} */ (id), /** @type {number} */ (to));
+    for (const [name, to] of [['A', -1], ['A', 99], ['Z', 0]]) s.moveGroup(/** @type {string} */ (name), /** @type {number} */ (to));
+    expect(bands(s)).toEqual(configured);
+    expect([s.state.order, changes]).toEqual([null, 0]);
+  });
+
+  it('56.03: the address carries every offered metric in the reader\'s order, only when it differs from the configured order (#56)', () => {
+    const s = make();
+    s.moveMetric('Analysis_kri0003', 0);
+    const order = s.programParams().getAll('order');
+    expect(order).toEqual(s.metricCategories(s.supportedMetrics()).flatMap((g) => g.metrics.map((m) => m.MetricID)));
+    expect(order.slice(0, 5).map((id) => id.replace('Analysis_', ''))).toEqual(['kri0012', 'kri0006', 'ctq0001', 'kri0003', 'kri0004']);
+    s.moveMetric('Analysis_kri0003', 1);
+    expect([s.state.order, s.programParams().has('order')], 'moved back').toEqual([null, false]);
+    const reopened = make();
+    s.moveGroup('C', 0);
+    reopened.applyProgramParams(s.programParams());
+    expect(bands(reopened)).toEqual(bands(s));
+    expect(reopened.programParams().toString()).toBe(s.programParams().toString());
+    reopened.reset();
+    expect([bands(reopened), reopened.programParams().toString()], 'Reset').toEqual([configured, '']);
+  });
+
+  it('56.03: an address\'s order puts the metrics it names first, in their group, and their groups first; it drops unknown and excluded metrics, and an order naming none the portfolio offers leaves the saved view to open (#56)', () => {
+    const s = make({ groups, exclude: ['Analysis_kri0007'] });
+    s.applyProgramParams(new URLSearchParams('order=Analysis_kri0001&order=Analysis_nope&order=Analysis_kri0007&order=Analysis_kri0006&order=Analysis_kri0001'));
+    expect(bands(s).slice(0, 3)).toEqual(['C: kri0001', 'A: kri0006 kri0012 ctq0001', 'B: kri0004 kri0003']);
+    expect(s.programParams().getAll('order')).toHaveLength(s.supportedMetrics().length);
+    s.applyProgramParams(new URLSearchParams(`order=Analysis_kri0012&order=Analysis_kri0004`));
+    expect([s.state.order, s.programParams().toString()], 'the configured order, named').toEqual([null, '']);
+    s.applyProgramParams(new URLSearchParams('order=Analysis_nope'));
+    expect(s.state.order).toBe(null);
+    const saved = new URLSearchParams('filter.phase=P1');
+    const open = (/** @type {string} */ hash) => openingParams(new URLSearchParams(hash), saved, (p) => s.currentForm(p)).toString();
+    expect(open('order=Analysis_kri0007'), 'only an excluded metric').toBe('filter.phase=P1');
+    expect(open('order=Analysis_removed'), 'only a metric gone from the catalog').toBe('filter.phase=P1');
+    expect(open('order=Analysis_removed&order=Analysis_kri0013&theme=dark'), 'and an inactive one, with an Admin setting').toBe('filter.phase=P1&theme=dark');
+    expect(open('order=Analysis_kri0007&order=Analysis_removed&order=Analysis_kri0001')).toBe('order=Analysis_kri0001');
+    const plain = make();
+    expect(openingParams(new URLSearchParams('order=Analysis_removed'), saved, (p) => plain.currentForm(p)).toString(), 'with nothing excluded').toBe('filter.phase=P1');
+  });
+
+  it('56.04: without groups, or with one group holding every metric, the metrics reorder in the one list (#56)', () => {
+    for (const config of [{}, { groups: [{ name: 'All', metrics: portfolio.manifest.metrics.map((m) => m.MetricID) }] }]) {
+      const s = make(config);
+      const ids = s.supportedMetrics().map((m) => m.MetricID);
+      const last = ids[ids.length - 1];
+      s.moveMetric(last, 0);
+      const [band] = s.metricCategories(s.supportedMetrics());
+      expect(band.metrics.map((m) => m.MetricID)).toEqual([last, ...ids.slice(0, -1)]);
+      expect(s.groupNames()).toEqual([]);
+    }
+  });
+});

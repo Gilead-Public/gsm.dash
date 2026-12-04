@@ -78,12 +78,139 @@ function FilterChoices({ store, param, values }) {
   );
 }
 
+const GripDots = () => (
+  <svg viewBox="0 0 8 14" width="8" height="14" aria-hidden="true" focusable="false">
+    {[2, 7, 12].flatMap((y) => [2, 6].map((x) => <circle key={`${x},${y}`} cx={x} cy={y} r="1.3" />))}
+  </svg>
+);
+
+/**
+ * @typedef {{ row: string, name: string, from: number, count: number, where: string, group: string, metric: boolean,
+ *   apply: (to: number) => void }} Movable A metric, or a group, that a grip in Config's list moves (#56).
+ */
+
+/**
+ * Reordering Config's metric list (#56). A row is dragged only by its grip, so its checkbox still clicks; a metric lands
+ * only among its own group's metrics, and a group only among the groups. Moving a grip by key keeps the focus on it,
+ * though the row moves in the page, and every move is announced.
+ * @param {string} help The id of the hint every grip refers to.
+ */
+function useReorder(help) {
+  const list = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const dragged = useRef(/** @type {Movable | null} */ (null));
+  const landed = useRef(/** @type {{ row: string, byKey: boolean } | null} */ (null));
+  const [dragging, setDragging] = useState(/** @type {string | null} */ (null));
+  const [drop, setDrop] = useState(/** @type {{ row: string, after: boolean } | null} */ (null));
+  const [said, setSaid] = useState('');
+  // A moved row lights up briefly, unless the reader asks for less motion.
+  useEffect(() => {
+    if (!landed.current) return;
+    const { row, byKey } = landed.current;
+    landed.current = null;
+    const el = list.current?.querySelector(`[data-row="${CSS.escape(row)}"]`);
+    if (byKey) /** @type {HTMLElement | null | undefined} */ (el?.querySelector(`[data-grip="${CSS.escape(row)}"]`))?.focus();
+    if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.animate([{ backgroundColor: getComputedStyle(el).getPropertyValue('--accent-soft') }, { backgroundColor: 'transparent' }], { duration: 600, easing: 'ease-out' });
+    }
+  });
+  const move = (/** @type {Movable} */ item, /** @type {number} */ to, /** @type {boolean} */ byKey) => {
+    if (to === item.from || to < 0 || to >= item.count) return;
+    item.apply(to);
+    setSaid(`${item.name} moved to ${to + 1} of ${item.count} ${item.where}`);
+    landed.current = { row: item.row, byKey };
+  };
+  const fits = (/** @type {Movable} */ target) => {
+    const d = dragged.current;
+    return !!d && d.metric === target.metric && (!d.metric || d.group === target.group);
+  };
+  const below = (/** @type {import('react').DragEvent<HTMLElement>} */ e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return e.clientY > r.top + r.height / 2;
+  };
+  /** @param {Movable} item */
+  const row = (item) => ({
+    'data-row': item.row,
+    'data-drop': drop?.row === item.row ? (drop.after ? 'after' : 'before') : undefined,
+    'data-dragging': dragging === item.row ? '' : undefined,
+    onDragStart: (/** @type {import('react').DragEvent<HTMLElement>} */ e) => {
+      // A drag of selected text bubbles here too; only a row its grip armed starts a move.
+      if (!e.currentTarget.hasAttribute('draggable')) return;
+      e.stopPropagation();
+      dragged.current = item;
+      setDragging(item.row);
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', item.name);
+    },
+    onDragOver: (/** @type {import('react').DragEvent<HTMLElement>} */ e) => {
+      if (!fits(item)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      const after = below(e);
+      setDrop((d) => (d?.row === item.row && d.after === after ? d : { row: item.row, after }));
+    },
+    onDrop: (/** @type {import('react').DragEvent<HTMLElement>} */ e) => {
+      const src = dragged.current;
+      if (!src || !fits(item)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const to = item.from + (below(e) ? 1 : 0);
+      move(src, src.from < to ? to - 1 : to, false);
+    },
+    onDragEnd: (/** @type {import('react').DragEvent<HTMLElement>} */ e) => {
+      e.stopPropagation();
+      e.currentTarget.removeAttribute('draggable');
+      dragged.current = null;
+      setDragging(null);
+      setDrop(null);
+    },
+  });
+  /** @param {Movable} item */
+  const grip = (item) => (
+    <button
+      type="button"
+      className="grip"
+      data-grip={item.row}
+      aria-label={`Move ${item.name}, ${item.from + 1} of ${item.count} ${item.where}`}
+      aria-describedby={help}
+      title="Drag, or press ↑ or ↓, to move"
+      onPointerDown={arm}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        move(item, item.from + (e.key === 'ArrowUp' ? -1 : 1), true);
+      }}
+    >
+      <GripDots />
+    </button>
+  );
+  // Pressing a grip makes its row draggable until the pointer is released or cancelled, wherever that happens.
+  const arm = (/** @type {import('react').PointerEvent<HTMLElement>} */ e) => {
+    const target = e.currentTarget.closest('[data-row]');
+    if (!target) return;
+    target.setAttribute('draggable', 'true');
+    const disarm = () => {
+      target.removeAttribute('draggable');
+      window.removeEventListener('pointerup', disarm);
+      window.removeEventListener('pointercancel', disarm);
+    };
+    window.addEventListener('pointerup', disarm);
+    window.addEventListener('pointercancel', disarm);
+  };
+  // Over anything no row accepts, no line shows: an accepting row stops the event before the list sees it.
+  const over = () => setDrop((d) => (d ? null : d));
+  const leave = (/** @type {import('react').DragEvent<HTMLElement>} */ e) => {
+    if (!e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) setDrop(null);
+  };
+  return { list, said, row, grip, over, leave };
+}
+
 /**
  * Config (#47), by what it changes: on the left the cells, the Cell display with Custom's own choices under it; on the
  * right the columns, the optional study columns (#21) and the metrics. Each configured group's heading carries a checkbox
  * over its metrics' own: ticked when all are on, half-ticked when some are, clear when none are; its band shows while
  * any is on. Configured groups start closed behind a caret, so the two sides balance; which are open isn't part of the
- * view.
+ * view. Grips reorder the metrics within their groups, and the groups (#56).
  * @param {{ store: any }} props
  */
 function ConfigPanel({ store }) {
@@ -91,6 +218,7 @@ function ConfigPanel({ store }) {
   const { labels } = state.admin;
   const supported = store.supportedMetrics();
   const toggleable = new Set(store.groupNames());
+  const reorder = useReorder('grip-help');
   const [opened, setOpened] = useState(() => new Set());
   const toggleOpen = (/** @type {string} */ name) =>
     setOpened((was) => {
@@ -153,14 +281,17 @@ function ConfigPanel({ store }) {
         <div className="ctl">
           <label>Metrics</label>
         </div>
-        <div className="metric-list">
-          {store.metricCategories(supported).map((/** @type {any} */ g, /** @type {number} */ i) => {
+        <div className="metric-list" ref={reorder.list} onDragOver={reorder.over} onDragLeave={reorder.leave}>
+          {store.metricCategories(supported).map((/** @type {any} */ g, /** @type {number} */ i, /** @type {any[]} */ all) => {
             const on = g.metrics.filter((/** @type {any} */ m) => !state.hiddenMetrics.has(m.MetricID)).length;
             const grouped = toggleable.has(g.category);
             const open = !grouped || opened.has(g.category);
+            /** @type {Movable} */
+            const group = { row: `g:${g.category}`, name: g.category, from: i, count: all.length, where: 'groups', group: g.category, metric: false, apply: (to) => store.moveGroup(g.category, to) };
             return (
-              <div key={g.category} className="mgroup">
+              <div key={g.category} className="mgroup" {...(grouped ? reorder.row(group) : {})}>
                 <div className="mgroup-head">
+                  {grouped && reorder.grip(group)}
                   {grouped && (
                     <button type="button" className="mgroup-caret" data-expand={g.category} aria-expanded={open} aria-controls={`mgroup-${i}`} aria-label={`${g.category}'s metrics`} onClick={() => toggleOpen(g.category)} />
                   )}
@@ -183,19 +314,32 @@ function ConfigPanel({ store }) {
                   </span>
                 </div>
                 <div className={`mgroup-body ${grouped ? 'nested' : ''}`} id={`mgroup-${i}`} hidden={!open}>
-                  {g.metrics.map((/** @type {any} */ m) => (
-                    <label key={m.MetricID} className="metric-opt" title={m.Metric}>
-                      <input type="checkbox" data-metric={m.MetricID} checked={!state.hiddenMetrics.has(m.MetricID)} onChange={() => store.toggleMetric(m.MetricID)} />
-                      {/* Its label first (#46), then the first of its other names: its full name, or its abbreviation. */}
-                      <span className={labels === 'abbr' ? 'mono' : 'mlabel'}>{metricLabel(m, labels)}</span>
-                      <span className="mname">{otherNames(m, labels)[0] ?? ''}</span>
-                    </label>
-                  ))}
+                  {g.metrics.map((/** @type {any} */ m, /** @type {number} */ j) => {
+                    /** @type {Movable} */
+                    const metric = { row: `m:${m.MetricID}`, name: metricLabel(m, labels), from: j, count: g.metrics.length, where: `in ${g.category}`, group: g.category, metric: true, apply: (to) => store.moveMetric(m.MetricID, to) };
+                    return (
+                      <div key={m.MetricID} className="mrow" {...reorder.row(metric)}>
+                        {reorder.grip(metric)}
+                        <label className="metric-opt" title={m.Metric}>
+                          <input type="checkbox" data-metric={m.MetricID} checked={!state.hiddenMetrics.has(m.MetricID)} onChange={() => store.toggleMetric(m.MetricID)} />
+                          {/* Its label first (#46), then the first of its other names: its full name, or its abbreviation. */}
+                          <span className={labels === 'abbr' ? 'mono' : 'mlabel'}>{metricLabel(m, labels)}</span>
+                          <span className="mname">{otherNames(m, labels)[0] ?? ''}</span>
+                        </label>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
           })}
         </div>
+        <p id="grip-help" className="sb-hint">
+          Drag a grip, or focus it and press ↑ or ↓, to move.
+        </p>
+        <p className="sr-only" role="status" data-said="">
+          {reorder.said}
+        </p>
       </div>
     </>
   );

@@ -541,6 +541,16 @@ tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 v
 .mgroup-caret[aria-expanded="true"]::before { content: "▾"; }
 .mgroup-caret:hover { color: var(--accent); background: var(--accent-soft); }
 .mgroup-body.nested { padding-left: 32px; }
+/* A grip moves its metric within its group, or its group among the groups (#56); 24px square, like the caret. */
+.grip { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--ink-2); cursor: grab; }
+.grip svg { fill: currentColor; }
+.grip:hover, .grip:focus-visible { color: var(--accent); background: var(--accent-soft); }
+.mrow { display: flex; align-items: center; gap: 8px; }
+.mrow > .metric-opt { flex: 1; min-width: 0; }
+.metric-list [data-drop="before"] { box-shadow: 0 -2px 0 0 var(--accent); }
+.metric-list [data-drop="after"] { box-shadow: 0 2px 0 0 var(--accent); }
+.metric-list [data-dragging] { opacity: 0.45; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* In a narrow window or at high zoom, Config's two sections stack. */
 @media (max-width: 640px) { .config-pop { grid-template-columns: minmax(0, 1fr); } }
 /* The table has no studies or no metrics: say which, with the action that brings them back (#21, #22). */

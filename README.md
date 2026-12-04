@@ -212,7 +212,10 @@ its metrics off; metrics no group
 lists trail in an "Other" group, a reserved name; without it, or with an empty list, every metric
 sits in one band, "Metrics", with no group checkboxes; #21's group checkboxes in Config switch
 a group's metrics on or off, and a study report opened from the portfolio leaves out the
-metrics switched off); every key is optional.
+metrics switched off); every key is optional. `groups` sets the order the portfolio opens in:
+in Config a reader can move a metric within its group, or a group among the groups, by its
+grip, dragged or moved with ↑ and ↓ (#56); the address's `order` and the saved view keep the
+reader's order, and Reset returns the configured one.
 Metrics carry no group of their own: the wrapper supplies the default groups, and the example
 data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, the
 legacy treatment discontinuation metric excluded, and a note on which studies it covers.
