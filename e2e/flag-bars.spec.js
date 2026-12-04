@@ -184,7 +184,7 @@ test.describe('the KRI flag bars', () => {
     await expect(unflagged, 'sites without a flag are sites').not.toContainText('No sites');
   });
 
-  test('32.10: a bar that widens or narrows across a count\'s fit by less than a pixel is redrawn, so the count shows exactly when it fits (#32)', async ({ app, page }) => {
+  test('32.10: a bar that widens or narrows across a count\'s fit by less than a pixel is refitted, so the count shows exactly when it fits (#32)', async ({ app, page }) => {
     await app.openStudy(study.StudyID, { snapshot: (/** @type {any} */ snap) => sitesOf(snap, 'kri0001').forEach((/** @type {any} */ r) => { r.Flag = 0; }) });
     const part = '.panel-part.kri[data-card="kri0001"]';
     const state = () =>

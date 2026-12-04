@@ -34,7 +34,7 @@ export function kriFlags(siteRows) {
 /**
  * The flags as one bar, each level with sites a segment as wide as its share of them, in `kriFlags`'s order; a tick
  * marks the middle of Green (#32). A count is drawn inside its segment only where it fits with 5px either side; the
- * segment's hover and the bar's accessible name give every count. The host redraws it when its box changes size. A
+ * segment's hover and the bar's accessible name give every count; the host refits them when its box changes size. A
  * metric without site results says so in place of the bar. A click on the bar opens Sites by flag.
  * @param {HTMLElement} el
  * @param {{ metric?: any, date?: string | null, siteRows?: Array<{ Flag: number | null }> }} data
@@ -52,14 +52,28 @@ export function renderKriSummary(el, data) {
     .map((f) => `<i class="flag-${f.colour}" data-flag="${f.key}" data-count="${f.count}" style="flex-grow: ${f.count}" data-tip="${esc(`<b>${esc(f.label)}</b><br>${f.count} of ${total} sites (${f.percent})<br><span class="tip-muted">Click for every flag level</span>`)}"><span class="n">${f.count}</span></i>`)
     .join('');
   el.innerHTML = `<div class="flag-summary"><div class="flag-bar" role="img" aria-label="${esc(name)}">${segments}</div></div>`;
-  for (const seg of el.querySelectorAll?.('.flag-bar > i') ?? []) {
-    const count = /** @type {HTMLElement} */ (seg.querySelector('.n'));
-    if (count.getBoundingClientRect().width + 10 > seg.getBoundingClientRect().width) count.remove();
-  }
+  fitCounts(el);
   el.querySelector?.('.flag-bar')?.addEventListener('click', () => {
     const opener = /** @type {HTMLElement | null} */ (el.closest('.panel-block, .tile')?.querySelector('.flag-open') ?? null);
     openSitesByFlag({ metric: data.metric, siteRows: data.siteRows ?? [], date: data.date ?? null, opener });
   });
+}
+
+/**
+ * Shows each segment's count inside it only where it fits with 5px either side, putting back one that now fits (#32).
+ * @param {HTMLElement} el
+ */
+export function fitCounts(el) {
+  for (const seg of el.querySelectorAll?.('.flag-bar > i') ?? []) {
+    let count = /** @type {HTMLElement | null} */ (seg.querySelector('.n'));
+    if (!count) {
+      count = document.createElement('span');
+      count.className = 'n';
+      count.textContent = seg.getAttribute('data-count');
+      seg.append(count);
+    }
+    if (count.getBoundingClientRect().width + 10 > seg.getBoundingClientRect().width) count.remove();
+  }
 }
 
 /**
@@ -104,6 +118,6 @@ registerWidget({
   label: 'Summary',
   version: '0.2.0',
   dataSpec: { results: 'self' },
-  fits: true,
+  refit: fitCounts,
   render: renderKriSummary,
 });
