@@ -396,15 +396,22 @@ test('16.07: a configured note shows in italics in the page header, beside the t
   expect(new URL(page.url()).hash, 'the note is not in the address').not.toContain('note');
   await control(page, '[data-reset]').click();
 
-  // Too narrow for the title, the note and the buttons on one row: the note takes a row beneath them, in the header.
-  await page.setViewportSize({ width: 700, height: 900 });
-  await expectSeen(shown, 'narrow');
-  const [n, t, b, h] = await Promise.all(['header.app .header-note', 'header.app h1', '#header-controls .hbtns', 'header.app'].map((s) => page.locator(s).boundingBox()));
-  expect(/** @type {any} */ (n).y, 'narrow: beneath the title').toBeGreaterThanOrEqual(/** @type {any} */ (t).y + /** @type {any} */ (t).height);
-  expect(/** @type {any} */ (b).y, 'narrow: the buttons stay on the title\'s row').toBeLessThan(/** @type {any} */ (t).y + /** @type {any} */ (t).height);
-  expect(/** @type {any} */ (n).y + /** @type {any} */ (n).height, 'narrow: inside the header').toBeLessThanOrEqual(/** @type {any} */ (h).y + /** @type {any} */ (h).height);
-  expect(await shown.evaluate((el) => getComputedStyle(el).fontStyle), 'narrow: in italics').toBe('italic');
-  expect(await shown.evaluate((el) => parseFloat(getComputedStyle(el).borderLeftWidth)), 'narrow: no rule beside it').toBe(0);
+  // Too narrow for the title, the note and the buttons on one row: the note takes a row beneath them, in the header. The
+  // buttons stay on the title's row while they fit there (1000px), and otherwise take a row of their own beneath it,
+  // right-aligned (700px).
+  for (const [width, onRow] of /** @type {Array<[number, boolean]>} */ ([[1000, true], [700, false]])) {
+    const what = `${width}px`;
+    await page.setViewportSize({ width, height: 900 });
+    await expectSeen(shown, what);
+    const [n, t, b, h] = /** @type {Array<{ x: number, y: number, width: number, height: number }>} */ (await Promise.all(['header.app .header-note', 'header.app h1', '#header-controls .hbtns', 'header.app'].map((s) => page.locator(s).boundingBox())));
+    expect(n.y, `${what}: the note beneath the title`).toBeGreaterThanOrEqual(t.y + t.height);
+    expect(n.y, `${what}: and beneath the buttons`).toBeGreaterThanOrEqual(b.y + b.height - 1);
+    if (onRow) expect(b.y, `${what}: the buttons on the title's row`).toBeLessThan(t.y + t.height);
+    else expect([b.y >= t.y + t.height, Math.abs(b.x + b.width - (h.x + h.width)) <= 2], `${what}: the buttons on a row of their own beneath the title, right-aligned`).toEqual([true, true]);
+    expect(n.y + n.height, `${what}: inside the header`).toBeLessThanOrEqual(h.y + h.height);
+    expect(await shown.evaluate((el) => getComputedStyle(el).fontStyle), `${what}: in italics`).toBe('italic');
+    expect(await shown.evaluate((el) => parseFloat(getComputedStyle(el).borderLeftWidth)), `${what}: no rule beside it`).toBe(0);
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
 
   const markup = 'Only <b>these</b> studies & <a href="https://example.org/">no others</a>.';

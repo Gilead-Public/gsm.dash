@@ -353,6 +353,88 @@ test('a move reorders the cards without redrawing their widgets, breakdowns, tab
   expect(await draws(), 'no widget redrawn').toBe(settled);
 });
 
+test('59.07: Fill gaps is ticked by default, so a later, narrower card moves up into a gap a wider one leaves; unticked, the cards read in their order with the gap left; the address carries cardfill=off only then, a reload keeps it, another study keeps its own, and Reset cards ticks it again (#59)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  /** The grid's cards in reading order, by their places in the page, and their order in it. */
+  const layout = () =>
+    page.locator('.tiles.cards > .card').evaluateAll((els) => {
+      const boxes = els.map((e, i) => ({ i, r: e.getBoundingClientRect(), wide: e.classList.contains('wide') }));
+      const reading = [...boxes].sort((a, b) => (Math.abs(a.r.top - b.r.top) > 1 ? a.r.top - b.r.top : a.r.left - b.r.left)).map((x) => x.i);
+      const grid = /** @type {Element} */ (els[0].parentElement).getBoundingClientRect();
+      const top = boxes.filter((b) => Math.abs(b.r.top - boxes[0].r.top) <= 1);
+      const used = top.reduce((n, b) => n + b.r.width, 0) + (top.length - 1) * 16;
+      return { reading, firstRowFull: used >= grid.width - 40 };
+    });
+  const filled = () => page.locator('#header-controls input[data-card-fill]');
+  await app.openStudy(STUDY, undefined, '#perrow=3');
+  await openConfig(page);
+  await expect(filled(), 'ticked by default').toBeChecked();
+  const on = await layout();
+  expect([on.firstRowFull, on.reading.join() !== [...on.reading].sort((a, b) => a - b).join()], 'by default: the first row filled, a later card moved up').toEqual([true, true]);
+  expect(runs(await entries(page)), 'its order in the page unchanged').toEqual(KEYS);
+  await filled().click();
+  const off = await layout();
+  expect([off.firstRowFull, off.reading], 'unticked: the cards in their order, the gap left').toEqual([false, [...off.reading].sort((a, b) => a - b)]);
+  expect(address(page).get('cardfill'), 'in the address').toBe('off');
+  await closeControls(page);
+  await page.reload();
+  await page.locator('#app .study-page .cards > .card').first().waitFor();
+  expect((await layout()).firstRowFull, 'after a reload').toBe(false);
+
+  await page.goto('about:blank');
+  await app.openStudy(OTHER, undefined, '#perrow=3');
+  expect([address(page).has('cardfill'), (await layout()).firstRowFull], 'another study keeps its own').toEqual([false, true]);
+  await page.goto('about:blank');
+  await app.openStudy(STUDY, undefined, '#perrow=3');
+  expect(address(page).get('cardfill'), 'restored from the browser').toBe('off');
+  await page.locator('#header-controls [data-reset-cards]').click();
+  expect([address(page).has('cardfill'), (await layout()).firstRowFull], 'after Reset cards').toEqual([false, true]);
+});
+
+test('32.04: with Fill gaps on, Show more stays after the cards, even where a gap it would fit is left above them (#32)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Two single-width panels then two Side by side ones, three to a row: the first row has an empty place.
+  await app.openReport(
+    STUDY,
+    {
+      document: (/** @type {any} */ doc) => {
+        const m = doc.metrics.find((/** @type {any} */ x) => x.ID === 'kri0001');
+        m.WidgetConfigs = { ...m.WidgetConfigs, 'kri-summary': { hidden: true } };
+        const panel = (/** @type {string} */ id) => doc.panels.find((/** @type {any} */ p) => p.id === id);
+        doc.panels = [panel('safety'), panel('study-disposition'), panel('ip-treatment'), panel('protocol-deviations')];
+      },
+    },
+    '#perrow=3',
+  );
+  await page.locator('#app .study-page .cards > .card').first().waitFor();
+  await expect(page.locator('.tiles.cards[data-fill]'), 'Fill gaps on').toHaveCount(1);
+  const [more, lowest] = await page.locator('.tiles.cards').evaluate((g) => [
+    /** @type {Element} */ (g.querySelector(':scope > .kri-more')).getBoundingClientRect().top,
+    Math.max(...[...g.querySelectorAll(':scope > .card')].map((c) => c.getBoundingClientRect().bottom)),
+  ]);
+  expect(more, 'Show more below every card').toBeGreaterThanOrEqual(lowest - 1);
+});
+
+test('32.06: with Fill gaps on, a Charts panel opens directly after its card, even where its card would fill a gap above a wider one (#32)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Two single-width panels, a Side by side one, then a KRI card, three to a row: the KRI card could fill the first row.
+  await app.openReport(
+    STUDY,
+    { document: (/** @type {any} */ doc) => { const panel = (/** @type {string} */ id) => doc.panels.find((/** @type {any} */ p) => p.id === id); doc.panels = [panel('eligibility'), panel('premature-deaths'), panel('ip-treatment'), panel('safety')]; } },
+    '#perrow=3&charts=on',
+  );
+  await page.locator('#app .study-page .cards > .card').first().waitFor();
+  await page.locator('.tiles.cards > .card[data-panel="safety"] [data-detail-metric]').first().click();
+  await expect(page.locator('.tiles.cards > .detail')).toHaveCount(1);
+  const gap = await page.locator('.tiles.cards').evaluate((g) => {
+    const card = /** @type {Element} */ (g.querySelector(':scope > .card[data-panel="safety"]')).getBoundingClientRect();
+    const detail = /** @type {Element} */ (g.querySelector(':scope > .detail')).getBoundingClientRect();
+    const between = [...g.querySelectorAll(':scope > .card')].map((c) => c.getBoundingClientRect()).filter((r) => r.top > card.top + 1 && r.bottom <= detail.top + 1);
+    return { below: detail.top >= card.bottom - 1, between: between.length };
+  });
+  expect(gap, 'the panel directly after its card, no card between').toEqual({ below: true, between: 0 });
+});
+
 test('59.05: Reset cards returns this study\'s cards to their configured order, all shown, and its address to none; its hover says so; another study\'s arrangement and the portfolio\'s view are unchanged (#59)', async ({ app, page }) => {
   await app.open();
   for (const id of [STUDY, OTHER]) await control(page, `input[data-filter="study"][data-value="${id}"]`).check();

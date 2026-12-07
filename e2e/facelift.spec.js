@@ -9,10 +9,18 @@ import { contrastFailures } from './fixtures/contrast.js';
 const TABLE = '.portfolio-table table.po';
 const study = readData('portfolio.json').studies[0].StudyID;
 const THEMES = {
-  light: { head: '#e3e9e6', rule: '#6f7d77', quiet: '#5f6a65', bucket: '#e8eeeb', alt: '#f1f5f3', altHead: '#d7dfdb', zebra: '#eef2f0', both: '#e5ebe8', soft: '#e0eeec', accent: '#0e6e64', ink: '#1b2320', panel: '#ffffff' },
-  dark: { head: '#2a3441', rule: '#7c8da1', quiet: '#9aa6b3', bucket: '#27303c', alt: '#212a35', altHead: '#333f4e', zebra: '#232c37', both: '#29323e', soft: '#17383a', accent: '#4cc2b0', ink: '#eef2f6', panel: '#1b222c' },
+  // The header and row colours are #46's defaults; Group tint's are the row colour's 16% wash on the card, the header
+  // colour's 16% shade, and, where Row stripes shares a cell, 22% of the row colour over the stripe's.
+  light: { hdr: '#0f6b62', onHdr: '#ffffff', row: '#cdd7df', onRow: '#101418', rule: '#6f7d77', quiet: '#5f6a65', alt: '#f7f9fa', altHead: '#0d5a52', zebra: '#eef2f0', both: '#e7ecec', accent: '#0e6e64', ink: '#1b2320', panel: '#ffffff' },
+  dark: { hdr: '#67c1b8', onHdr: '#0c1015', row: '#39505f', onRow: '#eef2f6', rule: '#7c8da1', quiet: '#9aa6b3', alt: '#202934', altHead: '#7fcbc3', zebra: '#232c37', both: '#283440', accent: '#4cc2b0', ink: '#eef2f6', panel: '#1b222c' },
 };
 const rgb = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+/** Whether a computed colour, as `rgb()` or `color(srgb …)`, is `hex` to within a step in each channel. @param {string} c @param {string} hex */
+const near = (c, hex) => {
+  const srgb = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
+  const got = srgb ? srgb.slice(1, 4).map((v) => Number(v) * 255) : (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  return [1, 3, 5].every((i, k) => Math.abs(got[k] - parseInt(hex.slice(i, i + 2), 16)) <= 1);
+};
 /** @param {string} hex */
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -54,28 +62,27 @@ const styles = (page, selector) =>
     }),
   );
 
-test('58.01: in both themes the portfolio\'s headings sit on the heading background in full ink and semibold over a heavier rule, groups are parted by 2px darker lines, values are bold and percentages quieter, the total row is tinted, bold and ruled, and group rows are grey, bold and ruled above, their studies untinted (#58)', async ({ app, page }) => {
+test('58.01: in both themes the portfolio\'s headings sit on the header colour in the text that reads on it, semibold, groups are parted by 2px lines, values are bold and percentages quieter, the total row is tinted, bold and ruled, and group rows are grey, bold and ruled above, their studies untinted (#58)', async ({ app, page }) => {
   for (const [theme, c] of Object.entries(THEMES)) {
     for (const grouped of [false, true]) {
       await page.goto('about:blank');
       await app.open(`#view=detailed&theme=${theme}${grouped ? '&group=phase' : ''}`);
       const what = `${theme}, ${grouped ? 'grouped' : 'ungrouped'}`;
       const heads = await styles(page, `${TABLE} thead th`);
-      expect(heads.filter((h) => h.bg !== rgb(c.head) || h.ink !== rgb(c.ink) || h.weight < 600 || h.bottom[1] !== rgb(c.rule)).map((h) => h.cls), `${what}: headings`).toEqual([]);
-      expect((await styles(page, `${TABLE} thead tr.cols th.metric`)).every((h) => Number(h.bottom[0]) >= 2), `${what}: a heavier rule beneath the headings`).toBe(true);
+      expect(heads.filter((h) => !near(h.bg, c.hdr) || h.ink !== rgb(c.onHdr) || h.weight < 600).map((h) => h.cls), `${what}: headings`).toEqual([]);
       const lines = await styles(page, `${TABLE} td.gs, ${TABLE} th.gs`);
       expect(lines.length, `${what}: lines between groups`).toBeGreaterThan(10);
-      expect(lines.filter((l) => l.left[0] !== 2 || l.left[1] !== rgb(c.rule)).length, `${what}: 2px darker lines between groups`).toBe(0);
+      expect(lines.filter((l) => l.left[0] !== 2 || (l.row.includes('study') && l.left[1] !== rgb(c.rule))).length, `${what}: 2px lines between groups, the darker grey's on study rows`).toBe(0);
       const values = await styles(page, `${TABLE} tbody td.metric .cell-main`);
       expect(values.length > 20 && values.every((v) => v.weight >= 600), `${what}: values bold`).toBe(true);
-      const pcs = await styles(page, `${TABLE} tbody td.metric .pc`);
+      const pcs = await styles(page, `${TABLE} tbody tr.study td.metric .pc`);
       expect(pcs.length > 20 && pcs.every((p) => p.ink === rgb(c.quiet) && p.weight === 400), `${what}: percentages regular in the quieter ink`).toBe(true);
       const total = await styles(page, `${TABLE} tbody tr.total td`);
-      expect(total.filter((t) => t.bg !== rgb(c.soft) || t.weight < 700 || t.bottom[0] !== 2 || t.bottom[1] !== rgb(c.accent)).map((t) => t.cls), `${what}: the total row`).toEqual([]);
+      expect(total.filter((t) => !near(t.bg, c.row) || t.ink !== rgb(c.onRow) || t.weight < 700 || t.bottom[0] !== 2 || t.bottom[1] !== rgb(c.accent)).map((t) => t.cls), `${what}: the total row`).toEqual([]);
       if (grouped) {
         const buckets = await styles(page, `${TABLE} tbody tr.bucket td`);
         expect(buckets.length, `${what}: group rows`).toBeGreaterThan(3);
-        expect(buckets.filter((b) => b.bg !== rgb(c.bucket) || b.weight < 700 || b.top[0] !== 2 || b.top[1] !== rgb(c.rule)).map((b) => b.cls), `${what}: group rows`).toEqual([]);
+        expect(buckets.filter((b) => !near(b.bg, c.row) || b.ink !== rgb(c.onRow) || b.weight < 700 || b.top[0] !== 2 || b.top[1] !== rgb(c.rule)).map((b) => b.cls), `${what}: group rows`).toEqual([]);
         const page_ = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         expect((await styles(page, `${TABLE} tbody tr.study.child td.metric`)).every((s) => s.bg === page_), `${what}: a group's studies keep their background`).toBe(true);
       }
@@ -121,28 +128,28 @@ test('58.02: Group tint and Row stripes are off by default; Group tint tints eve
 
   const off = await shade();
   expect(off.filter((s) => s.row.includes('study')).every((s) => s.bg === off.find((x) => x.row.includes('study'))?.bg), 'off: every study row\'s cells one background').toBe(true);
-  expect((await styles(page, `${TABLE} thead th`)).every((h) => h.bg === rgb(c.head)), 'off: headings untinted').toBe(true);
+  expect((await styles(page, `${TABLE} thead th`)).every((h) => near(h.bg, c.hdr)), 'off: headings untinted').toBe(true);
 
   await chooseAdmin(page, 'grouptint', 'on');
   const tint = await shade();
   const base = off.find((s) => s.row.includes('study'))?.bg;
-  expect(tint.filter((s) => s.row.includes('study') && s.bg !== (s.odd ? rgb(c.alt) : base)).length, 'Group tint: every other group\'s columns tinted, no other').toBe(0);
+  expect(tint.filter((s) => s.row.includes('study') && !(s.odd ? near(s.bg, c.alt) : s.bg === base)).length, 'Group tint: every other group\'s columns tinted, no other').toBe(0);
   expect(tint.some((s) => s.odd) && tint.some((s) => !s.odd), 'Group tint: both kinds of column').toBe(true);
-  expect(tint.filter((s) => s.row.includes('total') && s.bg !== rgb(c.soft)).length + tint.filter((s) => s.row.includes('bucket') && s.bg !== rgb(c.bucket)).length, 'Group tint: total and group rows untouched').toBe(0);
+  expect(tint.filter((s) => (s.row.includes('total') || s.row.includes('bucket')) && !near(s.bg, c.row)).length, 'Group tint: total and group rows untouched').toBe(0);
   const altHeads = await styles(page, `${TABLE} thead th.alt`);
-  expect(altHeads.length > 0 && altHeads.every((h) => h.bg === rgb(c.altHead)), 'Group tint: its headings tinted').toBe(true);
+  expect(altHeads.length > 0 && altHeads.every((h) => near(h.bg, c.altHead)), 'Group tint: its headings tinted').toBe(true);
 
   await chooseAdmin(page, 'grouptint', 'off');
   await chooseAdmin(page, 'stripes', 'on');
   const stripes = await shade();
   expect(stripes.filter((s) => s.row.includes('study') && s.bg !== (s.stripe ? rgb(c.zebra) : base)).length, 'Row stripes: every other study row in each run').toBe(0);
   expect(stripes.some((s) => s.stripe), 'Row stripes: some rows striped').toBe(true);
-  expect(stripes.filter((s) => s.row.includes('total') && s.bg !== rgb(c.soft)).length + stripes.filter((s) => s.row.includes('bucket') && s.bg !== rgb(c.bucket)).length, 'Row stripes: total and group rows untouched').toBe(0);
+  expect(stripes.filter((s) => (s.row.includes('total') || s.row.includes('bucket')) && !near(s.bg, c.row)).length, 'Row stripes: total and group rows untouched').toBe(0);
 
   await chooseAdmin(page, 'grouptint', 'on');
   const both = await shade();
-  const want = (/** @type {{ odd: boolean, stripe: boolean }} */ s) => (s.odd && s.stripe ? rgb(c.both) : s.stripe ? rgb(c.zebra) : s.odd ? rgb(c.alt) : base);
-  expect(both.filter((s) => s.row.includes('study') && s.bg !== want(s)).length, 'both: the cells they share a shade darker').toBe(0);
+  const fits = (/** @type {{ odd: boolean, stripe: boolean, bg: string }} */ s) => (s.odd && s.stripe ? near(s.bg, c.both) : s.stripe ? s.bg === rgb(c.zebra) : s.odd ? near(s.bg, c.alt) : s.bg === base);
+  expect(both.filter((s) => s.row.includes('study') && !fits(s)).length, 'both: the cells they share a shade darker').toBe(0);
 
   const attrs = () => page.locator(TABLE).evaluate((t) => [t.getAttribute('data-grouptint'), t.getAttribute('data-stripes')]);
   expect(new URL(page.url()).hash, 'in the address').toMatch(/grouptint=on.*stripes=on|stripes=on.*grouptint=on/);
@@ -190,7 +197,7 @@ test('58.03: in both themes each study card\'s header is tinted with a 16px bold
         }),
       };
     });
-    expect(seen.heads.every(([bg, size, weight]) => bg === rgb(c.soft) && size === 16 && Number(weight) >= 700), `${theme}: card headers`).toBe(true);
+    expect(seen.heads.every(([bg, size, weight]) => near(String(bg), c.hdr) && size === 16 && Number(weight) >= 700), `${theme}: card headers`).toBe(true);
     expect(seen.bodyGaps.every((g) => g === 13), `${theme}: 13px from a card's header to its first section`).toBe(true);
     expect(seen.names.length > 3 && seen.names.every(([size, weight]) => size === 15 && weight >= 700), `${theme}: metric names in cards of several`).toBe(true);
     expect(seen.below.every((g) => g === 20), `${theme}: a metric's first section 20px below its head`).toBe(true);

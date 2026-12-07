@@ -17,14 +17,14 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
+const LABELS = ['Theme', 'Colours', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -121,6 +121,163 @@ test('46.01: Admin settings changed on a study report survive its reload and its
   await expect(page.locator(`tr[data-bucket="${other.params.phase}"] td.grp .tri`)).toHaveCount(1);
   await expect(page.locator('.portfolio-table tr.study.child'), 'the closed group stays closed').toHaveCount(1);
   expect(await control(page, 'select[data-heatmap]').inputValue()).toBe('rate');
+});
+
+test('46.14: Colours\' two pickers set the headers\' and the total and group rows\' colours, as picked, on both reports and in both themes, each with the text that reads on it; they are kept in the browser, never in the address, and Default returns the themes\' own (#46)', async ({ app, page }) => {
+  const rgbOf = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+  /** @param {string} c */
+  const lum = (c) => {
+    const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (/** @type {string} */ a, /** @type {string} */ b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const look = (/** @type {string} */ selector) => page.locator(selector).first().evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(e).color }));
+  const pick = async (/** @type {string} */ which, /** @type {string} */ hex) => {
+    await page.locator('#header-controls [data-open="admin"]').click();
+    await page.locator(`#header-controls input[data-colour="${which}"]`).fill(hex);
+    await page.keyboard.press('Escape');
+  };
+  await app.open('#view=detailed&group=phase&theme=light');
+  expect((await look('.portfolio-table thead th')).bg, 'the light theme\'s own').toBe(rgbOf('#0f6b62'));
+  await pick('headers', '#3366cc');
+  await pick('rows', '#ffd27f');
+  const read = async () => ({ head: await look('.portfolio-table thead th'), total: await look('.portfolio-table tr.total td.grp'), group: await look('.portfolio-table tr.bucket td.grp') });
+  let seen = await read();
+  expect([seen.head.bg, seen.head.ink, seen.total.bg, seen.total.ink, seen.group.bg], 'as picked, each with its readable text').toEqual([rgbOf('#3366cc'), 'rgb(255, 255, 255)', rgbOf('#ffd27f'), 'rgb(0, 0, 0)', rgbOf('#ffd27f')]);
+  expect(new URL(page.url()).hash, 'never in the address').not.toMatch(/3366cc|ffd27f|colour/i);
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  expect((await read()).head.bg, 'after a reload').toBe(rgbOf('#3366cc'));
+  await chooseAdmin(page, 'theme', 'dark');
+  seen = await read();
+  expect([seen.head.bg, seen.total.bg, ratio(seen.head.ink, seen.head.bg) >= 4.5, ratio(seen.total.ink, seen.total.bg) >= 4.5], 'the dark theme: as picked, readable').toEqual([rgbOf('#3366cc'), rgbOf('#ffd27f'), true, true]);
+  await page.goto('about:blank');
+  await app.openStudy(study);
+  const card = await look('.tiles.cards > .card > .tile-head');
+  expect([card.bg, card.ink], 'a study report\'s card headers').toEqual([rgbOf('#3366cc'), 'rgb(255, 255, 255)']);
+  await page.locator('#header-controls [data-open="admin"]').click();
+  await page.locator('#header-controls [data-colour-reset]').click();
+  await page.keyboard.press('Escape');
+  expect((await look('.tiles.cards > .card > .tile-head')).bg, 'Default: the theme\'s own').toBe(rgbOf('#0f6b62'));
+  expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
+});
+
+test('46.14: in both themes a sorted or hovered heading keeps the text that reads on the header colour, hover underlining it; with extreme row picks and Group tint on, every text in the table keeps 4.5:1 and every line between groups 3:1; and a pick in one open report keeps another\'s (#46)', async ({ app, page }) => {
+  /** @param {string} c */
+  const lum = (c) => {
+    // A mixed colour comes back as color(srgb …), in 0 to 1; the rest as rgb(), in 0 to 255.
+    const scale = c.startsWith('color(srgb') ? 1 : 255;
+    const [r, g, b] = (c.replace('color(srgb', '').match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / scale).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (/** @type {string} */ a, /** @type {string} */ b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const heading = (/** @type {string} */ s) => page.locator(s).evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(e).color, line: getComputedStyle(e).textDecorationLine }));
+  const pick = async (/** @type {import('@playwright/test').Page} */ p, /** @type {string} */ which, /** @type {string} */ hex) => {
+    await p.locator('#header-controls [data-open="admin"]').click();
+    await p.locator(`#header-controls input[data-colour="${which}"]`).fill(hex);
+    await p.keyboard.press('Escape');
+  };
+  for (const theme of ['light', 'dark']) {
+    await page.goto('about:blank');
+    await app.open(`#view=detailed&theme=${theme}`);
+    const metric = '.portfolio-table thead tr.cols th.metric';
+    await page.locator(metric).first().click();
+    const sorted = await heading(`${metric}.active`);
+    expect(ratio(sorted.ink, sorted.bg), `${theme}: a sorted heading`).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator(`${metric}.active .si`), `${theme}: its arrow`).toBeVisible();
+    await page.locator(metric).nth(2).hover();
+    const hovered = await heading(`${metric} >> nth=2`);
+    expect([ratio(hovered.ink, hovered.bg) >= 4.5, hovered.line], `${theme}: a hovered heading, underlined`).toEqual([true, 'underline']);
+    await page.mouse.move(0, 0);
+  }
+
+  const { contrastFailures } = await import('./fixtures/contrast.js');
+  for (const [theme, rows] of [['light', '#000000'], ['dark', '#ffffff'], ['light', '#808080']]) {
+    await page.goto('about:blank');
+    await app.open(`#view=detailed&theme=${theme}&group=phase&grouptint=on&stripes=on`);
+    await pick(page, 'rows', rows);
+    await pick(page, 'headers', rows === '#000000' ? '#ffffff' : '#000000');
+    expect(await contrastFailures(page, '.portfolio-table'), `${theme}, rows ${rows}: text`).toEqual([]);
+    const lines = await page.locator('.portfolio-table :is(td, th).gs').evaluateAll((cells) =>
+      cells.flatMap((cell) => {
+        const prev = /** @type {Element | null} */ (cell.previousElementSibling);
+        const line = getComputedStyle(cell).borderLeftColor;
+        return [cell, prev].filter(Boolean).filter((c) => !/hot/.test(/** @type {Element} */ (c).className)).map((c) => [line, getComputedStyle(/** @type {Element} */ (c)).backgroundColor]);
+      }),
+    );
+    const weak = lines.filter(([line, bg]) => !bg.startsWith('rgba(0, 0, 0, 0)') && ratio(line, bg) < 3);
+    expect(weak, `${theme}, rows ${rows}: lines between groups at 3:1`).toEqual([]);
+    // The cells Group tint and Row stripes share: further from the card than either tint alone, or the stripe's own
+    // where the row colour can't take it further.
+    const shade = (/** @type {string} */ s) => page.locator(`.portfolio-table ${s}`).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    const card = await page.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector('.tile, .portfolio-table'))).backgroundColor);
+    const [both, tint, stripe] = [await shade('tr.study.stripe td.metric.alt'), await shade('tr.study:not(.stripe) td.metric.alt'), await shade('tr.study.stripe td.metric:not(.alt)')];
+    const apart = (/** @type {string} */ c) => ratio(c, theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(27, 34, 44)');
+    expect([apart(both) > apart(tint), apart(both) >= apart(stripe) - 0.01], `${theme}, rows ${rows}: shared ${both}, tint ${tint}, stripe ${stripe} (card ${card})`).toEqual([true, true]);
+    await page.evaluate(() => localStorage.removeItem('gsm.dash:colours'));
+  }
+
+  // With the browser refusing to keep them, a second pick keeps the first on the page.
+  const blocked = await page.context().newPage();
+  await blocked.addInitScript(() => {
+    const store = window.localStorage;
+    Object.defineProperty(window, 'localStorage', { get: () => ({ getItem: (/** @type {string} */ k) => store.getItem(k), setItem: () => { throw new DOMException('Storage is full', 'QuotaExceededError'); }, removeItem: () => { throw new DOMException('Storage is full', 'QuotaExceededError'); } }) });
+  });
+  await blocked.goto(page.url().replace(/#.*$/, '#view=detailed'));
+  await blocked.locator('#app > .layout').waitFor();
+  await pick(blocked, 'headers', '#3366cc');
+  await pick(blocked, 'rows', '#ffd27f');
+  const onPage = await blocked.locator('.portfolio-table').evaluate((t) => [getComputedStyle(/** @type {Element} */ (t.querySelector('thead th'))).backgroundColor, getComputedStyle(/** @type {Element} */ (t.querySelector('tr.total td.grp'))).backgroundColor]);
+  expect(onPage, 'storage refused: both picks on the page').toEqual(['rgb(51, 102, 204)', 'rgb(255, 210, 127)']);
+  await blocked.close();
+
+  // A trend on a total or group row in the row colour's own text colour, so the accent as a row colour can't hide it.
+  await page.goto('about:blank');
+  await app.open('#view=custom&show=rate&show=trend&heatmap=none&group=phase&theme=light');
+  await pick(page, 'rows', '#0e6e64');
+  const trends = await page.locator('.portfolio-table tbody tr:is(.total, .bucket) td.metric').evaluateAll((cells) =>
+    cells.slice(0, 6).map((td) => {
+      const line = td.querySelector('.spark-line');
+      const dot = td.querySelector('.spark-dot');
+      return [getComputedStyle(td).backgroundColor, line ? getComputedStyle(line).stroke : null, dot ? getComputedStyle(dot).fill : null];
+    }),
+  );
+  expect(trends.length > 0 && trends.every(([, line]) => line), 'trends drawn on total and group rows').toBe(true);
+  expect(trends.filter(([bg, line, dot]) => ratio(String(line), String(bg)) < 3 || (dot && ratio(String(dot), String(bg)) < 3)), 'each trend at 3:1 on the row colour').toEqual([]);
+  await page.evaluate(() => localStorage.removeItem('gsm.dash:colours'));
+
+  // A save the browser refused, then another report's pick, then a save that works: the other report's pick stays.
+  await page.goto('about:blank');
+  const flaky = await page.context().newPage();
+  await flaky.addInitScript(() => {
+    const store = window.localStorage;
+    Object.defineProperty(window, 'localStorage', { get: () => ({ getItem: (/** @type {string} */ k) => store.getItem(k), setItem: (/** @type {string} */ k, /** @type {string} */ v) => { if (/** @type {any} */ (window).refuse) throw new DOMException('Storage is full', 'QuotaExceededError'); store.setItem(k, v); }, removeItem: (/** @type {string} */ k) => store.removeItem(k) }) });
+  });
+  await app.open('#view=detailed');
+  await flaky.goto(page.url());
+  await flaky.locator('#app > .layout').waitFor();
+  await flaky.evaluate(() => void (/** @type {any} */ (window).refuse = true));
+  await pick(flaky, 'headers', '#3366cc');
+  await pick(page, 'rows', '#ffd27f');
+  await flaky.evaluate(() => void (/** @type {any} */ (window).refuse = false));
+  await pick(flaky, 'headers', '#aa3300');
+  expect(JSON.parse(String(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')))), 'the other report\'s row colour kept').toMatchObject({ headers: '#aa3300', rows: '#ffd27f' });
+  await flaky.close();
+  await page.evaluate(() => localStorage.removeItem('gsm.dash:colours'));
+
+  // Two reports open: each pick starts from what is saved, so neither undoes the other's.
+  await page.goto('about:blank');
+  await app.open('#view=detailed');
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await other.locator('#app > .layout').waitFor();
+  await pick(page, 'headers', '#3366cc');
+  await pick(other, 'rows', '#ffd27f');
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  const kept = await page.locator('.portfolio-table').evaluate((t) => [getComputedStyle(/** @type {Element} */ (t.querySelector('thead th'))).backgroundColor, getComputedStyle(/** @type {Element} */ (t.querySelector('tr.total td.grp'))).backgroundColor]);
+  expect(kept, 'both picks kept').toEqual(['rgb(51, 102, 204)', 'rgb(255, 210, 127)']);
+  await other.close();
 });
 
 test('46.10: a study report names each layout setting\'s default for its panel\'s layout in the study\'s own panels, the first one\'s when two share the id, whose choice then changes both; it leaves out a layout setting whose panel it lacks, and Optional breakdowns when nothing is hidden; the portfolio leaves out all three, and the address keeps them for the reports\' links (#46)', async ({ app, page }) => {

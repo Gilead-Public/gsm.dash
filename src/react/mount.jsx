@@ -119,7 +119,7 @@ export function mount(el) {
   applyAdmin(readAdmin(hashParams()));
   const result = page === 'study' ? readStudyDocument(text) : readPortfolioDocument(text);
   if (!result.ok) return root.render(<ErrorState errors={result.errors} kind={page} />);
-  const title = /** @type {{ title?: string }} */ (result.doc).title ?? 'gsm.dash';
+  const title = /** @type {{ title?: string }} */ (result.doc).title ?? 'CTQ Oversight Dashboard';
   const heading = document.querySelector('header.app h1');
   if (heading) heading.textContent = title;
   if (page === 'portfolio') {

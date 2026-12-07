@@ -15,6 +15,15 @@
   --accent: #0e6e64;
   --accent-soft: #e0eeec;
   --logo-backing: transparent;
+  /* Header and row colours (#46): the defaults until a reader picks their own in Admin, which the page then sets. */
+  --hdr: #0f6b62;
+  --on-hdr: #ffffff;
+  --hdr-shade: #000000;
+  --row: #cdd7df;
+  --on-row: #101418;
+  /* Group tint's wash of the row colour, which a reader's pick replaces with one their theme's inks still read on. */
+  --row-wash: var(--row-wash-light, #f7f9fa);
+  --row-shared: var(--row-shared-light, #e7ecec);
   --good: #2e7d46;
   --warn: #c88c0a;
   --crit: #b0362b;
@@ -26,14 +35,9 @@
   --on-accent: #ffffff;
   --shadow: none;
   --muted-bar: 0.5;
-  --head-bg: #e3e9e6;
   --rule-strong: #6f7d77;
   --quiet: #5f6a65;
-  --bucket: #e8eeeb;
-  --band-alt: #f1f5f3;
-  --band-alt-head: #d7dfdb;
   --zebra: #eef2f0;
-  --zebra-alt: #e5ebe8;
   color-scheme: light;
 }
 /* Dark (Slate, #46): every text at least 4.5:1 on its surface, borders and bars at least 3:1. It follows the OS
@@ -52,6 +56,12 @@
     --accent: #4cc2b0;
     --accent-soft: #17383a;
     --logo-backing: #fff;
+    --hdr: #67c1b8;
+    --on-hdr: #0c1015;
+    --hdr-shade: #ffffff;
+    --row: #39505f;
+    --on-row: #eef2f6;
+    --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
     --on-accent: #0b1414;
     --good: #4fbf78;
     --warn: #e3b341;
@@ -63,14 +73,9 @@
     --ramp4: #2f538a;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
     --muted-bar: 0.85;
-    --head-bg: #2a3441;
     --rule-strong: #7c8da1;
     --quiet: #9aa6b3;
-    --bucket: #27303c;
-    --band-alt: #212a35;
-    --band-alt-head: #333f4e;
     --zebra: #232c37;
-    --zebra-alt: #29323e;
     color-scheme: dark;
   }
 }
@@ -87,6 +92,12 @@
   --accent: #4cc2b0;
   --accent-soft: #17383a;
   --logo-backing: #fff;
+  --hdr: #67c1b8;
+  --on-hdr: #0c1015;
+  --hdr-shade: #ffffff;
+  --row: #39505f;
+  --on-row: #eef2f6;
+  --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
   --on-accent: #0b1414;
   --good: #4fbf78;
   --warn: #e3b341;
@@ -98,14 +109,9 @@
   --ramp4: #2f538a;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
   --muted-bar: 0.85;
-  --head-bg: #2a3441;
   --rule-strong: #7c8da1;
   --quiet: #9aa6b3;
-  --bucket: #27303c;
-  --band-alt: #212a35;
-  --band-alt-head: #333f4e;
   --zebra: #232c37;
-  --zebra-alt: #29323e;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -149,11 +155,26 @@ header.app {
   border-bottom: 1px solid var(--line);
   margin-bottom: 18px;
 }
-/* The logo's dark blues sit on a white circle in the dark theme; the ring is drawn outside the logo's box, which
-   keeps room for it in both themes, so the header's layout doesn't change with the theme. */
-header.app .logo { display: block; height: 32px; width: 32px; margin-left: 4px; border-radius: 50%; background: var(--logo-backing); box-shadow: 0 0 0 4px var(--logo-backing); }
+/* The Admin panel's Header (#46) shows one of three logos: the COD wordmark, its default, the fish mark or the full
+   logo. In the dark theme their dark blues sit on white, the mark's on a circle and the others' on a card, drawn outside
+   the logo's box; the box keeps room for it in both themes, so the header's layout doesn't change with the theme. */
+header.app .logo { display: none; flex: none; background: var(--logo-backing); }
+:root:not([data-header]) header.app .logo[data-logo="word"],
+:root[data-header="mark"] header.app .logo[data-logo="mark"],
+:root[data-header="full"] header.app .logo[data-logo="full"] { display: block; }
+header.app .logo[data-logo="mark"] { height: 32px; width: 32px; margin-left: 4px; border-radius: 50%; box-shadow: 0 0 0 4px var(--logo-backing); }
+/* The wordmark overhangs the header's 32px row by 4px above and below, so it stays level with the title and buttons. */
+header.app .logo[data-logo="word"] { height: 40px; width: auto; margin: -4px 0 -4px 5px; border-radius: 6px; box-shadow: 0 0 0 5px var(--logo-backing); }
+header.app .logo[data-logo="full"] { height: 80px; width: auto; margin-left: 5px; border-radius: 8px; box-shadow: 0 0 0 5px var(--logo-backing); }
+/* The full logo carries the dashboard's name, so the title is left for screen readers. */
+:root[data-header="full"] header.app h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Beside the full logo, the note and the buttons are centred on it, and the note's rule runs the logo's height. */
+@media (min-width: 1041px) {
+  :root[data-header="full"] header.app .header-note { align-self: stretch; display: flex; align-items: center; margin-top: 0; }
+  :root[data-header="full"] #header-controls { align-self: center; }
+}
 header.app h1 { font-family: "Archivo", "Segoe UI", system-ui, sans-serif; font-size: 22px; font-weight: 700; margin: 0; }
-header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-left: 2px solid var(--line-2); flex: 0 1 auto; min-width: 0; max-width: 40%; font-size: 13px; font-style: italic; line-height: 1.3; color: var(--ink-2); }
+header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-left: 2px solid var(--line-2); flex: 1 1 0; min-width: 160px; max-width: 40%; font-size: 13px; font-style: italic; line-height: 1.3; color: var(--ink-2); }
 /* With too little room beside the title for the note and the buttons, the note takes a row of its own beneath them. */
 @media (max-width: 1040px) { header.app .header-note { order: 1; flex-basis: 100%; max-width: none; margin: 2px 0 0; padding: 0; border-left: 0; } }
 
@@ -198,9 +219,17 @@ header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-
 .metric-opt.card-opt { grid-template-columns: auto minmax(0, 1fr) auto; }
 .card-opt .mname { white-space: normal; overflow: visible; color: var(--ink); }
 .card-opt .mono { font-size: 11px; color: var(--ink-3); }
+.fill-opt { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.fill-opt input { margin: 0; accent-color: var(--accent); }
+.fill-opt .mname { color: var(--ink-3); }
 /* The Admin panel (#46), a demo tool. */
 .hbtn[data-open="admin"]::after { content: "▾"; font-size: 10px; opacity: 0.7; }
 .admin-pop { width: 300px; display: flex; flex-direction: column; gap: 12px; }
+.colour-picks { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 12.5px; color: var(--ink-2); }
+.colour-pick { display: inline-flex; align-items: center; gap: 6px; }
+.colour-pick input { width: 32px; height: 24px; padding: 0; border: 1px solid var(--line-2); border-radius: 4px; background: none; cursor: pointer; }
+.colour-picks .linkbtn { margin-left: auto; }
+.colour-picks .linkbtn:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
 /* The heatmap's key, below the table (#46). */
 .heat-legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
 .heat-scale { display: inline-flex; align-items: center; gap: 3px; }
@@ -392,9 +421,9 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .flag-key .lbl, .stack-key .lbl { overflow-wrap: anywhere; }
 .flag-key .v, .stack-key .v { flex: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tile-foot .foot-lab { font-size: 11.5px; color: var(--ink-2); margin-right: 2px; }
-.card-value { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding-left: 12px; border-left: 1px solid var(--line-2); text-align: right; cursor: help; }
+.card-value { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding-left: 12px; border-left: 1px solid var(--line-2); text-align: right; cursor: help; }
 .card-rate { display: flex; align-items: baseline; justify-content: flex-end; column-gap: 5px; white-space: nowrap; }
-.card-value .big { font-size: 24px; line-height: 1.25; }
+.card-value .big { font-size: 20px; line-height: 1.15; }
 .card-rate .unit, .card-nd { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .flag-summary { display: flex; flex-direction: column; gap: 5px; }
 .dist-sec.stack, .stack-summary { display: flex; flex-direction: column; gap: 6px; }
@@ -440,7 +469,7 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 /* The card header (#48), as the 23 Nov mockup: a tinted band across the card, ruled off from the body, with the title on
    the left and the value and n / N on the right, behind a thin rule. */
 .tile-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
-.tile.card .tile-head { margin: 0 calc(-1 * var(--pad-x)); padding: 10px var(--pad-x); background: var(--card-head); border-bottom: 1px solid var(--line); min-height: var(--head-min, 0px); }
+.tile.card .tile-head { margin: 0 calc(-1 * var(--pad-x)); padding: 7px var(--pad-x); background: var(--card-head); border-bottom: 1px solid var(--line); min-height: var(--head-min, 0px); }
 .tile.card > .tile-head { border-radius: 8px 8px 0 0; }
 .tile-head .name { font-size: 15px; color: var(--ink); font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .sub-h { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
@@ -626,29 +655,50 @@ tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 v
 .tile-foot .foot-links .report-link { margin-left: 0; }
 
 /* #58: a clearer look for the portfolio's table and the study page's cards. */
-table.po thead th, table.po thead th:is(.grp, .pop, .status-col) { background: var(--head-bg); color: var(--ink); font-weight: 600; border-bottom-color: var(--rule-strong); }
-table.po thead th .u { color: var(--ink-2); }
+/* Headings and card headers take the header colour, and their text the colour that reads on it (#46). */
+table.po thead th, table.po thead th:is(.grp, .pop, .status-col) { background: var(--hdr); color: var(--on-hdr); font-weight: 600; border-bottom-color: var(--hdr); }
+table.po thead th *, table.po thead .tlab { color: var(--on-hdr); }
+/* A heading hovered or sorted by keeps the text that reads on the header colour; hover underlines it, and the sort
+   shows its arrow. */
+table.po thead th.sortable:hover, table.po thead th.active { color: var(--on-hdr); }
+table.po thead th.sortable:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* The group line's extra width comes off a band title's maximum, so its column stays within 104px (#21). */
 table.po thead tr.band th.bandh.open .btitle { max-width: calc(104px - 14px); }
-table.po thead tr.band th.bandh { color: var(--ink); border-bottom-color: var(--rule-strong); }
+table.po thead tr.band th.bandh { color: var(--on-hdr); border-bottom-color: color-mix(in srgb, var(--on-hdr) 35%, var(--hdr)); }
 table.po th.gs, table.po td.gs { border-left: 2px solid var(--rule-strong); }
+/* On the header and row colours, a group's line is a strong mix of their text colour, so it keeps 3:1 on any pick. */
+table.po thead th.gs { border-left-color: color-mix(in srgb, var(--on-hdr) 80%, var(--hdr)); }
+table.po tr:is(.total, .bucket) td.gs { border-left-color: color-mix(in srgb, var(--on-row) 80%, var(--row)); }
 table.po td.metric .cell-main { font-weight: 600; }
 table.po td .pc, table.po td .cell-rate.secondary { color: var(--quiet); font-weight: 400; }
 table.po td :is(.cell-nums, .cell-rate:not(.secondary)) { font-weight: 600; }
 table.po tr:not(.total) .otile { font-weight: 600; }
 /* On the darker heatmap steps the quieter inks fall below 4.5:1, so text takes the full ink (#23). */
 table.po td:is(.hot2, .hot3, .hot4), table.po td:is(.hot2, .hot3, .hot4) :is(.pc, .cell-rate.secondary) { color: var(--ink); }
-table.po tr.total td:not([class*="hot"]) { background: var(--accent-soft); }
+/* The total and group rows take the row colour, and their text the colour that reads on it (#46). */
+table.po tr:is(.total, .bucket) td:not([class*="hot"]) { background: var(--row); }
+table.po tr:is(.total, .bucket) td:not([class*="hot"]), table.po tr:is(.total, .bucket) td:not([class*="hot"]) * { color: var(--on-row); }
+/* Their trends take the same colour, so a row colour like the accent can't hide them. */
+table.po tr:is(.total, .bucket) td:not([class*="hot"]) .spark-line { stroke: var(--on-row); }
+table.po tr:is(.total, .bucket) td:not([class*="hot"]) :is(.spark-dot, .spark-point, .spark-area) { fill: var(--on-row); }
 table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent); }
-table.po tr.bucket td:not([class*="hot"]) { background: var(--bucket); }
-table.po tr.bucket td { font-weight: 700; color: var(--ink); border-top: 2px solid var(--rule-strong); }
-table.po tr:is(.total, .bucket) td.nstud { color: var(--quiet); }
-table.po[data-grouptint="on"] thead th.alt { background: var(--band-alt-head); }
-table.po[data-grouptint="on"] tr.study td.alt:not([class*="hot"]) { background: var(--band-alt); }
+table.po tr.bucket td { font-weight: 700; border-top: 2px solid var(--rule-strong); }
+/* Group tint: every other group's headings a shade further from their text, its cells a wash of the row colour. */
+table.po[data-grouptint="on"] thead th.alt { background: color-mix(in srgb, var(--hdr) 84%, var(--hdr-shade)); }
+table.po[data-grouptint="on"] tr.study td.alt:not([class*="hot"]) { background: var(--row-wash); }
 table.po[data-stripes="on"] tr.study.stripe td:not([class*="hot"]) { background: var(--zebra); }
-table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([class*="hot"]) { background: var(--zebra-alt); }
+/* Cells both tint take a stronger wash of the row colour over the stripe's, a shade further from the card (#58). */
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([class*="hot"]) { background: var(--row-shared); }
 .tile.card { gap: 13px; }
-.tile.card .tile-head { background: var(--accent-soft); border-bottom-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+/* Fill gaps (#59): a later, narrower card moves up into a gap a wider one leaves, so the gaps collect at the bottom.
+   Show more takes a row of its own, which only the grid's end has, so it stays after the cards (#32). */
+.tiles.cards[data-fill] { grid-auto-flow: row dense; }
+.tiles.cards[data-fill] > .kri-more { grid-column: 1 / -1; }
+/* An open Charts panel follows its card directly (#32), which only the strict order guarantees. */
+.tiles.cards[data-fill]:has(> .detail) { grid-auto-flow: row; }
+.tile.card .tile-head { background: var(--hdr); border-bottom-color: var(--hdr); }
+.tile.card > .tile-head, .tile.card > .tile-head * { color: var(--on-hdr); }
+.tile.card > .tile-head .card-value { border-left-color: color-mix(in srgb, var(--on-hdr) 35%, transparent); }
 .tile.card > .tile-head .name { font-size: 16px; }
 .panel-block { gap: 12px; }
 .panel-block > .part-head { margin-bottom: 8px; min-height: var(--part-head-min, 0px); }

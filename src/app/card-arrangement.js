@@ -1,19 +1,20 @@
 // @ts-check
-// A reader's arrangement of a study page's panels (#59): their order, and the ones hidden. Each study keeps its own, in
-// its address as `cardorder` (every panel, in the reader's order) and `cardhide`, each only where it differs from the
-// configuration, and in the browser, which restores it when the study opens with none in its address. Panels are named
-// by their keys (`panelKeys`).
+// A reader's arrangement of a study page's panels (#59): their order, the ones hidden, and whether narrower cards fill
+// the gaps wider ones leave. Each study keeps its own, in its address as `cardorder` (every panel, in the reader's
+// order), `cardhide` and `cardfill=off`, each only where it differs from the default, and in the browser, which restores
+// it when the study opens with none in its address. Panels are named by their keys (`panelKeys`).
 
-export const ARRANGEMENT_KEYS = ['cardorder', 'cardhide'];
+export const ARRANGEMENT_KEYS = ['cardorder', 'cardhide', 'cardfill'];
 
-/** @typedef {{ order: string[], hidden: string[] }} Arrangement `order` holds every panel's key once. */
+/** @typedef {{ order: string[], hidden: string[], fill: boolean }} Arrangement `order` holds every panel's key once. */
 
 /** @param {string[]} keys @returns {Arrangement} */
-export const configured = (keys) => ({ order: [...keys], hidden: [] });
+export const configured = (keys) => ({ order: [...keys], hidden: [], fill: true });
 
 /**
  * The arrangement params give: the panels `cardorder` names first, once each and in its order, then the rest in their
- * configured order. Keys the study doesn't have are dropped first, so params naming none of its panels give null.
+ * configured order; gaps filled unless `cardfill` is off. Keys the study doesn't have are dropped first, so params that
+ * name none of its panels and leave gaps filled give null.
  * @param {URLSearchParams | null} params
  * @param {string[]} keys
  * @returns {Arrangement | null}
@@ -23,18 +24,20 @@ export function readArrangement(params, keys) {
   const known = (/** @type {string} */ name) => [...new Set(params.getAll(name))].filter((k) => keys.includes(k));
   const named = known('cardorder');
   const hidden = known('cardhide');
-  if (!named.length && !hidden.length) return null;
-  return { order: [...named, ...keys.filter((k) => !named.includes(k))], hidden };
+  const fill = params.get('cardfill') !== 'off';
+  if (!named.length && !hidden.length && fill) return null;
+  return { order: [...named, ...keys.filter((k) => !named.includes(k))], hidden, fill };
 }
 
 /**
  * @param {Arrangement} arrangement
  * @param {string[]} keys
  */
-export function arrangementParams({ order, hidden }, keys) {
+export function arrangementParams({ order, hidden, fill }, keys) {
   const out = new URLSearchParams();
   if (order.some((k, i) => k !== keys[i])) for (const k of order) out.append('cardorder', k);
   for (const k of order) if (hidden.includes(k)) out.append('cardhide', k);
+  if (!fill) out.set('cardfill', 'off');
   return out;
 }
 
@@ -69,10 +72,10 @@ export const arrangementKey = (pathname, studyId) => `gsm.dash:cards:${pathname.
  * @param {number} to
  * @returns {Arrangement}
  */
-export function movePanel({ order, hidden }, key, to) {
-  const out = order.filter((k) => k !== key);
+export function movePanel(arrangement, key, to) {
+  const out = arrangement.order.filter((k) => k !== key);
   out.splice(to, 0, key);
-  return { order: out, hidden };
+  return { ...arrangement, order: out };
 }
 
 /**
@@ -80,7 +83,13 @@ export function movePanel({ order, hidden }, key, to) {
  * @param {string} key
  * @returns {Arrangement}
  */
-export const togglePanel = ({ order, hidden }, key) => ({ order, hidden: hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key] });
+export const togglePanel = (arrangement, key) => ({ ...arrangement, hidden: arrangement.hidden.includes(key) ? arrangement.hidden.filter((k) => k !== key) : [...arrangement.hidden, key] });
+
+/**
+ * @param {Arrangement} arrangement
+ * @returns {Arrangement}
+ */
+export const toggleFill = (arrangement) => ({ ...arrangement, fill: !arrangement.fill });
 
 /**
  * The cards of the panels the reader shows. A card's `place` starts with its panel's position.

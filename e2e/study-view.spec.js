@@ -87,6 +87,7 @@ test('48.02: each card\'s header shows its title on the left and, behind a rule 
         const big = box?.querySelector('.big');
         const nd = box?.querySelector('.card-nd');
         const st = box ? getComputedStyle(box) : null;
+        const head = getComputedStyle(/** @type {Element} */ (c.querySelector(':scope > .tile-head')));
         return {
           id: c.getAttribute('data-panel'),
           title: c.querySelector(':scope > .tile-head .name')?.textContent?.trim(),
@@ -96,12 +97,14 @@ test('48.02: each card\'s header shows its title on the left and, behind a rule 
           stacked: Boolean(big && nd && nd.getBoundingClientRect().top >= big.getBoundingClientRect().bottom - 2),
           small: nd ? Number.parseFloat(getComputedStyle(nd).fontSize) >= 12 : false,
           extras: c.querySelectorAll('.pill, .spark, .abbr, svg').length,
+          pad: [head.paddingTop, head.paddingBottom],
+          gap: st ? st.rowGap : null,
         };
       }),
     );
-  const withValue = (/** @type {string | null} */ id, /** @type {string | undefined} */ title) => ({ id, title, right: true, rule: true, big: ['24px', '700'], stacked: true, small: true, extras: 0 });
+  const withValue = (/** @type {string | null} */ id, /** @type {string | undefined} */ title) => ({ id, title, right: true, rule: true, big: ['20px', '700'], stacked: true, small: true, extras: 0, pad: ['7px', '7px'], gap: '1px' });
   expect(await headsShown(), 'by default: a one-metric panel\'s header has its value, a panel with several its title alone').toEqual(
-    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0 } : withValue(p.id, p.title))),
+    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0, pad: ['7px', '7px'], gap: null } : withValue(p.id, p.title))),
   );
 
   await page.goto('about:blank');
@@ -299,7 +302,7 @@ test('48.08: the study page\'s header, card grid and card headers, for visual co
   await evidence.shot(page, 'a card\'s notes');
 });
 
-test('48.09: at 3, 4 and 5 columns, with a Side by side panel that leaves a row\'s last place empty, with the two panels Stacked, and, with Charts on, with a Charts panel open, the cards read in the configuration\'s order across and down the grid (#48)', async ({ app, page }) => {
+test('48.09: at 3, 4 and 5 columns, with Fill gaps off (#59), with a Side by side panel that leaves a row\'s last place empty, with the two panels Stacked, and, with Charts on, with a Charts panel open, the cards read in the configuration\'s order across and down the grid (#48)', async ({ app, page }) => {
   /** The grid's items in reading order, top row first and left to right, by their place in the page. */
   const reading = () =>
     page.locator('.tiles.cards > *').evaluateAll((els) =>
@@ -311,7 +314,7 @@ test('48.09: at 3, 4 and 5 columns, with a Side by side panel that leaves a row\
   for (const [width, perrow, more] of /** @type {Array<[number, string, string]>} */ ([[1440, '3', ''], [1440, '3', '&eligibility=wide&deaths=wide'], [1440, '4', ''], [1920, '5', ''], [1440, '3', '&deaths=stacked&eligibility=stacked']])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
-    await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}${more}&${CHARTS}`);
+    await app.openStudy(study.StudyID, undefined, `#perrow=${perrow}&cardfill=off${more}&${CHARTS}`);
     const count = await page.locator('.tiles.cards > *').count();
     expect(await reading(), `${perrow} columns${more}`).toEqual([...Array(count).keys()]);
     expect(await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel'))), `${perrow} columns${more}: the configuration's order`).toEqual(DEFAULT_PANELS.map((p) => p.id));
