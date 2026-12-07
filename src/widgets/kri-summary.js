@@ -32,10 +32,10 @@ export function kriFlags(siteRows) {
 }
 
 /**
- * The flags as one bar, each level with sites a segment as wide as its share of them, in `kriFlags`'s order; a tick
- * marks the middle of Green (#32). A count is drawn inside its segment only where it fits with 5px either side; the
- * segment's hover and the bar's accessible name give every count; the host refits them when its box changes size. A
- * metric without site results says so in place of the bar. A click on the bar opens Sites by flag.
+ * The flags as one bar, each level with sites a segment as wide as its share of them, in `kriFlags`'s order (#32). A
+ * count is drawn inside its segment only where it fits with 5px either side; the segment's hover and the bar's
+ * accessible name give every count; the host refits them when its box changes size. A metric without site results
+ * says so in place of the bar. A click on the bar opens Sites by flag.
  * @param {HTMLElement} el
  * @param {{ metric?: any, date?: string | null, siteRows?: Array<{ Flag: number | null }> }} data
  */

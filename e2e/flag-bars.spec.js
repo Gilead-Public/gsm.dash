@@ -1,6 +1,6 @@
 // @ts-check
-// The KRI flag bars (#32): six flag levels in order, a tick at the middle of Green, each count inside its segment where
-// it fits, and no key; and Sites by flag, every flag level as its own bar.
+// The KRI flag bars (#32): six flag levels in order, each count inside its segment where it fits, and no tick or key;
+// and Sites by flag, every flag level as its own bar.
 import { signedCounts } from '../test/qual/pooling.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { card, SEPARATE } from './fixtures/tiles.js';
@@ -67,7 +67,7 @@ const everyLevel = {
 
 /**
  * Every flag bar as drawn, by widget id: whether a key shows, and each segment's level, box and hover, its count's box
- * and text where one is drawn, how wide its count would be (measured on a probe), and the marks before and after it.
+ * and text where one is drawn, how wide its count would be (measured on a probe), and whether anything is drawn before or after it.
  * @param {Page} page
  */
 const barsOf = (page) =>
@@ -86,10 +86,7 @@ const barsOf = (page) =>
           probe.textContent = seg.getAttribute('data-count');
           const needs = probe.getBoundingClientRect().width;
           probe.remove();
-          const marks = ['::before', '::after'].map((p) => {
-            const s = getComputedStyle(seg, p);
-            return s.content === 'none' ? null : { centre: Number.parseFloat(s.left) + Number.parseFloat(s.marginLeft) + Number.parseFloat(s.width) / 2, top: s.top, bottom: s.bottom, height: s.height };
-          });
+          const marks = ['::before', '::after'].filter((p) => getComputedStyle(seg, p).content !== 'none');
           return { level: seg.getAttribute('data-flag'), seg: box(seg), count: n && shown ? { ...box(n), text: n.textContent } : null, needs, tip: seg.getAttribute('data-tip') ?? '', marks };
         });
         return [part.getAttribute('data-card'), { key: part.querySelectorAll('ul, li, .flag-key').length, segments }];
@@ -120,7 +117,7 @@ const expectCountsFitted = (bars, what) => {
 };
 
 test.describe('the KRI flag bars', () => {
-  test('32.10: each flag bar runs red below expected, amber below, green, amber above, red above, then no flag, each level with sites once; a tick marks the middle of green just above and below the bar; and no key shows, as configured and on each metric\'s own panel (#32)', async ({ app, page }) => {
+  test('32.10: each flag bar runs red below expected, amber below, green, amber above, red above, then no flag, each level with sites once; and no tick or key shows, as configured and on each metric\'s own panel (#32)', async ({ app, page }) => {
     for (const hash of ['', SEPARATE]) {
       const what = hash ? 'own panels' : 'as configured';
       await page.goto('about:blank');
@@ -132,15 +129,7 @@ test.describe('the KRI flag bars', () => {
         const levels = bar.segments.map((s) => s.level);
         expect(levels, `${what}: ${id}'s levels in order, once each`).toEqual(ORDER.filter((l) => levels.includes(l)));
         expect(bar.key, `${what}: ${id} has no key`).toBe(0);
-        for (const s of bar.segments) {
-          if (s.level !== 'green') {
-            expect(s.marks, `${what}: ${id} ${s.level} has no tick`).toEqual([null, null]);
-            continue;
-          }
-          const [above, below] = s.marks;
-          expect([above?.top, above?.height, below?.bottom, below?.height], `${what}: ${id}'s tick, 4px above and below the bar`).toEqual(['-4px', '4px', '-4px', '4px']);
-          for (const m of [above, below]) expect(Math.abs((m?.centre ?? 0) - s.seg.width / 2), `${what}: ${id}'s tick at green's middle`).toBeLessThan(0.5);
-        }
+        for (const s of bar.segments) expect(s.marks, `${what}: ${id} ${s.level} has no tick`).toEqual([]);
       }
     }
   });
