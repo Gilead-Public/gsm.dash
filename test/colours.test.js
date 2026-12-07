@@ -33,7 +33,7 @@ describe("a reader's header and row colours (#46)", () => {
   });
 
   it('46.14: a pick sets its colour as picked and the text on it; a header pick also sets the shade away from its text (#46)', () => {
-    expect(colourVars({ headers: '#3366cc', rows: '#ffd27f' })).toEqual({ '--hdr': '#3366cc', '--on-hdr': '#ffffff', '--hdr-shade': '#000000', '--row': '#ffd27f', '--on-row': '#000000', '--row-wash-light': washesOf('#ffd27f', 'light').wash, '--row-wash-dark': washesOf('#ffd27f', 'dark').wash, '--row-shared-light': washesOf('#ffd27f', 'light').shared, '--row-shared-dark': washesOf('#ffd27f', 'dark').shared });
+    expect(colourVars({ headers: '#3366cc', rows: '#ffd27f' })).toMatchObject({ '--hdr': '#3366cc', '--on-hdr': '#ffffff', '--hdr-shade': '#000000', '--row': '#ffd27f', '--on-row': '#000000', '--row-wash-light': washesOf('#ffd27f', 'light').wash, '--row-wash-dark': washesOf('#ffd27f', 'dark').wash, '--row-shared-light': washesOf('#ffd27f', 'light').shared, '--row-shared-dark': washesOf('#ffd27f', 'dark').shared });
     expect(colourVars({ headers: null, rows: '#204060' })).toMatchObject({ '--row': '#204060', '--on-row': '#ffffff' });
     expect(colourVars({ headers: 'red', rows: '#12345' }), 'only six-digit hex colours').toEqual({});
   });

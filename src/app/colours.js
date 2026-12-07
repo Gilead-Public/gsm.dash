@@ -7,7 +7,7 @@ const LIGHT_TEXT = '#ffffff';
 const DARK_TEXT = '#000000';
 
 /** The custom properties a pick sets; the stylesheet gives each theme's defaults. */
-export const COLOUR_VARS = ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark'];
+export const COLOUR_VARS = ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', '--hdr-tint-light', '--hdr-tint-dark', '--on-hdr-tint-light', '--on-hdr-tint-dark'];
 
 /** Each theme's card and the inks and group line Group tint's wash must keep: text 4.5:1, the line 3:1 (#58). */
 const THEMES = {
@@ -76,6 +76,17 @@ export function washesOf(row, theme) {
 }
 
 /**
+ * The lighter heading level (#46's Heading levels): a quarter of the header colour on a theme's card, with the text that
+ * reads on it.
+ * @param {string} hdr
+ * @param {keyof typeof THEMES} theme
+ */
+export function tintOf(hdr, theme) {
+  const tint = mix(hdr, THEMES[theme].panel, 0.25);
+  return { tint, on: textOn(tint) };
+}
+
+/**
  * @param {string} row
  * @param {keyof typeof THEMES} theme
  */
@@ -94,6 +105,11 @@ export function colourVars({ headers, rows }) {
     out['--hdr'] = headers;
     out['--on-hdr'] = textOn(headers);
     out['--hdr-shade'] = out['--on-hdr'] === LIGHT_TEXT ? '#000000' : '#ffffff';
+    for (const theme of /** @type {const} */ (['light', 'dark'])) {
+      const { tint, on } = tintOf(headers, theme);
+      out[`--hdr-tint-${theme}`] = tint;
+      out[`--on-hdr-tint-${theme}`] = on;
+    }
   }
   if (rows && HEX.test(rows)) {
     out['--row'] = rows;

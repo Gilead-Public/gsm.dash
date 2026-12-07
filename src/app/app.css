@@ -24,6 +24,8 @@
   /* Group tint's wash of the row colour, which a reader's pick replaces with one their theme's inks still read on. */
   --row-wash: var(--row-wash-light, #f7f9fa);
   --row-shared: var(--row-shared-light, #e7ecec);
+  --hdr-tint: var(--hdr-tint-light, #c3dad8);
+  --on-hdr-tint: var(--on-hdr-tint-light, #000000);
   --good: #2e7d46;
   --warn: #c88c0a;
   --crit: #b0362b;
@@ -61,7 +63,7 @@
     --hdr-shade: #ffffff;
     --row: #39505f;
     --on-row: #eef2f6;
-    --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
+    --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440); --hdr-tint: var(--hdr-tint-dark, #2e4a4f); --on-hdr-tint: var(--on-hdr-tint-dark, #ffffff);
     --on-accent: #0b1414;
     --good: #4fbf78;
     --warn: #e3b341;
@@ -97,7 +99,7 @@
   --hdr-shade: #ffffff;
   --row: #39505f;
   --on-row: #eef2f6;
-  --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
+  --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440); --hdr-tint: var(--hdr-tint-dark, #2e4a4f); --on-hdr-tint: var(--on-hdr-tint-dark, #ffffff);
   --on-accent: #0b1414;
   --good: #4fbf78;
   --warn: #e3b341;
@@ -699,6 +701,16 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([cla
 .tile.card .tile-head { background: var(--hdr); border-bottom-color: var(--hdr); }
 .tile.card > .tile-head, .tile.card > .tile-head * { color: var(--on-hdr); }
 .tile.card > .tile-head .card-value { border-left-color: color-mix(in srgb, var(--on-hdr) 35%, transparent); }
+/* Heading levels (#46): Metrics lead puts each metric's head on the header colour, its panel's title on the lighter
+   tint; Panel leads keeps the title strong and puts the metric heads on the tint. */
+:root[data-heads] .panel-block > .part-head { padding: 6px 8px; border-radius: 6px; }
+:root[data-heads="metric"] .panel-block > .part-head { background: var(--hdr); }
+:root[data-heads="metric"] .panel-block > .part-head, :root[data-heads="metric"] .panel-block > .part-head * { color: var(--on-hdr); }
+:root[data-heads="metric"] .tile.card.category > .tile-head { background: var(--hdr-tint); border-bottom-color: var(--hdr-tint); }
+:root[data-heads="metric"] .tile.card.category > .tile-head, :root[data-heads="metric"] .tile.card.category > .tile-head * { color: var(--on-hdr-tint); }
+:root[data-heads="panel"] .panel-block > .part-head { background: var(--hdr-tint); }
+:root[data-heads="panel"] .panel-block > .part-head, :root[data-heads="panel"] .panel-block > .part-head * { color: var(--on-hdr-tint); }
+:root[data-heads] .panel-block > .part-head .card-value { border-left-color: color-mix(in srgb, currentColor 35%, transparent); }
 .tile.card > .tile-head .name { font-size: 16px; }
 .panel-block { gap: 12px; }
 .panel-block > .part-head { margin-bottom: 8px; min-height: var(--part-head-min, 0px); }

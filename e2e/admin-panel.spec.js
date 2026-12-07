@@ -17,14 +17,14 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', heads: 'current' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', heads: 'panel' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
-const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility'];
-const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility'];
+const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'heads'];
+const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Heading levels'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Colours', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility'];
+const LABELS = ['Theme', 'Colours', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Heading levels'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -278,6 +278,42 @@ test('46.14: in both themes a sorted or hovered heading keeps the text that read
   const kept = await page.locator('.portfolio-table').evaluate((t) => [getComputedStyle(/** @type {Element} */ (t.querySelector('thead th'))).backgroundColor, getComputedStyle(/** @type {Element} */ (t.querySelector('tr.total td.grp'))).backgroundColor]);
   expect(kept, 'both picks kept').toEqual(['rgb(51, 102, 204)', 'rgb(255, 210, 127)']);
   await other.close();
+});
+
+test('46.15: Heading levels is Current by default and only on a study report; Metrics lead puts every metric\'s head on the header colour and a multi-metric panel\'s title on its lighter tint, Panel leads the reverse; in both themes every heading reads at 4.5:1, and the address keeps the choice (#46)', async ({ app, page }) => {
+  /** @param {string} c */
+  const lum = (c) => {
+    const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (/** @type {string} */ a, /** @type {string} */ b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const read = () =>
+    page.locator('.tiles.cards').evaluate((g) => {
+      const look = (/** @type {Element | null} */ head) => (head ? [getComputedStyle(head).backgroundColor, getComputedStyle(/** @type {Element} */ (head.querySelector('.name'))).color] : null);
+      return {
+        panel: look(g.querySelector(':scope > .card.category > .tile-head')),
+        single: look(g.querySelector(':scope > .card:not(.category) > .tile-head')),
+        metric: look(g.querySelector('.panel-block > .part-head')),
+      };
+    });
+  const HDR = { light: ['rgb(15, 107, 98)', 'rgb(195, 218, 216)'], dark: ['rgb(103, 193, 184)', 'rgb(46, 74, 79)'] };
+  await app.open();
+  expect(await page.locator('#header-controls .admin-pop .ctl > label').allTextContents(), 'not on the portfolio').not.toContain('Heading levels');
+  for (const theme of /** @type {const} */ (['light', 'dark'])) {
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, `#theme=${theme}`);
+    const [strong, tint] = HDR[theme];
+    const current = await read();
+    expect([current.panel?.[0], current.single?.[0], current.metric?.[0]], `${theme}, Current`).toEqual([strong, strong, 'rgba(0, 0, 0, 0)']);
+    for (const [choice, want] of /** @type {const} */ ([['metric', [tint, strong, strong]], ['panel', [strong, strong, tint]]])) {
+      await chooseAdmin(page, 'heads', choice);
+      const seen = await read();
+      const heads = [seen.panel, seen.single, seen.metric];
+      expect(heads.map((h) => h?.[0]), `${theme}, ${choice}`).toEqual(want);
+      expect(heads.filter((h) => !h || ratio(h[0], h[1]) < 4.5), `${theme}, ${choice}: every heading readable`).toEqual([]);
+    }
+    expect(new URL(page.url()).hash, `${theme}: in the address`).toContain('heads=panel');
+  }
 });
 
 test('46.10: a study report names each layout setting\'s default for its panel\'s layout in the study\'s own panels, the first one\'s when two share the id, whose choice then changes both; it leaves out a layout setting whose panel it lacks, and Optional breakdowns when nothing is hidden; the portfolio leaves out all three, and the address keeps them for the reports\' links (#46)', async ({ app, page }) => {

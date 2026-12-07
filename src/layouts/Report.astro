@@ -31,10 +31,12 @@ const logos = { word: inline('cod-wordmark.png'), mark: inline('cod-mark.png'), 
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
         const header = params.get('header');
         if (header === 'mark' || header === 'full') document.documentElement.dataset.header = header;
+        const heads = params.get('heads');
+        if (heads === 'metric' || heads === 'panel') document.documentElement.dataset.heads = heads;
         // The reader's own header and row colours (#46), kept in the browser with the properties they set.
         try {
           const vars = JSON.parse(localStorage.getItem('gsm.dash:colours') || 'null')?.vars ?? {};
-          for (const key of ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark']) if (/^#[0-9a-f]{6}$/i.test(vars[key] ?? '')) document.documentElement.style.setProperty(key, vars[key]);
+          for (const key of ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', '--hdr-tint-light', '--hdr-tint-dark', '--on-hdr-tint-light', '--on-hdr-tint-dark']) if (/^#[0-9a-f]{6}$/i.test(vars[key] ?? '')) document.documentElement.style.setProperty(key, vars[key]);
         } catch {}
       }
     </script>
