@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "cf069a8068ccaa50e4b2522f1ed8cf6d9776cac74bfae2919ce1942c41de2ce4",
+  "hash": "0fae19de325f5b25ae71a28a1f284f6eb50c54fe4b6c9ee7c6565d96beb74e51",
   "issues": [
     {
       "number": 8,
@@ -927,77 +927,77 @@
           "text": "Each compact widget's displayed rate, n / N, its site counts per flag level (in the bar, its hover and the dialog) and its percentages (in the hover and the dialog) equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
           "sha256": "db659e1e4300656b18bfff64a54e530df4b35a87c82f3976ae1a6590e7728bab",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.02",
           "text": "For metrics displayed per 28 days, the displayed rate and N follow the per-28-day rule, and a configured unit label is shown (test).",
           "sha256": "b5eacee9237452a839e2a6170535bf25d7e9543d7ff72b60a2df3bd90a3acbdf",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.03",
           "text": "The panels follow the configuration's order (#52). Each widget appears once, there is no control to group them by category, and metrics hidden from the portfolio are left out (test).",
           "sha256": "b00d990da3b9d715cbe9062b2ad558c0937e477ee499787bc9e3901155b7a07b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.04",
           "text": "A metric configured as hidden by default shows nothing, its flag bar, value and breakdowns included, until the expand control at the end of the grid is used, which reveals them all. Metrics hidden from the portfolio stay out, and with the default configuration no expand control shows (test).",
           "sha256": "4142e74543be0fade57b787e4f3482fceeba04d379c460163598a64e3ff0f92b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.05",
           "text": "A user compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (user acceptance).",
           "sha256": "a3af7ac5d4d001f7e98cc44a468071b5784ca5ac202fc7f6752d8c8bc515c0f7",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.06",
           "text": "With Charts on (#46), each metric with a flag-status widget has the Charts drill-in. Each has, where configured, the detailed-report link, and none has a view pager (test).",
           "sha256": "7efbc6db8fbe7a7e7cceb8411784772fee960388f9b39db6563b3e8b16ba4ba1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.07",
           "text": "Pooling a metric's site rows into the study's value sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#625).",
           "sha256": "0aebfd223ee080c9859d59f1e6ea94f0ad35a9bd201381d35e5717d57a13b8ba",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.08",
           "text": "Every card has the same height, and the same width except a Side by side panel (#52), and every label, value and empty or error message is visible inside its card: nothing is clipped. Notes sit behind the footer marker (#48) (test).",
           "sha256": "15545de6b4056dd50ca5abd64a11b7c387e67701497652665a713e114cc6da70",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.09",
           "text": "By default the standard KRIs show in #52's panels of several metrics, each with its name, value, n / N and flag bar. With Combine similar KRI cards off, every metric of such a panel has its own panel, and the address keeps the setting (test).",
           "sha256": "7776b968cdeff57ebf7be098b22dadd019fc22e53511b730a607cfe8c0348ff1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.10",
           "text": "Each flag bar's segments are in the Scope's order, a level without sites has none; no tick or key shows; a count that doesn't fit inside its segment isn't drawn and its hover still gives it, however little the bar's width changes; a metric with no site results shows \"No sites\", and one whose sites all have no flag shows a No flag segment; each count's text has at least 4.5:1 contrast on its segment, in the light and dark themes (test).",
           "sha256": "6d5742233bccf5af6ac4638abb2fbc36ba6a9bf47c57f656faaf0727825bcd8c",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.11",
           "text": "The Sites by flag dialog opens from its button and from the bar, and a metric with no site results has no button; it lists all six levels, those without sites included, and how many sites are flagged below and above expected; it closes with ×, Escape and a click outside it, focus returning to the button; its text has at least 4.5:1 contrast, in the light and dark themes (test).",
           "sha256": "270862d299d219587bab5a153493d1b43c151699adfc5a284b89c8150ee2480b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
