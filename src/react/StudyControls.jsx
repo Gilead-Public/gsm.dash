@@ -1,6 +1,6 @@
 // @ts-check
 import { useRef, useState } from 'react';
-import { configured, movePanel, togglePanel } from '../app/card-arrangement.js';
+import { configured, movePanel, toggleFill, togglePanel } from '../app/card-arrangement.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { ConfigPop, useReorder } from './ConfigShell.jsx';
 import { useDismiss } from './parts.jsx';
@@ -23,6 +23,10 @@ function CardList({ panels, keys, catalog, arrangement, onArrange }) {
   return (
     <div className="cfg-col" data-sec="cards">
       <h3 className="cfg-sec">Cards</h3>
+      <label className="fill-opt">
+        <input type="checkbox" data-card-fill="" checked={arrangement.fill} onChange={() => onArrange(toggleFill(arrangement))} />
+        Fill gaps <span className="mname">· narrower cards move up into gaps</span>
+      </label>
       <div className="metric-list" ref={reorder.list} onDragOver={reorder.over} onDragLeave={reorder.leave}>
         {order.map((key, i) => {
           const p = panels[keys.indexOf(key)];

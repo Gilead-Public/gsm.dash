@@ -305,7 +305,7 @@ test('22.06: the Product filter, alone and with the phase and study filters, lim
 test('the portfolio sits in the app shell: brand, inside the page margins', async ({ app, page }) => {
   await app.open();
   const header = page.locator('header.app');
-  await expect(header.locator('h1')).toHaveText('gsm.dash');
+  await expect(header.locator('h1')).toHaveText('CTQ Oversight Dashboard');
   const shell = await header.boundingBox();
   const content = await page.locator('#app > .layout').boundingBox();
   expect(shell && content, 'header and portfolio both laid out').toBeTruthy();

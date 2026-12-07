@@ -14,6 +14,7 @@ const LAYOUTS = [['auto', 'Default'], ...Object.entries(NAMES)];
 /** @type {Setting[]} */
 export const ADMIN_SETTINGS = [
   ['theme', 'auto', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]],
+  ['header', 'word', [['word', 'COD wordmark'], ['mark', 'Fish mark'], ['full', 'Full logo']]],
   ['perrow', '4', [['3', '3'], ['4', '4'], ['5', '5']]],
   ['cfgpanel', 'popover', [['popover', 'Popover'], ['side', 'Side panel']]],
   ['legend', 'off', [['off', 'Off'], ['on', 'On']]],
@@ -26,13 +27,14 @@ export const ADMIN_SETTINGS = [
   ['deaths', 'auto', LAYOUTS],
   ['optional', 'shown', [['shown', 'Shown'], ['hidden', 'Hidden']]],
   ['eligibility', 'auto', LAYOUTS],
+  ['heads', 'current', [['current', 'Current'], ['metric', 'Metrics lead'], ['panel', 'Panel leads']]],
 ];
 
 /** Admin parameters no longer read (#46): neither a setting nor part of the portfolio's view. */
 export const RETIRED_ADMIN_KEYS = ['deathparts'];
 
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', units: 'Column units', labels: 'Metric labels', grouptint: 'Group tint', stripes: 'Row stripes', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility' };
+export const ADMIN_LABELS = { theme: 'Theme', header: 'Header', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', units: 'Column units', labels: 'Metric labels', grouptint: 'Group tint', stripes: 'Row stripes', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility', heads: 'Heading levels' };
 
 /** Whether the panels mark any breakdown hidden (#52). @param {PanelSpec[] | null | undefined} panels */
 const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m) => (m.widgets ?? []).some((w) => w.type === 'distribution' && w.hidden)));
@@ -48,6 +50,7 @@ const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m
 export function shownSettings(panels) {
   return ADMIN_SETTINGS.flatMap(([key, fallback, choices]) => {
     if (key === 'optional') return hidesBreakdowns(panels) ? [[key, fallback, choices]] : [];
+    if (key === 'heads') return panels?.length ? [[key, fallback, choices]] : [];
     if (!Object.hasOwn(ADMIN_LAYOUTS, key)) return [[key, fallback, choices]];
     const panel = panels?.find((p) => p.id === ADMIN_LAYOUTS[key]);
     if (!panel) return [];
@@ -92,5 +95,9 @@ export function applyAdmin(admin) {
   const root = document.documentElement;
   if (admin.theme === 'auto') delete root.dataset.theme;
   else root.dataset.theme = admin.theme;
+  if (admin.header === 'word') delete root.dataset.header;
+  else root.dataset.header = admin.header;
+  if (admin.heads === 'current') delete root.dataset.heads;
+  else root.dataset.heads = admin.heads;
   root.style.setProperty('--per-row', admin.perrow);
 }

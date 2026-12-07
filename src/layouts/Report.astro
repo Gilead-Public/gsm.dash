@@ -14,7 +14,9 @@ const { page, title, viz = false } = Astro.props;
 const vendor = (file: string) => readFileSync(`public/vendor/gsm.viz-pr646-6167fea/${file}`, 'utf8');
 const vizCss = viz ? vendor('main.css') : '';
 const vizJs = viz ? vendor('index.js').replace(/<\/script/gi, '<\\/script') : '';
-const logo = `data:image/png;base64,${readFileSync('src/assets/cod-mark.png').toString('base64')}`;
+const inline = (file: string) => `data:image/png;base64,${readFileSync(`src/assets/${file}`).toString('base64')}`;
+// The Admin panel's Header (#46) picks which of these shows.
+const logos = { word: inline('cod-wordmark.png'), mark: inline('cod-mark.png'), full: inline('cod-logo.png') };
 ---
 <html lang="en">
   <head>
@@ -22,10 +24,20 @@ const logo = `data:image/png;base64,${readFileSync('src/assets/cod-mark.png').to
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <script is:inline>
-      // The Admin panel's theme (#46), applied before the first paint.
+      // The Admin panel's theme, header style and colours (#46), applied before the first paint.
       {
-        const theme = new URLSearchParams(location.hash.slice(1)).get('theme');
+        const params = new URLSearchParams(location.hash.slice(1));
+        const theme = params.get('theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        const header = params.get('header');
+        if (header === 'mark' || header === 'full') document.documentElement.dataset.header = header;
+        const heads = params.get('heads');
+        if (heads === 'metric' || heads === 'panel') document.documentElement.dataset.heads = heads;
+        // The reader's own header and row colours (#46), kept in the browser with the properties they set.
+        try {
+          const vars = JSON.parse(localStorage.getItem('gsm.dash:colours') || 'null')?.vars ?? {};
+          for (const key of ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', '--hdr-tint-light', '--hdr-tint-dark', '--on-hdr-tint-light', '--on-hdr-tint-dark']) if (/^#[0-9a-f]{6}$/i.test(vars[key] ?? '')) document.documentElement.style.setProperty(key, vars[key]);
+        } catch {}
       }
     </script>
     {viz && <style is:inline set:html={vizCss}></style>}
@@ -34,8 +46,10 @@ const logo = `data:image/png;base64,${readFileSync('src/assets/cod-mark.png').to
     <script is:inline type="application/json" id="gsm-data">__GSM_DATA__</script>
     <div class="wrap">
       <header class="app">
-        <img class="logo" src={logo} alt="COD" width="32" height="32" />
-        <h1>gsm.dash</h1>
+        <img class="logo" data-logo="word" src={logos.word} alt="COD" width="114" height="40" />
+        <img class="logo" data-logo="mark" src={logos.mark} alt="COD" width="32" height="32" />
+        <img class="logo" data-logo="full" src={logos.full} alt="COD, CTQ Oversight Dashboard" width="158" height="80" />
+        <h1>CTQ Oversight Dashboard</h1>
         <slot name="header" />
       </header>
       <main id="app"></main>

@@ -132,7 +132,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
   // A move changes no card's size, so only the hidden panels are part of the state (#59).
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}|${arrangement?.hidden.join(',')}`;
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}|${arrangement?.hidden.join(',')}|${arrangement?.fill}`;
   committing.current = true;
   // Built once per store change, so a reader's arrangement reorders the same cards and their widgets keep their draws.
   const configured = useMemo(
@@ -201,7 +201,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
           Latest snapshot: <b>{date ?? '—'}</b>
         </span>
       </div>
-      <div className="tiles cards" ref={grid}>
+      <div className="tiles cards" ref={grid} data-fill={arrangement?.fill === false ? undefined : ''}>
         {items.map((item, i) => {
           const opened = charts ? item.blocks.flatMap((b) => b.cards).find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
           // Keyed by its panel and its own id, as a tuple, so a reader's move reorders the cards and each keeps its state
