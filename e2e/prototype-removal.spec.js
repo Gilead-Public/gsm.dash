@@ -3,7 +3,7 @@
 // what a user sees (its text or accessible name) and by its old markup, so a renamed copy can't slip through.
 import { expect, readData, test } from './fixtures/app.js';
 import { CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
-import { chooseView, closeControls, control, openOnly } from './fixtures/controls.js';
+import { chooseView, closeControls, control } from './fixtures/controls.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -387,40 +387,4 @@ test('35.11: the portfolio has no study highlight: no Highlight study control an
     await expect(page.locator('.portfolio-table tr.sel'), `${hash}: a marked row`).toHaveCount(0);
     if (!kept) expect((await capturePortfolio(page, 'fresh load')).text, hash).toBe(fresh.text);
   }
-});
-
-test('35.12: no portfolio cell or tile links to a detailed report, on study, group or total rows, in Details and Overview, ungrouped and grouped, even when its metric has a report link; a study\'s name still links to its report (#35)', async ({ app, page }) => {
-  await app.open('', {
-    portfolio: (p) => {
-      p.reportBase = 'https://reports.example.org/';
-      for (const m of p.metrics) m.ReportLink = `kri/${m.MetricID}/{StudyID}.html`;
-    },
-  });
-  let opened = 0;
-  page.context().on('page', () => opened++);
-  const phases = [...new Set(studies.map((s) => /** @type {any} */ (s).params.phase))].sort();
-  for (const group of ['none', 'phase']) {
-    await control(page, 'select[data-groupby]').selectOption(group);
-    if (group === 'phase') await openOnly(page, phases[0]);
-    for (const view of ['details', 'overview']) {
-      await chooseView(page, view === 'details' ? 'detailed' : 'compact');
-      const what = `${view}, ${group === 'none' ? 'ungrouped' : 'grouped'}`;
-      const rows = await page.locator('.portfolio-table tbody tr').evaluateAll((trs) =>
-        trs.map((tr) => ({
-          kind: tr.classList.contains('total') ? 'total' : tr.hasAttribute('data-bucket') ? 'group' : 'study',
-          id: tr.getAttribute('data-hl'),
-          links: [...tr.querySelectorAll('td:not(.grp) a, td:not(.grp) [href]')].map((a) => a.outerHTML.slice(0, 80)),
-          name: /** @type {HTMLAnchorElement | null} */ (tr.querySelector('td.grp a[data-study]'))?.href ?? null,
-        })),
-      );
-      expect(new Set(rows.map((r) => r.kind)), `${what}: the row kinds`).toEqual(new Set(group === 'none' ? ['total', 'study'] : ['total', 'group', 'study']));
-      expect(rows.filter((r) => r.links.length), `${what}: linked cells or tiles`).toEqual([]);
-      for (const r of rows.filter((r) => r.kind === 'study')) expect(new URL(/** @type {string} */ (r.name)).pathname, `${what}: ${r.id}'s name`).toMatch(new RegExp(`/${r.id}\\.html$`));
-      const url = page.url();
-      const study = page.locator('.portfolio-table tr.study').first();
-      await study.locator(view === 'details' ? 'td:not(.grp):not(.pop):not(.status-col):not(.nstud)' : '.otile').first().click();
-      expect(page.url(), `${what}: clicking a metric's value`).toBe(url);
-    }
-  }
-  expect(opened, 'tabs opened').toBe(0);
 });

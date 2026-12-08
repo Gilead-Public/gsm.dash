@@ -31,6 +31,13 @@ describe('detailed-report links', () => {
     expect(problems.map(problemText)).toEqual(['Report link "ae.html" for AE (Analysis_kri0001): it can\'t be resolved against the report base "https://[bad".']);
   });
 
+  it('a blank link is no link, and is not reported', () => {
+    for (const blank of ['', ' ', '\t\n', '\u00a0']) {
+      expect(reportLink(metric(blank), 'https://reports.example.org/', page, 'S1'), JSON.stringify(blank)).toBeNull();
+      expect(configProblems([metric(blank)], { breakdowns: {}, panels: [], detailTabs: [], page, studyId: 'S1' }), JSON.stringify(blank)).toEqual([]);
+    }
+  });
+
   it('13.03: a link whose scheme isn\'t http, https or file is reported rather than shown (#13)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     for (const link of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<p>x</p>', 'vbscript:x']) {
