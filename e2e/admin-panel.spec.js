@@ -24,7 +24,7 @@ const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrow
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Colours', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
+const LABELS = ['Theme', 'Colors', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -123,7 +123,7 @@ test('46.01: Admin settings changed on a study report survive its reload and its
   expect(await control(page, 'select[data-heatmap]').inputValue()).toBe('rate');
 });
 
-test('46.14: Colours\' two pickers set the headers\' and the total and group rows\' colours, as picked, on both reports and in both themes, each with the text that reads on it; they are kept in the browser, never in the address, and Default returns the themes\' own (#46)', async ({ app, page }) => {
+test('46.14: Colors\' two pickers set the headers\' and the total and group rows\' colours, as picked, on both reports and in both themes, each with the text that reads on it; they are kept in the browser, never in the address, and Default returns the themes\' own (#46)', async ({ app, page }) => {
   const rgbOf = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
   /** @param {string} c */
   const lum = (c) => {
@@ -162,7 +162,7 @@ test('46.14: Colours\' two pickers set the headers\' and the total and group row
   expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
 });
 
-test('46.14: on a study report, Colours\' Numerator bars and Denominator bars colour the breakdown bars from each source solid, as picked, in both themes, and in a Bars layout\'s split bar make each source\'s largest part the pick and the rest shades of it, distinct from it and each other for any pick, leaving "+ more" and Not recorded grey; the portfolio has neither; they are kept in the browser, never in the address, and Default returns the page\'s own (#46)', async ({ app, page }) => {
+test('46.14: on a study report, Colors\' Numerator bars and Denominator bars colour the breakdown bars from each source solid, as picked, in both themes, and in a Bars layout\'s split bar make each source\'s largest part the pick and the rest shades of it, distinct from it and each other for any pick, leaving "+ more" and Not recorded grey; the portfolio has neither; they are kept in the browser, never in the address, and Default returns the page\'s own (#46)', async ({ app, page }) => {
   const rgbOf = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
   const PICKS = { Numerator: '#c05a2b', Denominator: '#204060' };
   const BARS = '#theme=light&deaths=bars&eligibility=bars';

@@ -29,24 +29,24 @@ function ColourPicks({ bars }) {
   };
   return (
     <div className="ctl" data-colours="">
-      <label>Colours</label>
+      <label>Colors</label>
       <div className="colour-picks">
         <span className="colour-pick">
-          <input type="color" data-colour="headers" aria-label="Header colour" value={shown('headers', '--hdr')} onChange={(e) => keep({ headers: e.target.value })} />
+          <input type="color" data-colour="headers" aria-label="Header color" value={shown('headers', '--hdr')} onChange={(e) => keep({ headers: e.target.value })} />
           Headers
         </span>
         <span className="colour-pick">
-          <input type="color" data-colour="rows" aria-label="Total and group row colour" value={shown('rows', '--row')} onChange={(e) => keep({ rows: e.target.value })} />
+          <input type="color" data-colour="rows" aria-label="Total and group row color" value={shown('rows', '--row')} onChange={(e) => keep({ rows: e.target.value })} />
           Total and group rows
         </span>
         {bars ? (
           <>
             <span className="colour-pick">
-              <input type="color" data-colour="numerator" aria-label="Numerator bar colour" value={shown('numerator', '--accent')} onChange={(e) => keep({ numerator: e.target.value })} />
+              <input type="color" data-colour="numerator" aria-label="Numerator bar color" value={shown('numerator', '--accent')} onChange={(e) => keep({ numerator: e.target.value })} />
               Numerator bars
             </span>
             <span className="colour-pick">
-              <input type="color" data-colour="denominator" aria-label="Denominator bar colour" value={shown('denominator', '--na')} onChange={(e) => keep({ denominator: e.target.value })} />
+              <input type="color" data-colour="denominator" aria-label="Denominator bar color" value={shown('denominator', '--na')} onChange={(e) => keep({ denominator: e.target.value })} />
               Denominator bars
             </span>
           </>
@@ -55,7 +55,7 @@ function ColourPicks({ bars }) {
           Default
         </button>
       </div>
-      <p className="sb-hint">Kept in this browser, not in links. The text on each colour turns black or white, whichever reads better.</p>
+      <p className="sb-hint">Kept in this browser, not in links. The text on each color turns black or white, whichever reads better.</p>
     </div>
   );
 }
