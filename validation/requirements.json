@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "4ddcb0fc8bdd0967cee407c604a6b9ac87bb2183117a9a3832221602dff00fc0",
+  "hash": "f5cc028ec9cd752141d6c6ddbf724cb0619f59eb2ed98b80aea3353050675674",
   "issues": [
     {
       "number": 8,
@@ -1020,70 +1020,70 @@
           "text": "The portfolio report has no \"Change log\" link and no \"not site-level\" note. Neither report has a \"Metric glossary\" button or dialog, or a theme control outside the Admin panel (#46). With the Admin panel's theme on Auto, each follows the operating system's light or dark setting (test).",
           "sha256": "09128670096939436588fd5e64140860e20c974b9908e494228a8c50a357d7b1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.02",
           "text": "The study report has no Randomize button, no play/pause button, no STANDARD / CUSTOM badge on any tile or in the Charts panel, no metadata line and no comparison line on any tile (test).",
           "sha256": "2166d275b3eb500c6fa94c950183ef3514064459054657ee3f1819c5725eb7a0",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.03",
           "text": "The study document carries no portfolio comparison, and the study document schema refuses a document that does (test).",
           "sha256": "d00877ba3a5b36dea841697a38b59dde75c6a54ed40ca026a96dde02a3b47007",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.04",
           "text": "A reviewer compares both reports with this issue's Scope and accepts that only the listed features are gone (visual comparison).",
           "sha256": "06bd72fc655a610a2e2b28e1e695f5ffdd35b3d6a240d790226cf620b5d34d86",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.05",
           "text": "No study card has a view pager or an \"i\" icon, and each panel shows only the widgets its configuration lists, each once: none offers Details, Trend over time, Overview, Scatter (n vs d), Numerator by site or a flag view, there is no All tiles menu and no Group by category control, and no other widget has a card (test).",
           "sha256": "5f93326ec34e25b867dfbd860e0ea250747507992f37a7fe1a24fabc95450f3d",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.06",
           "text": "Clicking a site's mark in any chart highlights nothing: no site chip appears, and no chart, flag view or Charts panel changes (test).",
           "sha256": "2137c60bb1f8aaf86ef9a00a6e6b94bb8ce23f6c7061926dfc131d81e52f9b80",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.07",
           "text": "No breakdown has a Charts button or panel of its own, with Charts on or off; with Charts on, each metric with a flag-status widget has its Charts drill-in (test).",
           "sha256": "9477a035579629b3e3f7aa8ef15d470300e9d5adcebb07f83498dc87348651ae",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.08",
           "text": "The portfolio's Metrics section has no All / None buttons and no per-category all / none toggle, and each metric's checkbox still hides and shows its metric (test).",
           "sha256": "672323c949149fa5aa4d2d972c5f4ff4d8f327a88a27797a302896bf454a80fb",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.10",
           "text": "The portfolio has no Distribution view, no view tabs or view hint, and no per-category folding: clicking a band header changes nothing. In an address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold` and `density`, are ignored and removed from the address; its supported settings keep their effect, and otherwise the configured defaults apply (test).",
           "sha256": "5f5adae3475ab21fc7bd5493f319ff9561ccd463aa7e31b011c765fb65d4a3d7",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.11",
           "text": "The portfolio has no study highlight: no Highlight study control and no marked row, and clicking a study row outside its links changes nothing. An address's `study` parameter is ignored and removed (test).",
           "sha256": "bf1f80d9079fc98891707d357e85f1dc4e0e81ad0e1551d67ab754b850d82710",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
