@@ -302,7 +302,7 @@ test('48.08: the study page\'s header, card grid and card headers, for visual co
   await evidence.shot(page, 'a card\'s notes');
 });
 
-test('48.09: at 3, 4 and 5 columns, with Fill gaps off (#59), with a Side by side panel that leaves a row\'s last place empty, with the two panels Stacked, and, with Charts on, with a Charts panel open, the cards read in the configuration\'s order across and down the grid (#48)', async ({ app, page }) => {
+test('48.09: at 3, 4 and 5 columns, with Fill gaps off, with a Side by side panel that leaves a row\'s last place empty, with the two panels Stacked, and, with Charts on, with a Charts panel open, the cards read in the configuration\'s order across and down the grid (#48)', async ({ app, page }) => {
   /** The grid's items in reading order, top row first and left to right, by their place in the page. */
   const reading = () =>
     page.locator('.tiles.cards > *').evaluateAll((els) =>
