@@ -1,6 +1,6 @@
 state: table-heatmap-rate
-canonical dom: sha256 d785509452ca0074ce805dec01e449d73eb1aa1425ad4dc1a65fe5dd5ee3114f (253662 characters)
-computed styles: sha256 e01dbb61154e044e290e14118236cd33d7eaa84188fe5a679297053a71d6f634 (1766 elements)
+canonical dom: sha256 ced468f99759eae2826110645b0a412d66e106a872d39ef49c6be9ee7b955f91 (257462 characters)
+computed styles: sha256 258cfd90100b7312b2d147eecc92aa9e0fad9fb661ccde2e9e662bd5b703dccd (1778 elements)
 tooltip: none
 cell backgrounds: rgb(205, 215, 223) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×4 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×4 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251)
 sparklines:
@@ -70,7 +70,7 @@ accessibility:
         - cell "15,960 9.0%"
         - cell "38,993 11.7%"
         - cell "86,821 3.3%"
-      - row "STUDY006FALCON-2 879 144 14.1% 61 6.9% 21 2.4% 18 2.0% 24 2.7% 40 4.8% 10 1.1% 23 2.6% 31 3.5% 13 1.5% 18 2.0% 367 0.06 2,945 0.52 7,681 1.34 530 0.09 692 3.7% 17,103 6.5% 1,256 7.3% 3,655 10.8% 11,605 4.4%":
+      - row "STUDY006FALCON-2 879 144 14.1% 61 6.9% 21 2.4% 18 2.0% 24 2.7% 40 4.8% 10 1.1% 23 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab 31 3.5% 13 1.5% 18 2.0% 367 0.06 2,945 0.52 7,681 1.34 530 0.09 692 3.7% 17,103 6.5% 1,256 7.3% 3,655 10.8% 11,605 4.4%":
         - cell "STUDY006FALCON-2":
           - link "STUDY006":
             - /url: study:STUDY006
@@ -83,7 +83,10 @@ accessibility:
         - cell "24 2.7%"
         - cell "40 4.8%"
         - cell "10 1.1%"
-        - cell "23 2.6%"
+        - cell "23 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab":
+          - link "23 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 23 2.6%
         - cell "31 3.5%"
         - cell "13 1.5%"
         - cell "18 2.0%"
@@ -96,7 +99,7 @@ accessibility:
         - cell "1,256 7.3%"
         - cell "3,655 10.8%"
         - cell "11,605 4.4%"
-      - row "STUDY009IRIS-1 597 111 15.7% 36 6.0% 26 4.4% 10 1.7% 16 2.7% 74 13.1% 5 0.8% 15 2.5% 25 4.2% 14 2.3% 18 3.0% 216 0.06 857 0.24 4,071 1.15 428 0.12 509 3.9% 7,414 4.1% 664 9.0% 2,127 9.3% 7,499 4.1%":
+      - row "STUDY009IRIS-1 597 111 15.7% 36 6.0% 26 4.4% 10 1.7% 16 2.7% 74 13.1% 5 0.8% 15 2.5% Early Deaths (90 days) detailed report for STUDY009, opens in a new tab 25 4.2% 14 2.3% 18 3.0% 216 0.06 857 0.24 4,071 1.15 428 0.12 509 3.9% 7,414 4.1% 664 9.0% 2,127 9.3% 7,499 4.1%":
         - cell "STUDY009IRIS-1":
           - link "STUDY009":
             - /url: study:STUDY009
@@ -109,7 +112,10 @@ accessibility:
         - cell "16 2.7%"
         - cell "74 13.1%"
         - cell "5 0.8%"
-        - cell "15 2.5%"
+        - cell "15 2.5% Early Deaths (90 days) detailed report for STUDY009, opens in a new tab":
+          - link "15 2.5% Early Deaths (90 days) detailed report for STUDY009, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 15 2.5%
         - cell "25 4.2%"
         - cell "14 2.3%"
         - cell "18 3.0%"
@@ -122,7 +128,7 @@ accessibility:
         - cell "664 9.0%"
         - cell "2,127 9.3%"
         - cell "7,499 4.1%"
-      - row "STUDY002BEACON-1 645 124 16.1% 44 6.8% 16 2.5% 9 1.4% 23 3.6% 57 9.4% 1 0.2% 10 1.6% 20 3.1% 10 1.6% 13 2.0% 127 0.04 1,577 0.44 3,418 0.95 269 0.07 645 5.6% 11,310 6.7% 998 8.8% 2,203 9.8% 5,834 3.4%":
+      - row "STUDY002BEACON-1 645 124 16.1% 44 6.8% 16 2.5% 9 1.4% 23 3.6% 57 9.4% 1 0.2% 10 1.6% Early Deaths (90 days) detailed report for STUDY002, opens in a new tab 20 3.1% 10 1.6% 13 2.0% 127 0.04 1,577 0.44 3,418 0.95 269 0.07 645 5.6% 11,310 6.7% 998 8.8% 2,203 9.8% 5,834 3.4%":
         - cell "STUDY002BEACON-1":
           - link "STUDY002":
             - /url: study:STUDY002
@@ -135,7 +141,10 @@ accessibility:
         - cell "23 3.6%"
         - cell "57 9.4%"
         - cell "1 0.2%"
-        - cell "10 1.6%"
+        - cell "10 1.6% Early Deaths (90 days) detailed report for STUDY002, opens in a new tab":
+          - link "10 1.6% Early Deaths (90 days) detailed report for STUDY002, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 10 1.6%
         - cell "20 3.1%"
         - cell "10 1.6%"
         - cell "13 2.0%"
@@ -148,7 +157,7 @@ accessibility:
         - cell "998 8.8%"
         - cell "2,203 9.8%"
         - cell "5,834 3.4%"
-      - row "STUDY008HARBOR-2 499 112 18.3% 26 5.2% 12 2.4% 7 1.4% 14 2.8% 41 8.7% 2 0.4% 6 1.2% 14 2.8% 14 2.8% 10 2.0% 72 0.02 748 0.24 3,899 1.24 293 0.09 217 2.2% 10,658 6.8% 1,432 13.4% 2,214 12.2% 5,397 3.5%":
+      - row "STUDY008HARBOR-2 499 112 18.3% 26 5.2% 12 2.4% 7 1.4% 14 2.8% 41 8.7% 2 0.4% 6 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab 14 2.8% 14 2.8% 10 2.0% 72 0.02 748 0.24 3,899 1.24 293 0.09 217 2.2% 10,658 6.8% 1,432 13.4% 2,214 12.2% 5,397 3.5%":
         - cell "STUDY008HARBOR-2":
           - link "STUDY008":
             - /url: study:STUDY008
@@ -161,7 +170,10 @@ accessibility:
         - cell "14 2.8%"
         - cell "41 8.7%"
         - cell "2 0.4%"
-        - cell "6 1.2%"
+        - cell "6 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab":
+          - link "6 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 6 1.2%
         - cell "14 2.8%"
         - cell "14 2.8%"
         - cell "10 2.0%"
@@ -174,7 +186,7 @@ accessibility:
         - cell "1,432 13.4%"
         - cell "2,214 12.2%"
         - cell "5,397 3.5%"
-      - row "STUDY011KESTREL-3 598 182 23.3% 45 7.5% 13 2.2% 6 1.0% 14 2.3% 48 8.4% 4 0.7% 12 2.0% 12 2.0% 18 3.0% 12 2.0% 210 0.05 891 0.23 6,810 1.78 357 0.09 382 3.1% 7,511 4.3% 936 12.5% 1,353 5.9% 7,128 4.1%":
+      - row "STUDY011KESTREL-3 598 182 23.3% 45 7.5% 13 2.2% 6 1.0% 14 2.3% 48 8.4% 4 0.7% 12 2.0% Early Deaths (90 days) detailed report for STUDY011, opens in a new tab 12 2.0% 18 3.0% 12 2.0% 210 0.05 891 0.23 6,810 1.78 357 0.09 382 3.1% 7,511 4.3% 936 12.5% 1,353 5.9% 7,128 4.1%":
         - cell "STUDY011KESTREL-3":
           - link "STUDY011":
             - /url: study:STUDY011
@@ -187,7 +199,10 @@ accessibility:
         - cell "14 2.3%"
         - cell "48 8.4%"
         - cell "4 0.7%"
-        - cell "12 2.0%"
+        - cell "12 2.0% Early Deaths (90 days) detailed report for STUDY011, opens in a new tab":
+          - link "12 2.0% Early Deaths (90 days) detailed report for STUDY011, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 12 2.0%
         - cell "12 2.0%"
         - cell "18 3.0%"
         - cell "12 2.0%"
@@ -200,7 +215,7 @@ accessibility:
         - cell "936 12.5%"
         - cell "1,353 5.9%"
         - cell "7,128 4.1%"
-      - row "STUDY007GRANITE-3 735 227 23.6% 77 10.5% 12 1.6% 7 1.0% 26 3.5% 55 7.9% 3 0.4% 14 1.9% 33 4.5% 18 2.4% 11 1.5% 155 0.03 1,822 0.40 3,688 0.81 433 0.10 932 6.0% 23,801 10.9% 1,458 6.1% 4,221 14.9% 10,445 4.8%":
+      - row "STUDY007GRANITE-3 735 227 23.6% 77 10.5% 12 1.6% 7 1.0% 26 3.5% 55 7.9% 3 0.4% 14 1.9% Early Deaths (90 days) detailed report for STUDY007, opens in a new tab 33 4.5% 18 2.4% 11 1.5% 155 0.03 1,822 0.40 3,688 0.81 433 0.10 932 6.0% 23,801 10.9% 1,458 6.1% 4,221 14.9% 10,445 4.8%":
         - cell "STUDY007GRANITE-3":
           - link "STUDY007":
             - /url: study:STUDY007
@@ -213,7 +228,10 @@ accessibility:
         - cell "26 3.5%"
         - cell "55 7.9%"
         - cell "3 0.4%"
-        - cell "14 1.9%"
+        - cell "14 1.9% Early Deaths (90 days) detailed report for STUDY007, opens in a new tab":
+          - link "14 1.9% Early Deaths (90 days) detailed report for STUDY007, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 14 1.9%
         - cell "33 4.5%"
         - cell "18 2.4%"
         - cell "11 1.5%"
@@ -226,7 +244,7 @@ accessibility:
         - cell "1,458 6.1%"
         - cell "4,221 14.9%"
         - cell "10,445 4.8%"
-      - row "STUDY010JUNIPER-2 857 290 25.3% 64 7.5% 23 2.7% 10 1.2% 28 3.3% 73 9.0% 12 1.4% 27 3.2% 14 1.6% 29 3.4% 24 2.8% 402 0.08 1,124 0.22 6,507 1.29 457 0.09 792 4.5% 13,321 5.2% 1,462 11.0% 3,646 11.1% 7,538 3.0%":
+      - row "STUDY010JUNIPER-2 857 290 25.3% 64 7.5% 23 2.7% 10 1.2% 28 3.3% 73 9.0% 12 1.4% 27 3.2% Early Deaths (90 days) detailed report for STUDY010, opens in a new tab 14 1.6% 29 3.4% 24 2.8% 402 0.08 1,124 0.22 6,507 1.29 457 0.09 792 4.5% 13,321 5.2% 1,462 11.0% 3,646 11.1% 7,538 3.0%":
         - cell "STUDY010JUNIPER-2":
           - link "STUDY010":
             - /url: study:STUDY010
@@ -239,7 +257,10 @@ accessibility:
         - cell "28 3.3%"
         - cell "73 9.0%"
         - cell "12 1.4%"
-        - cell "27 3.2%"
+        - cell "27 3.2% Early Deaths (90 days) detailed report for STUDY010, opens in a new tab":
+          - link "27 3.2% Early Deaths (90 days) detailed report for STUDY010, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 27 3.2%
         - cell "14 1.6%"
         - cell "29 3.4%"
         - cell "24 2.8%"
@@ -252,7 +273,7 @@ accessibility:
         - cell "1,462 11.0%"
         - cell "3,646 11.1%"
         - cell "7,538 3.0%"
-      - row "STUDY005EMBER-1 871 297 25.4% 118 13.5% 17 2.0% 14 1.6% 28 3.2% 69 8.4% 7 0.8% 11 1.3% 19 2.2% 17 2.0% 26 3.0% 211 0.04 1,857 0.36 7,238 1.41 577 0.11 526 2.9% 22,245 8.6% 2,300 10.3% 5,219 15.0% 9,075 3.5%":
+      - row "STUDY005EMBER-1 871 297 25.4% 118 13.5% 17 2.0% 14 1.6% 28 3.2% 69 8.4% 7 0.8% 11 1.3% Early Deaths (90 days) detailed report for STUDY005, opens in a new tab 19 2.2% 17 2.0% 26 3.0% 211 0.04 1,857 0.36 7,238 1.41 577 0.11 526 2.9% 22,245 8.6% 2,300 10.3% 5,219 15.0% 9,075 3.5%":
         - cell "STUDY005EMBER-1":
           - link "STUDY005":
             - /url: study:STUDY005
@@ -265,7 +286,10 @@ accessibility:
         - cell "28 3.2%"
         - cell "69 8.4%"
         - cell "7 0.8%"
-        - cell "11 1.3%"
+        - cell "11 1.3% Early Deaths (90 days) detailed report for STUDY005, opens in a new tab":
+          - link "11 1.3% Early Deaths (90 days) detailed report for STUDY005, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 11 1.3%
         - cell "19 2.2%"
         - cell "17 2.0%"
         - cell "26 3.0%"
@@ -278,7 +302,7 @@ accessibility:
         - cell "2,300 10.3%"
         - cell "5,219 15.0%"
         - cell "9,075 3.5%"
-      - row "STUDY001ATLAS-1 988 353 26.3% 65 6.6% 25 2.5% 26 2.6% 30 3.0% 80 8.5% 6 0.6% 16 1.6% 37 3.7% 32 3.2% 32 3.2% 285 0.05 2,244 0.41 4,693 0.86 743 0.14 873 5.0% 13,649 5.2% 753 5.5% 3,297 10.4% 5,569 2.1%":
+      - row "STUDY001ATLAS-1 988 353 26.3% 65 6.6% 25 2.5% 26 2.6% 30 3.0% 80 8.5% 6 0.6% 16 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab 37 3.7% 32 3.2% 32 3.2% 285 0.05 2,244 0.41 4,693 0.86 743 0.14 873 5.0% 13,649 5.2% 753 5.5% 3,297 10.4% 5,569 2.1%":
         - cell "STUDY001ATLAS-1":
           - link "STUDY001":
             - /url: study:STUDY001
@@ -291,7 +315,10 @@ accessibility:
         - cell "30 3.0%"
         - cell "80 8.5%"
         - cell "6 0.6%"
-        - cell "16 1.6%"
+        - cell "16 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab":
+          - link "16 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 16 1.6%
         - cell "37 3.7%"
         - cell "32 3.2%"
         - cell "32 3.2%"
@@ -304,7 +331,7 @@ accessibility:
         - cell "753 5.5%"
         - cell "3,297 10.4%"
         - cell "5,569 2.1%"
-      - row "STUDY003COBALT-1 722 289 28.6% 67 9.3% 20 2.8% 10 1.4% 18 2.5% 84 12.2% 5 0.7% 12 1.7% 16 2.2% 14 1.9% 25 3.5% 250 0.05 2,052 0.44 5,841 1.24 306 0.07 996 6.4% 14,232 6.2% 1,854 13.0% 4,219 15.4% 6,417 2.8%":
+      - row "STUDY003COBALT-1 722 289 28.6% 67 9.3% 20 2.8% 10 1.4% 18 2.5% 84 12.2% 5 0.7% 12 1.7% Early Deaths (90 days) detailed report for STUDY003, opens in a new tab 16 2.2% 14 1.9% 25 3.5% 250 0.05 2,052 0.44 5,841 1.24 306 0.07 996 6.4% 14,232 6.2% 1,854 13.0% 4,219 15.4% 6,417 2.8%":
         - cell "STUDY003COBALT-1":
           - link "STUDY003":
             - /url: study:STUDY003
@@ -317,7 +344,10 @@ accessibility:
         - cell "18 2.5%"
         - cell "84 12.2%"
         - cell "5 0.7%"
-        - cell "12 1.7%"
+        - cell "12 1.7% Early Deaths (90 days) detailed report for STUDY003, opens in a new tab":
+          - link "12 1.7% Early Deaths (90 days) detailed report for STUDY003, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 12 1.7%
         - cell "16 2.2%"
         - cell "14 1.9%"
         - cell "25 3.5%"
@@ -330,7 +360,7 @@ accessibility:
         - cell "1,854 13.0%"
         - cell "4,219 15.4%"
         - cell "6,417 2.8%"
-      - row "STUDY012LUMEN-1 907 374 29.2% 66 7.3% 37 4.1% 12 1.3% 22 2.4% 92 10.6% 8 0.9% 17 1.9% 47 5.2% 16 1.8% 19 2.1% 491 0.09 2,537 0.45 5,430 0.96 438 0.08 792 4.3% 17,667 6.8% 1,684 9.5% 4,121 11.8% 7,256 2.8%":
+      - row "STUDY012LUMEN-1 907 374 29.2% 66 7.3% 37 4.1% 12 1.3% 22 2.4% 92 10.6% 8 0.9% 17 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab 47 5.2% 16 1.8% 19 2.1% 491 0.09 2,537 0.45 5,430 0.96 438 0.08 792 4.3% 17,667 6.8% 1,684 9.5% 4,121 11.8% 7,256 2.8%":
         - cell "STUDY012LUMEN-1":
           - link "STUDY012":
             - /url: study:STUDY012
@@ -343,7 +373,10 @@ accessibility:
         - cell "22 2.4%"
         - cell "92 10.6%"
         - cell "8 0.9%"
-        - cell "17 1.9%"
+        - cell "17 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab":
+          - link "17 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 17 1.9%
         - cell "47 5.2%"
         - cell "16 1.8%"
         - cell "19 2.1%"
@@ -356,7 +389,7 @@ accessibility:
         - cell "1,684 9.5%"
         - cell "4,121 11.8%"
         - cell "7,256 2.8%"
-      - row "STUDY004DELTA-1 576 268 31.8% 35 6.1% 11 1.9% 14 2.4% 19 3.3% 41 7.5% 6 1.0% 21 3.6% 11 1.9% 13 2.3% 13 2.3% 294 0.08 1,458 0.40 5,627 1.54 498 0.14 670 5.4% 18,634 11.1% 1,163 6.2% 2,718 11.7% 3,058 1.8%":
+      - row "STUDY004DELTA-1 576 268 31.8% 35 6.1% 11 1.9% 14 2.4% 19 3.3% 41 7.5% 6 1.0% 21 3.6% Early Deaths (90 days) detailed report for STUDY004, opens in a new tab 11 1.9% 13 2.3% 13 2.3% 294 0.08 1,458 0.40 5,627 1.54 498 0.14 670 5.4% 18,634 11.1% 1,163 6.2% 2,718 11.7% 3,058 1.8%":
         - cell "STUDY004DELTA-1":
           - link "STUDY004":
             - /url: study:STUDY004
@@ -369,7 +402,10 @@ accessibility:
         - cell "19 3.3%"
         - cell "41 7.5%"
         - cell "6 1.0%"
-        - cell "21 3.6%"
+        - cell "21 3.6% Early Deaths (90 days) detailed report for STUDY004, opens in a new tab":
+          - link "21 3.6% Early Deaths (90 days) detailed report for STUDY004, opens in a new tab":
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 21 3.6%
         - cell "11 1.9%"
         - cell "13 2.3%"
         - cell "13 2.3%"

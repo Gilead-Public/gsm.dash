@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "2ca8d395019018fa50c972fbcf06a7d77d934202f54a1c310443cf03fea64304",
+  "hash": "78a86df919a7185c75985fbda8dbbf5b9c1fb3d614e31160da2a7302c7f669b6",
   "issues": [
     {
       "number": 8,
@@ -88,147 +88,147 @@
       "title": "Build a Layout A bar-chart distribution widget",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:** a Layout A bar-chart widget following the contract in the gsm.roadmap#617 pipeline design.\n- **One card per tracker widget:** with the example configuration (#52), the study page (#32) has a card for each tracker widget with a breakdown (two for widget 5), and each shows exactly the breakdown its configuration names, from the column gsm.roadmap#617's production table gives it:\n  - 1, Eligibility Status: `kri0014`'s eligibility status (`drv_eligibility_status`: Eligible or Ineligible), % of enrolled;\n  - 3, Eligibility I/E Criteria: `kri0014`'s criteria not met (`ietestcd`), counts, top 5. A participant can fail several, so the total counts criteria, not participants;\n  - 4, Premature Death summary: `kri0015`'s summary table (below) and three breakdowns, which the example configuration hides until the Admin panel shows them (#46): deaths within 90 days of enrolment by time window (`drv_premature_death_status`: 1–30 and 31–90 days), by eligibility status (`drv_eligibility_status`), and by relatedness to treatment (`drv_treatment_related_death`), in that order, counts only, since their percentages wait for #617's open question 2 (interim);\n  - 5, IP Status, as two breakdowns, in the example configuration's IP and treatment panel (#52): `kri0019`'s IP treatment status (`ip_treatment_status`), every status, % of enrolled; and `kri0007-2`'s treatment disposition (`drv_drg_completion`), each code shown as the matching IP treatment status, % of dosed;\n  - 6, Premature Treatment Discontinuation reasons: `kri0007-2`'s reasons, counts;\n  - 7, Study Disposition – enrolled: `kri0006`'s study disposition, % of enrolled (interim);\n  - 8, Study Disposition – screening focus: `kri0012`'s screening outcome, Screen Failure and Enrolled, % of screened (interim);\n  - 9, Screen failure reasons: `kri0012`'s reasons, counts, top 5.\n- **Summary table (widget 4)**, as its technical specification gives it (`docs/specs/premature-death-summary.md`, Gilead-BioStats/ctq.wg#88):\n  - a Total row, then a row per time window, 1–30 and 31–90 days; columns All deaths, Ineligible participants and Treatment related;\n  - each cell is a count and its share of the study's enrolled participants (Σ `Denominator` of `kri0015`'s site results), to one decimal, as \"16 (1.6%)\"; without results, counts alone;\n  - All deaths counts each window, and its Total is their sum. The other two columns' Totals count `Ineligible` in `drv_eligibility_status` and `Y` in `drv_treatment_related_death`. Their per-window cells come from a configured `byRow` distribution, whose categories are the windows (a column with `byRow` and no `total` sums them for its Total); without one they read \"—\", with a hover saying the value isn't available by time window yet. A column whose distribution isn't published reads \"—\" throughout, with a hover saying so;\n  - the heading's hover says what the table counts, and that the panel's n can differ (#617's open question 2);\n  - only site rows count; a configured category that no site reports counts 0, and \"Not recorded\" never counts. A study with no premature deaths (results n = 0, no site rows) shows \"0 (0.0%)\" in every cell;\n  - its rows, columns and names come from the panel configuration's `table` widget (#52).\n- **Panels.** Which panel a breakdown sits in, and in what order, follows the panel configuration (#52). This issue keeps the layouts the Admin panel offers for the Premature Deaths and Eligibility panels (#46):\n  - **Stacked:** the panel's widgets one above another (Premature Deaths' and Eligibility's in the example configuration);\n  - **Side by side:** a card two columns wide: a summary table across both columns, and the breakdowns in columns below it; one column, stacked, when the grid has one;\n  - **Bars:** each premature-death breakdown, and eligibility's status, as one bar split by category, each segment as wide as its count, with its values beneath; a summary table stays a table;\n  - **Separate:** each widget of the panel on a card of its own.\n  - A breakdown that can't draw shows its title above its message: no rows, no breakdowns configured, or a configuration problem (#12).\n- **Bars:** Σ `Count` per category, sorted by descending count, with \"Not recorded\" last. A top-N setting collapses the rest into a \"+ k more\" bar. A breakdown shows its whole top N, then \"+ k more\" and \"Not recorded\", however much room that takes: every card grows to fit, so nothing is clipped (#32).\n- **Values per bar:**\n  - status sections (the metric's denominator) show each category's share of that population, Σ `Count` / Σ `Total`, and its count, e.g. \"80.1% (293)\" (#48). The section's heading reads %, and its hover names the population and its total, e.g. \"% of 366 enrolled\" (#48);\n  - reason sections (the metric's numerator) show each category's count only. The heading reads n, and its hover names the total, e.g. \"n of 16 deaths\" (#48);\n  - hovering a bar shows its count out of the section's total (\"n of N\").\n- **Labels:** business terms from the study document's `breakdowns` (#52) (e.g. the populations \"enrolled\" and \"dosed\"). Never show \"Numerator\" or \"Denominator\". Tooltips may carry the longer context.\n- **Category names:** a section's entry in `breakdowns` may give a category the name it shows (production sends codes such as `Y`), and may name the blank category, which then has no \"Not recorded\" footnote and takes a status colour configured for \"Not recorded\". Production sends a blank value as the category \"Not recorded\", which is the blank category. Names change no count or order.\n- **No duplicate total:** no total row when the header already shows that value.\n- **Colours:** status categories take colours from the metric's status-to-colour map in `breakdowns`, and fall back to a neutral colour when no map is given. Reason categories aren't coloured. In a Bars layout's bar, configured colours apply. Without them, a reason section's categories take accent shades by size; a status section's largest category is neutral and the rest take accent shades by size; Not recorded and \"+ k more\" are grey.\n- **Footnotes:** shown, behind the card footer's \"* Notes\" marker (#48), automatically when Σ `Count` > `Total` (multi-value variables, where a participant counts in several categories) and when \"Not recorded\" is present.\n- **States:** empty (configured, but no rows) and missing (the metric has no distributions). When the snapshot publishes no breakdowns at all, with no distributions or an empty table, every breakdown and summary table reads \"No breakdowns are published for this snapshot.\" A snapshot that publishes breakdowns but none for a metric shows that metric's own empty states instead, its summary table as 10.19 gives it.\n- **Accessibility:** accessible labels.\n- **Replaces:** `breakdown-bar`, and removes the `details` consumer.\n\n**Out:**\n- The contents of the status-to-colour map (a separate issue).\n- Other chart types.\n- Pipeline computation.\n- Widgets 10 and 11 (configured under #19) and widget 2 (no breakdown).\n- Upstream sources for the table's per-window cells: two derived columns or phase 2 cross-tabs (Gilead-BioStats/ctq.wg#88).",
+      "scopeSection": "**In:** a Layout A bar-chart widget following the contract in the gsm.roadmap#617 pipeline design.\n- **One card per tracker widget:** with the example configuration (#52), the study page (#32) has a card for each tracker widget with a breakdown (two for widget 5), and each shows exactly the breakdown its configuration names, from the column gsm.roadmap#617's production table gives it:\n  - 1, Eligibility Status: `kri0014`'s eligibility status (`drv_eligibility_status`: Eligible or Ineligible), % of enrolled;\n  - 3, Eligibility I/E Criteria: `kri0014`'s criteria not met (`ietestcd`), counts, top 5. A participant can fail several, so the total counts criteria, not participants;\n  - 4, Premature Death summary: `kri0015`'s summary table (below) and three breakdowns, which the example configuration marks hidden, so the Admin panel may hide them; they show by default (#46): deaths within 90 days of enrolment by time window (`drv_premature_death_status`: 1–30 and 31–90 days), by eligibility status (`drv_eligibility_status`), and by relatedness to treatment (`drv_treatment_related_death`), in that order, counts only, since their percentages wait for #617's open question 2 (interim);\n  - 5, IP Status, as two breakdowns, in the example configuration's IP and treatment panel (#52): `kri0019`'s IP treatment status (`ip_treatment_status`), every status, % of enrolled; and `kri0007-2`'s treatment disposition (`drv_drg_completion`), each code shown as the matching IP treatment status, % of dosed;\n  - 6, Premature Treatment Discontinuation reasons: `kri0007-2`'s reasons, counts;\n  - 7, Study Disposition – enrolled: `kri0006`'s study disposition, % of enrolled (interim);\n  - 8, Study Disposition – screening focus: `kri0012`'s screening outcome, Screen Failure and Enrolled, % of screened (interim);\n  - 9, Screen failure reasons: `kri0012`'s reasons, counts, top 5.\n- **Summary table (widget 4)**, as its technical specification gives it (`docs/specs/premature-death-summary.md`, Gilead-BioStats/ctq.wg#88):\n  - a Total row, then a row per time window, 1–30 and 31–90 days; columns All deaths, Ineligible participants and Treatment related;\n  - each cell is a count and its share of the study's enrolled participants (Σ `Denominator` of `kri0015`'s site results), to one decimal, as \"16 (1.6%)\"; without results, counts alone;\n  - All deaths counts each window, and its Total is their sum. The other two columns' Totals count `Ineligible` in `drv_eligibility_status` and `Y` in `drv_treatment_related_death`. Their per-window cells come from a configured `byRow` distribution, whose categories are the windows (a column with `byRow` and no `total` sums them for its Total); without one they read \"—\", with a hover saying the value isn't available by time window yet. A column whose distribution isn't published reads \"—\" throughout, with a hover saying so;\n  - the heading's hover says what the table counts, and that the panel's n can differ (#617's open question 2);\n  - only site rows count; a configured category that no site reports counts 0, and \"Not recorded\" never counts. A study with no premature deaths (results n = 0, no site rows) shows \"0 (0.0%)\" in every cell;\n  - its rows, columns and names come from the panel configuration's `table` widget (#52).\n- **Panels.** Which panel a breakdown sits in, and in what order, follows the panel configuration (#52). This issue keeps the layouts the Admin panel offers for the Premature Deaths and Eligibility panels (#46):\n  - **Stacked:** the panel's widgets one above another (Premature Deaths' in the example configuration);\n  - **Side by side:** a card two columns wide (Eligibility's in the example configuration): a summary table across both columns, and the breakdowns in columns below it; one column, stacked, when the grid has one;\n  - **Bars:** each premature-death breakdown, and eligibility's status, as one bar split by category, each segment as wide as its count, with its values beneath; a summary table stays a table;\n  - **Separate:** each widget of the panel on a card of its own.\n  - A breakdown that can't draw shows its title above its message: no rows, no breakdowns configured, or a configuration problem (#12).\n- **Bars:** Σ `Count` per category, sorted by descending count, with \"Not recorded\" last. A top-N setting collapses the rest into a \"+ k more\" bar. A breakdown shows its whole top N, then \"+ k more\" and \"Not recorded\", however much room that takes: every card grows to fit, so nothing is clipped (#32).\n- **Values per bar:**\n  - status sections (the metric's denominator) show each category's share of that population, Σ `Count` / Σ `Total`, and its count, e.g. \"80.1% (293)\" (#48). The section's heading reads %, and its hover names the population and its total, e.g. \"% of 366 enrolled\" (#48);\n  - reason sections (the metric's numerator) show each category's count only. The heading reads n, and its hover names the total, e.g. \"n of 16 deaths\" (#48);\n  - hovering a bar shows its count out of the section's total (\"n of N\").\n- **Labels:** business terms from the study document's `breakdowns` (#52) (e.g. the populations \"enrolled\" and \"dosed\"). Never show \"Numerator\" or \"Denominator\". Tooltips may carry the longer context.\n- **Category names:** a section's entry in `breakdowns` may give a category the name it shows (production sends codes such as `Y`), and may name the blank category, which then has no \"Not recorded\" footnote and takes a status colour configured for \"Not recorded\". Production sends a blank value as the category \"Not recorded\", which is the blank category. Names change no count or order.\n- **No duplicate total:** no total row when the header already shows that value.\n- **Colours:** status categories take colours from the metric's status-to-colour map in `breakdowns`, and fall back to a neutral colour when no map is given. Reason categories aren't coloured. In a Bars layout's bar, configured colours apply. Without them, a reason section's categories take accent shades by size; a status section's largest category is neutral and the rest take accent shades by size; Not recorded and \"+ k more\" are grey.\n- **Footnotes:** shown, behind the card footer's \"* Notes\" marker (#48), automatically when Σ `Count` > `Total` (multi-value variables, where a participant counts in several categories) and when \"Not recorded\" is present.\n- **States:** empty (configured, but no rows) and missing (the metric has no distributions). When the snapshot publishes no breakdowns at all, with no distributions or an empty table, every breakdown and summary table reads \"No breakdowns are published for this snapshot.\" A snapshot that publishes breakdowns but none for a metric shows that metric's own empty states instead, its summary table as 10.19 gives it.\n- **Accessibility:** accessible labels.\n- **Replaces:** `breakdown-bar`, and removes the `details` consumer.\n\n**Out:**\n- The contents of the status-to-colour map (a separate issue).\n- Other chart types.\n- Pipeline computation.\n- Widgets 10 and 11 (configured under #19) and widget 2 (no breakdown).\n- Upstream sources for the table's per-window cells: two derived columns or phase 2 cross-tabs (Gilead-BioStats/ctq.wg#88).",
       "criteria": [
         {
           "id": "10.01",
           "text": "The widget renders from the example data's distributions, in gsm.roadmap#617's production columns, for every configured tracker widget (1, 3–9).",
           "sha256": "19a6ff75c4758d13be5b2c8763437586d5986ff0edb55b375dc77ebbd8f542a6",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.02",
           "text": "Displayed percentages (status sections), counts (reason sections) and hover values (n of N) equal independently summed fixture values (test).",
           "sha256": "b334d39000d2cb68aef95cba37c99f022c331116ed3f49aeddf7e91bf4c864c7",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.03",
           "text": "The site-to-study summing sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#624).",
           "sha256": "7b4e8dd675cd47d74a8d9bc8eb98c3753a1dff92c3b4e78aa1392ac10b2bffb7",
           "kind": "unit",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.04",
           "text": "No user-facing text contains \"Numerator\" or \"Denominator\" (test).",
           "sha256": "a0f13552f8488a0de83d9f703d2b7bbd26ab6d74e8ea727de85d30c07a6db6b7",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.05",
           "text": "There's no total row that repeats the header value.",
           "sha256": "7c6650c30d4db5a07d019b0a725e45b17d7a415ad1e987276651c1f04e51f1ff",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.06",
           "text": "Status colours come from configuration, and the neutral fallback applies when none are given; in a Bars layout's bar, Scope's palette applies instead (test).",
           "sha256": "f05669528130bdd3ae36e4ab6af37e44d04e23251b30b07c677c7624d21b84eb",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.07",
           "text": "Sorting, top-N collapsing, \"Not recorded\" placement, the footnotes, and the empty and missing states are tested.",
           "sha256": "f3df7a10bcc0f5528d8769189d395745e34316f406021c4c50c712647f478dd7",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.08",
           "text": "A reviewer compares the rendered widget with the Layout A design, as changed by this issue's Scope, and accepts it (visual comparison).",
           "sha256": "fb7b91e6b66085f8bc7f136ce5a1c33ecfa477d0c42f11eee3ec162e8142b6ed",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.09",
           "text": "Reason sections' bars show a count, never a percentage; each section's heading reads % or n, and its hover names its population and total (test).",
           "sha256": "af8adde5bcc095a6e3293196f43fa92ec921b5542a4bf4f9793aa2809f126be5",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.10",
           "text": "With the example configuration, its Eligibility and Premature Deaths panels set to Separate and Optional breakdowns shown (#46), each of their widgets appears exactly once on its own card: eligibility status then criteria; the summary table, then time window, eligibility and relatedness (test).",
           "sha256": "07ad958ff771e1df75190eac6a85eb6755e7455462549c26220e496c000d16ea",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.11",
           "text": "The counts on each of widget 4's three breakdowns, when shown, equal an independent recount of the example data's simulated death records (`test/qual/distributions.js`) (test).",
           "sha256": "317ec8b723d284098cebe3f34d1b06073e07c8a27438c22ff009b94467591e94",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.12",
-          "text": "With the example configuration and the Admin panel's defaults, the Premature Deaths panel is Stacked, its summary table shown and no breakdown, and the Eligibility panel is Stacked, its breakdowns one above another, eligibility's status first; neither shows a flag bar (#11). Each widget's values equal the same widget's on its own card (test).",
-          "sha256": "e529a0be3d8b48679eae1ee4402e442ee91f2610ea57dcd0bba86f9fee0aec2b",
+          "text": "With the example configuration and the Admin panel's defaults, the Premature Deaths panel is Stacked, its summary table shown with its three breakdowns below it, and the Eligibility panel is Side by side, its breakdowns in columns, eligibility's status first; neither shows a flag bar (#11). Each widget's values equal the same widget's on its own card (test).",
+          "sha256": "2afc3b9489494585495c2838bdba01b8f89da35ae6ebd0add7017a2e1f44c9a4",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.13",
           "text": "Each layout of the example configuration's Eligibility and Premature Deaths panels, with Optional breakdowns shown, shows as Scope gives it: Side by side spans two columns, or one when the grid has one, a summary table across its columns; Bars draws each named breakdown as one bar, each segment as wide as its count, with its values beneath and colours as Scope gives them, and keeps a summary table a table; Separate shows each card on its own. Every card grows to fit a panel, shrinks back when the layout changes, and clips nothing (test).",
           "sha256": "fb2f76e4fa5f5866ef9808de426d76e80d7f826e7de9051bb04f5feeb10459d9",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.15",
           "text": "In a panel, a part whose breakdown has no rows, or whose card has a configuration problem, shows its card's title above its message while the other parts draw (test).",
           "sha256": "94524959638463769c42616083ff05c563d8959d05b586227ecc50ed791bcb13",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.16",
           "text": "A reviewer compares each panel layout, in both themes, with the 24 Nov combined-widget designs and accepts them (visual comparison).",
           "sha256": "0d6507ddb635d1ba8a356e3398c6e6b7b29f7f8602f5d598a4443085e22b4161",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.17",
           "text": "A category's configured name shows on its bar, key and hover in place of its value, and a named blank category has no \"Not recorded\" footnote. A \"Not recorded\" category from the data sorts and is footnoted as a blank (test).",
           "sha256": "734fda7e43971d9dcf908a3e3faf3bb63a61127b8cb06f4937a8c6090fd7d0ac",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.18",
           "text": "Every cell of the summary table equals an independent recount of the example data's distributions and results: each count, and its percentage of enrolled to one decimal. The computation sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#624) (test).",
           "sha256": "e43303dfb9dae4f1c793d1aca5b4f9172f50e38ab8385559223948cc7fc63454",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.19",
           "text": "A per-window cell without a configured `byRow` reads \"—\" with a hover saying it isn't available by time window yet, and every cell of a column whose distribution isn't published reads \"—\" with a hover saying so; with `byRow` configured, each per-window cell equals that distribution's count of its window. The heading's hover says what the table counts. A configured category no site reports counts 0, \"Not recorded\" never counts, a study with no premature deaths shows \"0 (0.0%)\" in every cell, and without results the counts show alone (test).",
           "sha256": "a6c11464b98ab02f8e4d3dfe35cdbecc9c9245d44639caf22c38c7530ef13e64",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.20",
           "text": "A reviewer compares the Premature Deaths panel, in both themes, with the table alone and with its breakdowns shown, against the 1 Dec summary-table designs, and accepts it (visual comparison).",
           "sha256": "08380ddd57c954947c176543e7e9afcad00310eb32d27f2cb1dca31f11ea0f85",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "10.21",
           "text": "When the snapshot publishes no breakdowns at all, with no distributions or an empty table, every breakdown and summary table reads \"No breakdowns are published for this snapshot.\" A snapshot that publishes breakdowns but none for one metric shows that metric's own empty states instead (test).",
           "sha256": "6851e73b9b99aac3381fb1774c8933bf8db1a577f32f9ba185e334b20a63e382",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         }
       ]
     },
@@ -459,12 +459,12 @@
       "title": "Add a reusable time-series widget, first for ineligibility over time",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- A time-series widget that plots the configured metric's study-level result (percent, with n/N) against snapshot date.\n- For a site-level metric, the study-level value is the dashboard's study rollup of its site results (Σ numerator / Σ denominator). A study-level metric is plotted as published.\n- **Default configuration:** `kri0014`, ineligible ÷ enrolled, as #52's `time-series` widget in a full-width row of the Eligibility panel, below its status and criteria.\n- **What it draws:** the study line and its points. A point's hover gives its snapshot date, ineligible, enrolled and the rate. No study-distribution overlay and no flag legend.\n- **History:** every snapshot the study document carries, with date labels thinned to stay legible.\n- Built on the gsm.viz `timeSeries` module. A study-line-only mode is a gsm.viz change, through its process.\n- An empty state for a study with a single snapshot.\n\n**Out:**\n- Making past snapshots available to the render step. That's a deployment dependency: it needs read access to the snapshot history.\n- Any new eligibility calculation.",
+      "scopeSection": "**In:**\n- **What it plots:** a configured site-level proportion's study rate (percent) at each snapshot: the dashboard's study rollup of its site results (Σ numerator ÷ Σ denominator).\n- **Exposure metrics:** a metric reported per 28 days of exposure is a rate per day, not a proportion, so it isn't plotted: its widget shows the placeholder of #12, naming the metric and the reason.\n- **Default configuration:** `kri0014`, ineligible ÷ enrolled, as #52's `time-series` widget in the Eligibility panel, directly under Eligibility Status and one column wide; I/E Criteria keeps the other column. Under the Admin panel's Eligibility layouts (#46) it follows Status: Stacked, Status then a shorter chart then Criteria; Separate, a card of its own after Eligibility Status; Bars, under the bars.\n- **Full chart:** a \"Full chart ↗\" link opens the same chart at full width over the page. Escape or × closes it, and focus returns to the link.\n- **What it draws:** the study line and its points, the rate in %. A point's hover gives its snapshot date, the rate, ineligible and enrolled. No study-distribution overlay and no legend, so no flag entry, \"No Flag\" included.\n- **Style:** the dashboard's colours (line, points, text, grid, tooltip) and font in the light and dark themes, redrawn when the theme changes.\n- **History:** every snapshot the study document carries, each on the axis, with date labels thinned to stay legible.\n- **Snapshots without a usable rate:** a rate is usable when the snapshot's pooled denominator is above 0.\n  - A snapshot with no results for the metric, or with a pooled denominator of 0, keeps its date on the axis as a gap: no point, a break in the line, nothing to hover. A rate of 0% with enrolled participants is a point.\n  - An accessible table lists every snapshot with its ineligible and enrolled counts and its rate, \"—\" where the rate isn't usable.\n- **States:** with no usable rate in any snapshot (a single snapshot with no data included), a note says no rate is available yet, and no chart is drawn. A study with one snapshot and a usable rate shows a note with its rate, ineligible and enrolled. Two or more snapshots with at least one usable rate show the chart.\n- Built on the gsm.viz `timeSeries` module, from the release with the changes in Gilead-Public/gsm.viz#645 (the rate as a percentage, no empty interval line, the legend off, gaps kept as gaps, style options).\n\n**Out:**\n- Study-level metrics plotted as published, and exposure metrics plotted per 28 days: separate issues if they are needed.\n- Making past snapshots available to the render step. That's a deployment dependency: it needs read access to the snapshot history.\n- Any new eligibility calculation.",
       "criteria": [
         {
           "id": "17.01",
-          "text": "The plotted values equal the configured metric's study-level values at each snapshot, computed independently from the fixture (test).",
-          "sha256": "39e218057a5638f3131655b057c0a6bda4686def3c4a2f7b25448c7f1261fb49",
+          "text": "The plotted values equal the configured metric's study rate at each snapshot (Σ numerator ÷ Σ denominator of its site results), computed independently from the fixture (test).",
+          "sha256": "01589fdce5c5be23fb5eb7453ee1d39c1de27dfc6d47cae7112f7278a3d9932b",
           "kind": "unit",
           "reviewed": false
         },
@@ -477,15 +477,15 @@
         },
         {
           "id": "17.03",
-          "text": "The single-snapshot and missing-metric states are tested.",
-          "sha256": "649216ca4ad813475a837a699a8e90874e9fef9215ed454a8d5a6d6f72c8a5da",
+          "text": "Each state is tested: no usable rate in any snapshot (a single snapshot with no data included) shows a note and no chart; one snapshot with a usable rate shows a note with its rate, ineligible and enrolled; a snapshot with no results, or with a pooled denominator of 0, is a gap with no point, distinct from a 0% point, and the accessible table gives its counts and \"—\"; a missing metric, or an exposure metric, shows the placeholder of #12 (test).",
+          "sha256": "220b0f51eac0f713a7d81cdf584d25f5e128654fd4322bd9ab6ceb4b255c06f4",
           "kind": "unit",
           "reviewed": false
         },
         {
           "id": "17.04",
-          "text": "A second metric renders from configuration alone (test).",
-          "sha256": "2e6fcb7f5d20df0a7e4368a0db9e58840b0089499bc22afeb86c607999174df1",
+          "text": "A second site-level proportion, `strat0001`, renders from configuration alone (test).",
+          "sha256": "8aaaba84e59733d524e446cb38d22833136212eabac8a0be4a092fdd8fc9edd1",
           "kind": null,
           "reviewed": false
         },
@@ -498,15 +498,15 @@
         },
         {
           "id": "17.06",
-          "text": "The chart shows the study line and its points only, with no distribution overlay or flag legend; each point's hover gives ineligible, enrolled and the rate (test).",
-          "sha256": "5bfe45c5ae18d7337f5227916416e673388f686979fd9eb545222d9ac9647437",
+          "text": "The chart shows the study line and its points only, the rate in %, with no distribution overlay and no legend, so no flag entry, \"No Flag\" included; it takes the dashboard's colours and font in the light and dark themes; each point's hover gives its snapshot date, the rate, ineligible and enrolled, and a gap has none (test).",
+          "sha256": "b5cecbbd2aacf4aa55457d9663ad394d166c66a9d01458119992fecf137fdafe",
           "kind": null,
           "reviewed": false
         },
         {
           "id": "17.07",
-          "text": "By default the chart is a full-width row of the Eligibility panel, below its status and criteria, and plots every snapshot in the study document (test).",
-          "sha256": "3a359d7dd9662b06bc4bb07400088125a40969f7162c95c81906b916a0f55101",
+          "text": "By default the chart sits in the Eligibility panel directly under Eligibility Status, one column wide, with I/E Criteria in the other column and no card taller than without it; under Stacked (a shorter chart), Separate and Bars it follows Status; it plots every snapshot in the study document; \"Full chart ↗\" opens it at full width, and Escape closes it (test).",
+          "sha256": "27c6fe2c49939a47822142eca9fe3651670179e53ec1b47692f9a02a88fdf9b7",
           "kind": null,
           "reviewed": false
         }
@@ -832,42 +832,49 @@
       "title": "Open the detailed report from a study and metric cell",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- A `ReportLink` may contain `{StudyID}`. Each study's link replaces it with that study's StudyID, URL-encoded, before the link is resolved and its scheme checked (http, https or file only). A link without it is the same for every study. This applies to the portfolio's cells; the study report's links follow the same rule (#13).\n- In the portfolio table, study rows' metric cells (Details) and tiles (Overview), including expanded study rows under Group By, link to their study's report for that metric and open it in a new tab.\n- No link when the metric has no `ReportLink`, or when its link can't be resolved or its scheme isn't allowed. The Portfolio total and group rows never link, since they aren't one study.\n- Clicking a linked cell or tile opens the report and changes nothing else. The study highlight is removed (#35), so a click anywhere else on a study row does nothing.\n\n**Out:**\n- Choosing the real destinations, which depends on where reports are deployed (gsm.roadmap#625, open question 4).\n- Links from the Distribution view, which is removed (#35).\n- Placeholders other than `{StudyID}`.",
+      "scopeSection": "**In:**\n- A `ReportLink` may contain `{StudyID}`. Each study's link replaces it with that study's StudyID, URL-encoded, before the link is resolved and its scheme checked (http, https or file only). A link without it is the same for every study. This applies to the portfolio's cells; the study report's links follow the same rule (#13).\n- In the portfolio table, study rows' metric cells (Detailed and Custom) and tiles (Compact), including expanded study rows under Group By, link to their study's report for that metric and open it in a new tab.\n- The value shown is the link. Its accessible name is that value, then the metric's name, the study's ID and that it opens in a new tab; those added words aren't shown, and aren't copied with the table. A link is reached and followed from the keyboard.\n- No link when the metric has no `ReportLink` or a blank one, or when its link can't be resolved or its scheme isn't allowed. A Custom cell with no measure chosen shows nothing, so it doesn't link. The Portfolio total and group rows never link, since they aren't one study.\n- Clicking a linked cell or tile opens the report and changes nothing else. The study highlight is removed (#35), so a click anywhere else on a study row does nothing.\n\n**Out:**\n- Choosing the real destinations, which depends on where reports are deployed (gsm.roadmap#625, open question 4).\n- Links from the Distribution view, which is removed (#35).\n- Placeholders other than `{StudyID}`.",
       "criteria": [
         {
           "id": "25.01",
-          "text": "In Details and Overview, ungrouped and with a group open, every study-row cell and tile of a metric with a `ReportLink` links to that metric's report for the row's study, with `target=\"_blank\"` and `rel=\"noopener\"`. Following one opens it in a new tab, and the portfolio's tab keeps its address (test).",
-          "sha256": "1503928623b975a8bb20c3de4bcd75563d0c7222d926ec8cc1fa4ad546a19a90",
+          "text": "In Detailed, Custom and Compact, ungrouped and with a group open, every study-row cell and tile of a metric with a `ReportLink` links to that metric's report for the row's study, with `target=\"_blank\"` and `rel=\"noopener\"`. Following one, by click or with Tab and Enter, opens it in a new tab, and the portfolio's tab keeps its address (test).",
+          "sha256": "507820a0657e163e22635db8ae2ab0350a1e9d3fedd4436ac0002bd47a8fa0ae",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.02",
-          "text": "No cell or tile links when its metric has no `ReportLink`, or when its link, with `{StudyID}` filled, can't be resolved or uses a scheme other than http, https or file. Cells and tiles on the Portfolio total and group rows never link (test).",
-          "sha256": "db46ef3187e4e23018dad490a9a34bbdbec029849973608672b6dcfbc0f0caa4",
+          "text": "No cell or tile links when its metric has no `ReportLink` or a blank one, or when its link, with `{StudyID}` filled, can't be resolved or uses a scheme other than http, https or file. A Custom cell with no measure chosen doesn't link; with the trend alone it does. Cells and tiles on the Portfolio total and group rows never link (test).",
+          "sha256": "67cab75404345d05478490b9ecbf6006aa78694406b669cb38c71d5230ff2ff9",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.03",
-          "text": "A reviewer compares linked and unlinked cells and tiles in Details and Overview with this issue's Scope and accepts them (visual comparison).",
-          "sha256": "2fb46435886737034abd3d68337b7d39c7e780d1f20b59a6d2f21f2c85d126d5",
+          "text": "A reviewer compares linked and unlinked cells and tiles in Detailed and Compact with this issue's Scope and accepts them (visual comparison).",
+          "sha256": "6043b518a025699a2eef4a1d6a2182593d8a8001b87f14f13ef410e5210b6598",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.04",
           "text": "A `ReportLink` containing `{StudyID}` gives each study its own address, with the StudyID URL-encoded, in the portfolio's cells and tiles. A `ReportLink` without it gives every study the same address (test).",
           "sha256": "80c9965a9e1fd19ed897ab3e49940405ee9d19db802829449b32a337ecab3acb",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.05",
           "text": "Clicking a linked cell or tile opens its report and changes nothing else on the page. Clicking a study row's name cell outside its link, a population cell or an unlinked cell changes nothing (test).",
           "sha256": "d1ae555202bae7dbbc79928c91111347fe3d7a26ce1ffb73b736d1b461457422",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
+        },
+        {
+          "id": "25.06",
+          "text": "In Detailed, Custom and Compact, each link's accessible name is the value it shows, followed by the metric's name, the study's ID and that it opens in a new tab. Those added words aren't shown, and selecting the table doesn't select them (test).",
+          "sha256": "beca4ecf3ba0229878a68a5b5a186846f7b16e0fde7b2a678e278fc75d3e8ebd",
+          "kind": "e2e",
+          "reviewed": true
         }
       ]
     },
@@ -920,70 +927,84 @@
       "title": "Show the study page as one grid of same-size cards",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- **One grid of cards** one card per panel, in the panel configuration's order (#52). Every card has the same height, and the same width except a Side by side panel, which is two cards wide (#52).\n- **Card header:** the card's title (its hover gives the metric's definition, #20), the metric's value and n / N, laid out as #48 gives it.\n- **Card footer:** the detailed-report link (#13) where one is configured and, on a standard KRI's card with the Admin panel's Charts on (#46), its Charts button and, where a breakdown has notes, the \"* Notes\" marker (#48); nothing else.\n- Each standard KRI's card shows, for the latest snapshot:\n  - its name;\n  - its rate: Σ numerator ÷ Σ denominator over the metric's site rows, displayed by the metric's display rule (per 28 days to two decimals; percentages to one decimal);\n  - n / N: Σ numerator and Σ denominator;\n  - how many of the metric's sites are red (|flag| 2), amber (|flag| 1), green (flag 0), or have no flag (they can't be evaluated), as one bar split by flag, each segment as wide as its share of the sites, with each flag's percentage of all the metric's sites, to one decimal, and its count beneath, No flag included.\n- **Per 28 days:** for metrics displayed per 28 days (AE, SAE and both protocol-deviation rates), the rate is n ÷ exposure days × 28 and N is exposure days ÷ 28, to one decimal, both from unrounded inputs. The unit label comes from configuration; the factor stays 28.\n- With Charts on (#46), each standard KRI's card has the existing \"Charts\" drill-in, whose panel spans the grid directly after its card. It's off by default. No card has a view pager.\n- **Related KRIs share a panel** as #52's configuration groups them: by default Protocol deviations, Safety, and EDC and queries. Each KRI's block has its name, value, n / N and flag bar; the compact widget is #52's flag-status widget. The panel's footer has each metric's detailed-report link where configured and, with Charts on, each one's Charts button. With the Admin panel's Combine similar KRI cards off (#46), every metric of a panel with several has a panel of its own.\n- **Ordered by layout only:** the cards follow the configured order, and each card appears once. The panel configuration lists them (#52).\n- **Hiding:**\n  - configuration lists metrics hidden by default, one list for every study; a hidden metric shows nothing, its flag bar, value and breakdowns included;\n  - one expand control, at the end of the grid, reveals every hidden metric at once;\n  - by default, no KRI is hidden, so no expand control shows;\n  - a KRI hidden from the portfolio (a hidden metric or group, #27) doesn't appear, even after expanding.\n- **Nothing clipped:** every label, value and empty or error message fits inside its card, and the notes show in full from the footer marker (#48). Every card grows to fit its longest content, a breakdown's whole top N included (#10).\n\n**Out:** flag computation (owned by the metric workflows); the distribution breakdowns (#10); a user setting for which KRIs are hidden; grouping, sorting, resizing and stacking cards beyond #52's panels, which the review leaves for later. The CTQ trend sparkline is removed by the demo review of 2026-11-23 (#48). The grouped layout of the 13 Nov follow-up (CTQ widgets by category, then three KRI groups) is removed for now under #35, its code kept unused.",
+      "scopeSection": "**In:**\n- **One grid of cards** one card per panel, in the panel configuration's order (#52). Every card has the same height, and the same width except a Side by side panel, which is two cards wide (#52).\n- **Card header:** the card's title (its hover gives the metric's definition, #20), the metric's value and n / N, laid out as #48 gives it.\n- **Card footer:** the detailed-report link (#13) where one is configured and, on a standard KRI's card with the Admin panel's Charts on (#46), its Charts button and, where a breakdown has notes, the \"* Notes\" marker (#48); nothing else.\n- Each standard KRI's card shows, for the latest snapshot:\n  - its name;\n  - its rate: Σ numerator ÷ Σ denominator over the metric's site rows, displayed by the metric's display rule (per 28 days to two decimals; percentages to one decimal);\n  - n / N: Σ numerator and Σ denominator;\n  - how many of the metric's sites are at each flag level, as one bar of six segments, left to right:\n    - red below expected (flag −2), amber below (−1), green (0), amber above (+1), red above (+2), and no flag (they can't be evaluated). A flag beyond these values counts by its size and sign: 2 or more from zero is red, 1 or more amber, less than 1 green;\n    - each segment is as wide as its share of all the metric's sites, and a level without sites has no segment;\n    - each count shows inside its segment when it fits; there is no tick and no key;\n    - each segment's hover gives its level, direction, count and percentage of all the metric's sites, to one decimal;\n    - a metric with no site results shows \"No sites\" in place of the bar.\n- **Sites by flag:**\n  - a **Sites by flag ↗** button under the KRI's name, or a click on its bar, opens a dialog;\n  - it lists all six levels as unstacked bars, each with its percentage of all the metric's sites and its count, a level without sites included;\n  - it says how many sites are flagged below and above expected;\n  - it closes with ×, Escape or a click outside it, and focus returns to the button;\n  - a metric with no site results has no button.\n- **Per 28 days:** for metrics displayed per 28 days (AE, SAE and both protocol-deviation rates), the rate is n ÷ exposure days × 28 and N is exposure days ÷ 28, to one decimal, both from unrounded inputs. The unit label comes from configuration; the factor stays 28.\n- With Charts on (#46), each standard KRI's card has the existing \"Charts\" drill-in, whose panel spans the grid directly after its card. It's off by default. No card has a view pager.\n- **Related KRIs share a panel** as #52's configuration groups them: by default Protocol deviations, Safety, and EDC and queries. Each KRI's block has its name, value, n / N and flag bar; the compact widget is #52's flag-status widget. The panel's footer has each metric's detailed-report link where configured and, with Charts on, each one's Charts button. With the Admin panel's Combine similar KRI cards off (#46), every metric of a panel with several has a panel of its own.\n- **Ordered by layout only:** the cards follow the configured order, and each card appears once. The panel configuration lists them (#52).\n- **Hiding:**\n  - configuration lists metrics hidden by default, one list for every study; a hidden metric shows nothing, its flag bar, value and breakdowns included;\n  - one expand control, at the end of the grid, reveals every hidden metric at once;\n  - by default, no KRI is hidden, so no expand control shows;\n  - a KRI hidden from the portfolio (a hidden metric or group, #27) doesn't appear, even after expanding.\n- **Nothing clipped:** every label, value and empty or error message fits inside its card, and the notes show in full from the footer marker (#48). Every card grows to fit its longest content, a breakdown's whole top N included (#10).\n\n**Out:** flag computation (owned by the metric workflows); the distribution breakdowns (#10); a user setting for which KRIs are hidden; grouping, sorting, resizing and stacking cards beyond #52's panels, which the review leaves for later. The CTQ trend sparkline is removed by the demo review of 2026-11-23 (#48). The grouped layout of the 13 Nov follow-up (CTQ widgets by category, then three KRI groups) is removed for now under #35, its code kept unused.",
       "criteria": [
         {
           "id": "32.01",
-          "text": "Each compact widget's displayed rate, n / N, and site counts and percentages per flag equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
-          "sha256": "422791ef7ee8da45f2f11df970e7ab8a7f874ae52d9c33d484b59ff9a4071e85",
+          "text": "Each compact widget's displayed rate, n / N, its site counts per flag level (in the bar, its hover and the dialog) and its percentages (in the hover and the dialog) equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
+          "sha256": "db659e1e4300656b18bfff64a54e530df4b35a87c82f3976ae1a6590e7728bab",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.02",
           "text": "For metrics displayed per 28 days, the displayed rate and N follow the per-28-day rule, and a configured unit label is shown (test).",
           "sha256": "b5eacee9237452a839e2a6170535bf25d7e9543d7ff72b60a2df3bd90a3acbdf",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.03",
           "text": "The panels follow the configuration's order (#52). Each widget appears once, there is no control to group them by category, and metrics hidden from the portfolio are left out (test).",
           "sha256": "b00d990da3b9d715cbe9062b2ad558c0937e477ee499787bc9e3901155b7a07b",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.04",
           "text": "A metric configured as hidden by default shows nothing, its flag bar, value and breakdowns included, until the expand control at the end of the grid is used, which reveals them all. Metrics hidden from the portfolio stay out, and with the default configuration no expand control shows (test).",
           "sha256": "4142e74543be0fade57b787e4f3482fceeba04d379c460163598a64e3ff0f92b",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.05",
           "text": "A user compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (user acceptance).",
           "sha256": "a3af7ac5d4d001f7e98cc44a468071b5784ca5ac202fc7f6752d8c8bc515c0f7",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.06",
           "text": "With Charts on (#46), each metric with a flag-status widget has the Charts drill-in. Each has, where configured, the detailed-report link, and none has a view pager (test).",
           "sha256": "7efbc6db8fbe7a7e7cceb8411784772fee960388f9b39db6563b3e8b16ba4ba1",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.07",
           "text": "Pooling a metric's site rows into the study's value sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#625).",
           "sha256": "0aebfd223ee080c9859d59f1e6ea94f0ad35a9bd201381d35e5717d57a13b8ba",
           "kind": "unit",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.08",
           "text": "Every card has the same height, and the same width except a Side by side panel (#52), and every label, value and empty or error message is visible inside its card: nothing is clipped. Notes sit behind the footer marker (#48) (test).",
           "sha256": "15545de6b4056dd50ca5abd64a11b7c387e67701497652665a713e114cc6da70",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.09",
           "text": "By default the standard KRIs show in #52's panels of several metrics, each with its name, value, n / N and flag bar. With Combine similar KRI cards off, every metric of such a panel has its own panel, and the address keeps the setting (test).",
           "sha256": "7776b968cdeff57ebf7be098b22dadd019fc22e53511b730a607cfe8c0348ff1",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
+        },
+        {
+          "id": "32.10",
+          "text": "Each flag bar's segments are in the Scope's order, a level without sites has none; no tick or key shows; a count that doesn't fit inside its segment isn't drawn and its hover still gives it, however little the bar's width changes; a metric with no site results shows \"No sites\", and one whose sites all have no flag shows a No flag segment; each count's text has at least 4.5:1 contrast on its segment, in the light and dark themes (test).",
+          "sha256": "6d5742233bccf5af6ac4638abb2fbc36ba6a9bf47c57f656faaf0727825bcd8c",
+          "kind": null,
+          "reviewed": false
+        },
+        {
+          "id": "32.11",
+          "text": "The Sites by flag dialog opens from its button and from the bar, and a metric with no site results has no button; it lists all six levels, those without sites included, and how many sites are flagged below and above expected; it closes with ×, Escape and a click outside it, focus returning to the button; its text has at least 4.5:1 contrast, in the light and dark themes (test).",
+          "sha256": "270862d299d219587bab5a153493d1b43c151699adfc5a284b89c8150ee2480b",
+          "kind": null,
+          "reviewed": false
         }
       ]
     },
@@ -992,84 +1013,77 @@
       "title": "Remove prototype features that no requirement backs",
       "parent": null,
       "userTest": true,
-      "scopeSection": "**In:**\n- Remove the \"Change log\" link from the portfolio header.\n- Remove the \"Metric glossary\" button and its dialog from both reports. Each metric's glossary entry stays in its hovers (#20).\n- Remove the theme switch and its stored choice. Each report follows the operating system's light or dark setting. This settles #24's theme question. The demo review of 2026-11-23 brings a theme setting back in the Admin panel (#46).\n- Remove from the study report:\n  - the Randomize button;\n  - the play/pause button (the visit slider stayed; #48 removes it);\n  - the STANDARD / CUSTOM badge, on tiles and in the Charts panel;\n  - the metadata line.\n- Remove the comparison line from study tiles, and the portfolio comparison from the study document, its schema and its builder.\n- Remove the \"not site-level\" note from the portfolio's Controls panel.\n- Second pass (17 Nov), removing what no business source backs (gsm.roadmap#618, #624, #625):\n  - the Overview, Scatter (n vs d) and Numerator by site tile views, with their chart hovers. A full study tile pages through Details, then Trend over time, then the metric's own views (Breakdowns, Report link), then, where a study configures them, the flag views (#11). The third pass removes the pager;\n  - the All tiles menu;\n  - the site highlight across charts and its chip, including in the flag views and the Charts panel;\n  - the Charts button and panel on CTQ tiles. Each metric with a flag-status widget (#52) has its own when Charts is on (#46);\n  - the portfolio's metric All / None buttons and per-category all / none toggle. Each metric's checkbox stays.\n- Third pass (design review 2026-11-19), from the portfolio:\n  - the Distribution view. Its code stays in the repository, unused, should it be wanted again;\n  - the study highlight: the Highlight study control, the marked row, and highlighting a study by clicking its row. Its code stays in the repository, unused, for a possible enhanced version of the page;\n  - the view tabs and their hint, and per-category folding: the table's View, Overview or Details, replaces them (#21), and a band header is a label;\n  - in an old address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold`, `study` (the highlighted study) and #21's `density`, are ignored and removed from the address. Its supported settings keep their effect; otherwise the configured defaults apply (#16).\n- Third pass (design review 2026-11-19), from the study page:\n  - the tile pager: each panel shows the widgets its configuration lists (#52), each once. With it go the Details and Trend over time views (the value and n / N move to the card's header, and the trend to its sparkline, which #48 removes), a metric's extra views (`Widgets`) and the flag views (#11). A configuration that names them is listed in #12's notice;\n  - the cards of metrics without a widget in the tracker (gsm.roadmap#617's widget list). Those metrics stay in the portfolio;\n  - the \"i\" icon on cards and in the Charts panel: the card's title gives the definition on hover (#20);\n  - the Group by category control and the grouped layout, with its KRI group headings (#32): cards are ordered by layout only, and grouping may come later (the review's minutes). Its code stays in the repository, unused.\n- Fourth pass (decision of 2026-11-30), from the portfolio: the metric cells' and tiles' links to a detailed report (#25, on hold until report URLs have a source, ctq.wg #66). A study's name still opens its report.\n- Keep, with these sources:\n  - the CTQ trends, as each card's sparkline (gsm.roadmap#618 and #625: the study view presents CTQ trends). Removed by the demo review of 2026-11-23 (#48);\n  - \"Extract: <date>\" in place of the visit slider on a study with one snapshot (gsm.roadmap#625: generated from the scheduled study snapshot). Replaced by \"Latest snapshot: <date>\" on every study (#48).\n- Tests that only exercise removed behaviour go with it. The portfolio and study baselines (11.03, 12.02) are re-recorded, and the change is recorded as a reassessment.\n\n**Out:**\n- The page tags \"Program overview\" and \"Study view\", which #24 removes.\n- The other prototype features that only regression baselines cover. A later check finds each a business source, or removes it.\n- The portfolio's metadata line and logo (#24).",
+      "scopeSection": "**In:**\n- Remove the \"Change log\" link from the portfolio header.\n- Remove the \"Metric glossary\" button and its dialog from both reports. Each metric's glossary entry stays in its hovers (#20).\n- Remove the theme switch and its stored choice. Each report follows the operating system's light or dark setting. This settles #24's theme question. The demo review of 2026-11-23 brings a theme setting back in the Admin panel (#46).\n- Remove from the study report:\n  - the Randomize button;\n  - the play/pause button (the visit slider stayed; #48 removes it);\n  - the STANDARD / CUSTOM badge, on tiles and in the Charts panel;\n  - the metadata line.\n- Remove the comparison line from study tiles, and the portfolio comparison from the study document, its schema and its builder.\n- Remove the \"not site-level\" note from the portfolio's Controls panel.\n- Second pass (17 Nov), removing what no business source backs (gsm.roadmap#618, #624, #625):\n  - the Overview, Scatter (n vs d) and Numerator by site tile views, with their chart hovers. A full study tile pages through Details, then Trend over time, then the metric's own views (Breakdowns, Report link), then, where a study configures them, the flag views (#11). The third pass removes the pager;\n  - the All tiles menu;\n  - the site highlight across charts and its chip, including in the flag views and the Charts panel;\n  - the Charts button and panel on CTQ tiles. Each metric with a flag-status widget (#52) has its own when Charts is on (#46);\n  - the portfolio's metric All / None buttons and per-category all / none toggle. Each metric's checkbox stays.\n- Third pass (design review 2026-11-19), from the portfolio:\n  - the Distribution view. Its code stays in the repository, unused, should it be wanted again;\n  - the study highlight: the Highlight study control, the marked row, and highlighting a study by clicking its row. Its code stays in the repository, unused, for a possible enhanced version of the page;\n  - the view tabs and their hint, and per-category folding: the table's View, Overview or Details, replaces them (#21), and a band header is a label;\n  - in an old address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold`, `study` (the highlighted study) and #21's `density`, are ignored and removed from the address. Its supported settings keep their effect; otherwise the configured defaults apply (#16).\n- Third pass (design review 2026-11-19), from the study page:\n  - the tile pager: each panel shows the widgets its configuration lists (#52), each once. With it go the Details and Trend over time views (the value and n / N move to the card's header, and the trend to its sparkline, which #48 removes), a metric's extra views (`Widgets`) and the flag views (#11). A configuration that names them is listed in #12's notice;\n  - the cards of metrics without a widget in the tracker (gsm.roadmap#617's widget list). Those metrics stay in the portfolio;\n  - the \"i\" icon on cards and in the Charts panel: the card's title gives the definition on hover (#20);\n  - the Group by category control and the grouped layout, with its KRI group headings (#32): cards are ordered by layout only, and grouping may come later (the review's minutes). Its code stays in the repository, unused.\n- Keep, with these sources:\n  - the CTQ trends, as each card's sparkline (gsm.roadmap#618 and #625: the study view presents CTQ trends). Removed by the demo review of 2026-11-23 (#48);\n  - \"Extract: <date>\" in place of the visit slider on a study with one snapshot (gsm.roadmap#625: generated from the scheduled study snapshot). Replaced by \"Latest snapshot: <date>\" on every study (#48).\n- Tests that only exercise removed behaviour go with it. The portfolio and study baselines (11.03, 12.02) are re-recorded, and the change is recorded as a reassessment.\n\n**Out:**\n- The page tags \"Program overview\" and \"Study view\", which #24 removes.\n- The other prototype features that only regression baselines cover. A later check finds each a business source, or removes it.\n- The portfolio's metadata line and logo (#24).",
       "criteria": [
         {
           "id": "35.01",
           "text": "The portfolio report has no \"Change log\" link and no \"not site-level\" note. Neither report has a \"Metric glossary\" button or dialog, or a theme control outside the Admin panel (#46). With the Admin panel's theme on Auto, each follows the operating system's light or dark setting (test).",
           "sha256": "09128670096939436588fd5e64140860e20c974b9908e494228a8c50a357d7b1",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.02",
           "text": "The study report has no Randomize button, no play/pause button, no STANDARD / CUSTOM badge on any tile or in the Charts panel, no metadata line and no comparison line on any tile (test).",
           "sha256": "2166d275b3eb500c6fa94c950183ef3514064459054657ee3f1819c5725eb7a0",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.03",
           "text": "The study document carries no portfolio comparison, and the study document schema refuses a document that does (test).",
           "sha256": "d00877ba3a5b36dea841697a38b59dde75c6a54ed40ca026a96dde02a3b47007",
           "kind": "unit",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.04",
           "text": "A reviewer compares both reports with this issue's Scope and accepts that only the listed features are gone (visual comparison).",
           "sha256": "06bd72fc655a610a2e2b28e1e695f5ffdd35b3d6a240d790226cf620b5d34d86",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.05",
           "text": "No study card has a view pager or an \"i\" icon, and each panel shows only the widgets its configuration lists, each once: none offers Details, Trend over time, Overview, Scatter (n vs d), Numerator by site or a flag view, there is no All tiles menu and no Group by category control, and no other widget has a card (test).",
           "sha256": "5f93326ec34e25b867dfbd860e0ea250747507992f37a7fe1a24fabc95450f3d",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.06",
           "text": "Clicking a site's mark in any chart highlights nothing: no site chip appears, and no chart, flag view or Charts panel changes (test).",
           "sha256": "2137c60bb1f8aaf86ef9a00a6e6b94bb8ce23f6c7061926dfc131d81e52f9b80",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.07",
           "text": "No breakdown has a Charts button or panel of its own, with Charts on or off; with Charts on, each metric with a flag-status widget has its Charts drill-in (test).",
           "sha256": "9477a035579629b3e3f7aa8ef15d470300e9d5adcebb07f83498dc87348651ae",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.08",
           "text": "The portfolio's Metrics section has no All / None buttons and no per-category all / none toggle, and each metric's checkbox still hides and shows its metric (test).",
           "sha256": "672323c949149fa5aa4d2d972c5f4ff4d8f327a88a27797a302896bf454a80fb",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.10",
           "text": "The portfolio has no Distribution view, no view tabs or view hint, and no per-category folding: clicking a band header changes nothing. In an address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold` and `density`, are ignored and removed from the address; its supported settings keep their effect, and otherwise the configured defaults apply (test).",
           "sha256": "5f5adae3475ab21fc7bd5493f319ff9561ccd463aa7e31b011c765fb65d4a3d7",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "35.11",
           "text": "The portfolio has no study highlight: no Highlight study control and no marked row, and clicking a study row outside its links changes nothing. An address's `study` parameter is ignored and removed (test).",
           "sha256": "bf1f80d9079fc98891707d357e85f1dc4e0e81ad0e1551d67ab754b850d82710",
           "kind": "e2e",
-          "reviewed": true
-        },
-        {
-          "id": "35.12",
-          "text": "No portfolio cell or tile links to a detailed report, on study, group or total rows, in Details and Overview, ungrouped and grouped, even when the metric has a `ReportLink`. A study's name still links to its report (test).",
-          "sha256": "2bfcc94b5663795e4a94d8f6038dd9fed3dd88feec4a59ad021d4ed5aab16fa6",
-          "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         }
       ]
     },

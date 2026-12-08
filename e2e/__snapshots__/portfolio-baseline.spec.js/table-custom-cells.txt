@@ -1,6 +1,6 @@
 state: table-custom-cells
-canonical dom: sha256 9d980af60b81afdb5a73a854fde02a2cbe9f3b7b97b8073f235e6ef12b0a7f4b (426402 characters)
-computed styles: sha256 1c56fc38567b87f7ee3cc6ea959fd696903c210907095179306c676058bf5723 (3066 elements)
+canonical dom: sha256 488ad4950ab08579457f502e32c17da5a205e6b326228b835285da1e682b7f76 (430202 characters)
+computed styles: sha256 3c316e55653a1df35bd3a1184ebe65cb771f14bc3c8c908107cdb4a794e201b1 (3078 elements)
 tooltip: none
 cell backgrounds: rgb(205, 215, 223) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×4 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×4 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251)
 sparklines:
@@ -396,9 +396,11 @@ accessibility:
         - 'cell "879 1.1% STUDY006 · DTH30 trend: 6 snapshots, latest 1.1%"':
           - text: 879 1.1%
           - 'img "STUDY006 · DTH30 trend: 6 snapshots, latest 1.1%"'
-        - 'cell "879 2.6% STUDY006 · DTH90 trend: 6 snapshots, latest 2.6%"':
-          - text: 879 2.6%
-          - 'img "STUDY006 · DTH90 trend: 6 snapshots, latest 2.6%"'
+        - 'cell "879 2.6% STUDY006 · DTH90 trend: 6 snapshots, latest 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab"':
+          - 'link "879 2.6% STUDY006 · DTH90 trend: 6 snapshots, latest 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 879 2.6%
+            - 'img "STUDY006 · DTH90 trend: 6 snapshots, latest 2.6%"'
         - 'cell "879 3.5% STUDY006 · IE trend: 6 snapshots, latest 3.5%"':
           - text: 879 3.5%
           - 'img "STUDY006 · IE trend: 6 snapshots, latest 3.5%"'
@@ -462,9 +464,11 @@ accessibility:
         - 'cell "597 0.8% STUDY009 · DTH30 trend: 6 snapshots, latest 0.8%"':
           - text: 597 0.8%
           - 'img "STUDY009 · DTH30 trend: 6 snapshots, latest 0.8%"'
-        - 'cell "597 2.5% STUDY009 · DTH90 trend: 6 snapshots, latest 2.5%"':
-          - text: 597 2.5%
-          - 'img "STUDY009 · DTH90 trend: 6 snapshots, latest 2.5%"'
+        - 'cell "597 2.5% STUDY009 · DTH90 trend: 6 snapshots, latest 2.5% Early Deaths (90 days) detailed report for STUDY009, opens in a new tab"':
+          - 'link "597 2.5% STUDY009 · DTH90 trend: 6 snapshots, latest 2.5% Early Deaths (90 days) detailed report for STUDY009, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 597 2.5%
+            - 'img "STUDY009 · DTH90 trend: 6 snapshots, latest 2.5%"'
         - 'cell "597 4.2% STUDY009 · IE trend: 6 snapshots, latest 4.2%"':
           - text: 597 4.2%
           - 'img "STUDY009 · IE trend: 6 snapshots, latest 4.2%"'
@@ -528,9 +532,11 @@ accessibility:
         - 'cell "645 0.2% STUDY002 · DTH30 trend: 5 snapshots, latest 0.2%"':
           - text: 645 0.2%
           - 'img "STUDY002 · DTH30 trend: 5 snapshots, latest 0.2%"'
-        - 'cell "645 1.6% STUDY002 · DTH90 trend: 5 snapshots, latest 1.6%"':
-          - text: 645 1.6%
-          - 'img "STUDY002 · DTH90 trend: 5 snapshots, latest 1.6%"'
+        - 'cell "645 1.6% STUDY002 · DTH90 trend: 5 snapshots, latest 1.6% Early Deaths (90 days) detailed report for STUDY002, opens in a new tab"':
+          - 'link "645 1.6% STUDY002 · DTH90 trend: 5 snapshots, latest 1.6% Early Deaths (90 days) detailed report for STUDY002, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 645 1.6%
+            - 'img "STUDY002 · DTH90 trend: 5 snapshots, latest 1.6%"'
         - 'cell "645 3.1% STUDY002 · IE trend: 5 snapshots, latest 3.1%"':
           - text: 645 3.1%
           - 'img "STUDY002 · IE trend: 5 snapshots, latest 3.1%"'
@@ -594,9 +600,11 @@ accessibility:
         - 'cell "499 0.4% STUDY008 · DTH30 trend: 6 snapshots, latest 0.4%"':
           - text: 499 0.4%
           - 'img "STUDY008 · DTH30 trend: 6 snapshots, latest 0.4%"'
-        - 'cell "499 1.2% STUDY008 · DTH90 trend: 6 snapshots, latest 1.2%"':
-          - text: 499 1.2%
-          - 'img "STUDY008 · DTH90 trend: 6 snapshots, latest 1.2%"'
+        - 'cell "499 1.2% STUDY008 · DTH90 trend: 6 snapshots, latest 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab"':
+          - 'link "499 1.2% STUDY008 · DTH90 trend: 6 snapshots, latest 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 499 1.2%
+            - 'img "STUDY008 · DTH90 trend: 6 snapshots, latest 1.2%"'
         - 'cell "499 2.8% STUDY008 · IE trend: 6 snapshots, latest 2.8%"':
           - text: 499 2.8%
           - 'img "STUDY008 · IE trend: 6 snapshots, latest 2.8%"'
@@ -660,9 +668,11 @@ accessibility:
         - 'cell "598 0.7% STUDY011 · DTH30 trend: 6 snapshots, latest 0.7%"':
           - text: 598 0.7%
           - 'img "STUDY011 · DTH30 trend: 6 snapshots, latest 0.7%"'
-        - 'cell "598 2.0% STUDY011 · DTH90 trend: 6 snapshots, latest 2.0%"':
-          - text: 598 2.0%
-          - 'img "STUDY011 · DTH90 trend: 6 snapshots, latest 2.0%"'
+        - 'cell "598 2.0% STUDY011 · DTH90 trend: 6 snapshots, latest 2.0% Early Deaths (90 days) detailed report for STUDY011, opens in a new tab"':
+          - 'link "598 2.0% STUDY011 · DTH90 trend: 6 snapshots, latest 2.0% Early Deaths (90 days) detailed report for STUDY011, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 598 2.0%
+            - 'img "STUDY011 · DTH90 trend: 6 snapshots, latest 2.0%"'
         - 'cell "598 2.0% STUDY011 · IE trend: 6 snapshots, latest 2.0%"':
           - text: 598 2.0%
           - 'img "STUDY011 · IE trend: 6 snapshots, latest 2.0%"'
@@ -726,9 +736,11 @@ accessibility:
         - 'cell "735 0.4% STUDY007 · DTH30 trend: 6 snapshots, latest 0.4%"':
           - text: 735 0.4%
           - 'img "STUDY007 · DTH30 trend: 6 snapshots, latest 0.4%"'
-        - 'cell "735 1.9% STUDY007 · DTH90 trend: 6 snapshots, latest 1.9%"':
-          - text: 735 1.9%
-          - 'img "STUDY007 · DTH90 trend: 6 snapshots, latest 1.9%"'
+        - 'cell "735 1.9% STUDY007 · DTH90 trend: 6 snapshots, latest 1.9% Early Deaths (90 days) detailed report for STUDY007, opens in a new tab"':
+          - 'link "735 1.9% STUDY007 · DTH90 trend: 6 snapshots, latest 1.9% Early Deaths (90 days) detailed report for STUDY007, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 735 1.9%
+            - 'img "STUDY007 · DTH90 trend: 6 snapshots, latest 1.9%"'
         - 'cell "735 4.5% STUDY007 · IE trend: 6 snapshots, latest 4.5%"':
           - text: 735 4.5%
           - 'img "STUDY007 · IE trend: 6 snapshots, latest 4.5%"'
@@ -792,9 +804,11 @@ accessibility:
         - 'cell "857 1.4% STUDY010 · DTH30 trend: 6 snapshots, latest 1.4%"':
           - text: 857 1.4%
           - 'img "STUDY010 · DTH30 trend: 6 snapshots, latest 1.4%"'
-        - 'cell "857 3.2% STUDY010 · DTH90 trend: 6 snapshots, latest 3.2%"':
-          - text: 857 3.2%
-          - 'img "STUDY010 · DTH90 trend: 6 snapshots, latest 3.2%"'
+        - 'cell "857 3.2% STUDY010 · DTH90 trend: 6 snapshots, latest 3.2% Early Deaths (90 days) detailed report for STUDY010, opens in a new tab"':
+          - 'link "857 3.2% STUDY010 · DTH90 trend: 6 snapshots, latest 3.2% Early Deaths (90 days) detailed report for STUDY010, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 857 3.2%
+            - 'img "STUDY010 · DTH90 trend: 6 snapshots, latest 3.2%"'
         - 'cell "857 1.6% STUDY010 · IE trend: 6 snapshots, latest 1.6%"':
           - text: 857 1.6%
           - 'img "STUDY010 · IE trend: 6 snapshots, latest 1.6%"'
@@ -858,9 +872,11 @@ accessibility:
         - 'cell "871 0.8% STUDY005 · DTH30 trend: 6 snapshots, latest 0.8%"':
           - text: 871 0.8%
           - 'img "STUDY005 · DTH30 trend: 6 snapshots, latest 0.8%"'
-        - 'cell "871 1.3% STUDY005 · DTH90 trend: 6 snapshots, latest 1.3%"':
-          - text: 871 1.3%
-          - 'img "STUDY005 · DTH90 trend: 6 snapshots, latest 1.3%"'
+        - 'cell "871 1.3% STUDY005 · DTH90 trend: 6 snapshots, latest 1.3% Early Deaths (90 days) detailed report for STUDY005, opens in a new tab"':
+          - 'link "871 1.3% STUDY005 · DTH90 trend: 6 snapshots, latest 1.3% Early Deaths (90 days) detailed report for STUDY005, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 871 1.3%
+            - 'img "STUDY005 · DTH90 trend: 6 snapshots, latest 1.3%"'
         - 'cell "871 2.2% STUDY005 · IE trend: 6 snapshots, latest 2.2%"':
           - text: 871 2.2%
           - 'img "STUDY005 · IE trend: 6 snapshots, latest 2.2%"'
@@ -924,9 +940,11 @@ accessibility:
         - 'cell "988 0.6% STUDY001 · DTH30 trend: 5 snapshots, latest 0.6%"':
           - text: 988 0.6%
           - 'img "STUDY001 · DTH30 trend: 5 snapshots, latest 0.6%"'
-        - 'cell "988 1.6% STUDY001 · DTH90 trend: 5 snapshots, latest 1.6%"':
-          - text: 988 1.6%
-          - 'img "STUDY001 · DTH90 trend: 5 snapshots, latest 1.6%"'
+        - 'cell "988 1.6% STUDY001 · DTH90 trend: 5 snapshots, latest 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab"':
+          - 'link "988 1.6% STUDY001 · DTH90 trend: 5 snapshots, latest 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 988 1.6%
+            - 'img "STUDY001 · DTH90 trend: 5 snapshots, latest 1.6%"'
         - 'cell "988 3.7% STUDY001 · IE trend: 5 snapshots, latest 3.7%"':
           - text: 988 3.7%
           - 'img "STUDY001 · IE trend: 5 snapshots, latest 3.7%"'
@@ -990,9 +1008,11 @@ accessibility:
         - 'cell "722 0.7% STUDY003 · DTH30 trend: 6 snapshots, latest 0.7%"':
           - text: 722 0.7%
           - 'img "STUDY003 · DTH30 trend: 6 snapshots, latest 0.7%"'
-        - 'cell "722 1.7% STUDY003 · DTH90 trend: 6 snapshots, latest 1.7%"':
-          - text: 722 1.7%
-          - 'img "STUDY003 · DTH90 trend: 6 snapshots, latest 1.7%"'
+        - 'cell "722 1.7% STUDY003 · DTH90 trend: 6 snapshots, latest 1.7% Early Deaths (90 days) detailed report for STUDY003, opens in a new tab"':
+          - 'link "722 1.7% STUDY003 · DTH90 trend: 6 snapshots, latest 1.7% Early Deaths (90 days) detailed report for STUDY003, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 722 1.7%
+            - 'img "STUDY003 · DTH90 trend: 6 snapshots, latest 1.7%"'
         - 'cell "722 2.2% STUDY003 · IE trend: 6 snapshots, latest 2.2%"':
           - text: 722 2.2%
           - 'img "STUDY003 · IE trend: 6 snapshots, latest 2.2%"'
@@ -1056,9 +1076,11 @@ accessibility:
         - 'cell "907 0.9% STUDY012 · DTH30 trend: 6 snapshots, latest 0.9%"':
           - text: 907 0.9%
           - 'img "STUDY012 · DTH30 trend: 6 snapshots, latest 0.9%"'
-        - 'cell "907 1.9% STUDY012 · DTH90 trend: 6 snapshots, latest 1.9%"':
-          - text: 907 1.9%
-          - 'img "STUDY012 · DTH90 trend: 6 snapshots, latest 1.9%"'
+        - 'cell "907 1.9% STUDY012 · DTH90 trend: 6 snapshots, latest 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab"':
+          - 'link "907 1.9% STUDY012 · DTH90 trend: 6 snapshots, latest 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 907 1.9%
+            - 'img "STUDY012 · DTH90 trend: 6 snapshots, latest 1.9%"'
         - 'cell "907 5.2% STUDY012 · IE trend: 6 snapshots, latest 5.2%"':
           - text: 907 5.2%
           - 'img "STUDY012 · IE trend: 6 snapshots, latest 5.2%"'
@@ -1122,9 +1144,11 @@ accessibility:
         - 'cell "576 1.0% STUDY004 · DTH30 trend: 6 snapshots, latest 1.0%"':
           - text: 576 1.0%
           - 'img "STUDY004 · DTH30 trend: 6 snapshots, latest 1.0%"'
-        - 'cell "576 3.6% STUDY004 · DTH90 trend: 6 snapshots, latest 3.6%"':
-          - text: 576 3.6%
-          - 'img "STUDY004 · DTH90 trend: 6 snapshots, latest 3.6%"'
+        - 'cell "576 3.6% STUDY004 · DTH90 trend: 6 snapshots, latest 3.6% Early Deaths (90 days) detailed report for STUDY004, opens in a new tab"':
+          - 'link "576 3.6% STUDY004 · DTH90 trend: 6 snapshots, latest 3.6% Early Deaths (90 days) detailed report for STUDY004, opens in a new tab"':
+            - /url: https://gilead-biostats.github.io/gsm.kri/
+            - text: 576 3.6%
+            - 'img "STUDY004 · DTH90 trend: 6 snapshots, latest 3.6%"'
         - 'cell "576 1.9% STUDY004 · IE trend: 6 snapshots, latest 1.9%"':
           - text: 576 1.9%
           - 'img "STUDY004 · IE trend: 6 snapshots, latest 1.9%"'
