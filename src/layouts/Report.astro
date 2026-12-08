@@ -24,19 +24,23 @@ const logos = { word: inline('cod-wordmark.png'), mark: inline('cod-mark.png'), 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <script is:inline>
-      // The Admin panel's theme, header style and colours (#46), applied before the first paint.
+      // The Admin panel's theme, header style, eyebrow and colours (#46), applied before the first paint.
       {
         const params = new URLSearchParams(location.hash.slice(1));
         const theme = params.get('theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
         const header = params.get('header');
         if (header === 'mark' || header === 'full') document.documentElement.dataset.header = header;
-        const heads = params.get('heads');
-        if (heads === 'metric' || heads === 'panel') document.documentElement.dataset.heads = heads;
-        // The reader's own header and row colours (#46), kept in the browser with the properties they set.
+        if (params.get('eyebrow') === 'above') document.documentElement.dataset.eyebrow = 'above';
+        // The reader's own header, row and bar colours (#46), kept in the browser with the properties they set; a bar
+        // pick also marks the page, so its bars are drawn solid and a split bar's shades are made from it.
         try {
           const vars = JSON.parse(localStorage.getItem('gsm.dash:colours') || 'null')?.vars ?? {};
-          for (const key of ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', '--hdr-tint-light', '--hdr-tint-dark', '--on-hdr-tint-light', '--on-hdr-tint-dark']) if (/^#[0-9a-f]{6}$/i.test(vars[key] ?? '')) document.documentElement.style.setProperty(key, vars[key]);
+          for (const key of ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', '--bar-num', '--bar-num-1-light', '--bar-num-2-light', '--bar-num-1-dark', '--bar-num-2-dark', '--bar-den', '--bar-den-1-light', '--bar-den-2-light', '--bar-den-1-dark', '--bar-den-2-dark']) {
+            if (!/^#[0-9a-f]{6}$/i.test(vars[key] ?? '')) continue;
+            document.documentElement.style.setProperty(key, vars[key]);
+            if (key === '--bar-num' || key === '--bar-den') document.documentElement.setAttribute('data-' + key.slice(2), '');
+          }
         } catch {}
       }
     </script>

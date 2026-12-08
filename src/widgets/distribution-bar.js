@@ -22,10 +22,12 @@ const value = (bar, s) => (s.display === 'percent' ? `${fmtPct(bar.percent)} <sp
 /** What a section's values are out of, its total named: "% of 366 enrolled", "n of 37 ineligible" (#48). */
 export const descriptor = (s) => `${s.display === 'percent' ? '%' : 'n'} of ${fmtInt(s.total)}${s.population ? ` ${s.population}` : ''}`;
 
-// A share is drawn as long as the share; a count, against the section's largest.
+// A share is drawn as long as the share; a count, against the section's largest. A status bar with no colour of its own
+// takes the reader's pick for its source, if any (#46), as the stylesheet gives the other bars.
 function rowHtml(bar, s, max) {
   const width = s.display === 'percent' && bar.percent != null ? Math.min(100, bar.percent * 100).toFixed(1) : max > 0 ? ((bar.count / max) * 100).toFixed(1) : '0';
-  const style = bar.colour ? ` style="width:${width}%;background:${esc(bar.colour)}"` : ` style="width:${width}%"`;
+  const colour = bar.fallback ? `var(${s.source === 'Numerator' ? '--bar-num' : '--bar-den'}, ${NEUTRAL_COLOUR})` : bar.colour;
+  const style = colour ? ` style="width:${width}%;background:${esc(colour)}"` : ` style="width:${width}%"`;
   const nOfN = `${fmtInt(bar.count)} of ${fmtInt(s.total)}`;
   const aria = s.display === 'percent' ? `${bar.label}: ${fmtPct(bar.percent)}, ${nOfN}` : `${bar.label}: ${nOfN}`;
   return `<div class="dist-row ${bar.kind}" role="listitem" title="${esc(`${bar.label}: ${nOfN}`)}" aria-label="${esc(aria)}" data-category="${esc(bar.category ?? '')}" data-kind="${bar.kind}">
@@ -49,9 +51,8 @@ function sectionHtml(s) {
   </section>`;
 }
 
-// A section drawn as one bar (#10): accent shades by size, each at least 3:1 against the card and the bar's track in the
-// dark theme (#46).
-const SHADES = ['var(--accent)', 'color-mix(in srgb, var(--accent) 65%, var(--panel))', 'color-mix(in srgb, var(--accent) 55%, var(--ink))'];
+// A section drawn as one bar (#10) takes its source's shades by size, which the stylesheet gives: accent shades, each at
+// least 3:1 against the card and the bar's track in the dark theme (#46), or a reader's pick and shades of it.
 const GREY = 'color-mix(in srgb, var(--ink-3) 70%, var(--panel))';
 
 /**
@@ -62,11 +63,12 @@ const GREY = 'color-mix(in srgb, var(--ink-3) 70%, var(--panel))';
  */
 function barColours(s, configured) {
   const status = s.bars.some((b) => b.colour);
+  const src = s.source === 'Numerator' ? 'num' : 'den';
   const colours = s.bars.map(() => GREY);
   const bySize = s.bars.map((b, i) => ({ b, i })).filter(({ b }) => b.kind === 'category').sort((x, y) => y.b.count - x.b.count || x.i - y.i);
   let step = 0;
   bySize.forEach(({ b, i }, rank) => {
-    colours[i] = entryFor(configured, b.key) || (status && rank === 0 ? NEUTRAL_COLOUR : SHADES[Math.min(step++, SHADES.length - 1)]);
+    colours[i] = entryFor(configured, b.key) || (!status ? `var(--${src}-shade-${Math.min(step++, 2)})` : rank === 0 ? `var(--${src}-lead)` : `var(--${src}-after-${Math.min(step++, 2)})`);
   });
   return colours;
 }

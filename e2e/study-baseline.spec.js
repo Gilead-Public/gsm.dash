@@ -32,18 +32,31 @@ async function capture(page, name, artifact) {
   const dom = await root.evaluate((el) => {
     const copy = /** @type {Element} */ (el.cloneNode(true));
     for (const link of copy.querySelectorAll('.report-link')) link.remove();
+    // The study bar (#48) holds the report's buttons, which #24 and #59 check: the record leaves them and the bar's own
+    // box out, so the back link and the study line are compared as before.
+    copy.querySelector('.study-bar #header-controls')?.remove();
+    const bar = copy.querySelector('.study-bar');
+    bar?.replaceWith(...bar.childNodes);
     // The headers' common heights (#48, #58) are measured from text that may wrap differently with another platform's
     // fonts; 48.10 and 58.03 check them, so the record leaves them out.
     for (const el of /** @type {HTMLElement[]} */ ([...copy.querySelectorAll('.tiles.cards, .tiles.cards > .card')])) {
       el.style.removeProperty('--head-min');
       el.style.removeProperty('--part-head-min');
+      el.style.removeProperty('--lead-min');
+      el.style.removeProperty('--brow-room');
       if (!el.getAttribute('style')) el.removeAttribute('style');
     }
     return copy.innerHTML;
   });
-  await root.evaluate((el) => el.querySelectorAll('.report-link').forEach((a) => a.setAttribute('hidden', '')));
+  await root.evaluate((el) => {
+    el.querySelectorAll('.report-link').forEach((a) => a.setAttribute('hidden', ''));
+    el.querySelector('.study-bar #header-controls')?.setAttribute('style', 'display: none');
+  });
   const aria = await root.ariaSnapshot();
-  await root.evaluate((el) => el.querySelectorAll('.report-link').forEach((a) => a.removeAttribute('hidden')));
+  await root.evaluate((el) => {
+    el.querySelectorAll('.report-link').forEach((a) => a.removeAttribute('hidden'));
+    el.querySelector('.study-bar #header-controls')?.removeAttribute('style');
+  });
   const rendered = await root.evaluate((el) => {
     const shown = (/** @type {Element} */ e) => {
       if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;

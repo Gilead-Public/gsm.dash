@@ -1,11 +1,9 @@
 // @ts-check
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { applyAdmin, readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { arrangementKey, arrangementParams, configured, readArrangement, withArrangement, withoutArrangement } from '../app/card-arrangement.js';
 import { panelKeys } from '../app/panel-widgets.js';
-import { attachHoverTooltip } from '../app/tooltip.js';
 import { PortfolioStore, currentParams } from '../data/store.js';
 import { browserStorage, openingParams, readView, viewKey, viewParams, writeView } from '../app/saved-view.js';
 import '../widgets/index.js';
@@ -89,19 +87,12 @@ function StudyReport({ store, studyId, portfolio, keys, opening }) {
     keepArrangement(studyId, next, keys);
     setArrangement(next);
   };
-  const host = document.getElementById('header-controls');
-  useEffect(() => {
-    if (host) attachHoverTooltip(host);
-  }, [host]);
   const view = withoutArrangement(hashParams()).toString();
+  // The report's buttons sit in the study page's bar (#48), whose hovers the page's own handle.
+  const controls = <StudyControls admin={admin} onAdmin={change} panels={store.panels ?? []} keys={keys} catalog={[...store.metrics, ...store.inactiveMetrics]} arrangement={arrangement} onArrange={arrange} />;
   return (
     <>
-      {host &&
-        createPortal(
-          <StudyControls admin={admin} onAdmin={change} panels={store.panels ?? []} keys={keys} catalog={[...store.metrics, ...store.inactiveMetrics]} arrangement={arrangement} onArrange={arrange} />,
-          host,
-        )}
-      <StudyPage store={store} studyId={studyId} back={portfolio ? `./portfolio.html${view ? `#${view}` : ''}` : null} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} arrangement={arrangement} />
+      <StudyPage store={store} studyId={studyId} back={portfolio ? `./portfolio.html${view ? `#${view}` : ''}` : null} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} eyebrow={admin.eyebrow} eyebrows={admin.eyebrows === 'every'} arrangement={arrangement} controls={controls} />
     </>
   );
 }

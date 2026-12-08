@@ -104,7 +104,7 @@ test('48.02: each card\'s header shows its title on the left and, behind a rule 
     );
   const withValue = (/** @type {string | null} */ id, /** @type {string | undefined} */ title) => ({ id, title, right: true, rule: true, big: ['20px', '700'], stacked: true, small: true, extras: 0, pad: ['7px', '7px'], gap: '1px' });
   expect(await headsShown(), 'by default: a one-metric panel\'s header has its value, a panel with several its title alone').toEqual(
-    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0, pad: ['7px', '7px'], gap: null } : withValue(p.id, p.title))),
+    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0, pad: ['6px', '2px'], gap: null } : withValue(p.id, p.title))),
   );
 
   await page.goto('about:blank');
@@ -331,33 +331,42 @@ test('48.09: at 3, 4 and 5 columns, with Fill gaps off, with a Side by side pane
 
 /**
  * Each card header in the grid: its height, the height its title and value need with the header's padding and border,
- * and whether either is cut off.
+ * and whether either is cut off or off centre. A combined card's header is its eyebrow and the heads of its first
+ * metrics, which start where the eyebrow ends (#58).
  * @param {Page} page
  */
 const cardHeads = (page) =>
   page.locator('.tiles.cards').evaluate((grid) =>
-    [...grid.querySelectorAll(':scope > .card > .tile-head')].map((h) => {
-      const s = getComputedStyle(h);
-      const box = h.getBoundingClientRect();
-      const parts = [...h.children];
-      const rects = parts.map((k) => k.getBoundingClientRect());
-      const frame = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
+    [...grid.querySelectorAll(':scope > .card')].map((card) => {
+      const head = /** @type {Element} */ (card.querySelector(':scope > .tile-head'));
+      const joined = [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - head.getBoundingClientRect().bottom) <= 1);
+      const measure = (/** @type {Element} */ h) => {
+        const s = getComputedStyle(h);
+        const box = h.getBoundingClientRect();
+        const parts = [...h.children];
+        const rects = parts.map((k) => k.getBoundingClientRect());
+        const top = box.top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop);
+        const bottom = box.bottom - parseFloat(s.borderBottomWidth) - parseFloat(s.paddingBottom);
+        const [from, to] = [Math.min(...rects.map((r) => r.top)), Math.max(...rects.map((r) => r.bottom))];
+        return {
+          height: box.height,
+          needs: to - from + (box.height - (bottom - top)),
+          cut: rects.some((r) => r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5) || parts.some((k) => k.scrollHeight > k.clientHeight + 1 || k.scrollWidth > k.clientWidth + 1),
+          centred: Math.abs((from + to) / 2 - (top + bottom) / 2) <= 1,
+        };
+      };
+      const [own, ...leads] = [head, ...joined].map(measure);
       return {
-        title: h.querySelector('.name')?.textContent ?? '',
-        height: box.height,
-        needs: Math.max(0, ...rects.map((r) => r.height)) + frame,
-        cut: rects.some((r) => r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5) || parts.some((k) => k.scrollHeight > k.clientHeight + 1 || k.scrollWidth > k.clientWidth + 1),
-        centred: (() => {
-          const name = h.querySelector('.name')?.getBoundingClientRect();
-          const top = box.top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop);
-          const bottom = box.bottom - parseFloat(s.borderBottomWidth) - parseFloat(s.paddingBottom);
-          return !!name && Math.abs((name.top + name.bottom) / 2 - (top + bottom) / 2) <= 1;
-        })(),
+        title: head.querySelector('.name')?.textContent ?? '',
+        height: own.height + Math.max(0, ...leads.map((l) => l.height)),
+        needs: own.needs + Math.max(0, ...leads.map((l) => l.needs)),
+        cut: own.cut || leads.some((l) => l.cut),
+        centred: own.centred && leads.every((l) => l.centred),
       };
     }),
   );
 
-test('48.10: every card header in the grid is one height, as tall as its tallest title or value needs and no taller, with nothing cut off, at 3, 4, 5 and 1 cards per row, with a long configured title, with similar KRIs apart and with Eligibility Separate, and back to its height after the window narrows and widens (#48)', async ({ app, page }) => {
+test('48.10: every card header in the grid, a combined card\'s with its first metrics\' heads, is one height, as tall as its tallest title or value needs and no taller, with nothing cut off, at 3, 4, 5 and 1 cards per row, with a long configured title, with similar KRIs apart and with Eligibility Separate, and back to its height after the window narrows and widens (#48)', async ({ app, page }) => {
   /** @param {string} where */
   const oneHeight = async (where) => {
     const heads = await cardHeads(page);
@@ -470,5 +479,66 @@ test('48.10: every card header in the grid is one height, as tall as its tallest
     await app.openStudy(study.StudyID, undefined, hash);
     const heads = await oneHeight(where);
     expect(heads.length, `${where}: more cards than by default`).toBeGreaterThan(defaultCards);
+  }
+});
+
+test('48.11: on a study report the back link, the study line and Config, Reset cards and Admin sit in one bar, one row at 1440px and two at 600px, that stays at the top of the window as the page scrolls, the logo header scrolling away and the cards passing beneath it, and its popovers open beneath the whole bar, over the cards and within the window, at the top of the page, after the logo grows while one is open, and once the bar has stuck (#48)', async ({ app, page }) => {
+  const FITS = { below: true, inside: true, over: true, reached: true };
+  /** An open popover: beneath the whole bar, over the cards, within the window, its end reachable. @param {string} pop */
+  const fit = (pop) =>
+    page.locator(`#header-controls ${pop}`).evaluate((p) => {
+      p.scrollTop = p.scrollHeight;
+      const r = p.getBoundingClientRect();
+      const bar = /** @type {Element} */ (document.querySelector('#app .study-bar')).getBoundingClientRect();
+      const last = /** @type {Element} */ (p.lastElementChild).getBoundingClientRect();
+      return { below: r.top >= bar.bottom - 0.5, inside: r.bottom <= window.innerHeight + 0.5, over: p.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)), reached: last.bottom <= r.bottom + 0.5 };
+    });
+  /** Opens Config's and Admin's popovers in turn, each fitting. @param {string} where */
+  const popoversFit = async (where) => {
+    for (const [open, pop] of [['admin', '.admin-pop'], ['config', '.config-pop']]) {
+      await page.locator(`#header-controls [data-open="${open}"]`).click();
+      await expect.poll(() => fit(pop), `${where}: ${open}'s popover beneath the bar, over the cards, within the window, its end reachable`).toEqual(FITS);
+      await page.keyboard.press('Escape');
+    }
+  };
+  for (const [width, rows] of /** @type {Array<[number, number]>} */ ([[1440, 1], [600, 2]])) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID);
+    const bar = page.locator('#app .study-bar');
+    const parts = await bar.evaluate((b) => {
+      const mid = (/** @type {Element | null} */ e) => { const r = /** @type {Element} */ (e).getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      const [back, line, controls] = [':scope > a.back', ':scope > .dd-head', ':scope > #header-controls'].map((sel) => b.querySelector(sel));
+      return {
+        study: line?.querySelector('.study')?.textContent,
+        buttons: [...b.querySelectorAll(':scope > #header-controls .hbtn')].map((x) => (x.textContent ?? '').replace('▾', '').trim()),
+        rows: Math.abs(mid(back) - mid(controls)) <= 4 && Math.abs(mid(line) - mid(controls)) <= 4 ? 1 : Math.abs(mid(back) - mid(controls)) <= 4 && mid(line) > mid(controls) ? 2 : 0,
+      };
+    });
+    expect(parts, `${width}px: the bar`).toEqual({ study: study.StudyID, buttons: ['Config', 'Reset cards', 'Admin'], rows });
+    await popoversFit(`${width}px, at the top of the page`);
+    // The Full logo, chosen with Admin open, moves the bar down without changing its size: Admin still fits beneath it.
+    await page.locator('#header-controls [data-open="admin"]').click();
+    await page.locator('#header-controls .admin-pop button[data-admin="header"][data-value="full"]').click();
+    expect(await bar.evaluate((b) => b.getBoundingClientRect().top), `${width}px: the Full logo's header moves the bar down`).toBeGreaterThan(90);
+    await expect.poll(() => fit('.admin-pop'), `${width}px: Admin, open while the logo changes`).toEqual(FITS);
+    await page.keyboard.press('Escape');
+    await popoversFit(`${width}px, at the top of the page, under the Full logo`);
+
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    await expect.poll(() => page.evaluate(() => window.scrollY), `${width}px: scrolled`).toBeGreaterThan(1000);
+    const stuck = await page.evaluate(() => {
+      const b = /** @type {Element} */ (document.querySelector('#app .study-bar'));
+      const box = b.getBoundingClientRect();
+      const seen = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return b.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)); };
+      return {
+        top: Math.round(box.top),
+        header: /** @type {Element} */ (document.querySelector('header.app')).getBoundingClientRect().bottom <= 0,
+        beneath: [...document.querySelectorAll('.tiles.cards > .card')].some((c) => { const r = c.getBoundingClientRect(); return r.top < box.bottom && r.bottom > box.bottom; }),
+        shown: [...b.children].every(seen),
+      };
+    });
+    expect(stuck, `${width}px, scrolled: the bar at the top, over the cards`).toEqual({ top: 0, header: true, beneath: true, shown: true });
+    await popoversFit(`${width}px, scrolled`);
   }
 });

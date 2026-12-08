@@ -45,7 +45,7 @@ async function openTitled(app, page, name, title) {
   await app.openReport(name, overrides);
 }
 
-test('24.02: with the default Header, each report\'s header shows a logo and the document\'s title, or "CTQ Oversight Dashboard" without one, with no page tag or metadata line, and the browser tab shows the title, after the StudyID on a study report (#24)', async ({ app, page }) => {
+test('24.02: with the default Header, each report\'s header shows a logo and the document\'s title, or "CTQ Oversight Dashboard" without one, with no page tag or metadata line, the portfolio\'s its buttons too and a study report\'s study bar Config, Reset cards and Admin, and the browser tab shows the title, after the StudyID on a study report (#24)', async ({ app, page }) => {
   const logo = { named: true, drawn: true, inline: true, height: 40 };
   const study = studies[0].StudyID;
   for (const [title, shown] of /** @type {const} */ ([[undefined, 'CTQ Oversight Dashboard'], ['CtQ Dashboard', 'CtQ Dashboard']])) {
@@ -56,7 +56,8 @@ test('24.02: with the default Header, each report\'s header shows a logo and the
     expect(await page.title(), `portfolio tab, title ${title}`).toBe(shown);
     await openTitled(app, page, study, title);
     await page.locator('#app .tile').first().waitFor();
-    expect(await header(page), `study report, title ${title}`).toEqual({ text: [shown, 'Config', 'Reset cards', 'Admin'], logo });
+    expect(await header(page), `study report, title ${title}`).toEqual({ text: [shown], logo });
+    expect(await visibleLines(page.locator('#app .study-bar #header-controls')), `study report's study bar, title ${title}`).toEqual(['Config', 'Reset cards', 'Admin']);
     expect(await page.title(), `study tab, title ${title}`).toBe(`${study} · ${shown}`);
   }
   await expect(page.locator('header.app .tag, #page-tag, #meta')).toHaveCount(0);

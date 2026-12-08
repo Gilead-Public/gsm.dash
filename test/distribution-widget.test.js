@@ -227,9 +227,10 @@ describe('status colours', () => {
       return el.innerHTML.match(new RegExp(`data-count="${count}" style="flex-grow: ${count}; background: ([^"]+)"`))?.[1];
     };
     const ongoing = [['Y', 40], [NOT_RECORDED, 60]];
-    expect([background(60, ongoing), background(40, ongoing)]).toEqual([NEUTRAL_COLOUR, 'var(--accent)']);
+    // The stylesheet gives a source's lead as the neutral colour and its first part after it as the first accent shade.
+    expect([background(60, ongoing), background(40, ongoing)]).toEqual(['var(--den-lead)', 'var(--den-after-0)']);
     const complete = [['Y', 60], [NOT_RECORDED, 40]];
-    expect([background(60, complete), background(40, complete)]).toEqual([NEUTRAL_COLOUR, 'var(--accent)']);
+    expect([background(60, complete), background(40, complete)]).toEqual(['var(--den-lead)', 'var(--den-after-0)']);
   });
 
   it('10.06: a named blank takes a colour configured for "Not recorded", in a list and in a Bars layout\'s bar, and the neutral colour without one (#10)', () => {
@@ -244,11 +245,27 @@ describe('status colours', () => {
     const segment = (/** @type {string} */ html, /** @type {number} */ count) => html.match(new RegExp(`data-count="${count}" style="flex-grow: ${count}; background: ([^"]+)"`))?.[1];
     const colours = { [NOT_RECORDED]: 'rgb(1, 2, 3)' };
     expect(ongoing(draw({ colours })), 'a list, configured').toBe('rgb(1, 2, 3)');
-    expect(ongoing(draw({})), 'a list, the fallback').toBe(NEUTRAL_COLOUR);
+    expect(ongoing(draw({})), 'a list, the fallback: a reader\'s denominator bar colour, if picked (#46), or the neutral one').toBe(`var(--bar-den, ${NEUTRAL_COLOUR})`);
     const configured = draw({ colours, bar: true });
-    expect([segment(configured, 60), segment(configured, 40)], 'a Bars layout\'s bar, configured').toEqual(['rgb(1, 2, 3)', 'var(--accent)']);
+    expect([segment(configured, 60), segment(configured, 40)], 'a Bars layout\'s bar, configured').toEqual(['rgb(1, 2, 3)', 'var(--den-after-0)']);
     const fallback = draw({ bar: true });
-    expect([segment(fallback, 60), segment(fallback, 40)], 'a Bars layout\'s bar, the fallback').toEqual([NEUTRAL_COLOUR, 'var(--accent)']);
+    expect([segment(fallback, 60), segment(fallback, 40)], 'a Bars layout\'s bar, the fallback').toEqual(['var(--den-lead)', 'var(--den-after-0)']);
+  });
+
+  it('46.14: a category colour the configuration sets keeps its place over a reader\'s bar pick, in a list and in a Bars layout\'s bar, even when it is the neutral colour (#46)', () => {
+    const disposition = METRICS.find((m) => m.ID === 'kri0007-2');
+    const sent = [['Y', 40], [NOT_RECORDED, 60]].map(([Category, Count]) => site('A', Category, Count, 100, { MetricID: disposition.MetricID, Source: 'Denominator', Variable: 'drv_drg_completion' }));
+    const draw = (/** @type {object} */ options) => {
+      const el = { innerHTML: '', dataset: {}, toggleAttribute() {}, isConnected: false };
+      renderCard(el, { metric: disposition, distributions: sent, study: null, siteRows: [] }, { only: ['Denominator:drv_drg_completion'], ...options });
+      return el.innerHTML;
+    };
+    const ongoing = (/** @type {string} */ html) => html.match(/title="Treatment ongoing: 60 of 100"[\s\S]*?background:([^"]+)"/)?.[1];
+    const segment = (/** @type {string} */ html, /** @type {number} */ count) => html.match(new RegExp(`data-count="${count}" style="flex-grow: ${count}; background: ([^"]+)"`))?.[1];
+    const colours = { [NOT_RECORDED]: NEUTRAL_COLOUR };
+    expect(ongoing(draw({ colours })), 'a list, configured as the neutral colour').toBe(NEUTRAL_COLOUR);
+    expect(ongoing(draw({})), 'a list, not configured: the pick, if any').toBe(`var(--bar-den, ${NEUTRAL_COLOUR})`);
+    expect(segment(draw({ colours, bar: true }), 60), 'a Bars layout\'s bar, configured as the neutral colour').toBe(NEUTRAL_COLOUR);
   });
 });
 

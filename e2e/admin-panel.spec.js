@@ -17,14 +17,14 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', heads: 'current' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', heads: 'panel' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
-const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'heads'];
-const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Heading levels'];
+const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrows'];
+const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Colours', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Heading levels'];
+const LABELS = ['Theme', 'Colours', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -162,6 +162,98 @@ test('46.14: Colours\' two pickers set the headers\' and the total and group row
   expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
 });
 
+test('46.14: on a study report, Colours\' Numerator bars and Denominator bars colour the breakdown bars from each source solid, as picked, in both themes, and in a Bars layout\'s split bar make each source\'s largest part the pick and the rest shades of it, distinct from it and each other for any pick, leaving "+ more" and Not recorded grey; the portfolio has neither; they are kept in the browser, never in the address, and Default returns the page\'s own (#46)', async ({ app, page }) => {
+  const rgbOf = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+  const PICKS = { Numerator: '#c05a2b', Denominator: '#204060' };
+  const BARS = '#theme=light&deaths=bars&eligibility=bars';
+  // A list's bars: the colours and opacities each source's draw, and the grey ones'.
+  const bars = () =>
+    page.locator('.tiles.cards').evaluate((g) => {
+      const seen = (/** @type {string} */ sel, /** @type {(s: CSSStyleDeclaration) => string} */ what) => [...new Set([...g.querySelectorAll(sel)].map((b) => what(getComputedStyle(b))))];
+      const num = '.dist-sec[data-source="Numerator"] .dist-row.category .b';
+      const den = '.dist-sec[data-source="Denominator"] .dist-row.category .b';
+      const grey = '.dist-row.more .b, .dist-row.not-recorded .b';
+      return {
+        num: seen(num, (s) => s.backgroundColor), den: seen(den, (s) => s.backgroundColor), grey: seen(grey, (s) => s.backgroundColor),
+        solid: [seen(num, (s) => s.opacity), seen(den, (s) => s.opacity), seen(grey, (s) => s.opacity)],
+      };
+    });
+  // A Bars layout's split bars: each part's count and colour, and the grey "+ more" and Not recorded take.
+  const split = () =>
+    page.locator('.tiles.cards').evaluate((g) =>
+      [...g.querySelectorAll('.dist-sec.stack')].map((sec) => {
+        // A mixed colour comes back as color(srgb …), in 0 to 1: as rgb(), it compares with the rest.
+        const rgb = (/** @type {string} */ c) => {
+          const m = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
+          return m ? `rgb(${m.slice(1).map((v) => Math.round(Number(v) * 255)).join(', ')})` : c;
+        };
+        const probe = document.createElement('i');
+        probe.style.background = 'color-mix(in srgb, var(--ink-3) 70%, var(--panel))';
+        sec.append(probe);
+        const grey = rgb(getComputedStyle(probe).backgroundColor);
+        probe.remove();
+        return { source: sec.getAttribute('data-source') ?? '', grey, parts: [...sec.querySelectorAll('.stack-bar i')].map((i) => ({ n: Number(i.getAttribute('data-count')), bg: rgb(getComputedStyle(i).backgroundColor) })) };
+      }),
+    );
+  const pick = async (/** @type {string} */ which, /** @type {string} */ hex) => {
+    await page.locator('#header-controls [data-open="admin"]').click();
+    await page.locator(`#header-controls input[data-colour="${which}"]`).fill(hex);
+    await page.keyboard.press('Escape');
+  };
+  await app.open();
+  await page.locator('#header-controls [data-open="admin"]').click();
+  await expect(page.locator('#header-controls input[data-colour="numerator"], #header-controls input[data-colour="denominator"]'), 'not on the portfolio').toHaveCount(0);
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, BARS);
+  const ownSplit = await split();
+  expect([...new Set(ownSplit.map((s) => s.source))].sort(), 'a Bars layout splits bars of both sources').toEqual(['Denominator', 'Numerator']);
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, '#theme=light');
+  const own = await bars();
+  expect([own.num.length, own.den.length, own.grey.length].every((n) => n > 0), 'bars of both sources, and grey ones').toBe(true);
+  await pick('numerator', PICKS.Numerator);
+  await pick('denominator', PICKS.Denominator);
+  const picked = { num: [rgbOf(PICKS.Numerator)], den: [rgbOf(PICKS.Denominator)], grey: own.grey, solid: [['1'], ['1'], own.solid[2]] };
+  expect(await bars(), 'as picked, solid').toEqual(picked);
+  expect(new URL(page.url()).hash, 'never in the address').not.toMatch(/c05a2b|204060|colour/i);
+  await page.reload();
+  await page.locator('.tiles.cards .dist-row').first().waitFor();
+  expect(await bars(), 'after a reload').toEqual(picked);
+  await chooseAdmin(page, 'theme', 'dark');
+  const dark = await bars();
+  expect([dark.num, dark.den, dark.solid.slice(0, 2)], 'the dark theme: as picked, solid').toEqual([picked.num, picked.den, [['1'], ['1']]]);
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, BARS);
+  const pickedSplit = await split();
+  expect(pickedSplit.length, 'the same split bars').toBe(ownSplit.length);
+  for (const [i, s] of pickedSplit.entries()) {
+    const shaded = s.parts.filter((p) => p.bg !== s.grey);
+    const largest = shaded.reduce((a, b) => (b.n > a.n ? b : a));
+    expect(largest.bg, `${s.source} split bar ${i}: its largest part the pick`).toBe(rgbOf(PICKS[/** @type {'Numerator' | 'Denominator'} */ (s.source)]));
+    expect(shaded.filter((p) => p !== largest && p.bg === largest.bg).map((p) => p.n), `${s.source} split bar ${i}: the rest shades of the pick, not the pick`).toEqual([]);
+    expect(shaded.filter((p, j) => p.bg === ownSplit[i].parts.filter((q) => q.bg !== ownSplit[i].grey)[j]?.bg).map((p) => p.n), `${s.source} split bar ${i}: every other part a shade of the pick`).toEqual([]);
+    expect(s.parts.length - shaded.length, `${s.source} split bar ${i}: grey parts stay grey`).toBe(ownSplit[i].parts.filter((q) => q.bg === ownSplit[i].grey).length);
+  }
+  // White and black, the picks that leave room only one way, still give each split bar distinct parts, three at most.
+  for (const [theme, hex] of /** @type {const} */ ([['light', '#ffffff'], ['light', '#000000'], ['dark', '#ffffff'], ['dark', '#000000']])) {
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, `#theme=${theme}&deaths=bars&eligibility=bars`);
+    await pick('numerator', hex);
+    await pick('denominator', hex);
+    for (const [i, s] of (await split()).entries()) {
+      const shaded = s.parts.filter((p) => p.bg !== s.grey).map((p) => p.bg);
+      expect([shaded[0] !== undefined, new Set(shaded).size], `${theme}, ${hex}: ${s.source} split bar ${i}`).toEqual([true, Math.min(shaded.length, 3)]);
+    }
+  }
+  await page.goto('about:blank');
+  await app.openStudy(study, undefined, '#theme=light');
+  await page.locator('#header-controls [data-open="admin"]').click();
+  await page.locator('#header-controls [data-colour-reset]').click();
+  await page.keyboard.press('Escape');
+  expect(await bars(), 'Default: the page\'s own').toEqual(own);
+  expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
+});
+
 test('46.14: in both themes a sorted or hovered heading keeps the text that reads on the header colour, hover underlining it; with extreme row picks and Group tint on, every text in the table keeps 4.5:1 and every line between groups 3:1; and a pick in one open report keeps another\'s (#46)', async ({ app, page }) => {
   /** @param {string} c */
   const lum = (c) => {
@@ -280,7 +372,7 @@ test('46.14: in both themes a sorted or hovered heading keeps the text that read
   await other.close();
 });
 
-test('46.15: Heading levels is Current by default and only on a study report; Metrics lead puts every metric\'s head on the header colour and a multi-metric panel\'s title on its lighter tint, Panel leads the reverse; in both themes every heading reads at 4.5:1, and the address keeps the choice (#46)', async ({ app, page }) => {
+test('46.15: Eyebrow is In the band and Eyebrow on Combined cards by default, both only on a study report; In the band a combined card\'s title is a small capitalised eyebrow in its header, and Above the card sets every eyebrow above its card in the quieter ink; Every card gives a one-metric card its panel\'s title as its eyebrow and its metric\'s name as its title, unless the two are the same; in both themes every eyebrow and heading reads at 4.5:1, and the address keeps both (#46)', async ({ app, page }) => {
   /** @param {string} c */
   const lum = (c) => {
     const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -289,30 +381,147 @@ test('46.15: Heading levels is Current by default and only on a study report; Me
   const ratio = (/** @type {string} */ a, /** @type {string} */ b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const read = () =>
     page.locator('.tiles.cards').evaluate((g) => {
-      const look = (/** @type {Element | null} */ head) => (head ? [getComputedStyle(head).backgroundColor, getComputedStyle(/** @type {Element} */ (head.querySelector('.name'))).color] : null);
-      return {
-        panel: look(g.querySelector(':scope > .card.category > .tile-head')),
-        single: look(g.querySelector(':scope > .card:not(.category) > .tile-head')),
-        metric: look(g.querySelector('.panel-block > .part-head')),
-      };
+      // An eyebrow above a card sits on what is behind the grid, not on the card.
+      let behind = 'rgb(255, 255, 255)';
+      for (let el = g.parentElement; el; el = el.parentElement) {
+        const bg = getComputedStyle(el).backgroundColor;
+        if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') { behind = bg; break; }
+      }
+      return [...g.querySelectorAll(':scope > .card')].map((c) => {
+        const box = c.getBoundingClientRect();
+        const head = /** @type {Element} */ (c.querySelector(':scope > .tile-head'));
+        const hs = getComputedStyle(head);
+        const category = c.classList.contains('category');
+        const brow = category ? head.querySelector('.name') : head.querySelector('.eyebrow');
+        const above = !!brow && brow.getBoundingClientRect().bottom <= box.top + 0.5;
+        const look = (/** @type {Element} */ el) => getComputedStyle(el);
+        return {
+          category,
+          wide: c.classList.contains('wide'),
+          metricId: c.getAttribute('data-metric-id'),
+          title: category ? null : head.querySelector('.name')?.textContent ?? null,
+          brow: brow ? { text: brow.textContent ?? '', caps: look(brow).textTransform === 'uppercase', size: parseFloat(look(brow).fontSize), ink: look(brow).color, bg: above ? behind : hs.backgroundColor, above } : null,
+          headBottom: hs.position === 'absolute' ? box.top + parseFloat(getComputedStyle(c).borderTopWidth) : head.getBoundingClientRect().bottom,
+          heads: [...c.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].map((h) => ({ top: h.getBoundingClientRect().top, bg: look(h).backgroundColor, radius: look(h).borderTopLeftRadius, ink: look(/** @type {Element} */ (h.querySelector('.name'))).color, size: parseFloat(look(/** @type {Element} */ (h.querySelector('.name'))).fontSize) })),
+        };
+      });
     });
-  const HDR = { light: ['rgb(15, 107, 98)', 'rgb(195, 218, 216)'], dark: ['rgb(103, 193, 184)', 'rgb(46, 74, 79)'] };
+  const HDR = { light: 'rgb(15, 107, 98)', dark: 'rgb(103, 193, 184)' };
+  const metricName = (/** @type {string | null} */ id) => catalog.find((m) => m.MetricID === id)?.Metric;
   await app.open();
-  expect(await page.locator('#header-controls .admin-pop .ctl > label').allTextContents(), 'not on the portfolio').not.toContain('Heading levels');
+  expect(await page.locator('#header-controls .admin-pop .ctl > label').allTextContents(), 'not on the portfolio').not.toEqual(expect.arrayContaining(['Eyebrow']));
   for (const theme of /** @type {const} */ (['light', 'dark'])) {
     await page.goto('about:blank');
     await app.openStudy(study, undefined, `#theme=${theme}`);
-    const [strong, tint] = HDR[theme];
-    const current = await read();
-    expect([current.panel?.[0], current.single?.[0], current.metric?.[0]], `${theme}, Current`).toEqual([strong, strong, 'rgba(0, 0, 0, 0)']);
-    for (const [choice, want] of /** @type {const} */ ([['metric', [tint, strong, strong]], ['panel', [strong, strong, tint]]])) {
-      await chooseAdmin(page, 'heads', choice);
-      const seen = await read();
-      const heads = [seen.panel, seen.single, seen.metric];
-      expect(heads.map((h) => h?.[0]), `${theme}, ${choice}`).toEqual(want);
-      expect(heads.filter((h) => !h || ratio(h[0], h[1]) < 4.5), `${theme}, ${choice}: every heading readable`).toEqual([]);
+    let cards = await read();
+    const combined = cards.filter((c) => c.category);
+    expect([combined.some((c) => c.wide), combined.some((c) => !c.wide && c.heads.length > 1)], `${theme}: a Side by side and a stacked combined card`).toEqual([true, true]);
+    for (const c of combined) {
+      const what = `${theme}, ${c.brow?.text}`;
+      const lead = c.wide ? 2 : 1;
+      expect([c.brow?.caps, Number(c.brow?.size) <= 11, c.brow?.bg, c.brow?.above], `${what}: its title, an eyebrow in the header`).toEqual([true, true, HDR[theme], false]);
+      expect(c.heads.slice(0, lead).map((h) => [h.bg, Math.abs(h.top - c.headBottom) <= 1, h.size]), `${what}: its first metrics' heads join the header`).toEqual(Array(lead).fill([HDR[theme], true, 16]));
+      expect(c.heads.slice(lead).map((h) => [h.bg, h.radius, h.top > c.headBottom + 10]), `${what}: its later metrics' heads, blocks of the header colour`).toEqual(Array(c.heads.length - lead).fill([HDR[theme], '6px', true]));
+      expect([ratio(String(c.brow?.ink), String(c.brow?.bg)), ...c.heads.map((h) => ratio(h.ink, h.bg))].every((r) => r >= 4.5), `${what}: every heading readable`).toBe(true);
     }
-    expect(new URL(page.url()).hash, `${theme}: in the address`).toContain('heads=panel');
+    expect(cards.filter((c) => !c.category && c.brow).map((c) => c.title), `${theme}: no eyebrow on a one-metric card`).toEqual([]);
+
+    await chooseAdmin(page, 'eyebrow', 'above');
+    await chooseAdmin(page, 'eyebrows', 'every');
+    expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).toString(), `${theme}: in the address`).toMatch(/eyebrow=above.*eyebrows=every|eyebrows=every.*eyebrow=above/);
+    cards = await read();
+    for (const c of cards.filter((x) => x.category)) {
+      expect([c.brow?.above, ratio(String(c.brow?.ink), String(c.brow?.bg)) >= 4.5, Math.abs(c.heads[0].top - c.headBottom) <= 1], `${theme}, ${c.brow?.text}: above the card, readable, its header the metrics' heads`).toEqual([true, true, true]);
+    }
+    const singles = cards.filter((c) => !c.category && metricName(c.metricId));
+    const browed = singles.filter((c) => c.brow);
+    expect([browed.length > 0, browed.length < singles.length], `${theme}: Every card, with a card whose title is its metric's name left without`).toEqual([true, true]);
+    for (const c of singles) {
+      if (c.brow) expect([c.brow.above, c.title, c.brow.text.toLowerCase() !== c.title?.toLowerCase(), ratio(c.brow.ink, c.brow.bg) >= 4.5], `${theme}, ${c.brow.text}`).toEqual([true, metricName(c.metricId), true, true]);
+      else expect(c.title?.toLowerCase(), `${theme}: a card whose panel is named for its metric`).toBe(metricName(c.metricId)?.toLowerCase());
+    }
+    await chooseAdmin(page, 'eyebrow', 'band');
+    cards = await read();
+    expect(cards.filter((c) => c.brow && (c.brow.above || !c.brow.caps || c.brow.bg !== HDR[theme] || ratio(c.brow.ink, c.brow.bg) < 4.5)).map((c) => c.brow?.text), `${theme}: Every card, in the band`).toEqual([]);
+  }
+});
+
+test('46.15: Every card names each one-metric card\'s configured panel in its eyebrow, as configured, with Combine similar KRI cards off and with panels Separate; a widget titled as its panel keeps its title; Above the card makes room above each row for that row\'s tallest eyebrow, none above a row without, so a long one overlaps nothing, at 4 cards per row and at one, and an unbroken one breaks within its card\'s width, above it or in the band (#46)', async ({ app, page }) => {
+  const panelTitle = (/** @type {string | null} */ entry) => DEFAULT_PANELS.find((p) => p.id === entry)?.title ?? '';
+  for (const hash of ['#eyebrows=every', '#eyebrows=every&combine=off', `${SEPARATE}&eyebrows=every`]) {
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, hash);
+    const cards = await page.locator('.tiles.cards').evaluate((g) =>
+      [...g.querySelectorAll(':scope > .card:not(.category)')].map((c) => ({ entry: c.getAttribute('data-entry'), brow: c.querySelector(':scope > .tile-head > .eyebrow')?.textContent ?? null, title: c.querySelector(':scope > .tile-head > .name')?.textContent ?? '' })),
+    );
+    const browed = cards.filter((c) => c.brow);
+    expect(browed.length, `${hash}: eyebrows`).toBeGreaterThan(hash === '#eyebrows=every' ? 0 : 4);
+    for (const c of cards) {
+      const panel = panelTitle(c.entry);
+      if (c.brow) expect([c.brow, c.title.toLowerCase() === panel.toLowerCase()], `${hash}: ${c.title}`).toEqual([panel, false]);
+      else expect(c.title.toLowerCase(), `${hash}: a card titled as its panel has no eyebrow`).toBe(panel.toLowerCase());
+    }
+  }
+
+  // In Separate a widget titled as its panel keeps its own title, with no eyebrow.
+  await page.goto('about:blank');
+  await app.openReport(study, { document: (/** @type {any} */ doc) => {
+    const panel = doc.panels.find((/** @type {any} */ p) => p.id === 'eligibility');
+    panel.title = 'Criteria';
+    panel.metrics[0].widgets.find((/** @type {any} */ w) => w.id === 'ie-criteria').title = 'Criteria';
+  } }, `${SEPARATE}&eyebrows=every`);
+  await page.locator('#app > .study-page .cards > *').first().waitFor();
+  const own = await page.locator('.tiles.cards').evaluate((g) => [...g.querySelectorAll(':scope > .card[data-entry="eligibility"]')].map((c) => [c.querySelector(':scope > .tile-head > .eyebrow')?.textContent ?? null, c.querySelector(':scope > .tile-head > .name')?.textContent]));
+  expect(own, 'Separate: a widget titled as its panel').toEqual([['Criteria', 'Eligibility Status'], [null, 'Criteria']]);
+
+  const LONG = 'Safety: adverse events, serious adverse events and grade 3 or higher laboratory abnormalities, by reporting rate';
+  const UNBROKEN = 'PrematureDeathsWithinThirtyAndNinetyDaysOfEnrolmentWithEligibilityAndRelatednessToTreatment';
+  for (const [where, width, columns] of /** @type {Array<[string, number, number]>} */ ([['above', 1440, 4], ['above', 600, 1], ['band', 1440, 4]])) {
+    const what = `${where}, ${width}px`;
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('about:blank');
+    await app.openReport(study, { document: (/** @type {any} */ doc) => {
+      doc.panels.find((/** @type {any} */ p) => p.id === 'safety').title = LONG;
+      doc.panels.find((/** @type {any} */ p) => p.id === 'premature-deaths').title = UNBROKEN;
+    } }, `#eyebrow=${where}&eyebrows=every`);
+    await page.locator('#app > .study-page .cards > *').first().waitFor();
+    expect(await page.locator('.tiles.cards').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length), `${what}: cards per row`).toBe(columns);
+    const seen = await page.locator('#app > .study-page').evaluate((root) => {
+      const grid = /** @type {Element} */ (root.querySelector('.tiles.cards'));
+      const cards = [...grid.querySelectorAll(':scope > .card')];
+      const brows = cards.flatMap((c) => [...c.querySelectorAll(':scope > .tile-head > .eyebrow')].concat(c.classList.contains('category') ? [/** @type {Element} */ (c.querySelector(':scope > .tile-head .name'))] : []).map((e) => ({ e, card: c })));
+      const above = brows.filter(({ e }) => getComputedStyle(/** @type {Element} */ (e.closest('.tile-head'))).position === 'absolute' || getComputedStyle(e).position === 'absolute');
+      const boxes = [...cards, /** @type {Element} */ (root.querySelector('.study-bar'))].map((e) => e.getBoundingClientRect());
+      // Each row's room above it: as tall as its tallest eyebrow above a card, with the eyebrow's margin, or none.
+      const rows = new Map();
+      for (const c of cards) {
+        const margin = parseFloat(getComputedStyle(c).marginTop);
+        const top = Math.round(c.getBoundingClientRect().top - margin);
+        // A combined card's eyebrow is its title, in the header box set above the card.
+        const outer = (/** @type {Element} */ e) => { const h = /** @type {Element} */ (e.closest('.tile-head')); return getComputedStyle(h).position === 'absolute' ? h : e; };
+        const need = Math.max(0, ...above.filter((x) => x.card === c).map(({ e }) => outer(e).getBoundingClientRect().height + parseFloat(getComputedStyle(outer(e)).marginBottom)));
+        rows.set(top, [...(rows.get(top) ?? []), { margin, need }]);
+      }
+      const roomy = [...rows.values()].map((row) => ({ need: Math.max(...row.map((r) => r.need)), margins: row.map((r) => r.margin) }));
+      const hit = (/** @type {DOMRect} */ a, /** @type {DOMRect} */ b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+      return {
+        tallest: Math.max(...brows.map(({ e }) => e.getBoundingClientRect().height)),
+        texts: brows.map(({ e }) => e.textContent),
+        above: above.length,
+        outside: brows.filter(({ e, card }) => { const r = e.getBoundingClientRect(); const c = card.getBoundingClientRect(); return r.left < c.left - 0.5 || r.right > c.right + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map(({ e }) => e.textContent),
+        overlapping: above.filter(({ e }) => [...boxes, ...above.filter((x) => x.e !== e).map((x) => x.e.getBoundingClientRect())].some((o) => hit(e.getBoundingClientRect(), o))).map(({ e }) => e.textContent),
+        rows: roomy.length,
+        bare: roomy.filter((r) => r.need === 0).length,
+        misfit: roomy.filter((r) => r.margins.some((m) => (r.need ? m < r.need || m > r.need + 1 : m !== 0))).map((r) => `${r.need}: ${r.margins.join(', ')}`),
+      };
+    });
+    expect([seen.texts.includes(LONG), seen.texts.includes(UNBROKEN)], `${what}: the long eyebrows shown`).toEqual([true, true]);
+    expect(seen.tallest, `${what}: a long eyebrow wraps`).toBeGreaterThan(columns > 1 ? 34 : 20);
+    expect(seen.above, `${what}: eyebrows above the cards`).toBe(where === 'above' ? seen.texts.length : 0);
+    expect(seen.outside, `${what}: every eyebrow within its card's width, an unbroken one broken`).toEqual([]);
+    expect(seen.overlapping, `${what}: no eyebrow overlaps a card, another eyebrow or the study bar`).toEqual([]);
+    expect(seen.misfit, `${what}: each row's room above it is its tallest eyebrow's, or none`).toEqual([]);
+    if (where === 'above' && columns === 1) expect(seen.bare, `${what}: a row without an eyebrow gets no room`).toBeGreaterThan(0);
   }
 });
 
@@ -802,7 +1011,7 @@ test('46.08: by default no card or panel on the study page has a Charts button o
   await expect(page.locator('[data-detail-metric], .detail'), 'off again: the button and the open panel go').toHaveCount(0);
 });
 
-test('46.05: in the dark theme, on both reports, text has at least 4.5:1 against its surface, borders and bars 3:1, cell text 4.5:1 on each heat step, and each open chart\'s axis and legend text 4.5:1 against its surface (#46)', async ({ app, page }) => {
+test('46.05: in the dark theme, on both reports, text has at least 4.5:1 against its surface, borders and bars in the page\'s own colours 3:1, cell text 4.5:1 on each heat step, and each open chart\'s axis and legend text 4.5:1 against its surface (#46)', async ({ app, page }) => {
   test.setTimeout(120_000);
   // The measure itself: white text on a white `color()` surface, and on a `color-mix()` of white, fails it.
   await app.open('#theme=dark');
