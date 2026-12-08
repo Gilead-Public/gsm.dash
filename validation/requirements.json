@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "78a86df919a7185c75985fbda8dbbf5b9c1fb3d614e31160da2a7302c7f669b6",
+  "hash": "f981addfa29691b133c0093a614da024ca8bec7db4c54e71c731bbe6e9c1e75a",
   "issues": [
     {
       "number": 8,
@@ -95,140 +95,140 @@
           "text": "The widget renders from the example data's distributions, in gsm.roadmap#617's production columns, for every configured tracker widget (1, 3–9).",
           "sha256": "19a6ff75c4758d13be5b2c8763437586d5986ff0edb55b375dc77ebbd8f542a6",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.02",
           "text": "Displayed percentages (status sections), counts (reason sections) and hover values (n of N) equal independently summed fixture values (test).",
           "sha256": "b334d39000d2cb68aef95cba37c99f022c331116ed3f49aeddf7e91bf4c864c7",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.03",
           "text": "The site-to-study summing sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#624).",
           "sha256": "7b4e8dd675cd47d74a8d9bc8eb98c3753a1dff92c3b4e78aa1392ac10b2bffb7",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.04",
           "text": "No user-facing text contains \"Numerator\" or \"Denominator\" (test).",
           "sha256": "a0f13552f8488a0de83d9f703d2b7bbd26ab6d74e8ea727de85d30c07a6db6b7",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.05",
           "text": "There's no total row that repeats the header value.",
           "sha256": "7c6650c30d4db5a07d019b0a725e45b17d7a415ad1e987276651c1f04e51f1ff",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.06",
           "text": "Status colours come from configuration, and the neutral fallback applies when none are given; in a Bars layout's bar, Scope's palette applies instead (test).",
           "sha256": "f05669528130bdd3ae36e4ab6af37e44d04e23251b30b07c677c7624d21b84eb",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.07",
           "text": "Sorting, top-N collapsing, \"Not recorded\" placement, the footnotes, and the empty and missing states are tested.",
           "sha256": "f3df7a10bcc0f5528d8769189d395745e34316f406021c4c50c712647f478dd7",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.08",
           "text": "A reviewer compares the rendered widget with the Layout A design, as changed by this issue's Scope, and accepts it (visual comparison).",
           "sha256": "fb7b91e6b66085f8bc7f136ce5a1c33ecfa477d0c42f11eee3ec162e8142b6ed",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.09",
           "text": "Reason sections' bars show a count, never a percentage; each section's heading reads % or n, and its hover names its population and total (test).",
           "sha256": "af8adde5bcc095a6e3293196f43fa92ec921b5542a4bf4f9793aa2809f126be5",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.10",
           "text": "With the example configuration, its Eligibility and Premature Deaths panels set to Separate and Optional breakdowns shown (#46), each of their widgets appears exactly once on its own card: eligibility status then criteria; the summary table, then time window, eligibility and relatedness (test).",
           "sha256": "07ad958ff771e1df75190eac6a85eb6755e7455462549c26220e496c000d16ea",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.11",
           "text": "The counts on each of widget 4's three breakdowns, when shown, equal an independent recount of the example data's simulated death records (`test/qual/distributions.js`) (test).",
           "sha256": "317ec8b723d284098cebe3f34d1b06073e07c8a27438c22ff009b94467591e94",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.12",
           "text": "With the example configuration and the Admin panel's defaults, the Premature Deaths panel is Stacked, its summary table shown with its three breakdowns below it, and the Eligibility panel is Side by side, its breakdowns in columns, eligibility's status first; neither shows a flag bar (#11). Each widget's values equal the same widget's on its own card (test).",
           "sha256": "2afc3b9489494585495c2838bdba01b8f89da35ae6ebd0add7017a2e1f44c9a4",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.13",
           "text": "Each layout of the example configuration's Eligibility and Premature Deaths panels, with Optional breakdowns shown, shows as Scope gives it: Side by side spans two columns, or one when the grid has one, a summary table across its columns; Bars draws each named breakdown as one bar, each segment as wide as its count, with its values beneath and colours as Scope gives them, and keeps a summary table a table; Separate shows each card on its own. Every card grows to fit a panel, shrinks back when the layout changes, and clips nothing (test).",
           "sha256": "fb2f76e4fa5f5866ef9808de426d76e80d7f826e7de9051bb04f5feeb10459d9",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.15",
           "text": "In a panel, a part whose breakdown has no rows, or whose card has a configuration problem, shows its card's title above its message while the other parts draw (test).",
           "sha256": "94524959638463769c42616083ff05c563d8959d05b586227ecc50ed791bcb13",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.16",
           "text": "A reviewer compares each panel layout, in both themes, with the 24 Nov combined-widget designs and accepts them (visual comparison).",
           "sha256": "0d6507ddb635d1ba8a356e3398c6e6b7b29f7f8602f5d598a4443085e22b4161",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.17",
           "text": "A category's configured name shows on its bar, key and hover in place of its value, and a named blank category has no \"Not recorded\" footnote. A \"Not recorded\" category from the data sorts and is footnoted as a blank (test).",
           "sha256": "734fda7e43971d9dcf908a3e3faf3bb63a61127b8cb06f4937a8c6090fd7d0ac",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.18",
           "text": "Every cell of the summary table equals an independent recount of the example data's distributions and results: each count, and its percentage of enrolled to one decimal. The computation sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#624) (test).",
           "sha256": "e43303dfb9dae4f1c793d1aca5b4f9172f50e38ab8385559223948cc7fc63454",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.19",
           "text": "A per-window cell without a configured `byRow` reads \"—\" with a hover saying it isn't available by time window yet, and every cell of a column whose distribution isn't published reads \"—\" with a hover saying so; with `byRow` configured, each per-window cell equals that distribution's count of its window. The heading's hover says what the table counts. A configured category no site reports counts 0, \"Not recorded\" never counts, a study with no premature deaths shows \"0 (0.0%)\" in every cell, and without results the counts show alone (test).",
           "sha256": "a6c11464b98ab02f8e4d3dfe35cdbecc9c9245d44639caf22c38c7530ef13e64",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.20",
           "text": "A reviewer compares the Premature Deaths panel, in both themes, with the table alone and with its breakdowns shown, against the 1 Dec summary-table designs, and accepts it (visual comparison).",
           "sha256": "08380ddd57c954947c176543e7e9afcad00310eb32d27f2cb1dca31f11ea0f85",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "10.21",
           "text": "When the snapshot publishes no breakdowns at all, with no distributions or an empty table, every breakdown and summary table reads \"No breakdowns are published for this snapshot.\" A snapshot that publishes breakdowns but none for one metric shows that metric's own empty states instead (test).",
           "sha256": "6851e73b9b99aac3381fb1774c8933bf8db1a577f32f9ba185e334b20a63e382",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
@@ -802,7 +802,7 @@
       "title": "Update the reports' headers",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- Both reports' headers show a logo and the dashboard's title, with no page tag. The Admin panel's Header (#46) chooses the logo; its Full logo shows the whole logo, which carries the dashboard's name, without the title's text. The RBQM logo FB-007 asked for isn't used, by the design review's decision.\n- The title is the data document's optional `title`, which the render step sets (for example \"CtQ Dashboard\"); it is \"CTQ Oversight Dashboard\" when the document has none. The browser tab shows it too: the title alone on the portfolio, and \"<StudyID> · <title>\" on a study report, so open studies can be told apart. The portfolio and study document schemas gain the optional `title` (portfolio-document 1.1.0, study-document 2.1.0).\n- Remove the metadata line.\n- The portfolio header holds, on the right: Filters & grouping, collapsed by default, with the number of active filters, and Group rows by after the filters (#22); Config, a popover or side panel with Cells (the Cell display and its settings) and Columns (Study columns, and the metrics with each group's checkbox) (#21, #47); Reset (#22), whose hover reads \"Return the portfolio's view to its defaults.\"; and Admin (#46). The study report's header holds Config and Reset cards (#59), then Admin.\n- The status line sits below the table and reads \"n / N studies · n / N metrics\", then any active sort: its column (Study or Group, Studies, Enrolled, or a metric with its measure) and direction, marked hidden when that column isn't shown.\n- The theme is an Admin panel setting (#46); #35 removed the earlier theme switch.",
+      "scopeSection": "**In:**\n- Both reports' headers show a logo and the dashboard's title, with no page tag. The Admin panel's Header (#46) chooses the logo; its Full logo shows the whole logo, which carries the dashboard's name, without the title's text. The RBQM logo FB-007 asked for isn't used, by the design review's decision.\n- The title is the data document's optional `title`, which the render step sets (for example \"CtQ Dashboard\"); it is \"CTQ Oversight Dashboard\" when the document has none. The browser tab shows it too: the title alone on the portfolio, and \"<StudyID> · <title>\" on a study report, so open studies can be told apart. The portfolio and study document schemas gain the optional `title` (portfolio-document 1.1.0, study-document 2.1.0).\n- Remove the metadata line.\n- The portfolio header holds, on the right: Filters & grouping, collapsed by default, with the number of active filters, and Group rows by after the filters (#22); Config, a popover or side panel with Cells (the Cell display and its settings) and Columns (Study columns, and the metrics with each group's checkbox) (#21, #47); Reset (#22), whose hover reads \"Return the portfolio's view to its defaults.\"; and Admin (#46). The study report's buttons, Config and Reset cards (#59), then Admin, sit at the right of its study bar (#48), which stays at the top as the page scrolls; its header holds the logo and title alone.\n- The status line sits below the table and reads \"n / N studies · n / N metrics\", then any active sort: its column (Study or Group, Studies, Enrolled, or a metric with its measure) and direction, marked hidden when that column isn't shown.\n- The theme is an Admin panel setting (#46); #35 removed the earlier theme switch.",
       "criteria": [
         {
           "id": "24.01",
@@ -813,8 +813,8 @@
         },
         {
           "id": "24.02",
-          "text": "With the Admin panel's default Header (#46), each report's header shows a logo and the document's title, or \"CTQ Oversight Dashboard\" when it has none, with no page tag and no metadata line. The browser tab shows the same title, after the StudyID on a study report (\"STUDY001 · CtQ Dashboard\"). The portfolio's header also holds Filters, with the number of active filters, Config, Reset and Admin, with Reset's hover reading \"Return the portfolio's view to its defaults.\", and the study report's header holds Config, Reset cards and Admin. The status line sits below the table and reads as Scope gives it (test).",
-          "sha256": "382a34b57543fa16c621b309a4fd2d8aacc5eb09e4058fd60e3825786c077593",
+          "text": "With the Admin panel's default Header (#46), each report's header shows a logo and the document's title, or \"CTQ Oversight Dashboard\" when it has none, with no page tag and no metadata line. The browser tab shows the same title, after the StudyID on a study report (\"STUDY001 · CtQ Dashboard\"). The portfolio's header also holds Filters, with the number of active filters, Config, Reset and Admin, with Reset's hover reading \"Return the portfolio's view to its defaults.\", and the study report's study bar (#48) holds Config, Reset cards and Admin. The status line sits below the table and reads as Scope gives it (test).",
+          "sha256": "e53bb19206d370edaa5bc967822b6350c226383f7528cf44f030f724daac7b35",
           "kind": "e2e",
           "reviewed": true
         },
@@ -934,77 +934,77 @@
           "text": "Each compact widget's displayed rate, n / N, its site counts per flag level (in the bar, its hover and the dialog) and its percentages (in the hover and the dialog) equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
           "sha256": "db659e1e4300656b18bfff64a54e530df4b35a87c82f3976ae1a6590e7728bab",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.02",
           "text": "For metrics displayed per 28 days, the displayed rate and N follow the per-28-day rule, and a configured unit label is shown (test).",
           "sha256": "b5eacee9237452a839e2a6170535bf25d7e9543d7ff72b60a2df3bd90a3acbdf",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.03",
           "text": "The panels follow the configuration's order (#52). Each widget appears once, there is no control to group them by category, and metrics hidden from the portfolio are left out (test).",
           "sha256": "b00d990da3b9d715cbe9062b2ad558c0937e477ee499787bc9e3901155b7a07b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.04",
           "text": "A metric configured as hidden by default shows nothing, its flag bar, value and breakdowns included, until the expand control at the end of the grid is used, which reveals them all. Metrics hidden from the portfolio stay out, and with the default configuration no expand control shows (test).",
           "sha256": "4142e74543be0fade57b787e4f3482fceeba04d379c460163598a64e3ff0f92b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.05",
           "text": "A user compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (user acceptance).",
           "sha256": "a3af7ac5d4d001f7e98cc44a468071b5784ca5ac202fc7f6752d8c8bc515c0f7",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.06",
           "text": "With Charts on (#46), each metric with a flag-status widget has the Charts drill-in. Each has, where configured, the detailed-report link, and none has a view pager (test).",
           "sha256": "7efbc6db8fbe7a7e7cceb8411784772fee960388f9b39db6563b3e8b16ba4ba1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.07",
           "text": "Pooling a metric's site rows into the study's value sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#625).",
           "sha256": "0aebfd223ee080c9859d59f1e6ea94f0ad35a9bd201381d35e5717d57a13b8ba",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.08",
           "text": "Every card has the same height, and the same width except a Side by side panel (#52), and every label, value and empty or error message is visible inside its card: nothing is clipped. Notes sit behind the footer marker (#48) (test).",
           "sha256": "15545de6b4056dd50ca5abd64a11b7c387e67701497652665a713e114cc6da70",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.09",
           "text": "By default the standard KRIs show in #52's panels of several metrics, each with its name, value, n / N and flag bar. With Combine similar KRI cards off, every metric of such a panel has its own panel, and the address keeps the setting (test).",
           "sha256": "7776b968cdeff57ebf7be098b22dadd019fc22e53511b730a607cfe8c0348ff1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.10",
           "text": "Each flag bar's segments are in the Scope's order, a level without sites has none; no tick or key shows; a count that doesn't fit inside its segment isn't drawn and its hover still gives it, however little the bar's width changes; a metric with no site results shows \"No sites\", and one whose sites all have no flag shows a No flag segment; each count's text has at least 4.5:1 contrast on its segment, in the light and dark themes (test).",
           "sha256": "6d5742233bccf5af6ac4638abb2fbc36ba6a9bf47c57f656faaf0727825bcd8c",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         },
         {
           "id": "32.11",
           "text": "The Sites by flag dialog opens from its button and from the bar, and a metric with no site results has no button; it lists all six levels, those without sites included, and how many sites are flagged below and above expected; it closes with ×, Escape and a click outside it, focus returning to the button; its text has at least 4.5:1 contrast, in the light and dark themes (test).",
           "sha256": "270862d299d219587bab5a153493d1b43c151699adfc5a284b89c8150ee2480b",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         }
       ]
     },
@@ -1020,70 +1020,70 @@
           "text": "The portfolio report has no \"Change log\" link and no \"not site-level\" note. Neither report has a \"Metric glossary\" button or dialog, or a theme control outside the Admin panel (#46). With the Admin panel's theme on Auto, each follows the operating system's light or dark setting (test).",
           "sha256": "09128670096939436588fd5e64140860e20c974b9908e494228a8c50a357d7b1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.02",
           "text": "The study report has no Randomize button, no play/pause button, no STANDARD / CUSTOM badge on any tile or in the Charts panel, no metadata line and no comparison line on any tile (test).",
           "sha256": "2166d275b3eb500c6fa94c950183ef3514064459054657ee3f1819c5725eb7a0",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.03",
           "text": "The study document carries no portfolio comparison, and the study document schema refuses a document that does (test).",
           "sha256": "d00877ba3a5b36dea841697a38b59dde75c6a54ed40ca026a96dde02a3b47007",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.04",
           "text": "A reviewer compares both reports with this issue's Scope and accepts that only the listed features are gone (visual comparison).",
           "sha256": "06bd72fc655a610a2e2b28e1e695f5ffdd35b3d6a240d790226cf620b5d34d86",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.05",
           "text": "No study card has a view pager or an \"i\" icon, and each panel shows only the widgets its configuration lists, each once: none offers Details, Trend over time, Overview, Scatter (n vs d), Numerator by site or a flag view, there is no All tiles menu and no Group by category control, and no other widget has a card (test).",
           "sha256": "5f93326ec34e25b867dfbd860e0ea250747507992f37a7fe1a24fabc95450f3d",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.06",
           "text": "Clicking a site's mark in any chart highlights nothing: no site chip appears, and no chart, flag view or Charts panel changes (test).",
           "sha256": "2137c60bb1f8aaf86ef9a00a6e6b94bb8ce23f6c7061926dfc131d81e52f9b80",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.07",
           "text": "No breakdown has a Charts button or panel of its own, with Charts on or off; with Charts on, each metric with a flag-status widget has its Charts drill-in (test).",
           "sha256": "9477a035579629b3e3f7aa8ef15d470300e9d5adcebb07f83498dc87348651ae",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.08",
           "text": "The portfolio's Metrics section has no All / None buttons and no per-category all / none toggle, and each metric's checkbox still hides and shows its metric (test).",
           "sha256": "672323c949149fa5aa4d2d972c5f4ff4d8f327a88a27797a302896bf454a80fb",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.10",
           "text": "The portfolio has no Distribution view, no view tabs or view hint, and no per-category folding: clicking a band header changes nothing. In an address, the retired values `view=distribution` and `view=mixed`, and the parameters `open`, `dfold` and `density`, are ignored and removed from the address; its supported settings keep their effect, and otherwise the configured defaults apply (test).",
           "sha256": "5f5adae3475ab21fc7bd5493f319ff9561ccd463aa7e31b011c765fb65d4a3d7",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "35.11",
           "text": "The portfolio has no study highlight: no Highlight study control and no marked row, and clicking a study row outside its links changes nothing. An address's `study` parameter is ignored and removed (test).",
           "sha256": "bf1f80d9079fc98891707d357e85f1dc4e0e81ad0e1551d67ab754b850d82710",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
@@ -1115,7 +1115,7 @@
       "title": "Add an Admin panel and a clearer dark theme, and remove metric status labels",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- **Admin panel.** An Admin button in both reports' headers opens a panel with these settings:\n  - **Theme:** Auto (follows the operating system), Light or Dark. Default Auto.\n  - **Colours:** two colour pickers, Headers (the portfolio's headings and the study page's card headers) and Total and group rows (with Group tint's wash of it, #58). Each is used as picked, in both themes, its text black or white, whichever contrasts more with it, so it reads at 4.5:1 or better; until one is picked, each theme's own (#58). Default returns the theme's own.\n  - **Header:** COD wordmark, Fish mark or Full logo. Default COD wordmark. COD wordmark and Fish mark show that logo beside the dashboard's title (#24); Full logo shows the whole COD logo, which carries the dashboard's name, without the title's text, which screen readers still read and the browser tab still shows. In the dark theme the wordmark and the full logo sit on a white card and the fish mark on a white circle; the header's layout doesn't change with the theme.\n  - **Study cards per row, at most:** 3, 4 or 5. Default 4. #48 sets how the grid uses it.\n  - **Config opens as:** Popover or Side panel. Default Popover.\n    - The side panel slides in from the right at full height and holds the same controls.\n    - It's modal: while it's open, the page behind it, header included, can't be clicked or reached with Tab. Focus moves into it and returns to Config when it closes.\n    - It closes on Escape, an outside click or its close button.\n  - **Heatmap legend:** Off or On. Default Off. When it's on and a heatmap is shown, a legend sits below the table, above the status line. It names the measure and its four shades from lower to higher, each column shaded within its own range.\n  - **Column units:** Hidden or Shown. Default Hidden. Shown puts each column's unit under its heading when the portfolio's table is Detailed (#47): a metric's display, such as n (% enr.), % scr. or / 28 d, and n under each population heading. Compact's headings and Custom's never show units, since Custom's cells can show other measures than a metric's display. Hidden leaves the headings to the metric's abbreviation and the population's name. Either way, a metric heading's hover shows the metric's glossary display rule, which is the standard rule and can differ from what a Custom cell shows.\n  - **Metric labels:** Abbreviation, Short name or Full name. Default Abbreviation. It labels each metric on the portfolio: its headings in Detailed and Custom, its tiles' labels in Compact, its entry in Config's metric list (the label, then the first of its full name, abbreviation and short name that doesn't read the same as the label), the headline of a value's or a tile's hover, and the sort named in the status line. Short name is the catalog's `ShortName` and Full name its `Metric`; a metric without one, or with an empty or blank one, keeps its abbreviation. Every hover shows each available, distinct name once, names that read the same but for their spaces counting as one: a value's or tile's leads with the label and gives the others beneath it, and a metric heading's gives the full name, then the abbreviation and the short name where they read differently from it. With names, Compact's tiles widen so each name fits on two or more lines, beneath its band's title, the row as tall as its longest name.\n  - **Combine similar KRI cards:** Off or On. Default On. Off gives every metric of a panel with several a panel of its own (#52, #32).\n  - **Premature deaths:** Default, Stacked, Side by side, Bars or Separate. The default gives the panel the layout the study document's panels set (#52), and its label names it, e.g. Default (Stacked). Any other choice overrides it (#10).\n  - **Optional breakdowns:** Shown or Hidden. Default Shown: each breakdown the study document's panels mark hidden is shown in its configured place, in any panel (#52). Hidden leaves each one out.\n  - **Eligibility:** the same choices as Premature deaths, its default named for the Eligibility panel's layout, e.g. Default (Stacked) (#10, #52).\n  - **Heading levels:** Current, Metrics lead or Panel leads. Default Current: a panel's title on the header colour, its metrics' heads plain. Metrics lead puts every metric's head, and a one-metric card's header, on the header colour, and a panel's title over several metrics on a lighter tint of it, a quarter of it on the card; Panel leads keeps the panel's title on the header colour and puts its metrics' heads on the tint. Each heading's text is black or white, whichever reads better on it. On study reports only.\n  - These three panel settings show only where they have something to act on: Premature deaths and Eligibility when the study document's panels include that panel (ids `premature-deaths` and `eligibility`), Optional breakdowns when they mark a breakdown hidden. When the study's panels repeat that panel's id (#52), the default is named for the first one's layout and a choice applies to each. The portfolio has no panels, so it shows none of them. A value in the address is kept either way, and the report's links carry it.\n  - **Charts:** Off or On. Default Off. On gives the study page its Charts buttons and chart panel (#32).\n- **Where the settings live.** They're kept in the address only, each written when it isn't its default (`theme`, `header`, `heads`, `perrow`, `cfgpanel`, `legend`, `units`, `labels`, `combine`, `deaths`, `optional`, `eligibility`, `charts`). Colours are the exception: the reader's browser keeps them, and no link carries them. An address's retired `panels` parameter is ignored and removed.\n  - Browser storage isn't used, since offline report files can't rely on sharing it.\n  - The settings survive a reload. The portfolio's study links and the study report's back link carry them.\n  - Reset returns them to their defaults, as it does every address setting (#22).\n  - A change made on a study report rewrites only these settings in its address and keeps the portfolio state it arrived with. Its back link follows the current address.\n  - A study report keeps that portfolio state in its current form: retired parameters such as `statuses` are removed, and an old View is rewritten (#47).\n- **Dark theme.** A dark palette, chosen from two candidates, in which:\n  - text has at least 4.5:1 contrast against its surface;\n  - card, popover and side-panel borders have at least 3:1 against the page and against their own surface;\n  - bars have at least 3:1 against the card;\n  - cell text has at least 4.5:1 on each heat step.\n\n  gsm.viz charts aren't theme-aware, so the Charts panel's chart surface stays white in both themes, and the charts' axis and legend text keeps at least 4.5:1 against it. Their flag-threshold labels keep gsm.viz's own colours in both themes.\n- **No metric status.** Neither report shows a metric's Released, New or Planned status:\n  - no tags;\n  - no \"Planned metric\" hover;\n  - no muted values for planned metrics;\n  - no status filter chips.\n\n  A planned metric looks like any other. An old address's `statuses` parameter is ignored and removed. The catalog's `Status` field stays in the data contract.\n\n**Out:**\n- A stored preference that survives opening a report afresh.\n- Theming gsm.viz charts, or the contrast of their flag-threshold labels, which would be an upstream change.",
+      "scopeSection": "**In:**\n- **Admin panel.** An Admin button in both reports' headers opens a panel with these settings:\n  - **Theme:** Auto (follows the operating system), Light or Dark. Default Auto.\n  - **Colours:** two colour pickers, Headers (the portfolio's headings and the study page's card headers) and Total and group rows (with Group tint's wash of it, #58). Each is used as picked, in both themes, its text black or white, whichever contrasts more with it, so it reads at 4.5:1 or better; until one is picked, each theme's own (#58). On a study report, two more: Numerator bars and Denominator bars, the breakdown bars counted from the numerator and those shared out of the denominator, each drawn solid in the colour picked, in both themes, except a category colour the configuration sets (#10) and the grey of \"+ k more\" and Not recorded; in a Bars layout's split bar (#10), the pick is its largest part's colour and two shades of it the rest's, apart from the pick and from each other whatever the pick, white and black included. Any colour may be picked. Until one is picked, the page's own. Default returns each to its own.\n  - **Header:** COD wordmark, Fish mark or Full logo. Default COD wordmark. COD wordmark and Fish mark show that logo beside the dashboard's title (#24); Full logo shows the whole COD logo, which carries the dashboard's name, without the title's text, which screen readers still read and the browser tab still shows. In the dark theme the wordmark and the full logo sit on a white card and the fish mark on a white circle; the header's layout doesn't change with the theme.\n  - **Study cards per row, at most:** 3, 4 or 5. Default 4. #48 sets how the grid uses it.\n  - **Config opens as:** Popover or Side panel. Default Popover.\n    - The side panel slides in from the right at full height and holds the same controls.\n    - It's modal: while it's open, the page behind it, header included, can't be clicked or reached with Tab. Focus moves into it and returns to Config when it closes.\n    - It closes on Escape, an outside click or its close button.\n  - **Heatmap legend:** Off or On. Default Off. When it's on and a heatmap is shown, a legend sits below the table, above the status line. It names the measure and its four shades from lower to higher, each column shaded within its own range.\n  - **Column units:** Hidden or Shown. Default Hidden. Shown puts each column's unit under its heading when the portfolio's table is Detailed (#47): a metric's display, such as n (% enr.), % scr. or / 28 d, and n under each population heading. Compact's headings and Custom's never show units, since Custom's cells can show other measures than a metric's display. Hidden leaves the headings to the metric's abbreviation and the population's name. Either way, a metric heading's hover shows the metric's glossary display rule, which is the standard rule and can differ from what a Custom cell shows.\n  - **Metric labels:** Abbreviation, Short name or Full name. Default Abbreviation. It labels each metric on the portfolio: its headings in Detailed and Custom, its tiles' labels in Compact, its entry in Config's metric list (the label, then the first of its full name, abbreviation and short name that doesn't read the same as the label), the headline of a value's or a tile's hover, and the sort named in the status line. Short name is the catalog's `ShortName` and Full name its `Metric`; a metric without one, or with an empty or blank one, keeps its abbreviation. Every hover shows each available, distinct name once, names that read the same but for their spaces counting as one: a value's or tile's leads with the label and gives the others beneath it, and a metric heading's gives the full name, then the abbreviation and the short name where they read differently from it. With names, Compact's tiles widen so each name fits on two or more lines, beneath its band's title, the row as tall as its longest name.\n  - **Combine similar KRI cards:** Off or On. Default On. Off gives every metric of a panel with several a panel of its own (#52, #32).\n  - **Premature deaths:** Default, Stacked, Side by side, Bars or Separate. The default gives the panel the layout the study document's panels set (#52), and its label names it, e.g. Default (Stacked). Any other choice overrides it (#10).\n  - **Optional breakdowns:** Shown or Hidden. Default Shown: each breakdown the study document's panels mark hidden is shown in its configured place, in any panel (#52). Hidden leaves each one out.\n  - **Eligibility:** the same choices as Premature deaths, its default named for the Eligibility panel's layout, e.g. Default (Stacked) (#10, #52).\n  - **Eyebrow:** In the band or Above the card. Default In the band: a combined card's title is a small capitalised eyebrow at the top of its header (#58). Above the card sets every eyebrow above its card's top edge, in the page's quieter ink, with room above each row of cards for that row's tallest eyebrow and none above a row without one, and the header holds the metric heads alone. On study reports only.\n  - **Eyebrow on:** Combined cards or Every card. Default Combined cards. Every card gives a one-metric card an eyebrow too: the title of the panel it's configured in, over its metric's name, or over its own title when its panel is split apart (Combine similar KRI cards Off, or Separate); a card whose title is its panel's has none. On study reports only.\n  - These three panel settings show only where they have something to act on: Premature deaths and Eligibility when the study document's panels include that panel (ids `premature-deaths` and `eligibility`), Optional breakdowns when they mark a breakdown hidden. When the study's panels repeat that panel's id (#52), the default is named for the first one's layout and a choice applies to each. The portfolio has no panels, so it shows none of them. A value in the address is kept either way, and the report's links carry it.\n  - **Charts:** Off or On. Default Off. On gives the study page its Charts buttons and chart panel (#32).\n- **Where the settings live.** They're kept in the address only, each written when it isn't its default (`theme`, `header`, `eyebrow`, `eyebrows`, `perrow`, `cfgpanel`, `legend`, `units`, `labels`, `combine`, `deaths`, `optional`, `eligibility`, `charts`). Colours are the exception: the reader's browser keeps them, and no link carries them. An address's retired `panels` parameter is ignored and removed, and a retired `heads` parameter is ignored.\n  - Browser storage isn't used, since offline report files can't rely on sharing it.\n  - The settings survive a reload. The portfolio's study links and the study report's back link carry them.\n  - Reset returns them to their defaults, as it does every address setting (#22).\n  - A change made on a study report rewrites only these settings in its address and keeps the portfolio state it arrived with. Its back link follows the current address.\n  - A study report keeps that portfolio state in its current form: retired parameters such as `statuses` are removed, and an old View is rewritten (#47).\n- **Dark theme.** A dark palette, chosen from two candidates, in which:\n  - text has at least 4.5:1 contrast against its surface;\n  - card, popover and side-panel borders have at least 3:1 against the page and against their own surface;\n  - bars in the page's own colours have at least 3:1 against the card (a reader may pick any bar colour);\n  - cell text has at least 4.5:1 on each heat step.\n\n  gsm.viz charts aren't theme-aware, so the Charts panel's chart surface stays white in both themes, and the charts' axis and legend text keeps at least 4.5:1 against it. Their flag-threshold labels keep gsm.viz's own colours in both themes.\n- **No metric status.** Neither report shows a metric's Released, New or Planned status:\n  - no tags;\n  - no \"Planned metric\" hover;\n  - no muted values for planned metrics;\n  - no status filter chips.\n\n  A planned metric looks like any other. An old address's `statuses` parameter is ignored and removed. The catalog's `Status` field stays in the data contract.\n\n**Out:**\n- A stored preference that survives opening a report afresh.\n- Theming gsm.viz charts, or the contrast of their flag-threshold labels, which would be an upstream change.",
       "criteria": [
         {
           "id": "46.01",
@@ -1147,8 +1147,8 @@
         },
         {
           "id": "46.05",
-          "text": "In the dark theme, on both reports, measured against composited colours: text has at least 4.5:1 in the header, the table, Filters, Config (popover and side panel), the Admin panel, hovers, cards and, with Charts on, the open Charts panel; card, popover and side-panel borders have at least 3:1 against the page and against their own surface; bars have at least 3:1 against the card; cell text has at least 4.5:1 on each heat step; and each open chart's axis and legend text has at least 4.5:1 against the chart's surface (test).",
-          "sha256": "9ab8d2c58a7dee91af254b05c98a7886dca05f104305dfd1b322f93d4dd63e3b",
+          "text": "In the dark theme, on both reports, measured against composited colours: text has at least 4.5:1 in the header, the table, Filters, Config (popover and side panel), the Admin panel, hovers, cards and, with Charts on, the open Charts panel; card, popover and side-panel borders have at least 3:1 against the page and against their own surface; bars in the page's own colours have at least 3:1 against the card; cell text has at least 4.5:1 on each heat step; and each open chart's axis and legend text has at least 4.5:1 against the chart's surface (test).",
+          "sha256": "f52db9ae37828a291c8577074c031d10efe74a5e3ada602e2ae597c3275e4e35",
           "kind": "e2e",
           "reviewed": true
         },
@@ -1210,15 +1210,15 @@
         },
         {
           "id": "46.14",
-          "text": "Colours' two pickers set the headers' and the total and group rows' colours as picked, on both reports and in both themes, each with the text that reads on it at 4.5:1 or better; the picks survive a reload and are kept in the browser, never in the address, and Default returns each theme's own (test).",
-          "sha256": "6f035e96f478ab4051ab2188bd8cf2c05ecd6b2480b820de133e443917241e1c",
+          "text": "Colours' two pickers set the headers' and the total and group rows' colours as picked, on both reports and in both themes, each with the text that reads on it at 4.5:1 or better; on a study report, Numerator bars and Denominator bars draw the breakdown bars from each source solid in the colour picked, in both themes, and in a Bars layout's split bar make its largest part the pick and the rest shades of it, apart from it and from each other for any pick; a category colour the configuration sets keeps its place, even the neutral one; \"+ k more\" and Not recorded stay grey; the picks survive a reload and are kept in the browser, never in the address, and Default returns each theme's own (test).",
+          "sha256": "30a5bec57a7efbfc2937ab97b3f7daec9e8f790f2600b1e40eca978e4af899f7",
           "kind": "e2e",
           "reviewed": true
         },
         {
           "id": "46.15",
-          "text": "Heading levels is Current by default and only on a study report. Metrics lead puts every metric's head on the header colour and a multi-metric panel's title on its lighter tint; Panel leads the reverse. In both themes every heading reads at 4.5:1, and the address keeps the choice (test).",
-          "sha256": "6cec9d08dcaecbfe0b8ba31667a8d087af1dbecdd1f00d1d363c4c683a30a3c3",
+          "text": "Eyebrow is In the band and Eyebrow on is Combined cards by default, both only on a study report. In the band, a combined card's title is a small capitalised eyebrow in its header; Above the card sets every eyebrow above its card in the page's quieter ink, with room above each row for that row's tallest and none above a row without one, so none overlaps a card, another eyebrow or the study bar (#48). Every card gives a one-metric card the title of the panel it's configured in as its eyebrow, over its metric's name, or its own title when its panel is split apart, as configured, with Combine similar KRI cards Off and with panels Separate; a card whose title is its panel's has none. In both themes every eyebrow and heading reads at 4.5:1, and the address keeps both choices (test).",
+          "sha256": "ff759715a320043d613eb3941cfc370c35d0f4406a308655cddd52f245cbbbff",
           "kind": "e2e",
           "reviewed": true
         }
@@ -1287,7 +1287,7 @@
       "title": "Redesign the study page's header and cards after the 23 Nov demo review",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- **Header:** every study reads \"Latest snapshot: <date>\", with the study's latest snapshot date. The visit slider is removed and its code kept unused, so the page always shows the latest snapshot.\n- **Card header,** following the review's mockup (gsm.roadmap's study widget walkthrough, the widget header):\n  - The card's title sits on the left. Its hover gives the definition, with the abbreviation and MetricID (#20).\n  - On the right, behind a thin vertical rule, sits the value in 20px bold, with n / N 1px beneath it in smaller muted text of at least 12px; the header has 7px above and below its title and value.\n  - The header has no status tag (#46), no trend graph and no abbreviation.\n  - A panel with several metrics (#52) has its title in its header; each metric's block carries its name on the left and, behind a rule, its value with n / N.\n  - Every card header in the grid is one height, the tallest header's, so a panel with several metrics matches the cards beside it; titles sit centred vertically. When the layout changes, such as the window's width, the Admin panel's settings or a panel's layout, the headers take the new tallest height, shrinking as well as growing.\n- **Value hover:** under the value, it lists n beside the catalog's Numerator label and N beside its Denominator label, with N in the unit shown.\n  - For a proportion: \"<n> · <Numerator label>\", then \"<N> · <Denominator label>\".\n  - For a rate per 28 days, N is \"<N> · 28-day periods of exposure (<days> exposure days)\". N is the header's exposure days ÷ 28, to one decimal (#32), and is never named in days.\n- **Section row:** each breakdown section's title and its unit, % for a status section or n for a reason section, share one row; a long title wraps within its own column. Hovering the row shows the rest at once: the title, what the values are out of with the section's total (e.g. \"% of 645 enrolled\", \"n of 37 ineligible\"), and what each bar shows. The total is the header's N for a status section and its n for a reason section.\n- **Values:** status sections show each category's percentage and count, as in \"80.1% (293)\". Reason sections show counts only (#10).\n- **Notes:** the multi-category and Not-recorded notes (#10) leave the card body.\n  - A card with notes has a \"* Notes\" marker in its footer, whose hover or keyboard focus shows them in full.\n  - Blur or Escape hides them.\n- **Grid:** cards are wider.\n  - The grid fills the page's width with as many columns as fit, up to the Admin panel's maximum (#46, default 4), each at least 320px wide.\n  - The study page is at most 1,720px wide, enough for 5 cards on a wide screen.\n  - Every card keeps one height, and one width except a Side by side panel, which spans two columns (#52). Cards keep the configuration's order across and down the grid, except that by default, with Fill gaps (#59), a later, narrower card moves up into a gap a wider one leaves at a row's end; with Fill gaps off, or while a Charts panel is open (#32), a card that doesn't fit at a row's end starts the next row, and filling resumes when the panel closes.\n- **Trends:** this review removes the CTQ trends that #35 kept as each card's sparkline.\n\n**Out:**\n- Earlier snapshots on the study page: with the slider gone, the page shows only the latest.\n- The Charts drill-in, which is unchanged when on (#32, #46).\n- The breakdowns' contents and order, which are unchanged (#10, #19).",
+      "scopeSection": "**In:**\n- **Header:** every study reads \"Latest snapshot: <date>\", with the study's latest snapshot date. The visit slider is removed and its code kept unused, so the page always shows the latest snapshot. The back link (when the study has a portfolio, #54), the study line (its ID, name, details and latest snapshot) and the report's buttons (#24) sit in one bar that stays at the top of the window as the page scrolls: in one row where the window is wide enough, otherwise in two, the back link and the buttons above the study line. The logo header above it scrolls away, the cards pass beneath it, and its popovers open beneath the whole bar, over the cards, and fit the window beneath it wherever it is, even as the logo above it changes, scrolling inside.\n- **Card header,** following the review's mockup (gsm.roadmap's study widget walkthrough, the widget header):\n  - The card's title sits on the left. Its hover gives the definition, with the abbreviation and MetricID (#20).\n  - On the right, behind a thin vertical rule, sits the value in 20px bold, with n / N 1px beneath it in smaller muted text of at least 12px; the header has 7px above and below its title and value.\n  - The header has no status tag (#46), no trend graph and no abbreviation.\n  - A panel with several metrics (#52) has its title in its header, as an eyebrow (#58); each metric's block carries its name on the left and, behind a rule, its value with n / N, and the heads of its first metrics, one or a row side by side, join the header beneath the eyebrow.\n  - Every card header in the grid is one height, the tallest header's, so a panel with several metrics matches the cards beside it, its header measured from its eyebrow to the foot of its first metrics' heads; titles sit centred vertically. When the layout changes, such as the window's width, the Admin panel's settings or a panel's layout, the headers take the new tallest height, shrinking as well as growing.\n- **Value hover:** under the value, it lists n beside the catalog's Numerator label and N beside its Denominator label, with N in the unit shown.\n  - For a proportion: \"<n> · <Numerator label>\", then \"<N> · <Denominator label>\".\n  - For a rate per 28 days, N is \"<N> · 28-day periods of exposure (<days> exposure days)\". N is the header's exposure days ÷ 28, to one decimal (#32), and is never named in days.\n- **Section row:** each breakdown section's title and its unit, % for a status section or n for a reason section, share one row; a long title wraps within its own column. Hovering the row shows the rest at once: the title, what the values are out of with the section's total (e.g. \"% of 645 enrolled\", \"n of 37 ineligible\"), and what each bar shows. The total is the header's N for a status section and its n for a reason section.\n- **Values:** status sections show each category's percentage and count, as in \"80.1% (293)\". Reason sections show counts only (#10).\n- **Notes:** the multi-category and Not-recorded notes (#10) leave the card body.\n  - A card with notes has a \"* Notes\" marker in its footer, whose hover or keyboard focus shows them in full.\n  - Blur or Escape hides them.\n- **Grid:** cards are wider.\n  - The grid fills the page's width with as many columns as fit, up to the Admin panel's maximum (#46, default 4), each at least 320px wide.\n  - The study page is at most 1,720px wide, enough for 5 cards on a wide screen.\n  - Every card keeps one height, and one width except a Side by side panel, which spans two columns (#52). Cards keep the configuration's order across and down the grid, except that by default, with Fill gaps (#59), a later, narrower card moves up into a gap a wider one leaves at a row's end; with Fill gaps off, or while a Charts panel is open (#32), a card that doesn't fit at a row's end starts the next row, and filling resumes when the panel closes.\n- **Trends:** this review removes the CTQ trends that #35 kept as each card's sparkline.\n\n**Out:**\n- Earlier snapshots on the study page: with the slider gone, the page shows only the latest.\n- The Charts drill-in, which is unchanged when on (#32, #46).\n- The breakdowns' contents and order, which are unchanged (#10, #19).",
       "criteria": [
         {
           "id": "48.01",
@@ -1354,8 +1354,15 @@
         },
         {
           "id": "48.10",
-          "text": "Every card header in the grid is the same height, within 1px, as tall as its tallest header's title or value needs and no taller, and no title or value is cut off: at 3, 4 and 5 cards per row and in a window narrow enough for one card per row, with a configured title long enough to wrap, with similar KRIs not combined (the Admin panel's Combine similar KRI cards set to Off), and with the Eligibility panel set to Separate. After the window narrows to one card per row and widens again, the headers return to their earlier height (test).",
-          "sha256": "60739bd167a04185bdc684ff5bdd79b353d256407bdfc0dfc83beaf416aafdc1",
+          "text": "Every card header in the grid, a combined card's from its eyebrow to the foot of its first metrics' heads, is the same height, within 1px, as tall as its tallest header's title or value needs and no taller, and no title or value is cut off: at 3, 4 and 5 cards per row and in a window narrow enough for one card per row, with a configured title long enough to wrap, with similar KRIs not combined (the Admin panel's Combine similar KRI cards set to Off), and with the Eligibility panel set to Separate. After the window narrows to one card per row and widens again, the headers return to their earlier height (test).",
+          "sha256": "ae0266df83828d0fef8fa1a33b81d81f625494599f34ae507e99d0240f73ffcd",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "48.11",
+          "text": "On a study report the back link, the study line and Config, Reset cards and Admin sit in one bar, in one row at 1440px and in two at 600px, that stays at the top of the window as the page scrolls; the logo header scrolls away and the cards pass beneath the bar; Config's and Admin's popovers open beneath the whole bar, over the cards and within the window, their ends reachable: at the top of the page, after the logo grows to the Full logo while Admin is open, and once the bar has stuck (test).",
+          "sha256": "9e900afe9df207489f7a3d3e9b59feeb740f206459699cfc312765017524e298",
           "kind": "e2e",
           "reviewed": true
         }
@@ -1519,12 +1526,12 @@
       "title": "Give the portfolio table and the study cards more contrast and room, in light and dark",
       "parent": null,
       "userTest": true,
-      "scopeSection": "**In:**\n- **Portfolio headings:** the column headings and band headings sit on the header colour (#46; by default a deep teal, #0f6b62, in the light theme and a bright teal, #67c1b8, in the dark), in the text that reads on it, semibold.\n- **Lines between groups:** 2px: in a darker grey on study rows (light #6f7d77, dark #7c8da1), and on the headings and the total and group rows a strong mix of their text colour, so each keeps 3:1 against what it touches.\n- **Figures, in every Cell display:** the leading figure is bold and a percentage or secondary rate is regular weight in a quieter ink (light #5f6a65, dark #9aa6b3). Detailed: a metric's value bold, its percentage quieter. Custom: the counts bold, or the rate when it stands alone; a rate with counts quieter. Compact: each tile's rate bold. On the three darker heatmap steps (#23), quieter text takes the full ink.\n- **Total row:** the row colour (#46; by default a slate, light #cdd7df, dark #39505f), in the text that reads on it, bold, with a 2px accent rule beneath it.\n- **Group rows** (Group rows by, #22): the row colour, in the text that reads on it, bold, with a 2px rule above each. A group's studies keep the table's background.\n- **Admin options (#46), both Off by default, carried in the address like the other Admin settings:**\n  - **Group tint:** every other metric group's headings a shade further from their text, and its cells a faint wash of the row colour; the cells Row stripes also tints take a stronger wash of it over the stripe, a shade further from the card than either alone, except where the row colour can't take the stripe further (such as white in the light theme or black in the dark), when those cells keep the stripe's colour. Each wash is only as strong as the theme's inks and the lines between groups still read on.\n  - **Row stripes:** every other study row within a group carries a faint tint, starting again after each group row.\n- **Study card headers:** the header colour, in the text that reads on it; the card's title 16px bold; the value 20px with n / N close beneath it, and 7px above and below, so every header, with a value or without, is shorter.\n- **Metric heads, in a card holding several metrics (#52):** the metric's name 15px bold, so it outranks the section titles beneath it; its first section starts 20px below the head. Metric heads side by side in one card take the taller one's height, so what follows them starts level.\n- **Sections in a card:** each section's title in full ink and bold, with a 1px rule beneath it and 8px before its first row; 13px between a card's header and its first section; more room between sections (22px between a card's parts, in every layout, 18px between the sections of one breakdown); rows within a section 6px apart.\n- **Metrics in one card:** stacked metrics, such as Safety's KRIs, are divided by a 1px rule in the darker grey with 16px above the next; metrics side by side are set apart by 40px of space, with no rule; when a narrow card stacks a Side by side panel's metrics, they're parted as stacked metrics.\n- **Contrast:** every text in the table and the cards at least 4.5:1 against its composited background, in both themes, with the Admin options on or off and with a heatmap; the lines between groups at least 3:1 against every surface they touch, heatmap shading aside.\n\n**Out:**\n- Changing any value, label, column, or the cards' order or height rules (#21, #48).\n- Theme choices beyond light and dark (#46).",
+      "scopeSection": "**In:**\n- **Portfolio headings:** the column headings and band headings sit on the header colour (#46; by default a deep teal, #0f6b62, in the light theme and a bright teal, #67c1b8, in the dark), in the text that reads on it, semibold. The column headings beneath the bands are centred over their columns; the Study and Status headings keep their place, and the values stay right-aligned.\n- **Lines between groups:** 2px: in a darker grey on study rows (light #6f7d77, dark #7c8da1), and on the headings and the total and group rows a strong mix of their text colour, so each keeps 3:1 against what it touches.\n- **Figures, in every Cell display:** the leading figure is bold and a percentage or secondary rate is regular weight in a quieter ink (light #5f6a65, dark #9aa6b3). Detailed: a metric's value bold, its percentage quieter. Custom: the counts bold, or the rate when it stands alone; a rate with counts quieter. Compact: each tile's rate bold. On the three darker heatmap steps (#23), quieter text takes the full ink.\n- **Total row:** the row colour (#46; by default a slate, light #cdd7df, dark #39505f), in the text that reads on it, bold, with a 2px accent rule beneath it.\n- **Group rows** (Group rows by, #22): the row colour, in the text that reads on it, bold, with a 2px rule above each. A group's studies keep the table's background.\n- **Admin options (#46), both Off by default, carried in the address like the other Admin settings:**\n  - **Group tint:** every other metric group's headings a shade further from their text, and its cells a faint wash of the row colour; the cells Row stripes also tints take a stronger wash of it over the stripe, a shade further from the card than either alone, except where the row colour can't take the stripe further (such as white in the light theme or black in the dark), when those cells keep the stripe's colour. Each wash is only as strong as the theme's inks and the lines between groups still read on.\n  - **Row stripes:** every other study row within a group carries a faint tint, starting again after each group row.\n- **Study card headers:** the header colour, in the text that reads on it; the card's title 16px bold; the value 20px with n / N close beneath it, and 7px above and below, so every header, with a value or without, is shorter.\n- **A card holding several metrics (#52):** its title is a small capitalised eyebrow at the top of its header (#46's Eyebrow). The heads of its first metrics, one in a stacked card or the first row of a Side by side card, each over its column and parted by a rule, join the header beneath the eyebrow, each name 16px bold and its value 20px; when a narrow card stacks a Side by side panel's metrics, only the first joins. Each later metric's head is a block of the header colour in the text that reads on it, its name 15px bold, so it outranks the section titles beneath it, and its first section starts 20px below the head. Metric heads side by side in one card take the taller one's height, so what follows them starts level.\n- **Sections in a card:** each section's title in full ink and bold, with a 1px rule beneath it and 8px before its first row; 13px between a card's header and its first section; more room between sections (22px between a card's parts, in every layout, 18px between the sections of one breakdown); rows within a section 6px apart.\n- **Metrics in one card:** stacked metrics, such as Safety's KRIs, are divided by a 1px rule in the darker grey with 16px above the next; metrics side by side are set apart by 40px of space, with no rule; when a narrow card stacks a Side by side panel's metrics, they're parted as stacked metrics.\n- **Contrast:** every text in the table and the cards at least 4.5:1 against its composited background, in both themes, with the Admin options on or off and with a heatmap; the lines between groups at least 3:1 against every surface they touch, heatmap shading aside.\n\n**Out:**\n- Changing any value, label, column, or the cards' order or height rules (#21, #48).\n- Theme choices beyond light and dark (#46).",
       "criteria": [
         {
           "id": "58.01",
-          "text": "In both themes, the portfolio's column and band headings sit on the header colour in the text that reads on it, semibold; lines between groups are 2px, in the darker grey on study rows; in Detailed each metric's value is bold and its percentage regular in the quieter ink, in Custom the counts, or a rate standing alone, bold and a rate with counts regular in the quieter ink, and in Compact each tile's rate bold; the total row is in the row colour, bold, with a 2px accent rule beneath; and, grouped, each group row is in the row colour, bold, with a 2px rule above it, while its studies keep the table's background (test).",
-          "sha256": "252d8e2508d02c6cbf49c1522cb52a6a1889f6c66b5c3b9fed19bb0781d2af70",
+          "text": "In both themes, the portfolio's column and band headings sit on the header colour in the text that reads on it, semibold, and the column headings beneath the bands are centred over their columns; lines between groups are 2px, in the darker grey on study rows; in Detailed each metric's value is bold and its percentage regular in the quieter ink, in Custom the counts, or a rate standing alone, bold and a rate with counts regular in the quieter ink, and in Compact each tile's rate bold; the total row is in the row colour, bold, with a 2px accent rule beneath; and, grouped, each group row is in the row colour, bold, with a 2px rule above it, while its studies keep the table's background (test).",
+          "sha256": "d3d0c5b0b485988ddea7c33cf6d400367a030acb220ec8c8829eb9a1a91884f7",
           "kind": "e2e",
           "reviewed": true
         },
@@ -1537,8 +1544,8 @@
         },
         {
           "id": "58.03",
-          "text": "In both themes, each study card's header is in the header colour with its title 16px bold; in a card holding several metrics, each metric's name is 15px bold, its first section starts 20px below its head, and metric heads side by side are one height; each section title is in full ink and bold, with a rule beneath it and 8px before its first row; there are 13px between a card's header and its first section; stacked metrics are divided by a 1px rule, and side-by-side metrics by 40px of space without one, or, when a narrow card stacks them, by the 1px rule (test).",
-          "sha256": "fb542145875dc0aae63a2da21d4a28f27b88763361f6ddc9058e8c2294fd975c",
+          "text": "In both themes, each study card's header is in the header colour with its title 16px bold; in a card holding several metrics, the title is a small capitalised eyebrow, the heads of its first metrics join the header with their names 16px bold, and each later metric's head is a block of the header colour with its name 15px bold and its first section 20px below it; metric heads side by side are one height; each section title is in full ink and bold, with a rule beneath it and 8px before its first row; there are 13px between a card's header and its first section; stacked metrics are divided by a 1px rule, and side-by-side metrics by 40px of space without one, or, when a narrow card stacks them, by the 1px rule, only the first metric's head then joining the header (test).",
+          "sha256": "0f69bd7216ad4a51e405ec2d02d51a83c02b2861a590a5312b8ca2f9c44fc61a",
           "kind": "e2e",
           "reviewed": true
         },

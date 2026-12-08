@@ -1,5 +1,5 @@
 state: drill-in-scatter-plot (reports)
-dom: sha256 e1fc506402f7a26c74130b7c15bc2b70c2c5b503e2440c33722186a912ccf9b3 (66769 characters)
+dom: sha256 869a976f54bc506ca4d789276c23afac75203e359da6214ed89b0c6ca110f5e9 (67105 characters)
 tooltip: none
 drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
   type undefined; labels: 

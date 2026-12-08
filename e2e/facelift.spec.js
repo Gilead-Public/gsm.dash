@@ -62,7 +62,7 @@ const styles = (page, selector) =>
     }),
   );
 
-test('58.01: in both themes the portfolio\'s headings sit on the header colour in the text that reads on it, semibold, groups are parted by 2px lines, values are bold and percentages quieter, the total row is tinted, bold and ruled, and group rows are grey, bold and ruled above, their studies untinted (#58)', async ({ app, page }) => {
+test('58.01: in both themes the portfolio\'s headings sit on the header colour in the text that reads on it, semibold, the column headings centred, groups are parted by 2px lines, values are bold and percentages quieter, the total row is tinted, bold and ruled, and group rows are grey, bold and ruled above, their studies untinted (#58)', async ({ app, page }) => {
   for (const [theme, c] of Object.entries(THEMES)) {
     for (const grouped of [false, true]) {
       await page.goto('about:blank');
@@ -70,6 +70,20 @@ test('58.01: in both themes the portfolio\'s headings sit on the header colour i
       const what = `${theme}, ${grouped ? 'grouped' : 'ungrouped'}`;
       const heads = await styles(page, `${TABLE} thead th`);
       expect(heads.filter((h) => !near(h.bg, c.hdr) || h.ink !== rgb(c.onHdr) || h.weight < 600).map((h) => h.cls), `${what}: headings`).toEqual([]);
+      const offCentre = await page.locator(`${TABLE} thead tr.cols th`).evaluateAll((ths) =>
+        ths.flatMap((th) => {
+          const s = getComputedStyle(th);
+          const box = th.getBoundingClientRect();
+          const mid = (box.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft) + box.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight)) / 2;
+          const label = document.createRange();
+          label.setStartBefore(/** @type {Node} */ (th.firstChild));
+          label.setEndAfter(th.querySelector('.si') ?? /** @type {Node} */ (th.firstChild));
+          const r = label.getBoundingClientRect();
+          return Math.abs((r.left + r.right) / 2 - mid) > 1 ? [`${th.textContent}: ${((r.left + r.right) / 2 - mid).toFixed(1)}px`] : [];
+        }),
+      );
+      expect(await page.locator(`${TABLE} thead tr.cols th`).count(), `${what}: column headings`).toBeGreaterThan(5);
+      expect(offCentre, `${what}: the column headings beneath the bands centred over their columns`).toEqual([]);
       const lines = await styles(page, `${TABLE} td.gs, ${TABLE} th.gs`);
       expect(lines.length, `${what}: lines between groups`).toBeGreaterThan(10);
       expect(lines.filter((l) => l.left[0] !== 2 || (l.row.includes('study') && l.left[1] !== rgb(c.rule))).length, `${what}: 2px lines between groups, the darker grey's on study rows`).toBe(0);
@@ -168,22 +182,35 @@ test('58.02: Group tint and Row stripes are off by default; Group tint tints eve
   expect(await attrs(), 'Reset').toEqual(['off', 'off']);
 });
 
-test('58.03: in both themes each study card\'s header is tinted with a 16px bold title; a metric\'s name in a card of several is 15px bold, its first section 20px below, and side-by-side metric heads one height; section titles are full ink, bold and ruled, 8px above their rows; a card\'s first section is 13px below its header; stacked metrics are parted by a 1px rule and side-by-side ones by 40px of space (#58)', async ({ app, page }) => {
+test('58.03: in both themes each study card\'s header is in the header colour with a 16px bold title, a combined card\'s title an eyebrow above its first metrics\' heads, which join the header, and its later metrics\' heads blocks of the header colour with 15px bold names and their first section 20px below; side-by-side metric heads one height; section titles full ink, bold and ruled, 8px above their rows; a card\'s first section 13px below its header; stacked metrics parted by a 1px rule and side-by-side ones by 40px of space, a narrow card joining only its first metric\'s head to its header (#58)', async ({ app, page }) => {
   for (const [theme, c] of Object.entries(THEMES)) {
     await page.goto('about:blank');
     await app.openStudy(study, undefined, `#theme=${theme}`);
     const seen = await page.locator('.tiles.cards').evaluate((grid) => {
       const gap = (/** @type {Element} */ a, /** @type {Element | null | undefined} */ b) => (b ? Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) : null);
       const cards = [...grid.querySelectorAll(':scope > .card')];
-      const heads = cards.map((card) => card.querySelector(':scope > .tile-head'));
-      const blocks = [...grid.querySelectorAll('.panel-block')];
+      // A metric head joins its card's header when it starts where the header ends.
+      const joined = (/** @type {Element} */ card) => {
+        const bottom = /** @type {Element} */ (card.querySelector(':scope > .tile-head')).getBoundingClientRect().bottom;
+        return [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - bottom) <= 1);
+      };
+      const leads = cards.flatMap(joined);
+      const blocks = [...grid.querySelectorAll('.panel-block')].filter((b) => !leads.includes(/** @type {Element} */ (b.querySelector(':scope > .part-head'))));
       const titles = [...grid.querySelectorAll('.sec-head')];
       const wide = [...grid.querySelectorAll('.panel.wide.category > .panel-parts')].filter((p) => getComputedStyle(p).display === 'grid');
       const stacked = [...grid.querySelectorAll('.panel:not(.wide) > .panel-parts > .panel-block + .panel-block')];
       const partGaps = [...grid.querySelectorAll('.panel > .tile-body.panel-parts')].map((p) => getComputedStyle(p).rowGap);
       return {
-        heads: heads.map((h) => { const s = getComputedStyle(/** @type {Element} */ (h)); const n = getComputedStyle(/** @type {Element} */ (h?.querySelector('.name'))); return [s.backgroundColor, parseFloat(n.fontSize), Number(n.fontWeight)]; }),
-        bodyGaps: cards.map((card) => gap(/** @type {Element} */ (card.querySelector(':scope > .tile-head')), card.querySelector(':scope > .tile-body'))),
+        heads: cards.flatMap((card) => {
+          const head = /** @type {Element} */ (card.querySelector(':scope > .tile-head'));
+          const titles = card.classList.contains('category') ? joined(card) : [head];
+          return titles.map((t) => { const n = getComputedStyle(/** @type {Element} */ (t.querySelector('.name'))); return [getComputedStyle(head).backgroundColor, getComputedStyle(t).backgroundColor, parseFloat(n.fontSize), Number(n.fontWeight)]; });
+        }),
+        brows: cards.filter((card) => card.classList.contains('category')).map((card) => [getComputedStyle(/** @type {Element} */ (card.querySelector(':scope > .tile-head .name'))).textTransform, (card.classList.contains('wide') ? 2 : 1) === joined(card).length]),
+        bodyGaps: cards.map((card) => {
+          const lead = joined(card)[0];
+          return lead ? gap(lead, lead.nextElementSibling) : gap(/** @type {Element} */ (card.querySelector(':scope > .tile-head')), card.querySelector(':scope > .tile-body'));
+        }),
         names: blocks.map((b) => { const n = getComputedStyle(/** @type {Element} */ (b.querySelector(':scope > .part-head .name'))); return [parseFloat(n.fontSize), Number(n.fontWeight)]; }),
         below: blocks.map((b) => gap(/** @type {Element} */ (b.querySelector(':scope > .part-head')), b.querySelector(':scope > .part-head')?.nextElementSibling)),
         titles: titles.map((t) => { const s = getComputedStyle(t); const h = getComputedStyle(/** @type {Element} */ (t.querySelector('.sub-h'))); return [h.color, Number(h.fontWeight), parseFloat(s.borderBottomWidth), gap(t, t.nextElementSibling)]; }),
@@ -197,10 +224,11 @@ test('58.03: in both themes each study card\'s header is tinted with a 16px bold
         }),
       };
     });
-    expect(seen.heads.every(([bg, size, weight]) => near(String(bg), c.hdr) && size === 16 && Number(weight) >= 700), `${theme}: card headers`).toBe(true);
+    expect(seen.heads.length > 8 && seen.heads.every(([bg, own, size, weight]) => near(String(bg), c.hdr) && near(String(own), c.hdr) && size === 16 && Number(weight) >= 700), `${theme}: card headers, a combined card's first metrics' heads included`).toBe(true);
+    expect(seen.brows.length > 1 && seen.brows.every(([caps, all]) => caps === 'uppercase' && all), `${theme}: a combined card's title an eyebrow, its first metrics' heads, one or a row, joining the header`).toBe(true);
     expect(seen.bodyGaps.every((g) => g === 13), `${theme}: 13px from a card's header to its first section`).toBe(true);
-    expect(seen.names.length > 3 && seen.names.every(([size, weight]) => size === 15 && weight >= 700), `${theme}: metric names in cards of several`).toBe(true);
-    expect(seen.below.every((g) => g === 20), `${theme}: a metric's first section 20px below its head`).toBe(true);
+    expect(seen.names.length > 3 && seen.names.every(([size, weight]) => size === 15 && weight >= 700), `${theme}: later metric names in cards of several`).toBe(true);
+    expect(seen.below.every((g) => g === 20), `${theme}: a later metric's first section 20px below its head`).toBe(true);
     expect(seen.titles.length > 5 && seen.titles.every(([ink, weight, rule, gap]) => ink === rgb(c.ink) && Number(weight) >= 700 && rule === 1 && Number(gap) >= 8), `${theme}: section titles`).toBe(true);
     expect(seen.partGaps.length > 5 && seen.partGaps.every((g) => g === '22px'), `${theme}: 22px between a card's parts, Side by side panels included`).toBe(true);
     expect(seen.stacked.length > 0 && seen.stacked.every(([w, color]) => w === 1 && color === rgb(c.rule)), `${theme}: stacked metrics parted by a 1px rule`).toBe(true);
@@ -215,6 +243,13 @@ test('58.03: in both themes each study card\'s header is tinted with a 16px bold
       }),
     );
     expect(narrow.length > 0 && narrow.every(([w, color, gap, pad]) => w === 1 && color === rgb(c.rule) && gap === 28 && pad === 16), `${theme}, one per row: a Side by side panel's metrics parted as stacked`).toBe(true);
+    const narrowJoined = await page.locator('.tiles.cards').evaluate((grid) =>
+      [...grid.querySelectorAll(':scope > .panel.wide.category')].map((card) => {
+        const bottom = /** @type {Element} */ (card.querySelector(':scope > .tile-head')).getBoundingClientRect().bottom;
+        return [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].map((h) => Math.abs(h.getBoundingClientRect().top - bottom) <= 1);
+      }),
+    );
+    expect(narrowJoined.length > 0 && narrowJoined.every(([first, ...rest]) => first && rest.every((r) => !r)), `${theme}, one per row: only a Side by side panel's first metric's head joins its header`).toBe(true);
     await page.setViewportSize({ width: 1280, height: 720 });
   }
 });

@@ -27,14 +27,15 @@ export const ADMIN_SETTINGS = [
   ['deaths', 'auto', LAYOUTS],
   ['optional', 'shown', [['shown', 'Shown'], ['hidden', 'Hidden']]],
   ['eligibility', 'auto', LAYOUTS],
-  ['heads', 'current', [['current', 'Current'], ['metric', 'Metrics lead'], ['panel', 'Panel leads']]],
+  ['eyebrow', 'band', [['band', 'In the band'], ['above', 'Above the card']]],
+  ['eyebrows', 'combined', [['combined', 'Combined cards'], ['every', 'Every card']]],
 ];
 
 /** Admin parameters no longer read (#46): neither a setting nor part of the portfolio's view. */
-export const RETIRED_ADMIN_KEYS = ['deathparts'];
+export const RETIRED_ADMIN_KEYS = ['deathparts', 'heads'];
 
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', header: 'Header', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', units: 'Column units', labels: 'Metric labels', grouptint: 'Group tint', stripes: 'Row stripes', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility', heads: 'Heading levels' };
+export const ADMIN_LABELS = { theme: 'Theme', header: 'Header', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', legend: 'Heatmap legend', units: 'Column units', labels: 'Metric labels', grouptint: 'Group tint', stripes: 'Row stripes', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility', eyebrow: 'Eyebrow', eyebrows: 'Eyebrow on' };
 
 /** Whether the panels mark any breakdown hidden (#52). @param {PanelSpec[] | null | undefined} panels */
 const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m) => (m.widgets ?? []).some((w) => w.type === 'distribution' && w.hidden)));
@@ -50,7 +51,7 @@ const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m
 export function shownSettings(panels) {
   return ADMIN_SETTINGS.flatMap(([key, fallback, choices]) => {
     if (key === 'optional') return hidesBreakdowns(panels) ? [[key, fallback, choices]] : [];
-    if (key === 'heads') return panels?.length ? [[key, fallback, choices]] : [];
+    if (key === 'eyebrow' || key === 'eyebrows') return panels?.length ? [[key, fallback, choices]] : [];
     if (!Object.hasOwn(ADMIN_LAYOUTS, key)) return [[key, fallback, choices]];
     const panel = panels?.find((p) => p.id === ADMIN_LAYOUTS[key]);
     if (!panel) return [];
@@ -97,7 +98,7 @@ export function applyAdmin(admin) {
   else root.dataset.theme = admin.theme;
   if (admin.header === 'word') delete root.dataset.header;
   else root.dataset.header = admin.header;
-  if (admin.heads === 'current') delete root.dataset.heads;
-  else root.dataset.heads = admin.heads;
+  if (admin.eyebrow === 'above') root.dataset.eyebrow = 'above';
+  else delete root.dataset.eyebrow;
   root.style.setProperty('--per-row', admin.perrow);
 }

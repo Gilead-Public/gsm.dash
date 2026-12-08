@@ -127,6 +127,8 @@ function section(s, { config }) {
     count: c.Count,
     percent: display === 'percent' ? ratio(c.Count, s.Total) : null,
     colour: kind === 'category' && isStatus ? (entryFor(colours, key) ?? NEUTRAL_COLOUR) : null,
+    // Whether the colour is the fallback, which a reader's bar pick replaces (#46), not one the configuration sets.
+    fallback: kind === 'category' && isStatus && entryFor(colours, key) == null,
   });
 
   const bars = shown.map((c) => bar(c, entryFor(sc.labels, c.Category) ?? c.Category, 'category'));

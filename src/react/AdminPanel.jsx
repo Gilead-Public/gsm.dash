@@ -1,18 +1,22 @@
 // @ts-check
 import { useRef, useState } from 'react';
 import { ADMIN_LABELS, shownSettings } from '../app/admin-settings.js';
-import { applyColours, readColours, writeColours } from '../app/colours.js';
+import { applyColours, NO_COLOURS, readColours, writeColours } from '../app/colours.js';
 import { browserStorage } from '../app/saved-view.js';
 import { useDismiss } from './parts.jsx';
 
+/** @typedef {keyof import('../app/colours.js').Colours} ColourKey */
+
 /**
- * The reader's own header and row colours (#46), each a true colour picker used as picked; until one is picked it shows
- * the theme's own. Kept in the browser, never in a link; Default forgets them.
+ * The reader's own header and row colours and, on a study report, its breakdown bars' (#46), each a true colour picker
+ * used as picked; until one is picked it shows the theme's own. Kept in the browser, never in a link; Default forgets
+ * them.
+ * @param {{ bars: boolean }} props
  */
-function ColourPicks() {
+function ColourPicks({ bars }) {
   const [colours, setColours] = useState(() => readColours(browserStorage()));
-  const shown = (/** @type {'headers' | 'rows'} */ key, /** @type {string} */ prop) => colours[key] ?? getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
-  const unsaved = useRef(/** @type {Set<'headers' | 'rows'>} */ (new Set()));
+  const shown = (/** @type {ColourKey} */ key, /** @type {string} */ prop) => colours[key] ?? getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
+  const unsaved = useRef(/** @type {Set<ColourKey>} */ (new Set()));
   // Another open report may have changed the other colour since this one read them, so each change starts from what's
   // saved now, with this page's picks the browser hasn't kept yet over it.
   const keep = (/** @type {Partial<import('../app/colours.js').Colours>} */ change) => {
@@ -20,7 +24,7 @@ function ColourPicks() {
     const next = { ...readColours(browserStorage()), ...mine, ...change };
     applyColours(next);
     if (writeColours(browserStorage(), next)) unsaved.current.clear();
-    else for (const key of /** @type {Array<'headers' | 'rows'>} */ (Object.keys(change))) unsaved.current.add(key);
+    else for (const key of /** @type {ColourKey[]} */ (Object.keys(change))) unsaved.current.add(key);
     setColours(next);
   };
   return (
@@ -35,7 +39,19 @@ function ColourPicks() {
           <input type="color" data-colour="rows" aria-label="Total and group row colour" value={shown('rows', '--row')} onChange={(e) => keep({ rows: e.target.value })} />
           Total and group rows
         </span>
-        <button type="button" className="linkbtn" data-colour-reset="" disabled={!colours.headers && !colours.rows} onClick={() => keep({ headers: null, rows: null })}>
+        {bars ? (
+          <>
+            <span className="colour-pick">
+              <input type="color" data-colour="numerator" aria-label="Numerator bar colour" value={shown('numerator', '--accent')} onChange={(e) => keep({ numerator: e.target.value })} />
+              Numerator bars
+            </span>
+            <span className="colour-pick">
+              <input type="color" data-colour="denominator" aria-label="Denominator bar colour" value={shown('denominator', '--na')} onChange={(e) => keep({ denominator: e.target.value })} />
+              Denominator bars
+            </span>
+          </>
+        ) : null}
+        <button type="button" className="linkbtn" data-colour-reset="" disabled={!Object.values(colours).some(Boolean)} onClick={() => keep({ ...NO_COLOURS })}>
           Default
         </button>
       </div>
@@ -75,7 +91,7 @@ export function AdminMenu({ admin, onChange, onOpen, panels = null }) {
               ))}
             </div>
           </div>,
-          key === 'theme' ? <ColourPicks key="colours" /> : null,
+          key === 'theme' ? <ColourPicks key="colours" bars={!!panels?.length} /> : null,
         ])}
       </div>
     </div>

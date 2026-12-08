@@ -1,13 +1,15 @@
 // @ts-check
-// A reader's own header and row colours (#46): each used as picked, in both themes, its text black or white, whichever
-// contrasts more with it. They are kept in the browser, never in a link; the page's own colours stand until picked.
+// A reader's own header, row and breakdown bar colours (#46): each used as picked, in both themes; a header's or row's
+// text black or white, whichever contrasts more with it. They are kept in the browser, never in a link; the page's own
+// colours stand until picked.
 
 export const COLOUR_KEY = 'gsm.dash:colours';
 const LIGHT_TEXT = '#ffffff';
 const DARK_TEXT = '#000000';
 
 /** The custom properties a pick sets; the stylesheet gives each theme's defaults. */
-export const COLOUR_VARS = ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', '--hdr-tint-light', '--hdr-tint-dark', '--on-hdr-tint-light', '--on-hdr-tint-dark'];
+const BAR_VARS = ['num', 'den'].flatMap((s) => [`--bar-${s}`, ...['light', 'dark'].flatMap((t) => [`--bar-${s}-1-${t}`, `--bar-${s}-2-${t}`])]);
+export const COLOUR_VARS = ['--hdr', '--on-hdr', '--hdr-shade', '--row', '--on-row', '--row-wash-light', '--row-wash-dark', '--row-shared-light', '--row-shared-dark', ...BAR_VARS];
 
 /** Each theme's card and the inks and group line Group tint's wash must keep: text 4.5:1, the line 3:1 (#58). */
 const THEMES = {
@@ -15,7 +17,12 @@ const THEMES = {
   dark: { panel: '#1b222c', zebra: '#232c37', texts: ['#eef2f6', '#c8d0da', '#9aa6b3'], line: '#7c8da1' },
 };
 
-/** @typedef {{ headers: string | null, rows: string | null }} Colours */
+/**
+ * `numerator` and `denominator` colour a study report's breakdown bars counted from the numerator and shared out of the
+ * denominator.
+ * @typedef {{ headers: string | null, rows: string | null, numerator: string | null, denominator: string | null }} Colours
+ */
+export const NO_COLOURS = Object.freeze({ headers: null, rows: null, numerator: null, denominator: null });
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -76,40 +83,45 @@ export function washesOf(row, theme) {
 }
 
 /**
- * The lighter heading level (#46's Heading levels): a quarter of the header colour on a theme's card, with the text that
- * reads on it.
- * @param {string} hdr
- * @param {keyof typeof THEMES} theme
- */
-export function tintOf(hdr, theme) {
-  const tint = mix(hdr, THEMES[theme].panel, 0.25);
-  return { tint, on: textOn(tint) };
-}
-
-/**
  * @param {string} row
  * @param {keyof typeof THEMES} theme
  */
 export const washOf = (row, theme) => washesOf(row, theme).wash;
 
+/** How far apart a split bar's pick and its two shades are kept: a luminance contrast of at least this. */
+const SHADE_APART = 1.3;
+
 /**
- * The custom properties for a reader's picks: each picked colour, the text that reads on it, and for the headers the
- * colour a shade moves towards, away from their text.
+ * The two shades a Bars layout's split bar takes after a reader's pick, on a theme's card (#46): a lighter one toward the
+ * card and a darker one toward the ink, as the page's own are, or, where the pick leaves no room one way, both the
+ * other way, so the pick and each shade stay apart.
+ * @param {string} pick
+ * @param {keyof typeof THEMES} theme
+ * @returns {[string, string]}
+ */
+export function shadesOf(pick, theme) {
+  const { panel, texts: [ink] } = THEMES[theme];
+  /** @type {string[]} */
+  const out = [];
+  for (const c of [mix(pick, panel, 0.65), mix(pick, ink, 0.55), mix(pick, panel, 0.35), mix(pick, ink, 0.3), mix(pick, panel, 0.1), mix(pick, ink, 0.1)]) {
+    if (out.length < 2 && [pick, ...out].every((o) => contrast(c, o) >= SHADE_APART)) out.push(c);
+  }
+  return [out[0], out[1]];
+}
+
+/**
+ * The custom properties for a reader's picks: each picked colour, the text that reads on a header or row colour, for
+ * the headers the colour a shade moves towards, away from their text, and for a bar pick its split bars' shades.
  * @param {Partial<Colours>} colours
  * @returns {Record<string, string>}
  */
-export function colourVars({ headers, rows }) {
+export function colourVars({ headers, rows, numerator, denominator }) {
   /** @type {Record<string, string>} */
   const out = {};
   if (headers && HEX.test(headers)) {
     out['--hdr'] = headers;
     out['--on-hdr'] = textOn(headers);
     out['--hdr-shade'] = out['--on-hdr'] === LIGHT_TEXT ? '#000000' : '#ffffff';
-    for (const theme of /** @type {const} */ (['light', 'dark'])) {
-      const { tint, on } = tintOf(headers, theme);
-      out[`--hdr-tint-${theme}`] = tint;
-      out[`--on-hdr-tint-${theme}`] = on;
-    }
   }
   if (rows && HEX.test(rows)) {
     out['--row'] = rows;
@@ -118,6 +130,15 @@ export function colourVars({ headers, rows }) {
       const { wash, shared } = washesOf(rows, theme);
       out[`--row-wash-${theme}`] = wash;
       out[`--row-shared-${theme}`] = shared;
+    }
+  }
+  for (const [s, pick] of /** @type {const} */ ([['num', numerator], ['den', denominator]])) {
+    if (!pick || !HEX.test(pick)) continue;
+    out[`--bar-${s}`] = pick;
+    for (const theme of /** @type {const} */ (['light', 'dark'])) {
+      const [one, two] = shadesOf(pick, theme);
+      out[`--bar-${s}-1-${theme}`] = one;
+      out[`--bar-${s}-2-${theme}`] = two;
     }
   }
   return out;
@@ -131,9 +152,9 @@ export function readColours(storage) {
   try {
     const saved = JSON.parse(storage?.getItem(COLOUR_KEY) ?? 'null');
     const valid = (/** @type {unknown} */ v) => (typeof v === 'string' && HEX.test(v) ? v : null);
-    return { headers: valid(saved?.headers), rows: valid(saved?.rows) };
+    return { headers: valid(saved?.headers), rows: valid(saved?.rows), numerator: valid(saved?.numerator), denominator: valid(saved?.denominator) };
   } catch {
-    return { headers: null, rows: null };
+    return { ...NO_COLOURS };
   }
 }
 
@@ -147,7 +168,7 @@ export function readColours(storage) {
 export function writeColours(storage, colours) {
   try {
     if (!storage) return false;
-    if (!colours.headers && !colours.rows) storage.removeItem(COLOUR_KEY);
+    if (!Object.values(colours).some(Boolean)) storage.removeItem(COLOUR_KEY);
     else storage.setItem(COLOUR_KEY, JSON.stringify({ ...colours, vars: colourVars(colours) }));
     return true;
   } catch {
@@ -157,11 +178,14 @@ export function writeColours(storage, colours) {
 }
 
 /**
- * Sets the picks' properties on the page, clearing any it no longer has.
+ * Sets the picks' properties on the page, clearing any it no longer has. A bar pick also marks the page
+ * (`data-bar-num`, `data-bar-den`), so its bars are drawn solid and a split bar's shades are made from it.
  * @param {Colours} colours
  */
 export function applyColours(colours) {
   const root = document.documentElement;
+  const vars = colourVars(colours);
   for (const key of COLOUR_VARS) root.style.removeProperty(key);
-  for (const [key, value] of Object.entries(colourVars(colours))) root.style.setProperty(key, value);
+  for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value);
+  for (const key of ['--bar-num', '--bar-den']) root.toggleAttribute(`data-${key.slice(2)}`, key in vars);
 }

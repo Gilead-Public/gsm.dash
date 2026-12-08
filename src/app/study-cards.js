@@ -114,14 +114,15 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
 export const withoutOptional = (cards) => cards.filter((c) => !c.spec.optional);
 
 /** @typedef {{ key: string, place: string, label: string | null, metric: any, cards: Card[] }} Block */
-/** @typedef {{ id: string, panel: string, title: string, layout: string, wide: boolean, bars: boolean, category: boolean, blocks: Block[] }} Item */
+/** @typedef {{ id: string, panel: string, title: string, panelTitle: string, split: boolean, layout: string, wide: boolean, bars: boolean, category: boolean, blocks: Block[] }} Item */
 
 /**
  * The grid's panels in page order (#10, #32). A panel shows the blocks of its metrics that have a card on the page,
  * and is left out when none has. A panel configured with several metrics keeps each block's heading even when one
  * is left. The Admin panel may override a panel's layout (#46): Bars draws its marked breakdowns
  * as one bar each, and Separate gives every widget a panel of its own. With combining off, each metric of a panel
- * with several gets its own panel. Every item names the configured panel it comes from by its key (`panelKeys`).
+ * with several gets its own panel. Every item names the configured panel it comes from by its key (`panelKeys`), and
+ * carries that panel's title, which a panel split apart (`split`) doesn't show as its own.
  * @param {Card[]} cards
  * @param {PanelSpec[]} panels
  * @param {{ layouts?: Record<string, string | undefined>, combine?: boolean }} [options] `layouts` by panel id.
@@ -133,7 +134,7 @@ export function arrangePanels(cards, panels, { layouts = {}, combine = true } = 
   const keys = panelKeys(panels);
   for (const [pi, p] of panels.entries()) {
     const panel = keys[pi];
-    const alone = (/** @type {string} */ id, /** @type {string} */ title, /** @type {Block} */ block) => items.push({ id, panel, title, layout: 'stacked', wide: false, bars: false, category: false, blocks: [{ ...block, label: null }] });
+    const alone = (/** @type {string} */ id, /** @type {string} */ title, /** @type {Block} */ block) => items.push({ id, panel, title, panelTitle: p.title, split: true, layout: 'stacked', wide: false, bars: false, category: false, blocks: [{ ...block, label: null }] });
     /** @type {Block[]} */
     const blocks = p.metrics
       .map((m, mi) => {
@@ -145,7 +146,7 @@ export function arrangePanels(cards, panels, { layouts = {}, combine = true } = 
     const layout = (Object.hasOwn(layouts, p.id) ? layouts[p.id] : undefined) ?? p.layout ?? 'stacked';
     if (layout === 'separate') for (const b of blocks) for (const c of b.cards) alone(c.spec.id, c.title, { ...b, cards: [c] });
     else if (!combine && p.metrics.length > 1) for (const b of blocks) alone(`${p.id}:${b.key}`, b.metric?.Metric ?? b.label ?? b.key, b);
-    else items.push({ id: p.id, panel, title: p.title, layout, wide: layout === 'wide', bars: layout === 'bars', category: p.metrics.length > 1, blocks });
+    else items.push({ id: p.id, panel, title: p.title, panelTitle: p.title, split: false, layout, wide: layout === 'wide', bars: layout === 'bars', category: p.metrics.length > 1, blocks });
   }
   return items;
 }

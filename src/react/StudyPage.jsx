@@ -43,20 +43,49 @@ function fitCards(grid, state) {
     grid.style.removeProperty('--card-min');
   }
   const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll(':scope > .card')]);
-  // A head's need comes from its title and value, not from the height it was given, so heads can shrink.
+  // A head's need comes from what it holds, an eyebrow above a title included, not from the height it was given, so
+  // heads can shrink. An eyebrow set above the card is out of the flow and not counted.
+  const inFlow = (/** @type {Element} */ e) => getComputedStyle(e).position !== 'absolute';
   const needOf = (/** @type {Element} */ h) => {
     const s = getComputedStyle(h);
-    const content = Math.max(0, ...[...h.children].map((k) => k.getBoundingClientRect().height));
+    const rects = [...h.children].filter(inFlow).map((k) => k.getBoundingClientRect());
+    const content = rects.length ? Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.top)) : 0;
     return content + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
   };
-  const head = Math.max(0, ...cards.flatMap((c) => [...c.querySelectorAll(':scope > .tile-head')].map(needOf)));
-  if (head) grid.style.setProperty('--head-min', `${Math.ceil(head)}px`);
-  else grid.style.removeProperty('--head-min');
-  // Metric heads side by side in one card take the taller's height, so what follows them starts level (#58).
-  for (const c of cards) {
-    const parts = c.querySelector(':scope > .tile-body.panel-parts');
+  // A combined card's header is its eyebrow and the heads of its first metrics, which the stylesheet marks (#58).
+  const fits = cards.map((c) => {
+    const title = c.querySelector(':scope > .tile-head');
     const heads = [...c.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')];
-    if (parts && heads.length > 1 && getComputedStyle(parts).display === 'grid') c.style.setProperty('--part-head-min', `${Math.ceil(Math.max(...heads.map(needOf)))}px`);
+    const leads = heads.filter((h) => getComputedStyle(h).getPropertyValue('--lead').trim() === '1');
+    return { c, heads, leads, title: title && inFlow(title) ? needOf(title) : 0, lead: Math.max(0, ...leads.map(needOf)) };
+  });
+  // An eyebrow above its card (#46) is out of the flow too: each row of cards makes room above itself for its tallest,
+  // as its cards' top margin. A row is the cards whose boxes start at one top, their margins aside.
+  /** @type {Map<number, { cards: HTMLElement[], room: number }>} */
+  const rows = new Map();
+  for (const c of cards) {
+    const brows = [...c.querySelectorAll(':scope > .tile-head, :scope > .tile-head > .eyebrow')].filter((e) => !inFlow(e));
+    const room = Math.max(0, ...brows.map((e) => e.getBoundingClientRect().height + parseFloat(getComputedStyle(e).marginBottom)));
+    const top = Math.round(c.offsetTop - (parseFloat(getComputedStyle(c).marginTop) || 0));
+    const row = rows.get(top) ?? { cards: [], room: 0 };
+    rows.set(top, { cards: [...row.cards, c], room: Math.max(row.room, room) });
+  }
+  for (const { cards: row, room } of rows.values()) {
+    for (const c of row) {
+      if (room) c.style.setProperty('--brow-room', `${Math.ceil(room)}px`);
+      else c.style.removeProperty('--brow-room');
+    }
+  }
+  const head = Math.ceil(Math.max(0, ...fits.map((f) => f.title + f.lead)));
+  if (head) grid.style.setProperty('--head-min', `${head}px`);
+  else grid.style.removeProperty('--head-min');
+  for (const { c, heads, leads, title } of fits) {
+    if (leads.length) c.style.setProperty('--lead-min', `${Math.max(0, head - title)}px`);
+    else c.style.removeProperty('--lead-min');
+    // The other metric heads side by side in one card take the taller's height, so what follows them starts level.
+    const parts = c.querySelector(':scope > .tile-body.panel-parts');
+    const rest = heads.filter((h) => !leads.includes(h));
+    if (parts && rest.length > 1 && getComputedStyle(parts).display === 'grid') c.style.setProperty('--part-head-min', `${Math.ceil(Math.max(...rest.map(needOf)))}px`);
     else c.style.removeProperty('--part-head-min');
   }
   let need = 0;
@@ -107,12 +136,14 @@ function ConfigNotice({ problems }) {
 }
 
 /**
- * @param {{ store: any, studyId: string, back: string | null, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean, arrangement?: import('../app/card-arrangement.js').Arrangement | null }} props `back` is the portfolio's address, with the
+ * @param {{ store: any, studyId: string, back: string | null, combine?: boolean, charts?: boolean, layouts?: Record<string, string>, optional?: boolean, eyebrow?: string, eyebrows?: boolean, arrangement?: import('../app/card-arrangement.js').Arrangement | null, controls?: import('react').ReactNode }} props `back` is the portfolio's address, with the
  *   view it was left in, or null when no portfolio report sits beside the study's (#54); `combine` keeps a panel's
  *   metrics together (#32); `layouts` holds the Admin panel's layout overrides by setting (#46); `arrangement` is the
- *   reader's order of the panels and the ones hidden (#59), which leave no card under Show more.
+ *   reader's order of the panels and the ones hidden (#59), which leave no card under Show more. `eyebrow` is where the
+ *   eyebrows sit, which changes the headers' heights, and `eyebrows` gives every single-metric card one too (#46).
+ *   `controls` are the report's buttons, which sit in the study bar (#48, #24).
  */
-export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false, arrangement = null }) {
+export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false, eyebrow = 'band', eyebrows = false, arrangement = null, controls = null }) {
   const version = useStore(store);
   const root = useRef(/** @type {HTMLDivElement | null} */ (null));
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -124,6 +155,35 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
     if (root.current) attachHoverTooltip(root.current);
   }, []);
 
+  // The study bar's popovers fit the window beneath it, wherever it is before it sticks (#48): the stylesheet caps them
+  // from the bar's foot, kept here as the page scrolls, the window changes, or the bar or the logo header above it
+  // changes size.
+  useEffect(() => {
+    const bar = /** @type {HTMLElement | null | undefined} */ (root.current?.querySelector('.study-bar'));
+    if (!bar) return;
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      bar.style.setProperty('--pop-top', `${Math.ceil(bar.getBoundingClientRect().bottom)}px`);
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    const watch = new ResizeObserver(queue);
+    watch.observe(bar);
+    const header = document.querySelector('header.app');
+    if (header) watch.observe(header);
+    return () => {
+      removeEventListener('scroll', queue);
+      removeEventListener('resize', queue);
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   const study = store.studies.find((/** @type {any} */ s) => s.StudyID === studyId);
   /** @type {string[]} */
   const dates = study?.snapshots ?? [];
@@ -131,7 +191,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   const found = asOf ? dates.lastIndexOf(asOf) : dates.length - 1;
   const visit = found < 0 ? dates.length - 1 : found;
   // A move changes no card's size, so only the hidden panels are part of the state (#59).
-  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}|${arrangement?.hidden.join(',')}|${arrangement?.fill}`;
+  fitState.current = `${studyId}|${visit}|${expanded}|${combine}|${charts}|${optional}|${Object.keys(ADMIN_LAYOUTS).map((k) => layouts[k]).join('|')}|${eyebrow}|${eyebrows}|${arrangement?.hidden.join(',')}|${arrangement?.fill}`;
   committing.current = true;
   // Built once per store change, so a reader's arrangement reorders the same cards and their widgets keep their draws.
   const configured = useMemo(
@@ -174,32 +234,36 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
     combine,
   });
   const items = arrangement ? inPanelOrder(arranged, arrangement.order) : arranged;
-  const shared = { store, studyId, version, charts };
+  const shared = { store, studyId, version, charts, eyebrows };
   const params = PARAMS.filter((p) => study.params[p] != null);
 
   return (
     <div className="study-page" data-study={studyId} ref={root}>
-      {back && (
-        <a href={back} className="back">
-          ← Portfolio
-        </a>
-      )}
-      <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId, panels, breakdowns })} />
-      <div className="dd-head">
-        <span className="study mono">{study.StudyID}</span>
-        {study.params.nickname ? <span className="study nick">{study.params.nickname}</span> : null}
-        <span className="meta">
-          {params.map((p, i) => (
-            <Fragment key={p}>
-              {i ? ' · ' : ''}
-              <span>{study.params[p]}</span>
-            </Fragment>
-          ))}
-        </span>
-        <span className="meta snapshot">
-          Latest snapshot: <b>{date ?? '—'}</b>
-        </span>
+      {/* The study bar (#48): the way back, the study and the report's buttons, kept at the top as the cards scroll. */}
+      <div className="study-bar">
+        {back && (
+          <a href={back} className="back">
+            ← Portfolio
+          </a>
+        )}
+        <div className="dd-head">
+          <span className="study mono">{study.StudyID}</span>
+          {study.params.nickname ? <span className="study nick">{study.params.nickname}</span> : null}
+          <span className="meta">
+            {params.map((p, i) => (
+              <Fragment key={p}>
+                {i ? ' · ' : ''}
+                <span>{study.params[p]}</span>
+              </Fragment>
+            ))}
+          </span>
+          <span className="meta snapshot">
+            Latest snapshot: <b>{date ?? '—'}</b>
+          </span>
+        </div>
+        <div id="header-controls">{controls}</div>
       </div>
+      <ConfigNotice problems={configProblems([...store.metrics, ...store.inactiveMetrics], { reportBase: store.reportBase, studyId, panels, breakdowns })} />
       <div className="tiles cards" ref={grid} data-fill={arrangement?.fill === false ? undefined : ''}>
         {items.map((item, i) => {
           const opened = charts ? item.blocks.flatMap((b) => b.cards).find((card) => card.kri && detail.metricId != null && detail.metricId === card.metric?.MetricID) : undefined;
@@ -318,14 +382,19 @@ function ChartsToggle({ metric, open, store, label = 'Charts' }) {
 /**
  * One panel (#10, #32): its header; a block per metric, each widget a part; and one footer with the parts' notes, each
  * metric's detailed-report link and, with Charts on, its Charts toggle. With one metric, the header carries its value
- * and n / N; with several, each block's heading does. A part that can't draw shows its title above its message.
- * @param {{ item: import('../app/study-cards.js').Item, opened: any, store: any, studyId: string, version: number, charts?: boolean }} props
+ * and n / N; with several, each block's heading does, the panel's title is the header's eyebrow, and the stylesheet
+ * joins the first metrics' heads to the header (#58). With `eyebrows`, a one-metric card's eyebrow is its configured
+ * panel's title, over its metric's name, or its own title when the panel is split apart, unless the two are the same
+ * (#46). A part that can't draw shows its title above its message.
+ * @param {{ item: import('../app/study-cards.js').Item, opened: any, store: any, studyId: string, version: number, charts?: boolean, eyebrows?: boolean }} props
  */
-function Panel({ item, opened, store, studyId, version, charts = false }) {
+function Panel({ item, opened, store, studyId, version, charts = false, eyebrows = false }) {
   const [parts, setParts] = useState(/** @type {Record<string, { notes: string, state: string }>} */ ({}));
   const { blocks } = item;
   const cards = blocks.flatMap((b) => b.cards);
   const single = item.category ? null : blocks[0];
+  const named = item.split ? item.title : single?.metric?.Metric ?? single?.label;
+  const brow = eyebrows && !!named && !!item.panelTitle && named.trim().toLowerCase() !== item.panelTitle.trim().toLowerCase();
   const notes = [...new Set(Object.values(parts).flatMap((p) => (p.notes ? p.notes.split('\n') : [])))];
   const drawn = (/** @type {import('../app/study-cards.js').Block} */ b) => b.metric && b.cards.some((c) => c.def);
   const links = blocks.flatMap((b) => {
@@ -368,8 +437,9 @@ function Panel({ item, opened, store, studyId, version, charts = false }) {
       data-metric-id={single?.metric?.MetricID}
     >
       <div className="tile-head">
+        {brow ? <span className="eyebrow">{item.panelTitle}</span> : null}
         <span className="name" data-tip={single?.metric ? metricTip(single.metric) : undefined}>
-          {item.title}
+          {brow ? named : item.title}
         </span>
         {single && drawn(single) ? <CardValue metric={single.metric} store={store} studyId={studyId} /> : null}
       </div>
