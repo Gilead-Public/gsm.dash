@@ -472,7 +472,7 @@ test('46.15: Every card names each one-metric card\'s configured panel in its ey
   } }, `${SEPARATE}&eyebrows=every`);
   await page.locator('#app > .study-page .cards > *').first().waitFor();
   const own = await page.locator('.tiles.cards').evaluate((g) => [...g.querySelectorAll(':scope > .card[data-entry="eligibility"]')].map((c) => [c.querySelector(':scope > .tile-head > .eyebrow')?.textContent ?? null, c.querySelector(':scope > .tile-head > .name')?.textContent]));
-  expect(own, 'Separate: a widget titled as its panel').toEqual([['Criteria', 'Eligibility Status'], [null, 'Criteria']]);
+  expect(own, 'Separate: a widget titled as its panel').toEqual([['Criteria', 'Eligibility Status'], ['Criteria', 'Ineligibility Over Time'], [null, 'Criteria']]);
 
   const LONG = 'Safety: adverse events, serious adverse events and grade 3 or higher laboratory abnormalities, by reporting rate';
   const UNBROKEN = 'PrematureDeathsWithinThirtyAndNinetyDaysOfEnrolmentWithEligibilityAndRelatednessToTreatment';
