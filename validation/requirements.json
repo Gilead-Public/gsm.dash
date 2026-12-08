@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "6d82a929e30f51e4b0b2867a85f7c0271e1bb9e1c9396e705fd3e5dd5074914a",
+  "hash": "4ddcb0fc8bdd0967cee407c604a6b9ac87bb2183117a9a3832221602dff00fc0",
   "issues": [
     {
       "number": 8,
@@ -839,42 +839,42 @@
           "text": "In Detailed, Custom and Compact, ungrouped and with a group open, every study-row cell and tile of a metric with a `ReportLink` links to that metric's report for the row's study, with `target=\"_blank\"` and `rel=\"noopener\"`. Following one, by click or with Tab and Enter, opens it in a new tab, and the portfolio's tab keeps its address (test).",
           "sha256": "507820a0657e163e22635db8ae2ab0350a1e9d3fedd4436ac0002bd47a8fa0ae",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.02",
           "text": "No cell or tile links when its metric has no `ReportLink` or a blank one, or when its link, with `{StudyID}` filled, can't be resolved or uses a scheme other than http, https or file. A Custom cell with no measure chosen doesn't link; with the trend alone it does. Cells and tiles on the Portfolio total and group rows never link (test).",
           "sha256": "67cab75404345d05478490b9ecbf6006aa78694406b669cb38c71d5230ff2ff9",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.03",
           "text": "A reviewer compares linked and unlinked cells and tiles in Detailed and Compact with this issue's Scope and accepts them (visual comparison).",
           "sha256": "6043b518a025699a2eef4a1d6a2182593d8a8001b87f14f13ef410e5210b6598",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.04",
           "text": "A `ReportLink` containing `{StudyID}` gives each study its own address, with the StudyID URL-encoded, in the portfolio's cells and tiles. A `ReportLink` without it gives every study the same address (test).",
           "sha256": "80c9965a9e1fd19ed897ab3e49940405ee9d19db802829449b32a337ecab3acb",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.05",
           "text": "Clicking a linked cell or tile opens its report and changes nothing else on the page. Clicking a study row's name cell outside its link, a population cell or an unlinked cell changes nothing (test).",
           "sha256": "d1ae555202bae7dbbc79928c91111347fe3d7a26ce1ffb73b736d1b461457422",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "25.06",
           "text": "In Detailed, Custom and Compact, each link's accessible name is the value it shows, followed by the metric's name, the study's ID and that it opens in a new tab. Those added words aren't shown, and selecting the table doesn't select them (test).",
           "sha256": "beca4ecf3ba0229878a68a5b5a186846f7b16e0fde7b2a678e278fc75d3e8ebd",
-          "kind": null,
-          "reviewed": false
+          "kind": "e2e",
+          "reviewed": true
         }
       ]
     },
