@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "6f562a0f1ae9a92a5a3a4bcf0ecac8d3f9501225793172343464c61367b515c2",
+  "hash": "627cc92e418f3246172ec6c10a01aa5e10d3d6b9babb2ca47afb065adc718e9e",
   "issues": [
     {
       "number": 8,
@@ -244,21 +244,21 @@
           "text": "In the study view, no panel shows a metric's sites by flag or a flag view, by default and when a metric's catalog entry names one (in `Widget`, `Widgets` or `WidgetConfigs`); that entry is listed in #12's notice (test).",
           "sha256": "8e5897db6fcdcf42a44ae9135fc1e7717e3dbc93a09ae9d507d9ddc5af2c493f",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "11.03",
           "text": "The portfolio view is unchanged.",
           "sha256": "10226d1e4284adcc8979f94ec71bcdc949d16653e951bd590bee678b315c44d7",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "11.04",
           "text": "A reviewer compares the default study view with the default described in Scope and accepts it (visual comparison).",
           "sha256": "e77658606afd5f21602291f371df26793bf4f5ff04f52d096d334025f791df38",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
@@ -934,63 +934,63 @@
           "text": "Each compact widget's displayed rate and n / N equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
           "sha256": "cf1097bd280e078f478e7b53858db2e01c410ccd8916a3209895023ec141d2cd",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.02",
           "text": "For metrics displayed per 28 days, the displayed rate and N follow the per-28-day rule, and a configured unit label is shown (test).",
           "sha256": "b5eacee9237452a839e2a6170535bf25d7e9543d7ff72b60a2df3bd90a3acbdf",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.03",
           "text": "The panels follow the configuration's order (#52). Each widget appears once, there is no control to group them by category, and metrics hidden from the portfolio are left out (test).",
           "sha256": "b00d990da3b9d715cbe9062b2ad558c0937e477ee499787bc9e3901155b7a07b",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.04",
           "text": "A metric configured as hidden by default shows nothing, its value and breakdowns included, until the expand control at the end of the grid is used, which reveals them all. Metrics hidden from the portfolio stay out, and with the default configuration no expand control shows (test).",
           "sha256": "0d9df2c2a7d45842b3983dfbc1b1a2237866074d22f3e02b0156a3c3be68b848",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.05",
           "text": "A user compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (user acceptance).",
           "sha256": "a3af7ac5d4d001f7e98cc44a468071b5784ca5ac202fc7f6752d8c8bc515c0f7",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.06",
           "text": "With Charts on (#46), each metric with a flag-status widget has the Charts drill-in. Each has, where configured, the detailed-report link, and none has a view pager (test).",
           "sha256": "7efbc6db8fbe7a7e7cceb8411784772fee960388f9b39db6563b3e8b16ba4ba1",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.07",
           "text": "Pooling a metric's site rows into the study's value sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#625).",
           "sha256": "0aebfd223ee080c9859d59f1e6ea94f0ad35a9bd201381d35e5717d57a13b8ba",
           "kind": "unit",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.08",
           "text": "Every card has the same height, and the same width except a Side by side panel (#52), and every label, value and empty or error message is visible inside its card: nothing is clipped. Notes sit behind the footer marker (#48) (test).",
           "sha256": "15545de6b4056dd50ca5abd64a11b7c387e67701497652665a713e114cc6da70",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "32.09",
           "text": "By default the standard KRIs show in #52's panels of several metrics, each with its name, value and n / N. With Combine similar KRI cards off, every metric of such a panel has its own panel, and the address keeps the setting (test).",
           "sha256": "dc5cf90a95140e70aa97e81288226dce2eb2db5f5f1f9f47913df174bea8b8ba",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
@@ -1359,77 +1359,77 @@
           "text": "With the example configuration, and no reader's arrangement (#59), the study page shows the eight panels of Scope's table in that order, each with its metrics and each metric's widgets in the order given, its hidden breakdowns included, as Optional breakdowns shows them by default (#46) (test).",
           "sha256": "bec196b3004cbbcc0ca5fa2df4c09d9b4d169182106ae8f0ff20f52409f41537",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.02",
           "text": "A metric panel's header shows its title and the metric's value and n / N. A category panel's header shows its title, and each metric's block shows its name, value and n / N above its widgets (test).",
           "sha256": "baca9f8ebc73f5cc98a1225b50bb81dcdb7e5f26255c16fe53cc5a914360c846",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.03",
           "text": "In every panel, each breakdown's values equal independent computations from the fixture's rows (test).",
           "sha256": "3ef91202597d37a4ac0750b90c04e21431e6a10bddb4bf33fc87cede83f7425d",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.04",
           "text": "A metric the portfolio hides has no block; a panel whose metrics are all hidden isn't shown; a category panel with one metric left still shows it under its own name (test).",
           "sha256": "a9ac4032527dc9ad71b2bedd9588d16b4c906054653bce2cc2968f4a7c0c227f",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.05",
           "text": "Each panel takes its configured layout: Side by side spans two columns, or one when the grid has one, and Stacked spans one. Every card has one height, and nothing is clipped (test).",
           "sha256": "dd1b63d7d6b6f3f246c8632137cc60e2f56fb6e52c85cb5a4534694272f18d72",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.06",
           "text": "A reviewer compares the example configuration's page, in both themes, with Scope's table and accepts it (visual comparison).",
           "sha256": "b1e7c968155f19719cf62699fbe573afe29617aa781a1f1cc8b75968879d866c",
           "kind": "visual",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.07",
           "text": "The study page renders the document's `panels` and `breakdowns`, with no built-in configuration behind them: a different set of panels, metrics and widgets, including a breakdown of a metric the example configuration doesn't have and an entry keyed by MetricID, renders as the document gives it, with the catalog's options applied over `breakdowns` (#12) (test).",
           "sha256": "240df7ca1f7e09cf79dfc66fbcc060721d122da42a450a898c52f4f03aa01339",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.08",
           "text": "The study document schema refuses a document without `panels` or `breakdowns`, or with either not in Scope's shape, and the report shows its error state (test).",
           "sha256": "5b25adfbd2e867173ba0085f0d73b1d2f05e5439af05c3f1b551ea142d518544",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.09",
           "text": "A well-formed configuration naming an unknown metric, an unknown breakdown, a metric with two `breakdowns` entries, a reserved widget type, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference (a hidden breakdown once Optional breakdowns shows it, #46), the notice lists every one, each panel keeps the widgets of its own entry, and every other widget draws (test).",
           "sha256": "14086eacc35469b97a04a495e986aa585f07f35d6ba4bd6eb0a119203ec08331",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.10",
           "text": "A study document's `panels` may include a summary table: it draws from that configuration, and one naming an unknown section, or whose rows give a different number of labels and categories, shows a placeholder saying so, which the notice lists (test).",
           "sha256": "b26a28a0c274ac78feb9ee4e13532db32cf9028cdcb4989daace54722e222d14",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         },
         {
           "id": "52.11",
           "text": "A hidden breakdown is on the page by default, in its configured place, in any panel; with the Admin panel's Optional breakdowns Hidden (#46), it isn't. A hidden breakdown's configuration problem is in the notice either way, and its placeholder shows only while Optional breakdowns is Shown (test).",
           "sha256": "d4c7a4083a0768aa235a305742239fb57e1a23e048ef2280f86c53ce6a42d921",
           "kind": "e2e",
-          "reviewed": false
+          "reviewed": true
         }
       ]
     },
