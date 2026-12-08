@@ -331,8 +331,7 @@ test('48.09: at 3, 4 and 5 columns, with Fill gaps off, with a Side by side pane
 
 /**
  * Each card header in the grid: its height, the height its title and value need with the header's padding and border,
- * whether either is cut off, and whether its title is centred vertically. A KRI's title is its name with Sites by flag
- * under it (#32), so the two are centred together.
+ * and whether either is cut off.
  * @param {Page} page
  */
 const cardHeads = (page) =>
@@ -349,7 +348,7 @@ const cardHeads = (page) =>
         needs: Math.max(0, ...rects.map((r) => r.height)) + frame,
         cut: rects.some((r) => r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5) || parts.some((k) => k.scrollHeight > k.clientHeight + 1 || k.scrollWidth > k.clientWidth + 1),
         centred: (() => {
-          const name = (h.querySelector(':scope > .name-cell') ?? h.querySelector('.name'))?.getBoundingClientRect();
+          const name = h.querySelector('.name')?.getBoundingClientRect();
           const top = box.top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop);
           const bottom = box.bottom - parseFloat(s.borderBottomWidth) - parseFloat(s.paddingBottom);
           return !!name && Math.abs((name.top + name.bottom) / 2 - (top + bottom) / 2) <= 1;

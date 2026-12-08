@@ -48,30 +48,6 @@ function expectedValue(/** @type {string} */ id) {
     : { big: pct(n / d), nd: `${int(n)} / ${int(d)}` };
 }
 
-/**
- * A metric's sites at each flag level that has any, as its flag bar's segments' hovers read: red is |flag| 2, amber
- * |flag| 1 and green 0, below expected when negative and above when positive; the rest have no flag.
- */
-function expectedFlags(/** @type {string} */ id) {
-  const rows = siteRows(id);
-  const count = (/** @type {number} */ flag) => rows.filter((/** @type {any} */ r) => r.Flag === flag).length;
-  const counts = /** @type {Array<[string, number]>} */ ([
-    ['Red, below expected', count(-2)],
-    ['Amber, below expected', count(-1)],
-    ['Green', count(0)],
-    ['Amber, above expected', count(1)],
-    ['Red, above expected', count(2)],
-  ]);
-  const flagged = counts.reduce((a, [, k]) => a + k, 0);
-  return [...counts, /** @type {[string, number]} */ (['No flag', rows.length - flagged])]
-    .filter(([, k]) => k > 0)
-    .map(([label, k]) => `${label} ${k} of ${rows.length} sites (${pct(k / rows.length)})`);
-}
-
-/** Each segment of a metric's flag bar, as its hover reads. @param {Page} page @param {string} id */
-const flagsOf = (page, id) =>
-  card(page, id).locator('.flag-bar [data-flag]').evaluateAll((els) => els.map((i) => (i.getAttribute('data-tip') ?? '').replace(/<br><span class="tip-muted">Click for every flag level<\/span>$/, '').replace(/<br>/g, ' ').replace(/<\/?b>/g, '')));
-
 /** A breakdown's rows as a user reads them, from the fixture and configuration only (test/qual/distributions.js). */
 function expectedRows(/** @type {(typeof TRACKER_CARDS)[number]} */ c) {
   const rows = snapshot.distributions.filter((/** @type {any} */ d) => d.MetricID === metricOf(c.metric).MetricID && `${d.Source}:${d.Variable}` === c.section && !(c.exclude ?? []).includes(d.Category));
@@ -95,7 +71,7 @@ test('52.01: by default the study page shows the configured panels in order, eac
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
   expect(await panels(), 'by default').toEqual(want(true));
-  const drawn = await page.locator('.panel-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-body')?.getAttribute('data-state') ?? (e.querySelector('.flag-bar') ? 'ok' : null), e.querySelectorAll('.ref-problem').length]));
+  const drawn = await page.locator('.panel-part:not(.kri[hidden])').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-body')?.getAttribute('data-state') ?? null, e.querySelectorAll('.ref-problem').length]));
   expect(drawn.filter(([, state, problems]) => state !== 'ok' || problems), 'every widget draws').toEqual([]);
   await expect(page.locator('.config-notice'), 'no configuration notice').toHaveCount(0);
 });
@@ -119,16 +95,12 @@ test('52.02: a panel with one metric shows its title, value and n / N in its hea
   }
 });
 
-test('52.03: in every panel, each flag bar\'s counts and shares and each breakdown\'s values equal independent computations from the fixture\'s rows (#52)', async ({ app, page }) => {
+test('52.03: in every panel, each breakdown\'s values equal independent computations from the fixture\'s rows (#52)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
   for (const c of TRACKER_CARDS) {
-    if (c.kind === 'table' || c.kind === 'series') continue;
-    if (c.kind === 'kri') {
-      expect(await flagsOf(page, c.id), `${c.id}: sites by flag`).toEqual(expectedFlags(c.metric));
-    } else {
-      expect(await rowsOf(page, c.id), `${c.id}: its rows`).toEqual(expectedRows(c));
-    }
+    if (c.kind !== 'bars') continue;
+    expect(await rowsOf(page, c.id), `${c.id}: its rows`).toEqual(expectedRows(c));
   }
 });
 
@@ -219,7 +191,8 @@ test('52.07: a study document\'s panels, with no built-in panels behind them: ot
     { id: 'deaths', title: 'Late deaths', wide: false, headerValue: true, metrics: [{ metric: mid('kri0015'), name: null, value: false, widgets: ['late-deaths'] }] },
   ]);
   for (const id of ['kri0002', 'kri0014']) {
-    expect(await flagsOf(page, id), `${id}: sites by flag`).toEqual(expectedFlags(id));
+    const v = valueOf(page, id);
+    expect([await v.locator('.big').innerText(), await v.locator('.card-nd').innerText()], `${id}: value and n / N`).toEqual(Object.values(expectedValue(id)));
   }
   expect(await rowsOf(page, criteria.id), 'the criteria').toEqual(expectedRows(/** @type {any} */ (criteria)));
   const lateRows = expectedRows(/** @type {any} */ (late));
@@ -413,7 +386,8 @@ test('52.09: a well-formed panels block naming an unknown metric, an unknown bre
   ]);
   const seen = await panelsShown(page);
   expect(seen.filter((p) => p.id === 'again').map((p) => [p.title, p.metrics.map((m) => m.widgets)]), 'two panels with one id each keep their own widgets').toEqual([['First', [['kri0002'], ['window']]], ['Second', [['related']]]]);
-  expect(await flagsOf(page, 'kri0002'), 'a valid flag bar draws').toEqual(expectedFlags('kri0002'));
+  const kri = valueOf(page, 'kri0002');
+  expect([await kri.locator('.big').innerText(), await kri.locator('.card-nd').innerText()], 'a valid flag-status widget shows its value').toEqual(Object.values(expectedValue('kri0002')));
   expect(await rowsOf(page, 'good'), 'the valid breakdown draws').toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0014', section: status.section })));
   expect(await rowsOf(page, 'window'), 'a breakdown without a title draws').toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:drv_premature_death_status' })));
   const value = valueOf(page, 'good');
@@ -452,7 +426,7 @@ test('52.09: a panel that lists one metric twice keeps each entry\'s widgets and
   expect(deaths.ReportLink, 'the fixture gives the repeated metric a report link').toBeTruthy();
   expect([await blocks(), await links()], 'before: the hidden metric is out, each entry has its block and link').toEqual([twice, ['By window ↗', 'By relatedness ↗']]);
   await page.locator('[data-kri-expand]').click();
-  await expect(card(page, 'kri0001').locator('.flag-bar')).toBeVisible();
+  await expect(valueOf(page, 'kri0001')).toBeVisible();
   expect([await blocks(), await links()], 'after: three blocks in the configured order, and the same two links').toEqual([[[ae.MetricID, ['kri0001']], ...twice], ['By window ↗', 'By relatedness ↗']]);
   expect(await rowsOf(page, 'window')).toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:drv_premature_death_status' })));
   expect(await rowsOf(page, 'related')).toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:drv_treatment_related_death' })));

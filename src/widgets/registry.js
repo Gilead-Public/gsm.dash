@@ -3,8 +3,6 @@
 //   { name, version, dataSpec, render(el, data, config) -> {update?}, appliesTo? }
 // dataSpec keys name the contract layers the widget needs (resolve.js).
 // `appliesTo(metric, config)` returns why the widget can't show that metric, or null.
-// `refit(el)`, when given, is called whenever the widget's box changes size, so it can fit what it shows to the box
-// without being drawn again.
 // A widget that can't render is never swapped for another (#12): the host shows why.
 
 const widgets = new Map();

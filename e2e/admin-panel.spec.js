@@ -4,7 +4,7 @@
 import { expect, offered, readData, test } from './fixtures/app.js';
 import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
 import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
-import { card, CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
+import { CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -637,9 +637,8 @@ const categoryShown = (page) =>
   });
 
 /**
- * Each flag-status widget's metric name, value with n / N, sites by flag level (those with any) and each level's hover,
- * which gives its share and count, by widget id: the name and value from its metric's block, or from its panel's header where the panel has one
- * metric (#32).
+ * Each flag-status widget's metric name and value with n / N, by widget id: from its metric's block, or from its
+ * panel's header where the panel has one metric (#32).
  * @param {Page} page
  */
 const kriShown = (page) =>
@@ -648,14 +647,12 @@ const kriShown = (page) =>
       els.map((e) => {
         const text = (/** @type {Element | null | undefined} */ el) => el?.textContent?.replace(/\s+/g, ' ').trim();
         const head = e.closest('.panel-block')?.querySelector(':scope > .part-head') ?? e.closest('.card')?.querySelector(':scope > .tile-head');
-        const flags = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => [i.getAttribute('data-flag'), Number(i.getAttribute('data-count'))]);
-        const tips = [...e.querySelectorAll('.flag-bar [data-flag]')].map((i) => i.getAttribute('data-tip'));
-        return [e.getAttribute('data-card'), { name: text(head?.querySelector('.name')), value: text(head?.querySelector('.card-value')), nd: text(head?.querySelector('.card-value .card-nd')), flags: Object.fromEntries(flags), tips }];
+        return [e.getAttribute('data-card'), { name: text(head?.querySelector('.name')), value: text(head?.querySelector('.card-value')), nd: text(head?.querySelector('.card-value .card-nd')) }];
       }),
     ),
   );
 
-test('32.09: by default the standard KRIs show in the category panels, in the configuration\'s order, each a block with its name, value and n / N above its flag bar and each flag\'s share and count, as in a panel of its own; a category panel is the size of a one-metric panel of its width, its footer holding each metric\'s configured detailed-report link and, with Charts on, its Charts button; a hidden metric leaves its panel to the others; with Combine similar KRI cards off, every metric of a category panel has its own panel, and the address keeps the setting (#32)', async ({ app, page }) => {
+test('32.09: by default the standard KRIs show in the category panels, in the configuration\'s order, each a block with its name, value and n / N, as in a panel of its own; a category panel is the size of a one-metric panel of its width, its footer holding each metric\'s configured detailed-report link and, with Charts on, its Charts button; a hidden metric leaves its panel to the others; with Combine similar KRI cards off, every metric of a category panel has its own panel, and the address keeps the setting (#32)', async ({ app, page }) => {
   const entry = (/** @type {string} */ id) => /** @type {{ MetricID: string, Metric: string }} */ (catalog.find((m) => m.ID === id));
   const metricOf = (/** @type {string} */ id) => entry(id).MetricID;
   /** @type {Record<string, string>} */
@@ -688,15 +685,13 @@ test('32.09: by default the standard KRIs show in the category panels, in the co
     CATEGORY.map((p) => ({ id: p.id, title: p.title, layout: p.layout, ids: p.metrics.map((m) => m.metric), arranged: true, aligned: true, oneCard: true, charts: p.metrics.filter((m) => m.widgets.includes(m.metric)).map((m) => metricOf(m.metric)) })),
   );
   const combined = await kriShown(page);
-  expect(combined, 'each metric\'s name, value, n / N, sites by flag and their shares and counts, combined').toEqual(alone);
+  expect(combined, 'each metric\'s name, value and n / N, combined').toEqual(alone);
   const inCategory = new Set(CATEGORY.flatMap((p) => p.metrics.map((m) => m.metric)));
   for (const id of STANDARD_KRIS) {
     expect(inCategory.has(id), `${id}: in a category panel`).toBe(true);
     expect(combined[id].name, `${id}: its name`).toBe(entry(id).Metric);
     expect(combined[id].nd, `${id}: its n / N`).toMatch(/^[\d,.]+ \/ [\d,.]+$/);
     expect(String(combined[id].value).length, `${id}: its value before n / N`).toBeGreaterThan(String(combined[id].nd).length);
-    expect(Object.keys(combined[id].flags).length, `${id}: its flag bar`).toBeGreaterThan(0);
-    expect(combined[id].tips.length, `${id}: each flag level's share and count`).toBeGreaterThan(0);
   }
   const seen = await layout(page);
   expect([seen.unseen, seen.outside], 'every category panel\'s text seen and inside its block').toEqual([[], []]);
@@ -710,8 +705,6 @@ test('32.09: by default the standard KRIs show in the category panels, in the co
     ['protocol-deviations', 'kri0004', 'Important PD ↗', `https://reports.example.org/pd/${study}.html`, '_blank'],
     ['safety', 'kri0002', 'SAE ↗', 'https://reports.example.org/sae.html', '_blank'],
   ]);
-  await card(page, 'kri0004').locator('.flag-bar [data-flag]').first().hover();
-  await expect(page.locator('#gsm-tooltip'), 'a segment\'s hover gives its count of all sites').toContainText(/\d+ of \d+ sites/);
   await page.locator(`.card.panel.category [data-detail-metric="${metricOf('kri0003')}"]`).click();
   await expect(page.locator('.detail .detail-title'), 'the second button opens the second metric\'s charts').toHaveText(/Non-Important Protocol Deviation Rate/);
 

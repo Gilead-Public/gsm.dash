@@ -122,8 +122,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   swapped for another: its card shows a placeholder naming it and the
   reason, and configuration no card can show is listed above the study
   page (`src/app/references.js`). Shipped set: `distribution-bar` (#10),
-  `kri-summary` (a standard KRI's sites by flag, as one bar with each flag's
-  share and count, #32), and `threshold-list` (watch sites — its
+  `kri-summary` (a standard KRI's flag-status widget, whose value and n / N
+  show in its card's head, #32), and `threshold-list` (watch sites — its
   derivation is a pure, unit-tested export per the "widgets render, the
   pipeline computes" boundary).
 - **The study view** — the study page's configuration, which every study

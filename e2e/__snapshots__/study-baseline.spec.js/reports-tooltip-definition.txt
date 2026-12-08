@@ -1,5 +1,5 @@
 state: tooltip-definition (reports)
-dom: sha256 80986c5c83bcf515948126d0a4108720b5e2161e76cf79431f09c8c9eca121fc (65352 characters)
+dom: sha256 d6dcf99d92ae4c374537bc54a0a1e15f25615f3248e811d67bec9158660c6d3d (56304 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
@@ -16,17 +16,17 @@ cards:
   study-disposition · Analysis_kri0006: breakdowns 7
   screening-disposition · Analysis_kri0012: breakdowns 2
   screen-failure-reasons · Analysis_kri0012: breakdowns 5
-  kri0004 · Analysis_kri0004: flags 2
+  kri0004 · Analysis_kri0004: no marks
   important-pd-categories · Analysis_kri0004: breakdowns 7
-  kri0003 · Analysis_kri0003: flags 2
+  kri0003 · Analysis_kri0003: no marks
   non-important-pd-categories · Analysis_kri0003: breakdowns 7
-  kri0001 · Analysis_kri0001: flags 2
-  kri0002 · Analysis_kri0002: flags 3
-  kri0005 · Analysis_kri0005: flags 1
-  kri0008 · Analysis_kri0008: flags 3
-  kri0009 · Analysis_kri0009: flags 1
-  kri0010 · Analysis_kri0010: flags 4
-  kri0011 · Analysis_kri0011: flags 3
+  kri0001 · Analysis_kri0001: no marks
+  kri0002 · Analysis_kri0002: no marks
+  kri0005 · Analysis_kri0005: no marks
+  kri0008 · Analysis_kri0008: no marks
+  kri0009 · Analysis_kri0009: no marks
+  kri0010 · Analysis_kri0010: no marks
+  kri0011 · Analysis_kri0011: no marks
 accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html
@@ -197,10 +197,7 @@ accessibility:
       - 'listitem "Other: 12 of 144"': Other 12
       - 'listitem "Not recorded: 7 of 144"': Not recorded 7
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate
-- 'button "Sites by flag: Important Protocol Deviation Rate"': Sites by flag
-- text: 0.06 per 28 days 367 / 5,714.8
-- 'img "Sites by flag, 17 sites: Amber, below expected 4; Green 13"': 4 13
+- text: Protocol deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 367 deviations":
     - text: Top 5 categories n
@@ -212,10 +209,7 @@ accessibility:
       - 'listitem "Safety Reporting: 36 of 367"': Safety Reporting 36
       - 'listitem "+ 2 more: 48 of 367"': + 2 more 48
       - 'listitem "Not recorded: 9 of 367"': Not recorded 9
-- text: Non-Important Protocol Deviation Rate
-- 'button "Sites by flag: Non-Important Protocol Deviation Rate"': Sites by flag
-- text: 0.52 per 28 days 2,945 / 5,714.8
-- 'img "Sites by flag, 17 sites: Green 15; Red, above expected 2"': 15 2
+- text: Non-Important Protocol Deviation Rate 0.52 per 28 days 2,945 / 5,714.8
 - group "Non-Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 2,945 deviations":
     - text: Top 5 categories n
@@ -228,31 +222,4 @@ accessibility:
       - 'listitem "+ 2 more: 262 of 2,945"': + 2 more 262
       - 'listitem "Not recorded: 84 of 2,945"': Not recorded 84
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Safety AE Reporting Rate
-- 'button "Sites by flag: AE Reporting Rate"': Sites by flag
-- text: 1.34 per 28 days 7,681 / 5,714.8
-- 'img "Sites by flag, 17 sites: Amber, below expected 1; Green 16"': 1 16
-- text: SAE Reporting Rate
-- 'button "Sites by flag: SAE Reporting Rate"': Sites by flag
-- text: 0.09 per 28 days 530 / 5,714.8
-- 'img "Sites by flag, 17 sites: Amber, below expected 4; Green 12; Red, above expected 1"': 4 12 1
-- text: G3+ Lab Abnormality Rate
-- 'button "Sites by flag: G3+ Lab Abnormality Rate"': Sites by flag
-- text: 3.7% 692 / 18,634
-- 'img "Sites by flag, 17 sites: Green 17"': "17"
-- text: EDC and queries Query Rate
-- 'button "Sites by flag: Query Rate"': Sites by flag
-- text: 6.5% 17,103 / 261,148
-- 'img "Sites by flag, 17 sites: Amber, below expected 1; Green 15; Red, above expected 1"': 1 15 1
-- text: Delayed Query Resolution Rate
-- 'button "Sites by flag: Delayed Query Resolution Rate"': Sites by flag
-- text: 7.3% 1,256 / 17,103
-- 'img "Sites by flag, 17 sites: Green 17"': "17"
-- text: Delayed Data Entry Rate
-- 'button "Sites by flag: Delayed Data Entry Rate"': Sites by flag
-- text: 10.8% 3,655 / 33,992
-- 'img "Sites by flag, 17 sites: Amber, below expected 4; Green 11; Amber, above expected 1; Red, above expected 1"': 4 11 1 1
-- text: Data Change Rate
-- 'button "Sites by flag: Data Change Rate"': Sites by flag
-- text: 4.4% 11,605 / 261,148
-- 'img "Sites by flag, 17 sites: Amber, below expected 3; Green 13; Red, above expected 1"': 3 13 1
+- text: Safety AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8 SAE Reporting Rate 0.09 per 28 days 530 / 5,714.8 G3+ Lab Abnormality Rate 3.7% 692 / 18,634 EDC and queries Query Rate 6.5% 17,103 / 261,148 Delayed Query Resolution Rate 7.3% 1,256 / 17,103 Delayed Data Entry Rate 10.8% 3,655 / 33,992 Data Change Rate 4.4% 11,605 / 261,148

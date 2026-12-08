@@ -1,5 +1,5 @@
 state: drill-in-scatter-plot (reports)
-dom: sha256 6409dace1cfa3e1a4108cf2653f7603f842bb21e15589d76abc161e2233b8623 (69372 characters)
+dom: sha256 b2ede9ae8a79fb5963594a82cc9dedb1ddd5f214007c66522ca97258bc0dcd67 (59401 characters)
 tooltip: none
 drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
   type undefined; labels: 
@@ -45,17 +45,17 @@ cards:
   study-disposition · Analysis_kri0006: breakdowns 7
   screening-disposition · Analysis_kri0012: breakdowns 2
   screen-failure-reasons · Analysis_kri0012: breakdowns 5
-  kri0004 · Analysis_kri0004: flags 2
+  kri0004 · Analysis_kri0004: no marks
   important-pd-categories · Analysis_kri0004: breakdowns 7
-  kri0003 · Analysis_kri0003: flags 2
+  kri0003 · Analysis_kri0003: no marks
   non-important-pd-categories · Analysis_kri0003: breakdowns 7
-  kri0001 · Analysis_kri0001: flags 4
-  kri0002 · Analysis_kri0002: flags 3
-  kri0005 · Analysis_kri0005: flags 3
-  kri0008 · Analysis_kri0008: flags 3
-  kri0009 · Analysis_kri0009: flags 2
-  kri0010 · Analysis_kri0010: flags 4
-  kri0011 · Analysis_kri0011: flags 1
+  kri0001 · Analysis_kri0001: no marks
+  kri0002 · Analysis_kri0002: no marks
+  kri0005 · Analysis_kri0005: no marks
+  kri0008 · Analysis_kri0008: no marks
+  kri0009 · Analysis_kri0009: no marks
+  kri0010 · Analysis_kri0010: no marks
+  kri0011 · Analysis_kri0011: no marks
 accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html#charts=on
@@ -221,10 +221,7 @@ accessibility:
       - 'listitem "Other: 30 of 353"': Other 30
       - 'listitem "Not recorded: 16 of 353"': Not recorded 16
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate
-- 'button "Sites by flag: Important Protocol Deviation Rate"': Sites by flag
-- text: 0.05 per 28 days 285 / 5,467.2
-- 'img "Sites by flag, 17 sites: Amber, below expected 4; Green 13"': 4 13
+- text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -236,10 +233,7 @@ accessibility:
       - 'listitem "Safety Reporting: 33 of 285"': Safety Reporting 33
       - 'listitem "+ 2 more: 29 of 285"': + 2 more 29
       - 'listitem "Not recorded: 10 of 285"': Not recorded 10
-- text: Non-Important Protocol Deviation Rate
-- 'button "Sites by flag: Non-Important Protocol Deviation Rate"': Sites by flag
-- text: 0.41 per 28 days 2,244 / 5,467.2
-- 'img "Sites by flag, 17 sites: Amber, below expected 1; Green 16"': 1 16
+- text: Non-Important Protocol Deviation Rate 0.41 per 28 days 2,244 / 5,467.2
 - group "Non-Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 2,244 deviations":
     - text: Top 5 categories n
@@ -255,19 +249,7 @@ accessibility:
 - text: Charts
 - button "Important PD ▾"
 - button "Non-important PD ▾"
-- text: Safety AE Reporting Rate
-- 'button "Sites by flag: AE Reporting Rate"': Sites by flag
-- text: 0.86 per 28 days 4,693 / 5,467.2
-- 'img "Sites by flag, 17 sites: Red, below expected 2; Amber, below expected 3; Green 10; Red, above expected 2"': 2 3 10 2
-- text: SAE Reporting Rate
-- 'button "Sites by flag: SAE Reporting Rate"': Sites by flag
-- text: 0.14 per 28 days 743 / 5,467.2
-- 'img "Sites by flag, 17 sites: Amber, below expected 4; Green 11; Amber, above expected 2"': 4 11 2
-- text: G3+ Lab Abnormality Rate
-- 'button "Sites by flag: G3+ Lab Abnormality Rate"': Sites by flag
-- text: 5.0% 873 / 17,509
-- 'img "Sites by flag, 17 sites: Amber, below expected 3; Green 13; Red, above expected 1"': 3 13 1
-- text: Charts
+- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2 SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2 G3+ Lab Abnormality Rate 5.0% 873 / 17,509 Charts
 - button "AE ▴" [expanded]
 - button "SAE ▾"
 - button "Lab abnormalities ▾"
@@ -277,23 +259,7 @@ accessibility:
   - tab "Scatter plot" [selected]
   - tab "Over time"
 - button "Close charts": ✕
-- text: gsm.viz · scatterPlot · AE EDC and queries Query Rate
-- 'button "Sites by flag: Query Rate"': Sites by flag
-- text: 5.2% 13,649 / 260,521
-- 'img "Sites by flag, 17 sites: Amber, below expected 3; Green 12; Red, above expected 2"': 3 12 2
-- text: Delayed Query Resolution Rate
-- 'button "Sites by flag: Delayed Query Resolution Rate"': Sites by flag
-- text: 5.5% 753 / 13,649
-- 'img "Sites by flag, 17 sites: Amber, below expected 2; Green 15"': 2 15
-- text: Delayed Data Entry Rate
-- 'button "Sites by flag: Delayed Data Entry Rate"': Sites by flag
-- text: 10.4% 3,297 / 31,612
-- 'img "Sites by flag, 17 sites: Amber, below expected 4; Green 11; Amber, above expected 1; Red, above expected 1"': 4 11 1 1
-- text: Data Change Rate
-- 'button "Sites by flag: Data Change Rate"': Sites by flag
-- text: 2.1% 5,569 / 260,521
-- 'img "Sites by flag, 17 sites: Green 17"': "17"
-- text: Charts
+- text: gsm.viz · scatterPlot · AE EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
 - button "Queries ▾"
 - button "Delayed queries ▾"
 - button "Data entry ▾"

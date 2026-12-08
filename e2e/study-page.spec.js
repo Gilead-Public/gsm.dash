@@ -3,7 +3,7 @@
 // panels the configuration lists (#10, #32), the visit scrubber and the chart drill-in.
 import { expect, readData, test } from './fixtures/app.js';
 import { trackCharts } from './fixtures/charts.js';
-import { card, CHARTS, DEFAULT_CARDS, panelOf, SEPARATE, shownCards, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, CHARTS, DEFAULT_CARDS, panelOf, SEPARATE, shownCards, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta & { Metric: string }} MetricMeta */
@@ -62,8 +62,12 @@ test.describe('study page behaviour', () => {
       await expect(page.locator('.config-notice')).toHaveCount(0);
       await expect(page.locator('.ref-problem')).toHaveCount(0);
       for (const c of hash ? TRACKER_CARDS : DEFAULT_CARDS) {
+        if (c.kind === 'kri') {
+          await expect(valueOf(page, c.id), `${hash || 'default'}: ${c.id}'s value`).toBeVisible();
+          continue;
+        }
         const body = card(page, c.id).locator('.part-body');
-        const shown = { bars: '.dist .dist-row', kri: '.flag-summary .flag-bar > i', table: '.sum-table tbody tr', series: '.ts-widget canvas' }[c.kind];
+        const shown = { bars: '.dist .dist-row', table: '.sum-table tbody tr', series: '.ts-widget canvas' }[c.kind];
         await expect(body.locator(shown).first(), `${hash || 'default'}: ${c.id}`).toBeVisible();
       }
     }
@@ -149,43 +153,29 @@ const FLAG_MARKS = '.flags, .fbar, .fcounts, .hbar, .kri-flags, [data-flag], [cl
 const FLAG_VIEW_TEXT = /Outlier sites|Flag distribution|Sites by flag|\b\d+R·\d+A·\d+G/;
 
 /**
- * What shows site-flag counts outside the flag-status widgets: flag bars, flag counts and flag views' rows. A KRI's
- * Sites by flag button opens its flag-status widget's dialog, so it counts as part of the widget.
+ * What shows site-flag counts on the study page: flag bars, flag counts and flag views' rows.
  * @param {Page} page
  */
-const strayFlagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.filter((e) => !e.closest('.panel-part.kri, .flag-open')).map((e) => e.outerHTML.slice(0, 80)));
+const flagMarks = (page) => page.locator('.tiles.cards > .card').locator(FLAG_MARKS).evaluateAll((els) => els.map((e) => e.outerHTML.slice(0, 80)));
 
 /**
- * The text of every panel outside its flag-status widgets and their Sites by flag buttons.
+ * The text of every panel.
  * @param {Page} page
  */
-const otherText = (page) =>
-  page.locator('.tiles.cards > .card').evaluateAll((els) =>
-    els
-      .map((e) => {
-        const copy = /** @type {Element} */ (e.cloneNode(true));
-        for (const k of copy.querySelectorAll('.panel-part.kri, .flag-open')) k.remove();
-        return (copy.textContent ?? '').replace(/\s+/g, ' ');
-      })
-      .join(' | '),
-  );
+const panelText = (page) => page.locator('.tiles.cards > .card').evaluateAll((els) => els.map((e) => (e.textContent ?? '').replace(/\s+/g, ' ')).join(' | '));
 
 test.describe('site-flag counts on the study view', () => {
-  test('11.01: a metric shows its sites by flag only in its flag-status widget, one per metric the configuration gives one, and no panel shows a flag view, by default and when a catalog entry names flag views, which the notice lists (#11)', async ({ app, page }) => {
+  test('11.01: no panel shows a metric\'s sites by flag or a flag view, by default and when a catalog entry names flag views, which the notice lists; a metric with a flag-status widget shows its value (#11)', async ({ app, page }) => {
     const kris = TRACKER_CARDS.filter((c) => c.kind === 'kri');
     /** @param {string} what */
-    const expectFlagStatusOnly = async (what) => {
+    const expectNoFlags = async (what) => {
       await expect(page.locator('.card.panel .panel-part:not(.kri)'), `${what}: every breakdown and table`).toHaveCount(DEFAULT_CARDS.length - kris.length);
-      await expect(page.locator('.card.panel .panel-part.kri'), `${what}: every flag-status widget`).toHaveCount(kris.length);
-      for (const c of kris) {
-        await expect(card(page, c.id).locator('.flag-bar'), `${what}: ${c.id}'s one flag bar`).toHaveCount(1);
-        await expect(card(page, c.id).locator('.flag-bar > i[data-flag] .n').first(), `${what}: ${c.id}'s flag counts`).toBeVisible();
-      }
-      expect(await strayFlagMarks(page), `${what}: flag counts outside a flag-status widget`).toEqual([]);
-      expect(await otherText(page), what).not.toMatch(FLAG_VIEW_TEXT);
+      for (const c of kris) await expect(valueOf(page, c.id), `${what}: ${c.id}'s value`).toBeVisible();
+      expect(await flagMarks(page), `${what}: site-flag counts`).toEqual([]);
+      expect(await panelText(page), what).not.toMatch(FLAG_VIEW_TEXT);
     };
     await app.openStudy(study.StudyID);
-    await expectFlagStatusOnly('default');
+    await expectNoFlags('default');
 
     const metric = metricOf('kri0014');
     await app.openStudy(study.StudyID, {
@@ -197,7 +187,7 @@ test.describe('site-flag counts on the study view', () => {
       },
     });
     await expect(card(page, 'eligibility-status').locator('.dist .dist-row').first()).toBeVisible();
-    await expectFlagStatusOnly('catalog entries naming flag views');
+    await expectNoFlags('catalog entries naming flag views');
     const where = `${metric.Abbreviation} (${metric.MetricID})`;
     const reason = 'tile views are retired, and each card shows one widget.';
     await expect(page.locator('.config-notice li')).toHaveText([
@@ -211,6 +201,6 @@ test.describe('site-flag counts on the study view', () => {
   test('11.04: the default study view, for visual comparison with the default its Scope describes (#11)', async ({ app, page }) => {
     await app.openStudy(study.StudyID);
     expect(await shownCards(page), 'every widget of the default panels (#32)').toEqual(BY_DEFAULT);
-    expect(await strayFlagMarks(page)).toEqual([]);
+    expect(await flagMarks(page)).toEqual([]);
   });
 });

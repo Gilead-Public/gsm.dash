@@ -5,7 +5,7 @@
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 
 /** The breakdown options every example study document carries (examples/study-view.yaml). */
@@ -102,7 +102,9 @@ async function expectFitted(page, where, separate = true, labels = {}, cards = s
     const want = placed(c, separate, labels);
     expect(p.panel, `${where} ${c.id} panel`).toBe(want.panel);
     expect(p.title, `${where} ${c.id} title`).toBe(want.title);
-    expect(p.body, `${where} ${c.id} body`).toBeTruthy();
+    // A flag-status widget's part is an empty placeholder; its value is in the head.
+    if (c.kind === 'kri' && !p.problem) expect(p.body, `${where} ${c.id} body`).toBeFalsy();
+    else expect(p.body, `${where} ${c.id} body`).toBeTruthy();
     if (p.problem) continue;
     expect([p.value, p.nd], `${where} ${c.id} value and n / N`).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/ \/ /)]);
   }
@@ -194,7 +196,7 @@ test.describe('cards of one size, with nothing clipped', () => {
     const long = ' — a long description of the deviation category that wraps over several lines in a card of the shipped size';
     await app.openStudy(study.StudyID, {
       snapshot: (/** @type {any} */ snap) => {
-        for (const r of snap.distributions ?? []) if (r.MetricID === pd && r.Variable === 'dvdecod' && r.Category !== null) r.Category += long;
+        for (const r of snap.distributions ?? []) if (r.MetricID === pd && r.Variable === 'dvdecod' && r.Category !== null) r.Category += long + long;
       },
     }, SEPARATE);
     await expect(card(page, 'important-pd-categories').locator('.dist-row[data-kind="category"]')).toHaveCount(5);
@@ -215,12 +217,12 @@ test.describe('cards of one size, with nothing clipped', () => {
     await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expect.poll(height, 'the cards need less room without the long labels').toBeLessThan(grown - 1);
     await expectFitted(page, 'without the long labels');
-    // Each metric left has only its flag bar, or Premature Deaths' table, which the configured size holds. Eligibility's
+    // Each metric left has only its value, or Premature Deaths' table, which the configured size holds. Eligibility's
     // criteria breakdown no longer fits it with #58's row spacing, so it goes too.
     const tall = TRACKER_CARDS.filter((c) => c.kind === 'bars' && (!SEPARABLE.includes(c.panel) || c.panel === 'eligibility')).map((c) => metricOf(c.metric).MetricID);
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${[...new Set(tall)].map((id) => `hide=${id}`).join('&')}`);
-    await expect(card(page, 'kri0001').locator('.flag-bar > i').first()).toBeVisible();
+    await expect(valueOf(page, 'kri0001')).toBeVisible();
     await expect.poll(height, 'no card needs more room than the configured size').toBeCloseTo(configured, 0);
     const small = await layout(page);
     expect([small.sizes.length, small.unseen, small.outside], 'cards of the configured size').toEqual([1, [], []]);
@@ -239,7 +241,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       const what = separate ? 'own cards' : 'as configured, Optional breakdowns shown';
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
-      await expect(card(page, 'kri0001').locator('.flag-bar > i').first()).toBeVisible();
+      await expect(valueOf(page, 'kri0001')).toBeVisible();
       const usual = await panelOf(page, 'kri0001').evaluate((c) => c.getBoundingClientRect().height);
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, longer, hash);

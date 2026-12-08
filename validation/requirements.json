@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "f5cc028ec9cd752141d6c6ddbf724cb0619f59eb2ed98b80aea3353050675674",
+  "hash": "6f562a0f1ae9a92a5a3a4bcf0ecac8d3f9501225793172343464c61367b515c2",
   "issues": [
     {
       "number": 8,
@@ -237,28 +237,28 @@
       "title": "Show site flags on the study view only where a panel lists them",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- The study view shows a metric's site flags only as #52's flag-status widget: one bar of its sites by flag (#32), where the panel configuration lists it. The default configuration lists it for the standard KRIs only; the other metrics' panels give their value and n / N in the header (#52). No card shows a flag view, whatever the configuration.\n- The flag bar's content is delivered and qualified under #32, and is outside this issue's scope.\n- The flag views (`flag-dist`, `bar-outliers`) are retired with the tile pager (#35), and with them the per-study setting in the dashboard's code that turned them on. A catalog entry that still names one is listed in #12's notice.\n\n**Out:** the portfolio view.",
+      "scopeSection": "**In:**\n- The study view shows no metric's site flags. #52's flag-status widget gives its metric's value and n / N in the card's head (#32). No card shows a flag view, whatever the configuration.\n- The flag views (`flag-dist`, `bar-outliers`) are retired with the tile pager (#35), and with them the per-study setting in the dashboard's code that turned them on. A catalog entry that still names one is listed in #12's notice.\n\n**Out:** the portfolio view.",
       "criteria": [
         {
           "id": "11.01",
-          "text": "In the study view, a metric shows its sites by flag only where the panel configuration gives it a flag-status widget, and no panel shows a flag view, by default and when a metric's catalog entry names one (in `Widget`, `Widgets` or `WidgetConfigs`); that entry is listed in #12's notice (test).",
-          "sha256": "241170ae54cbba50b568121ba0a5937e8e66ea83345efacf1da63067fad1a7e2",
+          "text": "In the study view, no panel shows a metric's sites by flag or a flag view, by default and when a metric's catalog entry names one (in `Widget`, `Widgets` or `WidgetConfigs`); that entry is listed in #12's notice (test).",
+          "sha256": "8e5897db6fcdcf42a44ae9135fc1e7717e3dbc93a09ae9d507d9ddc5af2c493f",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "11.03",
           "text": "The portfolio view is unchanged.",
           "sha256": "10226d1e4284adcc8979f94ec71bcdc949d16653e951bd590bee678b315c44d7",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "11.04",
           "text": "A reviewer compares the default study view with the default described in Scope and accepts it (visual comparison).",
           "sha256": "e77658606afd5f21602291f371df26793bf4f5ff04f52d096d334025f791df38",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         }
       ]
     },
@@ -927,84 +927,70 @@
       "title": "Show the study page as one grid of same-size cards",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- **One grid of cards** one card per panel, in the panel configuration's order (#52). Every card has the same height, and the same width except a Side by side panel, which is two cards wide (#52).\n- **Card header:** the card's title (its hover gives the metric's definition, #20), the metric's value and n / N, laid out as #48 gives it.\n- **Card footer:** the detailed-report link (#13) where one is configured and, on a standard KRI's card with the Admin panel's Charts on (#46), its Charts button and, where a breakdown has notes, the \"* Notes\" marker (#48); nothing else.\n- Each standard KRI's card shows, for the latest snapshot:\n  - its name;\n  - its rate: Σ numerator ÷ Σ denominator over the metric's site rows, displayed by the metric's display rule (per 28 days to two decimals; percentages to one decimal);\n  - n / N: Σ numerator and Σ denominator;\n  - how many of the metric's sites are at each flag level, as one bar of six segments, left to right:\n    - red below expected (flag −2), amber below (−1), green (0), amber above (+1), red above (+2), and no flag (they can't be evaluated). A flag beyond these values counts by its size and sign: 2 or more from zero is red, 1 or more amber, less than 1 green;\n    - each segment is as wide as its share of all the metric's sites, and a level without sites has no segment;\n    - each count shows inside its segment when it fits; there is no tick and no key;\n    - each segment's hover gives its level, direction, count and percentage of all the metric's sites, to one decimal;\n    - a metric with no site results shows \"No sites\" in place of the bar.\n- **Sites by flag:**\n  - a **Sites by flag ↗** button under the KRI's name, or a click on its bar, opens a dialog;\n  - it lists all six levels as unstacked bars, each with its percentage of all the metric's sites and its count, a level without sites included;\n  - it says how many sites are flagged below and above expected;\n  - it closes with ×, Escape or a click outside it, and focus returns to the button;\n  - a metric with no site results has no button.\n- **Per 28 days:** for metrics displayed per 28 days (AE, SAE and both protocol-deviation rates), the rate is n ÷ exposure days × 28 and N is exposure days ÷ 28, to one decimal, both from unrounded inputs. The unit label comes from configuration; the factor stays 28.\n- With Charts on (#46), each standard KRI's card has the existing \"Charts\" drill-in, whose panel spans the grid directly after its card. It's off by default. No card has a view pager.\n- **Related KRIs share a panel** as #52's configuration groups them: by default Protocol deviations, Safety, and EDC and queries. Each KRI's block has its name, value, n / N and flag bar; the compact widget is #52's flag-status widget. The panel's footer has each metric's detailed-report link where configured and, with Charts on, each one's Charts button. With the Admin panel's Combine similar KRI cards off (#46), every metric of a panel with several has a panel of its own.\n- **Ordered by layout only:** the cards follow the configured order, and each card appears once. The panel configuration lists them (#52).\n- **Hiding:**\n  - configuration lists metrics hidden by default, one list for every study; a hidden metric shows nothing, its flag bar, value and breakdowns included;\n  - one expand control, at the end of the grid, reveals every hidden metric at once;\n  - by default, no KRI is hidden, so no expand control shows;\n  - a KRI hidden from the portfolio (a hidden metric or group, #27) doesn't appear, even after expanding.\n- **Nothing clipped:** every label, value and empty or error message fits inside its card, and the notes show in full from the footer marker (#48). Every card grows to fit its longest content, a breakdown's whole top N included (#10).\n\n**Out:** flag computation (owned by the metric workflows); the distribution breakdowns (#10); a user setting for which KRIs are hidden; grouping, sorting, resizing and stacking cards beyond #52's panels, which the review leaves for later. The CTQ trend sparkline is removed by the demo review of 2026-11-23 (#48). The grouped layout of the 13 Nov follow-up (CTQ widgets by category, then three KRI groups) is removed for now under #35, its code kept unused.",
+      "scopeSection": "**In:**\n- **One grid of cards** one card per panel, in the panel configuration's order (#52). Every card has the same height, and the same width except a Side by side panel, which is two cards wide (#52).\n- **Card header:** the card's title (its hover gives the metric's definition, #20), the metric's value and n / N, laid out as #48 gives it.\n- **Card footer:** the detailed-report link (#13) where one is configured and, on a standard KRI's card with the Admin panel's Charts on (#46), its Charts button and, where a breakdown has notes, the \"* Notes\" marker (#48); nothing else.\n- Each standard KRI's card shows, for the latest snapshot:\n  - its name;\n  - its rate: Σ numerator ÷ Σ denominator over the metric's site rows, displayed by the metric's display rule (per 28 days to two decimals; percentages to one decimal);\n  - n / N: Σ numerator and Σ denominator;\n- **Per 28 days:** for metrics displayed per 28 days (AE, SAE and both protocol-deviation rates), the rate is n ÷ exposure days × 28 and N is exposure days ÷ 28, to one decimal, both from unrounded inputs. The unit label comes from configuration; the factor stays 28.\n- With Charts on (#46), each standard KRI's card has the existing \"Charts\" drill-in, whose panel spans the grid directly after its card. It's off by default. No card has a view pager.\n- **Related KRIs share a panel** as #52's configuration groups them: by default Protocol deviations, Safety, and EDC and queries. Each KRI's block has its name, value and n / N; the compact widget is #52's flag-status widget. The panel's footer has each metric's detailed-report link where configured and, with Charts on, each one's Charts button. With the Admin panel's Combine similar KRI cards off (#46), every metric of a panel with several has a panel of its own.\n- **Ordered by layout only:** the cards follow the configured order, and each card appears once. The panel configuration lists them (#52).\n- **Hiding:**\n  - configuration lists metrics hidden by default, one list for every study; a hidden metric shows nothing, its value and breakdowns included;\n  - one expand control, at the end of the grid, reveals every hidden metric at once;\n  - by default, no KRI is hidden, so no expand control shows;\n  - a KRI hidden from the portfolio (a hidden metric or group, #27) doesn't appear, even after expanding.\n- **Nothing clipped:** every label, value and empty or error message fits inside its card, and the notes show in full from the footer marker (#48). Every card grows to fit its longest content, a breakdown's whole top N included (#10).\n\n**Out:** flag computation (owned by the metric workflows); a KRI's sites by flag, which are study-level detail (removed 2026-12-08); the distribution breakdowns (#10); a user setting for which KRIs are hidden; grouping, sorting, resizing and stacking cards beyond #52's panels, which the review leaves for later. The CTQ trend sparkline is removed by the demo review of 2026-11-23 (#48). The grouped layout of the 13 Nov follow-up (CTQ widgets by category, then three KRI groups) is removed for now under #35, its code kept unused.",
       "criteria": [
         {
           "id": "32.01",
-          "text": "Each compact widget's displayed rate, n / N, its site counts per flag level (in the bar, its hover and the dialog) and its percentages (in the hover and the dialog) equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
-          "sha256": "db659e1e4300656b18bfff64a54e530df4b35a87c82f3976ae1a6590e7728bab",
+          "text": "Each compact widget's displayed rate and n / N equal values computed independently from the fixture's site rows, at the latest snapshot (test).",
+          "sha256": "cf1097bd280e078f478e7b53858db2e01c410ccd8916a3209895023ec141d2cd",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.02",
           "text": "For metrics displayed per 28 days, the displayed rate and N follow the per-28-day rule, and a configured unit label is shown (test).",
           "sha256": "b5eacee9237452a839e2a6170535bf25d7e9543d7ff72b60a2df3bd90a3acbdf",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.03",
           "text": "The panels follow the configuration's order (#52). Each widget appears once, there is no control to group them by category, and metrics hidden from the portfolio are left out (test).",
           "sha256": "b00d990da3b9d715cbe9062b2ad558c0937e477ee499787bc9e3901155b7a07b",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.04",
-          "text": "A metric configured as hidden by default shows nothing, its flag bar, value and breakdowns included, until the expand control at the end of the grid is used, which reveals them all. Metrics hidden from the portfolio stay out, and with the default configuration no expand control shows (test).",
-          "sha256": "4142e74543be0fade57b787e4f3482fceeba04d379c460163598a64e3ff0f92b",
+          "text": "A metric configured as hidden by default shows nothing, its value and breakdowns included, until the expand control at the end of the grid is used, which reveals them all. Metrics hidden from the portfolio stay out, and with the default configuration no expand control shows (test).",
+          "sha256": "0d9df2c2a7d45842b3983dfbc1b1a2237866074d22f3e02b0156a3c3be68b848",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.05",
           "text": "A user compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (user acceptance).",
           "sha256": "a3af7ac5d4d001f7e98cc44a468071b5784ca5ac202fc7f6752d8c8bc515c0f7",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.06",
           "text": "With Charts on (#46), each metric with a flag-status widget has the Charts drill-in. Each has, where configured, the detailed-report link, and none has a view pager (test).",
           "sha256": "7efbc6db8fbe7a7e7cceb8411784772fee960388f9b39db6563b3e8b16ba4ba1",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.07",
           "text": "Pooling a metric's site rows into the study's value sits in one tested function, so it can be qualified as dashboard logic (gsm.roadmap#625).",
           "sha256": "0aebfd223ee080c9859d59f1e6ea94f0ad35a9bd201381d35e5717d57a13b8ba",
           "kind": "unit",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.08",
           "text": "Every card has the same height, and the same width except a Side by side panel (#52), and every label, value and empty or error message is visible inside its card: nothing is clipped. Notes sit behind the footer marker (#48) (test).",
           "sha256": "15545de6b4056dd50ca5abd64a11b7c387e67701497652665a713e114cc6da70",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "32.09",
-          "text": "By default the standard KRIs show in #52's panels of several metrics, each with its name, value, n / N and flag bar. With Combine similar KRI cards off, every metric of such a panel has its own panel, and the address keeps the setting (test).",
-          "sha256": "7776b968cdeff57ebf7be098b22dadd019fc22e53511b730a607cfe8c0348ff1",
+          "text": "By default the standard KRIs show in #52's panels of several metrics, each with its name, value and n / N. With Combine similar KRI cards off, every metric of such a panel has its own panel, and the address keeps the setting (test).",
+          "sha256": "dc5cf90a95140e70aa97e81288226dce2eb2db5f5f1f9f47913df174bea8b8ba",
           "kind": "e2e",
-          "reviewed": true
-        },
-        {
-          "id": "32.10",
-          "text": "Each flag bar's segments are in the Scope's order, a level without sites has none; no tick or key shows; a count that doesn't fit inside its segment isn't drawn and its hover still gives it, however little the bar's width changes; a metric with no site results shows \"No sites\", and one whose sites all have no flag shows a No flag segment; each count's text has at least 4.5:1 contrast on its segment, in the light and dark themes (test).",
-          "sha256": "6d5742233bccf5af6ac4638abb2fbc36ba6a9bf47c57f656faaf0727825bcd8c",
-          "kind": "e2e",
-          "reviewed": true
-        },
-        {
-          "id": "32.11",
-          "text": "The Sites by flag dialog opens from its button and from the bar, and a metric with no site results has no button; it lists all six levels, those without sites included, and how many sites are flagged below and above expected; it closes with ×, Escape and a click outside it, focus returning to the button; its text has at least 4.5:1 contrast, in the light and dark themes (test).",
-          "sha256": "270862d299d219587bab5a153493d1b43c151699adfc5a284b89c8150ee2480b",
-          "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         }
       ]
     },
@@ -1366,84 +1352,84 @@
       "title": "Configure the study page's panels, metrics and widgets",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": true,
-      "scopeSection": "**In:**\n- **The configuration** is two blocks of the study document:\n  - `panels`: a list of panels, in page order, which a reader may rearrange or hide for a study in the study page's Config (#59);\n  - `breakdowns`: each metric's breakdown options (#10), keyed by the metric's ID or MetricID, as panels name metrics. Per metric, its status variables, colours and top N; per section (`Source:Variable`), its title, the population or total it's of, its top N, tie order, category names and the blank's name.\n  - **A panel** has a title, a layout and one or more metrics. With one metric it's a metric panel; with several, a category panel.\n  - **A metric** names a catalog metric and lists its widgets, in order.\n  - **A widget** is one of:\n    - **flag status:** the metric's study value, n / N, and its sites by flag as one bar (#32);\n    - **distribution:** one breakdown of the metric (#10), naming its section and, optionally, a title, categories to leave out and whether the Admin panel may hide it (#46);\n    - **summary table:** a table of one metric's distribution counts (#10): its rows name a section's categories, how they're shown and the heading above them, and each column counts the rows' own categories or a `total` category, optionally with per-row values (`byRow`), and its heading's hover can say what it counts;\n  - Time series is a reserved widget type, not built yet (#17).\n- **The example configuration** (`examples/study-view.yaml`), which the dashboard's example data and tests use and the R wrapper takes as its first default, follows the widget configuration of gsm.roadmap#617:\n\n  | Panel | Metrics | Widgets, per metric |\n  |---|---|---|\n  | Eligibility | `kri0014` | eligibility status; top I/E criteria not met |\n  | Premature death | `kri0015` | summary table; deaths by time window, by eligibility and by relatedness, which the Admin panel may hide (#46) |\n  | IP and treatment | `kri0019`, `kri0007-2` | IP status; treatment disposition and discontinuation reasons |\n  | Study disposition | `kri0006` | study disposition |\n  | Screening | `kri0012` | screening disposition; screen failure reasons |\n  | Protocol deviations | `kri0004`, `kri0003` | each: flag status; top 5 categories (#19) |\n  | Safety | `kri0001`, `kri0002`, `kri0005` | each: flag status |\n  | EDC and queries | `kri0008`, `kri0009`, `kri0010`, `kri0011` | each: flag status |\n\n- **What a panel shows.**\n  - A metric panel's header has the panel's title and the metric's value and n / N (#48). Its body has the metric's widgets in order.\n  - A category panel's header has the panel's title. Each metric is a block with its name, value and n / N, then its widgets in order, also when only one of its metrics is on the page.\n  - One footer holds the notes, each once, and each metric's detailed-report link where one is configured (#13).\n- **Layout.** A panel is Stacked (one card wide) or Side by side (two cards wide, its metrics or widgets in columns; one column when the grid has one). Every card keeps one height (#48).\n- **Metrics the portfolio hides** (#27) leave the page: the metric's block is left out, and a panel with no metric left isn't shown.\n- **A hidden breakdown** takes its configured place while the Admin panel's Optional breakdowns is Shown, its default, and is left out while it's Hidden (#46). The notice lists its problems either way, and its placeholder shows once it's shown.\n- **A widget that can't draw** shows its title above its message while the rest of its panel draws (#10, #12).\n- **The study document's configuration.** Every study document carries both blocks; the dashboard has no default of its own. The R wrapper writes them from its own file, which a study can replace.\n  - A document without either block, or with one that isn't in Scope's shape, is refused, as any malformed document is.\n  - A well-formed configuration that names an unknown metric, an unknown breakdown (a section that neither `breakdowns` nor the catalog's widget options give for that metric (#12), a summary table's sections included), a summary table whose rows give a different number of labels and categories, a breakdown on a metric that has none, a metric with two `breakdowns` entries (by its ID and its MetricID), a reserved widget type or the same widget id twice still opens: the widget shows a placeholder naming the reference, and the page's notice lists it (#12). A metric's flag status counts as one widget however the metric is named, by its ID or its MetricID.\n  - Each panel shows the widgets of its own entry, also when two panels share an id or a panel lists a metric twice; the notice lists a repeated panel id.\n  - A reserved widget takes an id and an optional title, and nothing else. A panel without a layout is Stacked.\n\n**Out:**\n- The time-series widget (#17).\n- The R wrapper's configuration file and how it writes the blocks.\n- The Admin panel's layout settings, which stay outside the configuration (#46).\n- The portfolio.",
+      "scopeSection": "**In:**\n- **The configuration** is two blocks of the study document:\n  - `panels`: a list of panels, in page order, which a reader may rearrange or hide for a study in the study page's Config (#59);\n  - `breakdowns`: each metric's breakdown options (#10), keyed by the metric's ID or MetricID, as panels name metrics. Per metric, its status variables, colours and top N; per section (`Source:Variable`), its title, the population or total it's of, its top N, tie order, category names and the blank's name.\n  - **A panel** has a title, a layout and one or more metrics. With one metric it's a metric panel; with several, a category panel.\n  - **A metric** names a catalog metric and lists its widgets, in order.\n  - **A widget** is one of:\n    - **flag status:** the metric's study value and n / N, in its card's head (#32);\n    - **distribution:** one breakdown of the metric (#10), naming its section and, optionally, a title, categories to leave out and whether the Admin panel may hide it (#46);\n    - **summary table:** a table of one metric's distribution counts (#10): its rows name a section's categories, how they're shown and the heading above them, and each column counts the rows' own categories or a `total` category, optionally with per-row values (`byRow`), and its heading's hover can say what it counts;\n  - Time series is a reserved widget type, not built yet (#17).\n- **The example configuration** (`examples/study-view.yaml`), which the dashboard's example data and tests use and the R wrapper takes as its first default, follows the widget configuration of gsm.roadmap#617:\n\n  | Panel | Metrics | Widgets, per metric |\n  |---|---|---|\n  | Eligibility | `kri0014` | eligibility status; top I/E criteria not met |\n  | Premature death | `kri0015` | summary table; deaths by time window, by eligibility and by relatedness, which the Admin panel may hide (#46) |\n  | IP and treatment | `kri0019`, `kri0007-2` | IP status; treatment disposition and discontinuation reasons |\n  | Study disposition | `kri0006` | study disposition |\n  | Screening | `kri0012` | screening disposition; screen failure reasons |\n  | Protocol deviations | `kri0004`, `kri0003` | each: flag status; top 5 categories (#19) |\n  | Safety | `kri0001`, `kri0002`, `kri0005` | each: flag status |\n  | EDC and queries | `kri0008`, `kri0009`, `kri0010`, `kri0011` | each: flag status |\n\n- **What a panel shows.**\n  - A metric panel's header has the panel's title and the metric's value and n / N (#48). Its body has the metric's widgets in order.\n  - A category panel's header has the panel's title. Each metric is a block with its name, value and n / N, then its widgets in order, also when only one of its metrics is on the page.\n  - One footer holds the notes, each once, and each metric's detailed-report link where one is configured (#13).\n- **Layout.** A panel is Stacked (one card wide) or Side by side (two cards wide, its metrics or widgets in columns; one column when the grid has one). Every card keeps one height (#48).\n- **Metrics the portfolio hides** (#27) leave the page: the metric's block is left out, and a panel with no metric left isn't shown.\n- **A hidden breakdown** takes its configured place while the Admin panel's Optional breakdowns is Shown, its default, and is left out while it's Hidden (#46). The notice lists its problems either way, and its placeholder shows once it's shown.\n- **A widget that can't draw** shows its title above its message while the rest of its panel draws (#10, #12).\n- **The study document's configuration.** Every study document carries both blocks; the dashboard has no default of its own. The R wrapper writes them from its own file, which a study can replace.\n  - A document without either block, or with one that isn't in Scope's shape, is refused, as any malformed document is.\n  - A well-formed configuration that names an unknown metric, an unknown breakdown (a section that neither `breakdowns` nor the catalog's widget options give for that metric (#12), a summary table's sections included), a summary table whose rows give a different number of labels and categories, a breakdown on a metric that has none, a metric with two `breakdowns` entries (by its ID and its MetricID), a reserved widget type or the same widget id twice still opens: the widget shows a placeholder naming the reference, and the page's notice lists it (#12). A metric's flag status counts as one widget however the metric is named, by its ID or its MetricID.\n  - Each panel shows the widgets of its own entry, also when two panels share an id or a panel lists a metric twice; the notice lists a repeated panel id.\n  - A reserved widget takes an id and an optional title, and nothing else. A panel without a layout is Stacked.\n\n**Out:**\n- The time-series widget (#17).\n- The R wrapper's configuration file and how it writes the blocks.\n- The Admin panel's layout settings, which stay outside the configuration (#46).\n- The portfolio.",
       "criteria": [
         {
           "id": "52.01",
           "text": "With the example configuration, and no reader's arrangement (#59), the study page shows the eight panels of Scope's table in that order, each with its metrics and each metric's widgets in the order given, its hidden breakdowns included, as Optional breakdowns shows them by default (#46) (test).",
           "sha256": "bec196b3004cbbcc0ca5fa2df4c09d9b4d169182106ae8f0ff20f52409f41537",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.02",
           "text": "A metric panel's header shows its title and the metric's value and n / N. A category panel's header shows its title, and each metric's block shows its name, value and n / N above its widgets (test).",
           "sha256": "baca9f8ebc73f5cc98a1225b50bb81dcdb7e5f26255c16fe53cc5a914360c846",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.03",
-          "text": "In every panel, each flag bar's counts and each breakdown's values equal independent computations from the fixture's rows (test).",
-          "sha256": "890a8101f196b3574a28685bf85dd98837e97257cc2775ee8314e26f00da6f86",
+          "text": "In every panel, each breakdown's values equal independent computations from the fixture's rows (test).",
+          "sha256": "3ef91202597d37a4ac0750b90c04e21431e6a10bddb4bf33fc87cede83f7425d",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.04",
           "text": "A metric the portfolio hides has no block; a panel whose metrics are all hidden isn't shown; a category panel with one metric left still shows it under its own name (test).",
           "sha256": "a9ac4032527dc9ad71b2bedd9588d16b4c906054653bce2cc2968f4a7c0c227f",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.05",
           "text": "Each panel takes its configured layout: Side by side spans two columns, or one when the grid has one, and Stacked spans one. Every card has one height, and nothing is clipped (test).",
           "sha256": "dd1b63d7d6b6f3f246c8632137cc60e2f56fb6e52c85cb5a4534694272f18d72",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.06",
           "text": "A reviewer compares the example configuration's page, in both themes, with Scope's table and accepts it (visual comparison).",
           "sha256": "b1e7c968155f19719cf62699fbe573afe29617aa781a1f1cc8b75968879d866c",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.07",
           "text": "The study page renders the document's `panels` and `breakdowns`, with no built-in configuration behind them: a different set of panels, metrics and widgets, including a breakdown of a metric the example configuration doesn't have and an entry keyed by MetricID, renders as the document gives it, with the catalog's options applied over `breakdowns` (#12) (test).",
           "sha256": "240df7ca1f7e09cf79dfc66fbcc060721d122da42a450a898c52f4f03aa01339",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.08",
           "text": "The study document schema refuses a document without `panels` or `breakdowns`, or with either not in Scope's shape, and the report shows its error state (test).",
           "sha256": "5b25adfbd2e867173ba0085f0d73b1d2f05e5439af05c3f1b551ea142d518544",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.09",
           "text": "A well-formed configuration naming an unknown metric, an unknown breakdown, a metric with two `breakdowns` entries, a reserved widget type, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference (a hidden breakdown once Optional breakdowns shows it, #46), the notice lists every one, each panel keeps the widgets of its own entry, and every other widget draws (test).",
           "sha256": "14086eacc35469b97a04a495e986aa585f07f35d6ba4bd6eb0a119203ec08331",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.10",
           "text": "A study document's `panels` may include a summary table: it draws from that configuration, and one naming an unknown section, or whose rows give a different number of labels and categories, shows a placeholder saying so, which the notice lists (test).",
           "sha256": "b26a28a0c274ac78feb9ee4e13532db32cf9028cdcb4989daace54722e222d14",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         },
         {
           "id": "52.11",
           "text": "A hidden breakdown is on the page by default, in its configured place, in any panel; with the Admin panel's Optional breakdowns Hidden (#46), it isn't. A hidden breakdown's configuration problem is in the notice either way, and its placeholder shows only while Optional breakdowns is Shown (test).",
           "sha256": "d4c7a4083a0768aa235a305742239fb57e1a23e048ef2280f86c53ce6a42d921",
           "kind": "e2e",
-          "reviewed": true
+          "reviewed": false
         }
       ]
     },
