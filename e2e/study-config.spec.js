@@ -119,7 +119,7 @@ test('59.02: dragging a grip, or ↑ and ↓ on a focused one, moves its panel; 
   await closeControls(page);
 
   // With combining off and Eligibility separate, each panel's cards, several now, still move as one.
-  for (const [setting, value, key, count] of /** @type {const} */ ([['combine', 'off', 'safety', 3], ['eligibility', 'separate', 'eligibility', 2]])) {
+  for (const [setting, value, key, count] of /** @type {const} */ ([['combine', 'off', 'safety', 3], ['eligibility', 'separate', 'eligibility', 3]])) {
     await chooseAdmin(page, setting, value);
     expect((await entries(page)).filter((k) => k === key), `${setting} ${value}: ${key}'s cards`).toHaveLength(count);
     expect(runs(await entries(page)), `${setting} ${value}`).toEqual(order);
@@ -355,6 +355,8 @@ test('a move reorders the cards without redrawing their widgets, breakdowns, tab
 
 test('59.07: Fill gaps is ticked by default, so a later, narrower card moves up into a gap a wider one leaves; unticked, the cards read in their order with the gap left; the address carries cardfill=off only then, a reload keeps it, another study keeps its own, and Reset cards ticks it again (#59)', async ({ app, page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  // Stacked, Eligibility is one column wide, which leaves a gap in the first row at three to a row.
+  const GAP = '#perrow=3&eligibility=stacked';
   /** The grid's cards in reading order, by their places in the page, and their order in it. */
   const layout = () =>
     page.locator('.tiles.cards > .card').evaluateAll((els) => {
@@ -366,7 +368,7 @@ test('59.07: Fill gaps is ticked by default, so a later, narrower card moves up 
       return { reading, firstRowFull: used >= grid.width - 40 };
     });
   const filled = () => page.locator('#header-controls input[data-card-fill]');
-  await app.openStudy(STUDY, undefined, '#perrow=3');
+  await app.openStudy(STUDY, undefined, GAP);
   await openConfig(page);
   await expect(filled(), 'ticked by default').toBeChecked();
   const on = await layout();
@@ -382,10 +384,10 @@ test('59.07: Fill gaps is ticked by default, so a later, narrower card moves up 
   expect((await layout()).firstRowFull, 'after a reload').toBe(false);
 
   await page.goto('about:blank');
-  await app.openStudy(OTHER, undefined, '#perrow=3');
+  await app.openStudy(OTHER, undefined, GAP);
   expect([address(page).has('cardfill'), (await layout()).firstRowFull], 'another study keeps its own').toEqual([false, true]);
   await page.goto('about:blank');
-  await app.openStudy(STUDY, undefined, '#perrow=3');
+  await app.openStudy(STUDY, undefined, GAP);
   expect(address(page).get('cardfill'), 'restored from the browser').toBe('off');
   await page.locator('#header-controls [data-reset-cards]').click();
   expect([address(page).has('cardfill'), (await layout()).firstRowFull], 'after Reset cards').toEqual([false, true]);

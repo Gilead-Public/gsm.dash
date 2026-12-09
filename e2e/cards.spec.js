@@ -5,7 +5,7 @@
 /** @typedef {import('../test/qual/pooling.js').StudyEntry} StudyEntry */
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
-import { card, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS } from './fixtures/tiles.js';
+import { card, DEFAULT_CARDS, DEFAULT_PANELS, panelOf, SEPARATE, SHOWN, TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 
 /** The breakdown options every example study document carries (examples/study-view.yaml). */
@@ -102,7 +102,9 @@ async function expectFitted(page, where, separate = true, labels = {}, cards = s
     const want = placed(c, separate, labels);
     expect(p.panel, `${where} ${c.id} panel`).toBe(want.panel);
     expect(p.title, `${where} ${c.id} title`).toBe(want.title);
-    expect(p.body, `${where} ${c.id} body`).toBeTruthy();
+    // A flag-status widget's part is an empty placeholder; its value is in the head.
+    if (c.kind === 'kri' && !p.problem) expect(p.body, `${where} ${c.id} body`).toBeFalsy();
+    else expect(p.body, `${where} ${c.id} body`).toBeTruthy();
     if (p.problem) continue;
     expect([p.value, p.nd], `${where} ${c.id} value and n / N`).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/ \/ /)]);
   }
@@ -154,7 +156,7 @@ test.describe('cards of one size, with nothing clipped', () => {
     await expectFitted(page, studies[1].StudyID);
   });
 
-  test('32.08: with the category panels, as by default, long KRI titles and a placeholder included, every card keeps one height and, except a Side by side panel, one width, each stacked panel\'s metrics stack closely, ruled apart, and no text is clipped, at any width (#32)', async ({ app, page }) => {
+  test('32.08: with the category panels, as by default, long KRI titles and a placeholder included, every card keeps one height and, except a Side by side panel, one width, each stacked panel\'s metrics stack closely, ruled apart unless the panel holds KRIs alone, and no text is clipped, at any width (#32)', async ({ app, page }) => {
     // Names long enough that a category panel needs more than the configured height, for its first KRI and a later one.
     const long = ' — a much longer name for this rate that wraps over several lines of the card header'.repeat(6);
     await app.openStudy(study.StudyID, {
@@ -165,6 +167,8 @@ test.describe('cards of one size, with nothing clipped', () => {
     });
     await expect(card(page, 'kri0009').locator('.ref-problem')).toBeVisible();
     const several = DEFAULT_PANELS.filter((p) => p.metrics.length > 1);
+    // Each metric only its flag status; kri0009's placeholder is a part of its own.
+    const kriAlone = (/** @type {typeof several[number]} */ p) => p.metrics.every((m) => m.widgets.every((w) => w === m.metric && w !== 'kri0009'));
     expect(several.map((p) => [p.id, p.layout]), 'the category panels: two Side by side, two stacked').toEqual([['ip-treatment', 'wide'], ['protocol-deviations', 'wide'], ['safety', 'stacked'], ['edc-queries', 'stacked']]);
     await expect(page.locator('.card.panel.category')).toHaveCount(several.length);
     for (const width of [1280, 1000, 1920]) {
@@ -173,7 +177,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       const seen = await layout(page);
       expect(seen.cards, `${width} px: one card per panel`).toBe(DEFAULT_PANELS.length);
       await expectOneSize(page, `${width} px`);
-      expect(seen.category, `${width} px: each stacked metric close under the one before, ruled apart`).toEqual(several.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: true })));
+      expect(seen.category, `${width} px: each stacked metric close under the one before, ruled apart unless the panel holds KRIs alone`).toEqual(several.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: p.layout !== 'stacked' || !kriAlone(p) })));
       expect(seen.unseen, `${width} px: text a user can't see`).toEqual([]);
     }
   });
@@ -194,7 +198,7 @@ test.describe('cards of one size, with nothing clipped', () => {
     const long = ' — a long description of the deviation category that wraps over several lines in a card of the shipped size';
     await app.openStudy(study.StudyID, {
       snapshot: (/** @type {any} */ snap) => {
-        for (const r of snap.distributions ?? []) if (r.MetricID === pd && r.Variable === 'dvdecod' && r.Category !== null) r.Category += long;
+        for (const r of snap.distributions ?? []) if (r.MetricID === pd && r.Variable === 'dvdecod' && r.Category !== null) r.Category += long + long;
       },
     }, SEPARATE);
     await expect(card(page, 'important-pd-categories').locator('.dist-row[data-kind="category"]')).toHaveCount(5);
@@ -215,12 +219,12 @@ test.describe('cards of one size, with nothing clipped', () => {
     await app.openStudy(study.StudyID, undefined, SEPARATE);
     await expect.poll(height, 'the cards need less room without the long labels').toBeLessThan(grown - 1);
     await expectFitted(page, 'without the long labels');
-    // Each metric left has only its flag bar, or Premature Deaths' table, which the configured size holds. Eligibility's
+    // Each metric left has only its value, or Premature Deaths' table, which the configured size holds. Eligibility's
     // criteria breakdown no longer fits it with #58's row spacing, so it goes too.
     const tall = TRACKER_CARDS.filter((c) => c.kind === 'bars' && (!SEPARABLE.includes(c.panel) || c.panel === 'eligibility')).map((c) => metricOf(c.metric).MetricID);
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `${SEPARATE}&${[...new Set(tall)].map((id) => `hide=${id}`).join('&')}`);
-    await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();
+    await expect(valueOf(page, 'kri0001')).toBeVisible();
     await expect.poll(height, 'no card needs more room than the configured size').toBeCloseTo(configured, 0);
     const small = await layout(page);
     expect([small.sizes.length, small.unseen, small.outside], 'cards of the configured size').toEqual([1, [], []]);
@@ -239,7 +243,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       const what = separate ? 'own cards' : 'as configured, Optional breakdowns shown';
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, undefined, hash);
-      await expect(card(page, 'kri0001').locator('.flag-key li').first()).toBeVisible();
+      await expect(valueOf(page, 'kri0001')).toBeVisible();
       const usual = await panelOf(page, 'kri0001').evaluate((c) => c.getBoundingClientRect().height);
       await page.goto('about:blank');
       await app.openStudy(study.StudyID, longer, hash);

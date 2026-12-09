@@ -1,5 +1,5 @@
 state: drill-in-over-time (reports)
-dom: sha256 043806ad73d0a33dfa4c9bcf783df67290e5ba74d5b794d0e16e1a3ccb965067 (67104 characters)
+dom: sha256 368894dee74a00ef564539dced04c1816b5fbfc27ea322a018317d6fa1f17f37 (59769 characters)
 tooltip: none
 drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   type undefined; labels: 2026-02-28 | 2026-03-31 | 2026-04-30 | 2026-05-31 | 2026-06-30
@@ -28,12 +28,13 @@ drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   dataset 7 boxplot "Site Distribution" visible; line none
       marks: backgroundColor=rgba(0,0,0,0.1) borderColor=rgba(0,0,0,0.1) borderWidth=1 pointStyle=rect ×5
       data: 0=-1.44 1=-0.84 10=1.52 11=1.62 12=1.81 13=1.97 14=2.15 15=0 16=0 2=-0.55 3=-0.45 4=-0.13 5=-0.06 6=-0.05 7=0.69 8=1.33 9=1.41; 0=-1.47 1=-1.44 10=1.29 11=1.4 12=1.4 13=1.98 14=2.18 15=0 16=2.26 2=-1.17 3=-1.1 4=-0.83 5=-0.58 6=0.15 7=0.57 8=0.61 9=0.89; 0=-2.06 1=-1.65 10=0.2 11=0.61 12=0.69 13=1.03 14=2.07 15=2.79 16=6.15 2=-1.5 3=-0.9 4=-0.83 5=-0.56 6=-0.34 7=-0.32 8=-0.18 9=0.01; 0=-2.17 1=-1.95 10=0.27 11=0.31 12=0.62 13=0.76 14=1.11 15=1.29 16=1.84 2=-1.9 3=-1.8 4=-1.5 5=-1.22 6=-0.58 7=-0.07 8=0.06 9=0.06; 0=-2.17 1=-2.09 10=-0.04 11=0.83 12=1.09 13=1.47 14=1.89 15=3.37 16=7.39 2=-1.69 3=-1.45 4=-1.11 5=-0.94 6=-0.69 7=-0.57 8=-0.42 9=-0.3
-  annotation 0: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-2 yMin=-2 label: 
-  annotation 1: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-1 yMin=-1 label: 
-  annotation 2: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=2 yMin=2 label: 
-  annotation 3: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=3 yMin=3 label: 
+  annotation 0: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-2 yMin=-2 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
+  annotation 1: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=-1 yMin=-1 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
+  annotation 2: adjustScaleRange=false borderColor=#FEAA02 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=2 yMin=2 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
+  annotation 3: adjustScaleRange=false borderColor=#FF5859 borderWidth=1 drawTime=beforeDatasetsDraw type=line yMax=3 yMin=3 label: backgroundColor=rgba(0,0,0,0.8) backgroundShadowColor=transparent borderCapStyle=butt borderColor=black borderDashOffset=0 borderJoinStyle=miter borderRadius=6 borderShadowColor=transparent borderWidth=0 color=#fff content=null display=false drawTime=beforeDatasetsDraw padding=6 position=center rotation=0 shadowBlur=0 shadowOffsetX=0 shadowOffsetY=0 textAlign=center textStrokeWidth=0 xAdjust=0 yAdjust=0 z=0
 cards:
   eligibility-status · Analysis_kri0014: breakdowns 2
+  ineligibility-over-time · Analysis_kri0014: charts 1
   ie-criteria · Analysis_kri0014: breakdowns 7
   premature-deaths-summary · Analysis_kri0015: cells 9
   premature-deaths-window · Analysis_kri0015: breakdowns 2
@@ -45,17 +46,17 @@ cards:
   study-disposition · Analysis_kri0006: breakdowns 7
   screening-disposition · Analysis_kri0012: breakdowns 2
   screen-failure-reasons · Analysis_kri0012: breakdowns 5
-  kri0004 · Analysis_kri0004: flags 4
+  kri0004 · Analysis_kri0004: no marks
   important-pd-categories · Analysis_kri0004: breakdowns 7
-  kri0003 · Analysis_kri0003: flags 4
+  kri0003 · Analysis_kri0003: no marks
   non-important-pd-categories · Analysis_kri0003: breakdowns 7
-  kri0001 · Analysis_kri0001: flags 4
-  kri0002 · Analysis_kri0002: flags 4
-  kri0005 · Analysis_kri0005: flags 4
-  kri0008 · Analysis_kri0008: flags 4
-  kri0009 · Analysis_kri0009: flags 4
-  kri0010 · Analysis_kri0010: flags 4
-  kri0011 · Analysis_kri0011: flags 4
+  kri0001 · Analysis_kri0001: no marks
+  kri0002 · Analysis_kri0002: no marks
+  kri0005 · Analysis_kri0005: no marks
+  kri0008 · Analysis_kri0008: no marks
+  kri0009 · Analysis_kri0009: no marks
+  kri0010 · Analysis_kri0010: no marks
+  kri0011 · Analysis_kri0011: no marks
 accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html#charts=on
@@ -66,6 +67,42 @@ accessibility:
     - list:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
+- text: Ineligibility Over Time
+- button "Full chart ↗"
+- table "Eligibility at each snapshot":
+  - caption: Eligibility at each snapshot
+  - rowgroup:
+    - row "Snapshot Number of ineligible participants All enrolled Eligibility":
+      - columnheader "Snapshot"
+      - columnheader "Number of ineligible participants"
+      - columnheader "All enrolled"
+      - columnheader "Eligibility"
+  - rowgroup:
+    - row "2026-02-28 30 591 5.1%":
+      - rowheader "2026-02-28"
+      - cell "30"
+      - cell "591"
+      - cell "5.1%"
+    - row "2026-03-31 31 690 4.5%":
+      - rowheader "2026-03-31"
+      - cell "31"
+      - cell "690"
+      - cell "4.5%"
+    - row "2026-04-30 30 790 3.8%":
+      - rowheader "2026-04-30"
+      - cell "30"
+      - cell "790"
+      - cell "3.8%"
+    - row "2026-05-31 38 890 4.3%":
+      - rowheader "2026-05-31"
+      - cell "38"
+      - cell "890"
+      - cell "4.3%"
+    - row "2026-06-30 37 988 3.7%":
+      - rowheader "2026-06-30"
+      - cell "37"
+      - cell "988"
+      - cell "3.7%"
 - group "Eligibility breakdowns":
   - region "Top I/E criteria not met, n of 58 criteria not met":
     - text: Top I/E criteria not met n
@@ -186,11 +223,6 @@ accessibility:
       - 'listitem "Not recorded: 16 of 353"': Not recorded 16
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
 - text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 23.5% (4)
-  - listitem: Green 76.5% (13)
-  - listitem: No flag 0.0% (0)
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -203,11 +235,6 @@ accessibility:
       - 'listitem "+ 2 more: 29 of 285"': + 2 more 29
       - 'listitem "Not recorded: 10 of 285"': Not recorded 10
 - text: Non-Important Protocol Deviation Rate 0.41 per 28 days 2,244 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 5.9% (1)
-  - listitem: Green 94.1% (16)
-  - listitem: No flag 0.0% (0)
 - group "Non-Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 2,244 deviations":
     - text: Top 5 categories n
@@ -223,25 +250,7 @@ accessibility:
 - text: Charts
 - button "Important PD ▾"
 - button "Non-important PD ▾"
-- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 23.5% (4)
-  - listitem: Amber 17.6% (3)
-  - listitem: Green 58.8% (10)
-  - listitem: No flag 0.0% (0)
-- text: SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 35.3% (6)
-  - listitem: Green 64.7% (11)
-  - listitem: No flag 0.0% (0)
-- text: G3+ Lab Abnormality Rate 5.0% 873 / 17,509
-- list "Sites by flag":
-  - listitem: Red 5.9% (1)
-  - listitem: Amber 17.6% (3)
-  - listitem: Green 76.5% (13)
-  - listitem: No flag 0.0% (0)
-- text: Charts
+- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2 SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2 G3+ Lab Abnormality Rate 5.0% 873 / 17,509 Charts
 - button "AE ▴" [expanded]
 - button "SAE ▾"
 - button "Lab abnormalities ▾"
@@ -251,31 +260,7 @@ accessibility:
   - tab "Scatter plot"
   - tab "Over time" [selected]
 - button "Close charts": ✕
-- text: gsm.viz · timeSeries · AE EDC and queries Query Rate 5.2% 13,649 / 260,521
-- list "Sites by flag":
-  - listitem: Red 11.8% (2)
-  - listitem: Amber 17.6% (3)
-  - listitem: Green 70.6% (12)
-  - listitem: No flag 0.0% (0)
-- text: Delayed Query Resolution Rate 5.5% 753 / 13,649
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 11.8% (2)
-  - listitem: Green 88.2% (15)
-  - listitem: No flag 0.0% (0)
-- text: Delayed Data Entry Rate 10.4% 3,297 / 31,612
-- list "Sites by flag":
-  - listitem: Red 5.9% (1)
-  - listitem: Amber 29.4% (5)
-  - listitem: Green 64.7% (11)
-  - listitem: No flag 0.0% (0)
-- text: Data Change Rate 2.1% 5,569 / 260,521
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 0.0% (0)
-  - listitem: Green 100.0% (17)
-  - listitem: No flag 0.0% (0)
-- text: Charts
+- text: gsm.viz · timeSeries · AE EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
 - button "Queries ▾"
 - button "Delayed queries ▾"
 - button "Data entry ▾"

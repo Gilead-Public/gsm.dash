@@ -9,6 +9,7 @@ import './threshold-list.js';
 import './viz/viz-bar.js';
 import './viz/viz-scatter.js';
 import './viz/viz-timeseries.js';
+import './viz/viz-study-timeseries.js';
 
 export { registerWidget, resolveWidget, missingLayers, listWidgets, getWidget } from './registry.js';
 export { resolveData } from './resolve.js';

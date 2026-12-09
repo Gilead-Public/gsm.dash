@@ -37,25 +37,8 @@ export function poolResults(rows) {
 }
 
 /**
- * Site flag distribution. NA (Flag null/undefined — non-evaluable sites) is a
- * distinct bucket and is INCLUDED in the share denominator; the prototype
- * silently excluded it and we surface it instead.
- * @param {Array<{Flag: (number|null)}>} siteRows
- */
-export function flagDistribution(siteRows) {
-  const d = { red: 0, amber: 0, green: 0, na: 0 };
-  for (const { Flag } of siteRows) {
-    if (Flag == null) d.na += 1;
-    else if (Math.abs(Flag) >= 2) d.red += 1;
-    else if (Math.abs(Flag) >= 1) d.amber += 1;
-    else d.green += 1;
-  }
-  return withShare(d);
-}
-
-/**
- * The same distribution from site counts per flag value (keys -2, -1, 0, 1, 2 and NA), as the portfolio summary
- * stores them.
+ * Sites by |flag| from site counts per flag value (keys -2, -1, 0, 1, 2 and NA), as the portfolio summary stores them.
+ * Sites without a flag are their own bucket and count in the flagged share's denominator.
  * @param {Record<string, number>} counts
  */
 export function flagDistributionFromCounts(counts) {
