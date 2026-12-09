@@ -1,13 +1,13 @@
 // @ts-check
 // The portfolio enhancements prototype (src/app/enhancements.js): E01 the status strip, E02 the Distribution view, E03
 // the Distribution row and E04 Row 2, each switched on or off in the Admin panel and kept in the address as `enh`. Every
-// other spec sees the page with the prototype off and no switches in its header (fixtures/app.js); this one sees it as
-// the reports open, all on, with the header's temporary switches.
+// other spec sees the page with the prototype off (fixtures/app.js); this one sees it as the reports open, with E01 and
+// E03 on.
 import { expect, readData, test } from './fixtures/app.js';
 import { chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
-test.use({ enhDefault: 'all', enhChips: true });
+test.use({ enhDefault: null });
 
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = readData('portfolio.json').studies;
@@ -41,6 +41,20 @@ async function enhSwitch(page, id, value) {
   await page.locator(`#header-controls button[data-enh="${id}"][data-value="${value}"]`).click();
   await closeControls(page);
 }
+
+/** What the page shows with no `enh` in its address. */
+const DEFAULT = { E01: true, E02: false, E03: true, E04: false };
+const ALL = { E01: true, E02: true, E03: true, E04: true };
+
+/**
+ * The address's `enh` for the enhancements on: none for the default, else `all`, `none` or their IDs.
+ * @param {Record<string, boolean>} on
+ */
+const enhFor = (on) => {
+  const ids = Object.keys(MARKS).filter((id) => on[id]);
+  if (ids.join(',') === 'E01,E03') return null;
+  return ids.length === 4 ? 'all' : ids.length ? ids.join(',') : 'none';
+};
 
 /** @param {Page} page */
 const enhParam = (page) => new URLSearchParams(new URL(page.url()).hash.slice(1)).get('enh');
@@ -83,10 +97,10 @@ const stripVsTotal = (page) =>
     }),
   );
 
-test('the four enhancements are on by default, and each Admin switch hides and shows only its own, kept in the address until Reset', async ({ app, page }) => {
+test('E01 and E03 are on by default, and each Admin switch hides or shows only its own, kept in the address until Reset', async ({ app, page }) => {
   const errors = consoleErrors(page);
   await app.open();
-  expect(await shownMarks(page)).toEqual({ E01: true, E02: true, E03: true, E04: true });
+  expect(await shownMarks(page)).toEqual(DEFAULT);
   expect(enhParam(page), 'the default leaves no trace in the address').toBeNull();
   await expect(page.locator('#header-controls [data-enh-section]'), 'the section renders only while Admin is open').toHaveCount(0);
   await openAdmin(page);
@@ -95,34 +109,42 @@ test('the four enhancements are on by default, and each Admin switch hides and s
   await expect(section).toContainText(['E01', 'E02', 'E03', 'E04']);
   await closeControls(page);
 
-  for (const id of Object.keys(MARKS)) {
-    await enhSwitch(page, id, 'off');
-    const expected = Object.fromEntries(Object.keys(MARKS).map((k) => [k, k !== id]));
-    expect(await shownMarks(page), `${id} off`).toEqual(expected);
-    expect(enhParam(page)).toBe(Object.keys(MARKS).filter((k) => k !== id).join(','));
+  for (const [id, on] of Object.entries(DEFAULT)) {
+    await enhSwitch(page, id, on ? 'off' : 'on');
+    const expected = { ...DEFAULT, [id]: !on };
+    expect(await shownMarks(page), `${id} ${on ? 'off' : 'on'}`).toEqual(expected);
+    expect(enhParam(page)).toBe(enhFor(expected));
     await page.reload();
     await page.locator('#app > .layout').waitFor();
-    expect(await shownMarks(page), `${id} off after a reload`).toEqual(expected);
-    await enhSwitch(page, id, 'on');
-    expect(await shownMarks(page), `${id} on again`).toEqual({ E01: true, E02: true, E03: true, E04: true });
+    expect(await shownMarks(page), `${id} after a reload`).toEqual(expected);
+    await enhSwitch(page, id, on ? 'on' : 'off');
+    expect(await shownMarks(page), `${id} back`).toEqual(DEFAULT);
     expect(enhParam(page)).toBeNull();
   }
 
+  await enhSwitch(page, 'E02', 'on');
+  await enhSwitch(page, 'E04', 'on');
+  expect(await shownMarks(page)).toEqual(ALL);
+  expect(enhParam(page)).toBe('all');
   await enhSwitch(page, 'E01', 'off');
-  await enhSwitch(page, 'E03', 'off');
-  expect(enhParam(page)).toBe('E02,E04');
+  expect(enhParam(page)).toBe('E02,E03,E04');
   await page.locator('#header-controls [data-reset]').click();
-  expect(await shownMarks(page), 'Reset switches them all back on').toEqual({ E01: true, E02: true, E03: true, E04: true });
+  expect(await shownMarks(page), 'Reset goes back to E01 and E03').toEqual(DEFAULT);
+  expect(enhParam(page)).toBeNull();
   expect(errors).toEqual([]);
 });
 
 test('the address chooses the enhancements, and with none on the page is the page without the prototype', async ({ app, page, context }) => {
   const errors = consoleErrors(page);
-  await app.open('#enh=e03,E01');
-  expect(await shownMarks(page)).toEqual({ E01: true, E02: false, E03: true, E04: false });
+  await app.open('#enh=e04,E01');
+  expect(await shownMarks(page)).toEqual({ E01: true, E02: false, E03: false, E04: true });
   await openAdmin(page);
-  await expect(page.locator('#header-controls button[data-enh="E02"][data-value="off"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#header-controls button[data-enh="E03"][data-value="off"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#header-controls button[data-enh="E04"][data-value="on"]')).toHaveAttribute('aria-pressed', 'true');
   await closeControls(page);
+  await page.goto('about:blank');
+  await app.open('#enh=ALL');
+  expect(await shownMarks(page)).toEqual(ALL);
 
   // A change to the hash alone isn't a navigation: leave the page first.
   await page.goto('about:blank');
@@ -144,7 +166,7 @@ test('the address chooses the enhancements, and with none on the page is the pag
 
 test('E01 and E04 follow the filters: the strip reads the Portfolio total row, and Row 2 pools the same studies', async ({ app, page }) => {
   const errors = consoleErrors(page);
-  await app.open();
+  await app.open('#enh=all');
   const pop = page.locator('[data-ss="population"]');
   await expect(pop).toHaveText('8,874');
   await expect(page.locator('[data-ss="studies"]')).toHaveText(String(studies.length));
@@ -180,6 +202,13 @@ test('E01 and E04 follow the filters: the strip reads the Portfolio total row, a
 test('E02 switches the table for the Distribution view, a dot per study for each metric, which follows the filters', async ({ app, page }) => {
   const errors = consoleErrors(page);
   await app.open();
+  // Off by default, both switch on in Admin without a reload.
+  await page.evaluate(() => {
+    /** @type {any} */ (window).__stay = true;
+  });
+  await enhSwitch(page, 'E02', 'on');
+  await enhSwitch(page, 'E04', 'on');
+  expect(await page.evaluate(() => /** @type {any} */ (window).__stay)).toBe(true);
   await page.locator('.enh-tabs [data-tab="dist"]').click();
   await expect(page.locator('.portfolio-dist')).toBeVisible();
   await expect(page.locator('table.po')).toHaveCount(0);
@@ -253,7 +282,13 @@ test('E03 puts a Distribution row under the Portfolio total in place of the heat
   const marked = await outliers(page);
   expect(marked.cells.length, 'a few outliers').toBeGreaterThan(0);
   expect(marked.cells, 'each coloured cell has its coloured mark, and no other mark is coloured').toEqual(marked.marks);
-  await expect(page.locator('table.po th.grp .oleg')).toHaveText('abovebelow');
+  // The outlier colours' key ends the status line under the table, in no room of its own.
+  const key = page.locator('.portfolio-table > .showing .oleg');
+  await expect(key).toHaveText('outliers above below');
+  await expect(page.locator('table.po .oleg'), 'none in the header').toHaveCount(0);
+  expect(await key.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
+  const line = page.locator('.portfolio-table > .showing');
+  const lineHeight = Math.round((await line.boundingBox())?.height ?? 0);
   await expect(page.locator('table.po .em'), '▲▼ off by default').toHaveCount(0);
 
   for (const [type, shape] of [['beeswarm', '.axis'], ['strip', '.iqr'], ['box', '.box']]) {
@@ -267,12 +302,14 @@ test('E03 puts a Distribution row under the Portfolio total in place of the heat
 
   await control(page, 'button[data-dist-out="off"]').click();
   await expect(page.locator('td.oh, td.ol, svg.dist .mk.oh, svg.dist .mk.ol, .oleg')).toHaveCount(0);
+  expect(Math.round((await line.boundingBox())?.height ?? 0), 'the key adds no height').toBe(lineHeight);
   expect(hashParam(page, 'dout')).toBe('off');
   await control(page, 'button[data-dist-emph="on"]').click();
   expect(await page.locator('table.po td .em').count(), '▲▼ on').toBeGreaterThan(0);
   await control(page, 'button[data-dist-emph="off"]').click();
   await control(page, 'button[data-dist-out="on"]').click();
   expect(await outliers(page)).toEqual(marked);
+  await expect(key).toBeVisible();
 
   await page.locator('tr.study[data-hl="STUDY005"] td.grp').hover();
   const lit = page.locator('svg.dist .on');
@@ -382,77 +419,44 @@ test('E03\'s Distribution section in Config, under Cells, shows or hides the row
   expect(errors).toEqual([]);
 });
 
-test('the header carries temporary Prototype switches, beside its buttons without adding height, which drive the same state as Admin, live', async ({ app, page }) => {
+test('the header has no Prototype switches: Admin and the address switch the enhancements, live, and Reset goes back to E01 and E03', async ({ app, page }) => {
   const errors = consoleErrors(page);
   await app.open();
-  const group = page.locator('#header-controls .hbtns > [data-enh-chips]');
-  await expect(group).toBeVisible();
-  await expect(group.locator('.enh-chips-tag')).toHaveText('Prototype');
-  const chip = (/** @type {string} */ id) => group.locator(`button[data-enh-chip="${id}"]`);
-  await expect(group.locator('button[data-enh-chip]')).toHaveText(Object.keys(MARKS));
-  await expect(chip('E01')).toHaveAttribute('title', /^E01 Status strip/);
-  for (const id of Object.keys(MARKS)) await expect(chip(id)).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.locator('#header-controls .hbtns > *').first().getAttribute('data-enh-chips'), 'first, before Filters & grouping').not.toBeNull();
-
-  for (const width of [1600, 1440, 1280, 1100, 900, 700]) {
-    await page.setViewportSize({ width, height: 900 });
-    const measure = () =>
-      page.evaluate(() => {
-        const mid = (/** @type {Element | null} */ el) => {
-          const b = /** @type {Element} */ (el).getBoundingClientRect();
-          return b.top + b.height / 2;
-        };
-        const chips = document.querySelector('[data-enh-chips]');
-        const note = /** @type {HTMLElement} */ (document.querySelector('header.app .header-note'));
-        const beside = chips && note.getBoundingClientRect().top < chips.getBoundingClientRect().bottom;
-        return {
-          header: Math.round(document.querySelector('header.app')?.getBoundingClientRect().height ?? 0),
-          level: chips ? Math.abs(mid(chips) - mid(document.querySelector('#header-controls [data-open="admin"]'))) : 0,
-          // On the title's row the note ends before the switches start, and its text fits its box.
-          clear: !beside || (note.getBoundingClientRect().right <= chips.getBoundingClientRect().left && note.scrollWidth <= note.clientWidth),
-        };
-      });
-    const shown = await measure();
-    expect(shown.level, `${width}px: level with Admin`).toBeLessThanOrEqual(1);
-    expect(shown.clear, `${width}px: clear of the note`).toBe(true);
-    const hide = await page.addStyleTag({ content: '[data-enh-chips] { display: none !important; }' });
-    const hidden = await measure();
-    await hide.evaluate((el) => /** @type {Element} */ (el).remove());
-    // Between 1041 and about 1150px the note beside the title wraps to make room: a line taller, and only there.
-    if (width === 1100) expect(shown.header - hidden.header, `${width}px: at most the note's second line`).toBeLessThanOrEqual(10);
-    else expect(shown.header, `${width}px: no taller than without the switches`).toBe(hidden.header);
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('[data-enh-chips], .enh-chips, .enh-chip, [data-enh-chip]')).toHaveCount(0);
+  const header = () => page.locator('header.app').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  const shown = await header();
 
   // No reload: the page keeps what only lives in it.
   await page.evaluate(() => {
     /** @type {any} */ (window).__stay = true;
   });
-  await chip('E03').click();
-  expect(await shownMarks(page)).toEqual({ E01: true, E02: true, E03: false, E04: true });
-  await expect(chip('E03')).toHaveAttribute('aria-pressed', 'false');
-  expect(enhParam(page)).toBe('E01,E02,E04');
-  await openAdmin(page);
-  await expect(page.locator('#header-controls button[data-enh="E03"][data-value="off"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#header-controls button[data-enh="E01"][data-value="off"]').click();
-  await expect(chip('E01'), 'Admin moves the switch').toHaveAttribute('aria-pressed', 'false');
-  await closeControls(page);
-  expect(enhParam(page)).toBe('E02,E04');
+  await enhSwitch(page, 'E02', 'on');
+  expect(await shownMarks(page)).toEqual({ ...DEFAULT, E02: true });
+  expect(enhParam(page)).toBe('E01,E02,E03');
+  await enhSwitch(page, 'E04', 'on');
+  expect(await shownMarks(page)).toEqual(ALL);
+  expect(enhParam(page)).toBe('all');
 
-  // Editing the address's `enh` by hand applies at once too.
+  // Editing the address's `enh` by hand applies at once too, and Admin follows it.
   await page.evaluate(() => {
-    location.hash = 'enh=E01';
+    location.hash = 'enh=E04';
   });
-  await expect(chip('E01')).toHaveAttribute('aria-pressed', 'true');
-  expect(await shownMarks(page)).toEqual({ E01: true, E02: false, E03: false, E04: false });
-  for (const id of ['E02', 'E03', 'E04']) await expect(chip(id)).toHaveAttribute('aria-pressed', 'false');
-  await chip('E04').click();
-  expect(await shownMarks(page)).toEqual({ E01: true, E02: false, E03: false, E04: true });
-  expect(enhParam(page)).toBe('E01,E04');
+  await expect(page.locator('[data-row2]')).toHaveCount(1);
+  await expect(page.locator(MARKS.E01)).toHaveCount(0);
+  expect(await shownMarks(page)).toEqual({ E01: false, E02: false, E03: false, E04: true });
+  await openAdmin(page);
+  await expect(page.locator('#header-controls button[data-enh="E01"][data-value="off"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#header-controls button[data-enh="E04"][data-value="on"]')).toHaveAttribute('aria-pressed', 'true');
+  await closeControls(page);
+  await page.evaluate(() => {
+    location.hash = 'enh=none';
+  });
+  await expect(page.locator(MARKS.E04)).toHaveCount(0);
+  expect(await header(), 'the header is the same with the prototype off').toBe(shown);
 
   await page.locator('#header-controls [data-reset]').click();
-  expect(await shownMarks(page), 'Reset switches them all back on').toEqual({ E01: true, E02: true, E03: true, E04: true });
-  for (const id of Object.keys(MARKS)) await expect(chip(id)).toHaveAttribute('aria-pressed', 'true');
+  expect(await shownMarks(page), 'Reset goes back to E01 and E03').toEqual(DEFAULT);
+  expect(enhParam(page)).toBeNull();
   expect(await page.evaluate(() => /** @type {any} */ (window).__stay)).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -152,17 +152,17 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 /** @typedef {import('@playwright/test').PlaywrightTestArgs & import('@playwright/test').PlaywrightTestOptions} TestArgs */
 /** @typedef {import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions} WorkerArgs */
 
-export const test = base.extend(/** @type {import('@playwright/test').Fixtures<{ app: App, evidence: Evidence, pageErrors: string[], endState: void, enhDefault: string, enhChips: boolean, enhInit: void }, {}, TestArgs, WorkerArgs>} */ ({
-  // The enhancements prototype (src/app/enhancements.js) is on by default in the reports, with its temporary switches
-  // in the portfolio header; the specs written for the page without it see it off and the header without the switches
-  // unless they ask for them with `test.use({ enhDefault: 'all', enhChips: true })`.
+export const test = base.extend(/** @type {import('@playwright/test').Fixtures<{ app: App, evidence: Evidence, pageErrors: string[], endState: void, enhDefault: string | null, enhInit: void }, {}, TestArgs, WorkerArgs>} */ ({
+  // Part of the enhancements prototype (src/app/enhancements.js) is on by default in the reports; the specs written for
+  // the page without it see it off, unless they ask for another default, or with `test.use({ enhDefault: null })` for the
+  // reports' own.
   enhDefault: ['none', { option: true }],
-  enhChips: [false, { option: true }],
-  enhInit: [async ({ context, enhDefault, enhChips }, use) => {
-    await context.addInitScript(([value, chips]) => {
-      /** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__ = value;
-      /** @type {any} */ (globalThis).__GSM_DASH_ENH_CHIPS__ = chips;
-    }, /** @type {[string, boolean]} */ ([enhDefault, enhChips]));
+  enhInit: [async ({ context, enhDefault }, use) => {
+    if (enhDefault != null) {
+      await context.addInitScript((value) => {
+        /** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__ = value;
+      }, enhDefault);
+    }
     await use();
   }, { auto: true }],
 

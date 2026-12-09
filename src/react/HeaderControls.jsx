@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, SHOW_OPTIONS, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { AdminMenu } from './AdminPanel.jsx';
-import { EnhChips } from './EnhChips.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
 import { DIST_TYPES } from '../app/dist-row.js';
 import { useDismiss } from './parts.jsx';
@@ -470,7 +469,6 @@ function Controls({ store }) {
         </label>
       </div>
       <div className="hbtns">
-        <EnhChips store={store} />
         <button
           type="button"
           className={`hbtn ${active ? 'on' : ''}`}

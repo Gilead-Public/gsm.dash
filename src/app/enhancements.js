@@ -1,8 +1,8 @@
 // @ts-check
 // The portfolio enhancements prototype (E01–E04), each switched on or off in the Admin panel. Like the Admin settings
-// they live in the address only, as one `enh` param: absent is the default, `none` is all off, and otherwise the IDs
-// that are on, such as `enh=E01,E03`. Removing the prototype means removing this module, the components it gates and
-// their CSS.
+// they live in the address only, as one `enh` param: absent is the default (E01 and E03), `all` is all on, `none` is
+// all off, and otherwise the IDs that are on, such as `enh=E01,E02`. Removing the prototype means removing this module,
+// the components it gates and their CSS.
 
 /** @type {Array<[string, string]>} [id, short name] */
 export const ENHANCEMENTS = [
@@ -41,22 +41,18 @@ export function parseEnh(raw) {
   return known.length ? enhValue(known) : null;
 }
 
+/** What the page shows when the address has no `enh`: the status strip and the Distribution row. */
+export const ENH_DEFAULT = 'E01,E03';
+
 /**
- * The default when the address has no `enh`: all on. A test harness can set `globalThis.__GSM_DASH_ENH_DEFAULT__` (to
- * any value `parseEnh` reads) before the page loads, so specs written for the page without the prototype see it as it
- * was.
+ * The default when the address has no `enh`: ENH_DEFAULT. A test harness can set `globalThis.__GSM_DASH_ENH_DEFAULT__`
+ * (to any value `parseEnh` reads) before the page loads, so specs written for the page without the prototype see it as
+ * it was.
  */
 export function enhDefault() {
   const override = /** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__;
-  return (typeof override === 'string' && parseEnh(override)) || 'all';
+  return (typeof override === 'string' && parseEnh(override)) || ENH_DEFAULT;
 }
-
-/**
- * Whether the header's temporary prototype switches show: always, unless a test harness sets
- * `globalThis.__GSM_DASH_ENH_CHIPS__ = false` before the page loads, as the specs written for the page without the
- * prototype do, so its header is as it was.
- */
-export const enhChipsShown = () => /** @type {any} */ (globalThis).__GSM_DASH_ENH_CHIPS__ !== false;
 
 /** @param {URLSearchParams} params */
 export const readEnh = (params) => parseEnh(params.get(ENH_PARAM)) ?? enhDefault();

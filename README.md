@@ -113,23 +113,23 @@ To share a build for feedback without releasing it: every CI run that passes als
   or a return to the defaults forgets it. Where the browser refuses storage,
   the reports work from the address alone.
   **Enhancements prototype** (this branch only): the Admin panel's
-  Enhancements section switches four portfolio additions, all on by default.
-  E01 is a status strip of the Portfolio total row's values by metric group;
-  E02 a Table | Distribution switch (a dot per study for each metric); E03 a
-  sticky Distribution row under the Portfolio total, in place of the heatmap:
-  each metric's spread across the studies (Boxplot + outliers, Beeswarm or
-  Strip + IQR), its 1.5×IQR outliers colouring their cells and marks (orange
-  above, blue below), set in Config's Distribution section with a highlighted
-  study (also a click on its row) and ▲/▼, off by default, on the few cells
-  both statistically and materially away from the portfolio; and E04 a row of
-  three panels: enrollment, participant flow or
-  reasons, and studies by red flags or flag composition. The address keeps
-  them as `enh` (`#enh=E01,E03`, `#enh=none`); with none on, the page is as
-  before. Temporary switches marked Prototype in the portfolio's header
-  (E01–E04, hatched amber) drive the same setting, as does editing `enh` in
-  the address by hand, without a reload; the e2e harness hides them
-  (`__GSM_DASH_ENH_CHIPS__ = false`) except in `e2e/enhancements.spec.js`. For E04 the summary may carry `distributions`: each study's
-  category counts at its latest snapshot.
+  Enhancements section switches four portfolio additions, E01 and E03 on by
+  default. E01 is a status strip of the Portfolio total row's values by metric
+  group; E02 a Table | Distribution switch (a dot per study for each metric);
+  E03 a sticky Distribution row under the Portfolio total, in place of the
+  heatmap: each metric's spread across the studies (Boxplot + outliers,
+  Beeswarm or Strip + IQR), its 1.5×IQR outliers colouring their cells and
+  marks (orange above, blue below, keyed at the end of the status line under
+  the table), set in Config's Distribution section with a highlighted study
+  (also a click on its row) and ▲/▼, off by default, on the few cells both
+  statistically and materially away from the portfolio; and E04 a row of
+  three panels: enrollment, participant flow or reasons, and studies by red
+  flags or flag composition. The address keeps them as `enh` (`#enh=all`,
+  `#enh=none`, `#enh=E01,E02`; absent is E01 and E03), and editing it by hand
+  applies without a reload; with none on, the page is as before. The e2e
+  harness opens the page with none on (`__GSM_DASH_ENH_DEFAULT__`) except in
+  `e2e/enhancements.spec.js`. For E04 the summary may carry `distributions`:
+  each study's category counts at its latest snapshot.
   `src/app/` holds the rules and text both pages share.
 - `src/widgets/` — the **widget framework** (see the Widget Framework
   proposal artifact): a build-time registry of small composable views. Each

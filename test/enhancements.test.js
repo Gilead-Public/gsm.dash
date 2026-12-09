@@ -29,12 +29,14 @@ describe('the enhancement switches', () => {
     expect(parseEnh('E04,E03,E02,E01')).toBe('all');
     expect(parseEnh('E09,x')).toBeNull();
     expect(parseEnh(null)).toBeNull();
-    expect(readEnh(new URLSearchParams('enh=bogus'))).toBe('all');
+    expect(readEnh(new URLSearchParams('enh=bogus'))).toBe('E01,E03');
   });
 
-  it('defaults to all on, or to a harness override, and leaves the default out of the address', () => {
-    expect(enhDefault()).toBe('all');
-    expect(writeEnh(new URLSearchParams(), 'all').has(ENH_PARAM)).toBe(false);
+  it('defaults to E01 and E03 on, or to a harness override, and leaves the default out of the address', () => {
+    expect(enhDefault()).toBe('E01,E03');
+    expect(['E01', 'E02', 'E03', 'E04'].map((id) => store.enhanced(id))).toEqual([true, false, true, false]);
+    expect(writeEnh(new URLSearchParams(), 'E01,E03').has(ENH_PARAM)).toBe(false);
+    expect(writeEnh(new URLSearchParams(), 'all').get(ENH_PARAM)).toBe('all');
     expect(writeEnh(new URLSearchParams(), 'none').get(ENH_PARAM)).toBe('none');
     /** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__ = 'none';
     expect(readEnh(new URLSearchParams())).toBe('none');
@@ -48,15 +50,16 @@ describe('the enhancement switches', () => {
     expect(['E01', 'E02', 'E03', 'E04'].map((id) => enhOn('E01,E03', id))).toEqual([true, false, true, false]);
   });
 
-  it('travels in the store\'s address, apart from the Admin settings, and Reset switches every one back on', () => {
-    expect(store.enhanced('E02')).toBe(true);
-    store.setEnh('E02', false);
-    expect(store.programParams().get('enh')).toBe('E01,E03,E04');
+  it('travels in the store\'s address, apart from the Admin settings, and Reset goes back to E01 and E03', () => {
+    expect(store.enhanced('E02')).toBe(false);
+    store.setEnh('E02', true);
+    expect(store.programParams().get('enh')).toBe('E01,E02,E03');
     const other = new PortfolioStore(portfolio);
     other.applyProgramParams(new URLSearchParams(store.programParams().toString()));
-    expect(other.enhanced('E02')).toBe(false);
-    other.reset();
     expect(other.enhanced('E02')).toBe(true);
+    other.reset();
+    expect(['E01', 'E02', 'E03', 'E04'].map((id) => other.enhanced(id))).toEqual([true, false, true, false]);
+    expect(other.programParams().has('enh')).toBe(false);
   });
 
   it('clears the highlighted study once none of the views that set one is on', () => {

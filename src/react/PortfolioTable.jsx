@@ -102,13 +102,13 @@ function linkStudy(host, id) {
 }
 
 /**
- * The outlier colours' key, in the Study heading, where the header has room for it.
+ * The outlier colours' key, at the end of the status line under the table, where it takes no room of its own.
  * @param {{ tip: string }} props
  */
 function OutlierKey({ tip }) {
   return (
     <span className="oleg" data-tip={tip}>
-      <i className="hi"></i>above<i className="lo"></i>below
+      outliers <i className="hi"></i>above <i className="lo"></i>below
     </span>
   );
 }
@@ -183,7 +183,6 @@ export function PortfolioTable({ store }) {
       if (store.state.highlightStudy === id) requestAnimationFrame(() => document.querySelector(`.portfolio-table tr.study[data-hl="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
       return;
     }
-    if (models && target.closest('.oleg')) return;
     const row = models && !target.closest('a[href]') && target.closest('tr.study[data-hl]');
     if (row) return store.highlight(row.getAttribute('data-hl'));
     const bucketCell = target.closest('tr[data-bucket] td.grp');
@@ -213,17 +212,7 @@ export function PortfolioTable({ store }) {
 
   const bandRow = (
     <tr className="band">
-      {th({
-        k: 'label',
-        label: (
-          <>
-            {models && dist.out && <OutlierKey tip={OUTLIER_NOTE} />}
-            {flat ? 'Study' : 'Group'}
-          </>
-        ),
-        classes: 'grp',
-        rowSpan: 2,
-      })}
+      {th({ k: 'label', label: flat ? 'Study' : 'Group', classes: 'grp', rowSpan: 2 })}
       {!flat && th({ k: 'meta', label: 'Studies', rowSpan: 2 })}
       {shown('status') && (
         <th rowSpan={2} className="status-col">
@@ -566,6 +555,12 @@ export function PortfolioTable({ store }) {
           <span className="dist-note" data-tip={distKey(dist)}>
             {' · click a study to highlight it'}
           </span>
+        )}
+        {models && dist.out && (
+          <>
+            {' · '}
+            <OutlierKey tip={OUTLIER_NOTE} />
+          </>
         )}
       </div>
     </div>
