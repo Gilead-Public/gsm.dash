@@ -84,7 +84,10 @@ To share a build for feedback without releasing it: every CI run that passes als
   marks and row; a study can be highlighted for the session, by Config's Highlight study, a click on its row outside
   its links (again to clear) or a click on a plot (the nearest study within 9px, its row brought into view): its
   row takes the accent tint and bands, a diamond marks it in every plot, and the status line names it; a filter that
-  removes it clears it (#62);
+  removes it clears it; the page is one window high, and only the table's frame scrolls, its column headings,
+  Portfolio total and Distribution row stuck at its top; the frame is at least 240px high, and leaves about three
+  study rows below those rows when long headings make them tall, unless the table needs less, and a window too short
+  for that scrolls the page too (#62);
   **Config**, by what it changes: the Overview strip, Shown or Hidden (#61), then Cells (the Cell display: Compact, Detailed,
   or Custom with its cell contents; #47), Distribution (the row, its Type, Outlier colors, ▲▼ marks and
   Highlight study; #62) and Columns (Study

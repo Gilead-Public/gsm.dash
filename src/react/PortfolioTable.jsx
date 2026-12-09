@@ -12,6 +12,24 @@ import { DistPlot, Glyph, linkStudy, nearestMark } from './DistPlot.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
 
 /**
+ * The one-screen page's measures (#62), on the table's frame: where the column headings, the Portfolio total and the
+ * Distribution row stick, each below the last; their height together and the first column's width, which whatever is
+ * scrolled into view clears; the frame's borders and any horizontal scrollbar, which its minimum makes room for; and
+ * the height the whole table needs, those included, which caps that minimum.
+ * @param {HTMLTableElement} table
+ * @param {HTMLElement} frame
+ */
+function measureStuck(table, frame) {
+  const height = (/** @type {Element | null} */ el) => el?.getBoundingClientRect().height ?? 0;
+  const [band, head, total, dist] = [height(table.querySelector('thead tr.band')), height(table.tHead), height(table.querySelector('tr.total')), height(table.querySelector('tr.distrow'))];
+  const first = table.querySelector('thead th.grp')?.getBoundingClientRect().width ?? 0;
+  const chrome = frame.offsetHeight - frame.clientHeight;
+  for (const [name, px] of /** @type {Array<[string, number]>} */ ([['--band-h', band], ['--head-h', head], ['--total-h', total], ['--stuck-h', head + total + dist], ['--first-w', first], ['--frame-chrome', chrome], ['--frame-fit', height(table) + chrome]])) {
+    frame.style.setProperty(name, `${px}px`);
+  }
+}
+
+/**
  * A cell's or tile's link to a detailed report, opened in a new tab (#25). Its accessible name is the value it shows
  * and then `to`, where it leads: words for a screen reader alone, so they take no space and aren't copied with the
  * table. They sit beside the link, not in it: inside, a name computation meets them first as hidden content, and may
@@ -51,6 +69,7 @@ export function PortfolioTable({ store, rows }) {
   const groups = store.metricCategories(metrics).map((/** @type {any} */ g) => ({ ...g, collapsed: state.view === 'compact' }));
   const { filtered, latest, flat, total, primary } = rows;
   const tableRef = useRef(/** @type {HTMLTableElement | null} */ (null));
+  const frameRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const lit = useRef(/** @type {string | null} */ (null));
   // The Distribution row's plots and the outliers they find (#62).
   const models = distModels(metrics, rows);
@@ -455,11 +474,34 @@ export function PortfolioTable({ store, rows }) {
   useLayoutEffect(() => {
     if (lit.current && tableRef.current) linkStudy(tableRef.current, lit.current);
   });
+  // The stuck rows' offsets, after every render, and whenever the table or its frame resizes without one, as when fonts
+  // load or the window narrows. A resize is measured in the next frame: the measures set the frame's minimum height, so
+  // measuring at once would resize the frame being observed.
+  useLayoutEffect(() => {
+    if (tableRef.current && frameRef.current) measureStuck(tableRef.current, frameRef.current);
+  });
+  useEffect(() => {
+    const [table, frame] = [tableRef.current, frameRef.current];
+    if (!table || !frame) return;
+    let queued = 0;
+    const observer = new ResizeObserver(() => {
+      if (!queued) queued = requestAnimationFrame(() => {
+        queued = 0;
+        measureStuck(table, frame);
+      });
+    });
+    observer.observe(table);
+    observer.observe(frame);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(queued);
+    };
+  }, []);
 
   const showing = tableShowing(store, filtered, metrics);
   return (
     <div className="portfolio-table" ref={ref} onClick={onClick}>
-      <div className="tblwrap">
+      <div className="tblwrap" ref={frameRef}>
         <table ref={tableRef} className="po" data-cells={state.view} data-pct={state.pct} data-labels={state.admin.labels} data-grouptint={state.admin.grouptint} data-stripes={state.admin.stripes} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}

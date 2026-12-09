@@ -317,7 +317,7 @@ button.ov-tile:focus-visible { outline-offset: -2px; }
 .showing { font-size: 13px; color: var(--ink-2); margin: 8px 0 2px; }
 .tblwrap { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); }
 /* As wide as its columns, so a few metrics don't stretch across the page (#21). */
-table.po { border-collapse: collapse; width: max-content; font-variant-numeric: tabular-nums; color: var(--ink); }
+table.po { border-collapse: separate; border-spacing: 0; width: max-content; font-variant-numeric: tabular-nums; color: var(--ink); }
 table.po th, table.po td { padding: 7px 8px; text-align: right; font-size: 14px; white-space: nowrap; }
 table.po th.status-col, table.po td.status-col { text-align: left; }
 table.po thead th {
@@ -363,7 +363,7 @@ tr.study.child td { color: var(--ink-2); background: var(--bg); }
 tr.study.child td.grp { padding-left: 32px; background: var(--bg); }
 td .spark { display: inline-block; line-height: 0; vertical-align: middle; }
 .nstud { color: var(--ink-3); font-size: 12px; }
-table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; border-right: 1px solid var(--line-2); }
+table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; }
 .cellbar { display: flex; gap: 2px; height: 5px; margin-top: 3px; border-radius: 3px; overflow: hidden; width: 56px; }
 .cellbar i { display: block; height: 100%; border-radius: 2px; }
 .cell-flags { display: flex; gap: 7px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -602,7 +602,6 @@ table.po td.pop, table.po th.pop { color: var(--ink-2); }
 table.po td.pop, table.po tr.cols th.pop { max-width: 160px; white-space: normal; overflow-wrap: anywhere; padding-left: 12px; padding-right: 12px; }
 table.po thead tr.band th.bandh.pop { padding-left: 12px; padding-right: 12px; }
 table.po td.pop { background: color-mix(in srgb, var(--panel-2) 45%, var(--panel)); }
-table.po td.pop-last, table.po th.pop-last { border-right: 1px solid var(--line-2); }
 tr.total td.pop { background: var(--panel-2); }
 table.po td .cell-main { white-space: nowrap; }
 table.po td .pc { color: var(--ink-2); font-size: 12px; margin-left: 1px; }
@@ -854,3 +853,32 @@ table.po .otile.cramped .glyph { position: absolute; left: 2px; top: 2px; margin
 .showing .oleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
 .showing .oleg i.hi { background: var(--out-hi); }
 .showing .oleg i.lo { background: var(--out-lo); margin-left: 6px; }
+
+/* The one-screen portfolio page (#62): the page is the window's height, and the table's frame takes what the header,
+   notices and strip leave, as tall as its table at most; at least 240px, and room for 120px, about three study rows,
+   below its stuck rows, its borders and any scrollbar, unless the table needs less; below that the page scrolls. Only the frame scrolls otherwise, its
+   column headings, Portfolio total and Distribution row stuck at its top, each below the last, and its first column at
+   its left, above the cells passing under them. */
+body[data-page="portfolio"] .wrap { display: flex; flex-direction: column; height: 100vh; padding-bottom: 12px; }
+body[data-page="portfolio"] :is(#app, .layout, .content, .portfolio-table) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+body[data-page="portfolio"] :is(header.app, .content > :not(.portfolio-table), .showing) { flex: none; }
+body[data-page="portfolio"] .tblwrap {
+  flex: 0 1 auto;
+  min-height: min(var(--frame-fit, 240px), max(240px, calc(var(--stuck-h, 0px) + var(--frame-chrome, 2px) + 120px)));
+  overflow: auto;
+  /* Whatever is scrolled into view, by a plot click or by focus, clears the stuck rows and the first column. Focus
+     reaching a study's name scrolls back to the row's start, as in any table. */
+  scroll-padding: var(--stuck-h, 0px) 0 0 var(--first-w, 0px);
+}
+table.po thead tr.cols th { top: var(--band-h, 0px); }
+table.po tr:is(.total, .distrow) td { position: sticky; z-index: 2; }
+table.po tr.total td { top: var(--head-h, 0px); }
+table.po tr.distrow td { top: calc(var(--head-h, 0px) + var(--total-h, 0px)); }
+table.po tbody td.grp { z-index: 1; }
+table.po tr:is(.total, .distrow) td.grp { z-index: 3; }
+table.po thead th { z-index: 4; }
+table.po thead th.grp { z-index: 5; }
+/* The table's borders are its cells' own, so a stuck row keeps its rules. Where two met, the collapsed table drew the
+   wider: a group row's rule over the line above it, the Portfolio total's accent under it. */
+table.po tr:not(.total):has(+ tr.bucket) > td { border-bottom-width: 0; }
+table.po tr.total + tr.bucket > td { border-top-width: 0; }

@@ -435,6 +435,20 @@ const studyLabel = (id) => {
 };
 
 /**
+ * Whether a study's row lies in view in the table's frame, clear of the rows stuck at its top.
+ * @param {Page} page
+ * @param {string} id
+ */
+const inFrame = (page, id) =>
+  page.evaluate((id) => {
+    const rect = (/** @type {string} */ s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+    const frame = /** @type {DOMRect} */ (rect('.portfolio-table .tblwrap'));
+    const row = rect(`.portfolio-table tr.study[data-hl="${CSS.escape(id)}"]`);
+    const stuck = Math.max(...['thead th.grp', 'tr.total td.grp', 'tr.distrow td.grp'].map((s) => rect(`.portfolio-table table.po ${s}`)?.bottom ?? 0));
+    return Boolean(row && row.top >= stuck - 0.5 && row.bottom <= frame.bottom + 0.5);
+  }, id);
+
+/**
  * What the highlight of `id` should show, from the independent fences: a diamond in each plot whose column rates the
  * study, in the outlier colour where it is one, drawn last.
  * @param {string[]} plotted The plots' MetricIDs, in order.
@@ -528,8 +542,24 @@ test('62.08: a study is highlighted by choosing it in Highlight study, by clicki
   expect(spot, `a plot where ${last}'s value stands apart`).not.toBeNull();
   const { i, x } = /** @type {{ i: number, x: number }} */ (spot);
   await page.locator(`${TABLE} svg.dist`).nth(i).click({ position: { x, y: 6 }, force: true });
-  await expect(row(last), 'its row, brought into view').toBeInViewport();
+  await expect.poll(() => inFrame(page, last), 'its row, brought into view below the stuck rows').toBe(true);
   await shows('its mark clicked', last);
+  // From the foot of the table, the first row's mark scrolls up to it, which stops below the stuck rows.
+  const first = /** @type {string} */ (ids[0]);
+  await page.locator('.portfolio-table .tblwrap').evaluate((f) => { f.scrollTop = f.scrollHeight; });
+  expect(await inFrame(page, first), 'the first row, scrolled out of view').toBe(false);
+  const firstSpot = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs, id) => {
+    for (const [i, svg] of svgs.entries()) {
+      const marks = [...svg.querySelectorAll('[data-study]')].map((m) => [m.getAttribute('data-study'), Number(m.getAttribute('data-x'))]);
+      const own = marks.find(([s]) => s === id);
+      if (own && marks.every(([s, x]) => s === id || Math.abs(Number(x) - Number(own[1])) > 6)) return { i, x: Number(own[1]) };
+    }
+    return null;
+  }, first);
+  expect(firstSpot, `a plot where ${first}'s value stands apart`).not.toBeNull();
+  await page.locator(`${TABLE} svg.dist`).nth(/** @type {any} */ (firstSpot).i).click({ position: { x: /** @type {any} */ (firstSpot).x, y: 6 }, force: true });
+  await expect.poll(() => inFrame(page, first), 'the first row, brought into view below the stuck rows').toBe(true);
+  await shows('the first row\'s mark clicked', first);
 
   // Its name and a linked cell navigate, and the highlight stays as it was.
   await page.evaluate(() => {
@@ -541,16 +571,16 @@ test('62.08: a study is highlighted by choosing it in Highlight study, by clicki
       e.preventDefault();
     });
   });
-  for (const [what, link] of [['its name', `a[data-study="${last}"]`], ['a linked cell', 'a.cell'], ['another study\'s name', `a[data-study="${other}"]`]]) {
-    const id = what === 'another study\'s name' ? other : last;
+  for (const [what, link] of [['its name', `a[data-study="${first}"]`], ['a linked cell', 'a.cell'], ['another study\'s name', `a[data-study="${other}"]`]]) {
+    const id = what === 'another study\'s name' ? other : first;
     await row(id).locator(link).first().click();
-    await shows(`${what} clicked`, last);
+    await shows(`${what} clicked`, first);
   }
   const followed = await page.evaluate(() => /** @type {any} */ (window).followed);
   expect(followed.map((/** @type {any} */ f) => f.prevented), 'each link left to navigate').toEqual([false, false, false]);
   expect(followed.map((/** @type {any} */ f) => f.href), 'where they lead').toEqual([
-    expect.stringMatching(new RegExp(`(^|/)${last}\\.html`)),
-    `https://reports.example.org/cod/studies/${last}/sf.html`,
+    expect.stringMatching(new RegExp(`(^|/)${first}\\.html`)),
+    `https://reports.example.org/cod/studies/${first}/sf.html`,
     expect.stringMatching(new RegExp(`(^|/)${other}\\.html`)),
   ]);
 
@@ -570,7 +600,7 @@ test('62.08: a study is highlighted by choosing it in Highlight study, by clicki
     return { i: [...document.querySelectorAll('.portfolio-table svg.dist')].indexOf(/** @type {Element} */ (/** @type {SVGElement} */ (d).ownerSVGElement)), x: b.x + b.width / 2, y: b.y + b.height / 2 };
   });
   await page.locator(`${TABLE} svg.dist`).nth(own.i).click({ position: { x: own.x, y: own.y }, force: true });
-  await expect(row(other), 'its row, back in view').toBeInViewport();
+  await expect.poll(() => inFrame(page, other), 'its row, back in view below the stuck rows').toBe(true);
   await shows('its diamond clicked in a closed group', other);
 
   // A neighbour whose centre a highlighted diamond covers: over that centre, the hover names the neighbour, which is
@@ -803,6 +833,174 @@ test('62.11: Row, Type, Outlier colors and ▲▼ marks survive a reload, a stud
   await control(page, 'button[data-reset]').click();
   expect(await settingsSeen(page), 'after Reset').toEqual(['shown', 'box', 'on', 'off']);
   expect(['dist', 'dtype', 'dout', 'demph'].some((k) => address(page).has(k)), 'after Reset, the address').toBe(false);
+});
+
+test('62.12: at 1440px and 1024px the portfolio page is one window high and only the table\'s frame scrolls; scrolled down, the column headings, Portfolio total and Distribution row stay in view at its top, above the first column, with the row shown or hidden; a table shorter than the space keeps its height, and a window too short for the frame\'s 240px scrolls the page as well (#62)', async ({ app, page }) => {
+  /** The page's and the frame's heights, and what sits where at the frame's top, scrolled to its foot and right. */
+  const layout = () =>
+    page.evaluate(() => {
+      const frame = /** @type {HTMLElement} */ (document.querySelector('.portfolio-table .tblwrap'));
+      frame.scrollTop = frame.scrollHeight;
+      frame.scrollLeft = 120;
+      const box = frame.getBoundingClientRect();
+      const top = (/** @type {string} */ s) => document.querySelector(`.portfolio-table table.po ${s}`)?.getBoundingClientRect() ?? null;
+      const [head, total, dist] = [top('thead th.grp'), top('tr.total td.grp'), top('tr.distrow td.grp')];
+      // What shows at the first column's middle, at each stuck row's middle.
+      const at = (/** @type {DOMRect | null} */ r) => {
+        const el = r && document.elementFromPoint(box.left + 30, (r.top + r.bottom) / 2);
+        return !el ? null : el.closest('thead') ? 'thead' : (['total', 'distrow'].find((c) => el.closest(`tr.${c}`)) ?? el.closest('tr')?.className ?? null);
+      };
+      const last = [...document.querySelectorAll('.portfolio-table tr.study')].at(-1)?.getBoundingClientRect();
+      const [band, cols] = [top('thead tr.band th.bandh'), top('thead tr.cols th')];
+      return {
+        rows: band && cols ? [band.bottom, cols.top] : null,
+        page: [document.documentElement.scrollHeight, innerHeight],
+        frame: { top: box.top, bottom: box.bottom, height: box.height, scrolls: frame.scrollHeight > frame.clientHeight, table: /** @type {HTMLElement} */ (frame.querySelector('table')).getBoundingClientRect().height },
+        head: head && [head.top, head.bottom],
+        total: total && [total.top, total.bottom],
+        dist: dist && [dist.top, dist.bottom],
+        shows: { head: at(head), total: at(total), dist: at(dist) },
+        lastBottom: last?.bottom ?? null,
+        status: document.querySelector('.portfolio-table .showing')?.getBoundingClientRect().top ?? null,
+      };
+    });
+  const close = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) <= 0.5;
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const view of ['detailed', 'compact']) {
+      for (const dist of ['shown', 'hidden']) {
+        const what = `${width}px, ${view}, row ${dist}`;
+        await page.goto('about:blank');
+        await app.open(`#view=${view}${dist === 'hidden' ? '&dist=hidden' : ''}`);
+        const l = await layout();
+        expect(l.page[0], `${what}: no page scroll`).toBeLessThanOrEqual(l.page[1]);
+        expect(l.frame.scrolls, `${what}: the frame scrolls`).toBe(true);
+        const [head, total] = /** @type {[number[], number[]]} */ ([l.head, l.total]);
+        expect(close(head[0], l.frame.top + 1), `${what}: the headings at the frame's top, ${head[0]} vs ${l.frame.top}`).toBe(true);
+        if (l.rows) expect(close(l.rows[0], l.rows[1]), `${what}: the headings' second row below their first`).toBe(true);
+        expect(close(total[0], head[1]), `${what}: the Portfolio total below them`).toBe(true);
+        expect(l.shows.head, `${what}: the headings on top`).toBe('thead');
+        expect(l.shows.total, `${what}: the Portfolio total on top`).toBe('total');
+        if (dist === 'shown') {
+          const d = /** @type {number[]} */ (l.dist);
+          expect(close(d[0], total[1]), `${what}: the Distribution row below the total`).toBe(true);
+          expect(l.shows.dist, `${what}: the Distribution row on top`).toBe('distrow');
+        } else expect(l.dist, `${what}: no Distribution row`).toBeNull();
+        expect(/** @type {number} */ (l.lastBottom), `${what}: the last row in the frame`).toBeLessThanOrEqual(l.frame.bottom + 0.5);
+        expect(/** @type {number} */ (l.status), `${what}: the status line below the frame`).toBeGreaterThanOrEqual(l.frame.bottom);
+        // The stuck rows, rules included, cover what scrolls beneath them: they look the same at any depth. The frame's
+        // rounded corners, anti-aliased over whatever lies beneath, are left out.
+        const frameBox = /** @type {{ x: number, width: number }} */ (await page.locator('.portfolio-table .tblwrap').boundingBox());
+        const stuckBottom = Math.floor(dist === 'shown' ? /** @type {number[]} */ (l.dist)[1] : total[1]);
+        const clip = { x: frameBox.x + 10, y: Math.ceil(l.frame.top), width: frameBox.width - 20, height: stuckBottom - Math.ceil(l.frame.top) };
+        const at = async (/** @type {number} */ depth) => {
+          await page.locator('.portfolio-table .tblwrap').evaluate((f, d) => { f.scrollTop = d; }, depth);
+          await page.mouse.move(0, 0);
+          return page.screenshot({ clip });
+        };
+        expect((await at(40)).equals(await at(100_000)), `${what}: the stuck rows the same scrolled 40px and to the foot`).toBe(true);
+      }
+    }
+  }
+  // One study's table keeps its own height; a short window keeps the frame at 240px and scrolls the page.
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await page.goto('about:blank');
+  await app.open(`#view=detailed&filter.study=${studies[2].StudyID}`);
+  const one = await layout();
+  expect([one.frame.scrolls, close(one.frame.height, one.frame.table + 2)], 'one study: the frame as tall as its table').toEqual([false, true]);
+  await page.setViewportSize({ width: 1440, height: 360 });
+  await page.goto('about:blank');
+  await app.open('#view=detailed');
+  const short = await layout();
+  expect(short.frame.height, 'a short window: the frame\'s minimum').toBeGreaterThanOrEqual(240);
+  expect(short.page[0], 'a short window: the page scrolls').toBeGreaterThan(short.page[1]);
+});
+
+/**
+ * Where the frame's view lies, clear of its stuck rows and first column, and the focused element's box when it is in the
+ * table: [top, right, bottom, left] each.
+ * @param {Page} page
+ */
+const focusSeen = (page) =>
+  page.evaluate(() => {
+    const frame = /** @type {HTMLElement} */ (document.querySelector('.portfolio-table .tblwrap'));
+    const f = frame.getBoundingClientRect();
+    const rect = (/** @type {string} */ s) => document.querySelector(`.portfolio-table table.po ${s}`)?.getBoundingClientRect() ?? null;
+    const top = Math.max(...['thead th.grp', 'tr.total td.grp', 'tr.distrow td.grp'].map((s) => rect(s)?.bottom ?? 0));
+    const left = /** @type {DOMRect} */ (rect('thead th.grp')).right;
+    const view = [top, f.left + frame.clientLeft + frame.clientWidth, f.top + frame.clientTop + frame.clientHeight, left];
+    const a = document.activeElement;
+    if (!a?.closest('table.po')) return { view, focus: null, label: a?.textContent?.trim() ?? '', first: false };
+    const r = a.getBoundingClientRect();
+    return { view, focus: [r.top, r.right, r.bottom, r.left], label: `${a.closest('tr')?.getAttribute('data-hl')} ${a.textContent?.trim()}`, first: Boolean(a.closest('td.grp')) };
+  });
+
+test('62.12: keyboard focus reaching a link under the stuck rows, or under the first column, scrolls it clear of them (#62)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 520 });
+  const sf = /** @type {any} */ (byAbbr.get('SF')).MetricID;
+  await app.open('#view=detailed', { portfolio: (/** @type {any} */ p) => {
+    p.reportBase = 'https://reports.example.org/cod/';
+    for (const m of p.metrics) if (m.MetricID === sf) m.ReportLink = 'studies/{StudyID}/sf.html';
+  } });
+  const frame = page.locator('.portfolio-table .tblwrap');
+  const rows = page.locator(`${TABLE} tr.study`);
+  const at = () => frame.evaluate((f) => [f.scrollTop, f.scrollLeft]);
+  /** @param {string} what */
+  const clear = async (what) => {
+    const s = await focusSeen(page);
+    const [t, r, b, l] = /** @type {number[]} */ (s.focus);
+    const [vt, vr, vb, vl] = s.view;
+    expect(t >= vt - 0.5 && b <= vb + 0.5, `${what}, ${s.label}: clear of the stuck rows, ${t}–${b} in ${vt}–${vb}`).toBe(true);
+    if (!s.first) expect(l >= vl - 0.5 && r <= vr + 0.5, `${what}, ${s.label}: clear of the first column, ${l}–${r} in ${vl}–${vr}`).toBe(true);
+  };
+
+  // Down: a row wholly under the stuck rows, the next reaching 1px under them, its name in view; Shift+Tab from that
+  // name reaches the covered row's last link.
+  const k = 5;
+  await frame.evaluate((f, k) => {
+    const stuck = /** @type {DOMRect} */ (f.querySelector('tr.distrow td.grp')?.getBoundingClientRect()).bottom;
+    f.scrollTop += f.querySelectorAll('tr.study')[k].getBoundingClientRect().top - stuck + 1;
+  }, k);
+  const stuckBottom = (await focusSeen(page)).view[0];
+  const frameTop = /** @type {{ y: number }} */ (await frame.boundingBox()).y;
+  const above = /** @type {{ y: number, height: number }} */ (await rows.nth(k - 1).boundingBox());
+  expect(above.y >= frameTop && above.y + above.height <= stuckBottom + 0.5, 'the row above lies wholly under the stuck rows').toBe(true);
+  const before = await at();
+  await rows.nth(k).locator('a[data-study]').focus();
+  expect(await at(), 'the next row\'s name, in view, moves nothing').toEqual(before);
+  await page.keyboard.press('Shift+Tab');
+  await clear('Shift+Tab into a row under the stuck rows');
+
+  // Across: the row's SF link wholly under the first column; Shift+Tab from the row's next link reaches it.
+  const row = rows.nth(k);
+  const sfLink = row.locator('a.cell').first();
+  expect(await sfLink.getAttribute('href'), 'the row\'s first linked cell is SF').toContain('/sf.html');
+  await frame.evaluate((f, k) => {
+    const a = /** @type {Element} */ (f.querySelectorAll('tr.study')[k].querySelector('a.cell'));
+    const first = /** @type {DOMRect} */ (f.querySelector('thead th.grp')?.getBoundingClientRect());
+    const r = a.getBoundingClientRect();
+    f.scrollLeft += r.left - (first.right - r.width - 10);
+  }, k);
+  const under = await sfLink.evaluate((a) => [a.getBoundingClientRect().left, a.getBoundingClientRect().right, /** @type {DOMRect} */ (document.querySelector('.portfolio-table table.po thead th.grp')?.getBoundingClientRect()).right]);
+  expect(under[1] <= under[2], `the SF link under the first column: ${under[0]}–${under[1]}, the column ends at ${under[2]}`).toBe(true);
+  await row.locator('a.cell').nth(1).focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('href') ?? ''), 'SF reached').toContain('/sf.html');
+  await clear('Shift+Tab into a link under the first column');
+});
+
+test('62.12: when long headings make the stuck rows tall, a short window\'s frame still leaves about three study rows below them (#62)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 360 });
+  const long = 'Disposition of every participant screened, enrolled, randomised, treated and followed to the end of the study';
+  await app.openReport('portfolio', { document: (/** @type {any} */ doc) => void (doc.config.groups[0].name = long) }, '#view=detailed&labels=full');
+  await page.locator('#app > .layout').waitFor();
+  await expect(page.locator(`${TABLE} th.bandh[data-band="${long}"]`)).toHaveCount(1);
+  const s = await focusSeen(page);
+  const frameTop = /** @type {number} */ ((await page.locator('.portfolio-table .tblwrap').boundingBox())?.y);
+  const [stuckBottom, , viewBottom] = s.view;
+  expect(stuckBottom - frameTop, 'the stuck rows, taller than 240px leaves room for').toBeGreaterThan(120);
+  expect(viewBottom - stuckBottom, 'room below them').toBeGreaterThanOrEqual(119.5);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), 'the page scrolls').toBe(true);
 });
 
 test('62.13: every piece of text in the row, the legend and the hovers renders at 12px or more; in both themes, cell text has at least 4.5:1 contrast on each outlier tint, ▲▼ on, in Detailed and Compact (#62)', async ({ app, page }) => {
