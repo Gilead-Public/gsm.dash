@@ -1,6 +1,6 @@
 state: rows-filtered
-canonical dom: sha256 4f2165d2bf0dd0114bbd639dc00f4801320c90e491e1bdac0f201140069970c9 (109014 characters)
-computed styles: sha256 9bc41bbd3e98433fcfed85fe023f7288f254d32840e6dded8c5aaeaed17c8c2c (802 elements)
+canonical dom: sha256 e5ea5dad3fdd2bd2ba760b527e20b554e02c4fe3b0bd606df0c641d285088daa (126928 characters)
+computed styles: sha256 5d70e3ba50c68d25a4bac8a98af76fdce12aba1cd3cd6f9d05ff634abc968182 (935 elements)
 tooltip: none
 cell backgrounds: rgb(205, 215, 223) ×3 | rgb(255, 255, 255) ×4 | rgb(205, 215, 223) | rgb(255, 255, 255) ×2 | rgb(205, 215, 223) | rgb(255, 255, 255) ×2 | rgb(205, 215, 223) | rgb(255, 255, 255) ×2 | rgb(205, 215, 223) | rgb(255, 255, 255) | rgb(205, 215, 223) | rgb(255, 255, 255) ×2 | rgb(205, 215, 223) | rgb(255, 255, 255) ×3 | rgb(205, 215, 223) | rgb(255, 255, 255) ×5 | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
 sparklines:
@@ -11,6 +11,16 @@ accessibility:
 - button "Reset"
 - button "Admin ▾"
 - main:
+  - region "Portfolio overview":
+    - text: Population 2,394 enrolled 3 of 12 studies
+    - button "Study Disposition SF 26.0% SDSC 6.6% WC 3.1% LTFU 1.9%"
+    - button "IP Management IPNS 2.8% PTDSC 9.4%"
+    - button "Early events DTH30 0.7% DTH90 1.6%"
+    - button "Eligibility & integrity IE 4.1% STRAT 2.6%"
+    - button "Endpoints PFSC 2.5%"
+    - button "Protocol Deviations IPD 0.06 PD 0.39"
+    - button "Safety AE 0.98 SAE 0.10 LB 4.1%"
+    - button "Data quality QRY 6.2% OQRY 9.2% ODAT 11.4% CDAT 2.7%"
   - table:
     - rowgroup:
       - row "Study Population Study Disposition SF SDSC WC LTFU IP Management IPNS PTDSC Early events DTH30 DTH90 Eligibility & integrity IE STRAT Endpoints PFSC Protocol Deviations IPD PD Safety AE SAE LB Data quality QRY OQRY ODAT CDAT":

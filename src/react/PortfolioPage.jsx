@@ -2,6 +2,8 @@
 import { useStore } from './useStore.js';
 import { HeaderControls } from './HeaderControls.jsx';
 import { PortfolioTable } from './PortfolioTable.jsx';
+import { OverviewStrip } from './OverviewStrip.jsx';
+import { tableRows } from '../app/portfolio-table.js';
 
 // The portfolio overview: the table, with its controls in the page header. It keeps the
 // markup of the original program page, each custom element becoming a div that carries its name as a class, so the
@@ -63,13 +65,16 @@ function EmptyNotice({ store }) {
 /** @param {{ store: any }} props */
 export function PortfolioPage({ store }) {
   useStore(store);
+  // One model for the table and the strip, so the strip reads the total row's own rollups (#61).
+  const rows = tableRows(store);
   return (
     <div className="layout">
       <HeaderControls store={store} />
       <div className="content">
         <CycleNotice cycle={store.cycle} />
         <EmptyNotice store={store} />
-        <PortfolioTable store={store} />
+        {store.state.strip === 'shown' && <OverviewStrip store={store} rows={rows} />}
+        <PortfolioTable store={store} rows={rows} />
       </div>
     </div>
   );

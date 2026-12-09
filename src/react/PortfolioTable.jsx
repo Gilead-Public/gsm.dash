@@ -4,7 +4,7 @@ import { metricTip } from '../app/tooltip.js';
 import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
   POP_COLUMNS, MEASURE_LABELS, cellTip, enrollTarget, heatClasses, metricHeadTip, popHeadTip, popTip, popValue, sortMeasure,
-  studyTip, tableRows, tableShowing, tileTip,
+  studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
 import { MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
@@ -53,19 +53,19 @@ function ReportLink({ id, to, children, ...rest }) {
  * The portfolio table: the portfolio total, then a row per study or per group-by bucket. A folded category shows one
  * headline tile per metric (Compact); an open one shows full cells (Detailed and Custom). Clicking a study's name opens its
  * report, and its cells and tiles open their metric's detailed report in a new tab (#25).
- * @param {{ store: any }} props
+ * @param {{ store: any, rows: ReturnType<typeof import('../app/portfolio-table.js').tableRows> }} props
  */
 /** Compact's tile width by metric label (#46): an abbreviation's, then names on two or more lines. @type {Record<string, number>} */
 const TILE_WIDTHS = { abbr: 46, short: 92, full: 104 };
 
-export function PortfolioTable({ store }) {
+export function PortfolioTable({ store, rows }) {
   const ref = useHoverTooltip();
   const { state } = store;
   const { sort } = state;
   const heatmap = store.activeHeatmap();
   const metrics = store.visibleMetrics();
   const groups = store.metricCategories(metrics).map((/** @type {any} */ g) => ({ ...g, collapsed: state.view === 'compact' }));
-  const { filtered, latest, flat, total, primary } = tableRows(store);
+  const { filtered, latest, flat, total, primary } = rows;
   const heatClass = heatClasses(heatmap, metrics, primary);
   const measureLabel = MEASURE_LABELS[sortMeasure(heatmap)];
   // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than

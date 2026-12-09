@@ -202,7 +202,7 @@ describe('the portfolio document', () => {
     const inactive = metrics.find((m) => m.Active === false && m.GroupLevel === 'Site')?.MetricID;
     const studyLevel = metrics.find((m) => m.Active !== false && m.GroupLevel === 'Study')?.MetricID;
     expect([inactive, studyLevel].every(Boolean), 'the catalog has an inactive and a study-level metric').toBe(true);
-    const settings = ['groupBy', 'heatmap', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note'];
+    const settings = ['groupBy', 'heatmap', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note', 'strip'];
     const groupBy = ['none', 'therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
     const show = ['num', 'den', 'rate', 'trend'];
     const refused = [

@@ -74,8 +74,10 @@ To share a build for feedback without releasing it: every CI run that passes als
   load (Study, Product, Therapeutic area, Phase, Status; a field no study has a
   value for gets no chip, and a blank value is no value), then Group rows by;
   a table with no studies or no metrics says which, with Clear filters or Show
-  all metrics;
-  **Config**, by what it changes: Cells (the Cell display: Compact, Detailed,
+  all metrics; above the table, an overview strip shows the enrolled participants, then a tile per
+  metric group with its icon and its visible metrics' Portfolio total values, whose hovers are the total row's;
+  clicking a tile scrolls the table to that group's band (#61);
+  **Config**, by what it changes: the Overview strip, Shown or Hidden (#61), then Cells (the Cell display: Compact, Detailed,
   or Custom with its cell contents and heatmap; #47) and Columns (Study
   columns: study name, **Enrolled**, on by default, Status, #21; and the
   metrics, each configured group's heading with a checkbox over its metrics,
@@ -206,9 +208,12 @@ hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, M
 column and no checkbox in Config, whatever an address or saved view says; study reports keep
 them), optional table columns (`columns`: `name`, `enroll`,
 `status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text beside the page title
-(`note`, one paragraph of plain text) and metric groups (`groups`: an
-ordered list of `{ "name", "metrics", "hidden" }`, each metric in one group, `hidden` starting
-its metrics off; metrics no group
+(`note`, one paragraph of plain text), whether the overview strip above the table starts shown
+(`strip`: `true`, the default, or `false`; #61) and metric groups (`groups`: an
+ordered list of `{ "name", "metrics", "hidden", "icon" }`, each metric in one group, `hidden` starting
+its metrics off, and `icon` the group's icon in the overview strip: `disposition`, `ip`, `events`,
+`eligibility`, `endpoints`, `deviations`, `safety`, `data` or `group`, the generic one a group
+without `icon` gets; metrics no group
 lists trail in an "Other" group, a reserved name; without it, or with an empty list, every metric
 sits in one band, "Metrics", with no group checkboxes; #21's group checkboxes in Config switch
 a group's metrics on or off, and a study report opened from the portfolio leaves out the
@@ -217,7 +222,7 @@ in Config a reader can move a metric within its group, or a group among the grou
 grip, dragged or moved with ↑ and ↓ (#56); the address's `order` and the saved view keep the
 reader's order, and Reset returns the configured one.
 Metrics carry no group of their own: the wrapper supplies the default groups, and the example
-data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, the
+data writes its own `config.json`: its groups and their icons, Detailed as the Cell display it opens on, the
 legacy treatment discontinuation metric excluded, and a note on which studies it covers.
 The Enrolled column shows a study's count against its `ParticipantTarget` parameter when
 the study has one. It travels in the portfolio

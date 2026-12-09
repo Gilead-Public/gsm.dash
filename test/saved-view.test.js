@@ -52,6 +52,14 @@ describe('the portfolio view saved in the browser', () => {
     expect(currentParams(p('pct=bogus&pct=below')).toString(), 'the first known value kept').toBe('pct=below');
   });
 
+  it('61.05: an unknown Overview strip in the address carries no view, so the saved view opens; a known one does (#61)', () => {
+    const saved = p('filter.phase=P1&strip=hidden');
+    expect(openingParams(p('strip=bogus'), saved, currentParams).toString(), 'unknown: the saved view').toBe('filter.phase=P1&strip=hidden');
+    expect(openingParams(p('strip=bogus&theme=dark'), saved, currentParams).toString(), 'unknown, with an Admin setting').toBe('filter.phase=P1&strip=hidden&theme=dark');
+    expect(openingParams(p('strip=shown'), saved, currentParams).toString(), 'known: the address').toBe('strip=shown');
+    expect(currentParams(p('strip=bogus&strip=hidden')).toString(), 'the first known value kept').toBe('strip=hidden');
+  });
+
   it('treats the retired deathparts parameter as an Admin one: no view of its own, left out of a saved view, so the saved view still opens', () => {
     const saved = p('filter.phase=P1&hide=Analysis_kri0001');
     expect([hasView(p('deathparts=shown')), viewParams(p('deathparts=shown&group=phase')).toString()]).toEqual([false, 'group=phase']);

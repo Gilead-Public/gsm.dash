@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { attachHoverTooltip } from '../app/tooltip.js';
-import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, SHOW_OPTIONS, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
 import { useDismiss } from './parts.jsx';
@@ -43,7 +43,7 @@ function FilterChoices({ store, param, values }) {
 }
 
 /**
- * Config (#47), by what it changes: on the left the cells, the Cell display with Custom's own choices under it; on the
+ * Config (#47), by what it changes: on the left the overview strip (#61), then the cells, the Cell display with Custom's own choices under it; on the
  * right the columns, the optional study columns (#21) and the metrics. Each configured group's heading carries a checkbox
  * over its metrics' own: ticked when all are on, half-ticked when some are, clear when none are; its band shows while
  * any is on. Configured groups start closed behind a caret, so the two sides balance; which are open isn't part of the
@@ -65,55 +65,69 @@ function ConfigPanel({ store }) {
     });
   return (
     <>
-      <div className="cfg-col" data-sec="cells">
-        <h3 className="cfg-sec">Cells</h3>
-        <div className="ctl">
-          <label>Cell display</label>
-          <div className="seg" role="group" aria-label="Cell display">
-            {VIEWS.map(([value, label]) => (
-              <button key={value} type="button" data-display={value} aria-pressed={state.view === value} className={state.view === value ? 'on' : ''} onClick={() => store.set('view', value)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="sb-hint">{VIEW_HINTS[state.view]}</p>
-        </div>
-        {state.view !== 'compact' && (
-          <div className="ctl sub">
-            <label>Value and percentage</label>
-            <div className="seg" role="group" aria-label="Value and percentage">
-              {PCT_LAYOUTS.map(([value, label]) => (
-                <button key={value} type="button" data-pct={value} aria-pressed={state.pct === value} className={state.pct === value ? 'on' : ''} onClick={() => store.set('pct', value)}>
+      <div className="cfg-left">
+        <div className="cfg-col" data-sec="overview">
+          <div className="ctl">
+            <label>Overview strip</label>
+            <div className="seg" role="group" aria-label="Overview strip">
+              {STRIP_CHOICES.map(([value, label]) => (
+                <button key={value} type="button" data-strip={value} aria-pressed={state.strip === value} className={state.strip === value ? 'on' : ''} onClick={() => store.set('strip', value)}>
                   {label}
                 </button>
               ))}
             </div>
           </div>
-        )}
-        {state.view === 'custom' && (
-          <>
+        </div>
+        <div className="cfg-col" data-sec="cells">
+          <h3 className="cfg-sec">Cells</h3>
+          <div className="ctl">
+            <label>Cell display</label>
+            <div className="seg" role="group" aria-label="Cell display">
+              {VIEWS.map(([value, label]) => (
+                <button key={value} type="button" data-display={value} aria-pressed={state.view === value} className={state.view === value ? 'on' : ''} onClick={() => store.set('view', value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="sb-hint">{VIEW_HINTS[state.view]}</p>
+          </div>
+          {state.view !== 'compact' && (
             <div className="ctl sub">
-              <label>Show in each cell</label>
-              <div className="chips">
-                {SHOW_OPTIONS.map(([k, label]) => (
-                  <button key={k} type="button" className={`chip ${state.show.has(k) ? 'on' : ''}`} data-show={k} aria-pressed={state.show.has(k)} onClick={() => store.toggleShow(k)}>
+              <label>Value and percentage</label>
+              <div className="seg" role="group" aria-label="Value and percentage">
+                {PCT_LAYOUTS.map(([value, label]) => (
+                  <button key={value} type="button" data-pct={value} aria-pressed={state.pct === value} className={state.pct === value ? 'on' : ''} onClick={() => store.set('pct', value)}>
                     {label}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="ctl sub">
-              <label>Heatmap (also drives column sort)</label>
-              <select data-heatmap="" value={state.heatmap} onChange={(e) => store.set('heatmap', e.target.value)}>
-                {HEATMAPS.map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </>
-        )}
+          )}
+          {state.view === 'custom' && (
+            <>
+              <div className="ctl sub">
+                <label>Show in each cell</label>
+                <div className="chips">
+                  {SHOW_OPTIONS.map(([k, label]) => (
+                    <button key={k} type="button" className={`chip ${state.show.has(k) ? 'on' : ''}`} data-show={k} aria-pressed={state.show.has(k)} onClick={() => store.toggleShow(k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="ctl sub">
+                <label>Heatmap (also drives column sort)</label>
+                <select data-heatmap="" value={state.heatmap} onChange={(e) => store.set('heatmap', e.target.value)}>
+                  {HEATMAPS.map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+        </div>
       </div>
       <div className="cfg-col" data-sec="columns">
         <h3 className="cfg-sec">Columns</h3>

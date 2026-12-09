@@ -55,6 +55,8 @@ export const SPEC_ARTIFACTS = {
   'e2e/summary.spec.js': ['reports'],
   'e2e/reports.spec.js': ['reports'],
   'e2e/portfolio-link.spec.js': ['reports'],
+  'e2e/overview-strip.spec.js': ['reports'],
+  'e2e/overview-strip-scrollbars.spec.js': ['reports'],
 };
 
 /**

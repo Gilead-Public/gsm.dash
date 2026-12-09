@@ -1,6 +1,6 @@
 state: table-sorted-once
-canonical dom: sha256 ba9fb2d9bd8650bac31d340ea9106626d03a46466833f9c24a42a1cef088438c (239252 characters)
-computed styles: sha256 cc9f6dadd4c4dc2bfb4541a140513bafc0390d4612eacb2542fcd94c33201a35 (1647 elements)
+canonical dom: sha256 76a7019273456d458144a2c8ae0f52a35b880ff169cfb35c54a7bde0bc1f3a61 (257253 characters)
+computed styles: sha256 36b2041785ff14ca6fc13ed69512566a87339054306eae9fa5861491182bfae3 (1780 elements)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · Screen failures</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl><span class="tip-muted">Click to sort by rate.</span>
 cell backgrounds: rgb(205, 215, 223) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20
 sparklines:
@@ -11,6 +11,16 @@ accessibility:
 - button "Reset"
 - button "Admin ▾"
 - main:
+  - region "Portfolio overview":
+    - text: Population 8,874 enrolled 12 of 12 studies
+    - button "Study Disposition SF 23.8% SDSC 7.9% WC 2.6% LTFU 1.6%"
+    - button "IP Management IPNS 3.0% PTDSC 9.0%"
+    - button "Early events DTH30 0.8% DTH90 2.1%"
+    - button "Eligibility & integrity IE 3.1% STRAT 2.3%"
+    - button "Endpoints PFSC 2.5%"
+    - button "Protocol Deviations IPD 0.06 PD 0.37"
+    - button "Safety AE 1.20 SAE 0.10 LB 4.5%"
+    - button "Data quality QRY 6.8% OQRY 9.0% ODAT 11.7% CDAT 3.3%"
   - table:
     - rowgroup:
       - row "Study Population Study Disposition IP Management Early events Eligibility & integrity Endpoints Protocol Deviations Safety Data quality":

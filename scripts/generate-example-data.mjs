@@ -70,17 +70,17 @@ const GLOSSARY = [
 ];
 
 // The portfolio's metric groups (#16's `groups`), written as the example configuration: the groups shown at the 24 Nov
-// demo, until the stakeholders say which metrics leave Disposition. Moving a metric is a change here, not in code.
+// demo, until the stakeholders say which metrics leave Disposition, each with its icon in the overview strip (#61). Moving a metric is a change here, not in code.
 export const EXAMPLE_GROUPS = [
-  ['Study Disposition', ['kri0012', 'kri0006', 'ctq0001', 'ctq0002']],
-  ['IP Management', ['kri0019', 'kri0007-2']],
-  ['Early events', ['ctq0003', 'kri0015']],
-  ['Eligibility & integrity', ['kri0014', 'strat0001']],
-  ['Endpoints', ['ctq0006']],
-  ['Protocol Deviations', ['kri0004', 'kri0003']],
-  ['Safety', ['kri0001', 'kri0002', 'kri0005']],
-  ['Data quality', ['kri0008', 'kri0009', 'kri0010', 'kri0011']],
-].map(([name, ids]) => ({ name, metrics: ids.map((id) => `Analysis_${id}`) }));
+  ['Study Disposition', ['kri0012', 'kri0006', 'ctq0001', 'ctq0002'], 'disposition'],
+  ['IP Management', ['kri0019', 'kri0007-2'], 'ip'],
+  ['Early events', ['ctq0003', 'kri0015'], 'events'],
+  ['Eligibility & integrity', ['kri0014', 'strat0001'], 'eligibility'],
+  ['Endpoints', ['ctq0006'], 'endpoints'],
+  ['Protocol Deviations', ['kri0004', 'kri0003'], 'deviations'],
+  ['Safety', ['kri0001', 'kri0002', 'kri0005'], 'safety'],
+  ['Data quality', ['kri0008', 'kri0009', 'kri0010', 'kri0011'], 'data'],
+].map(([name, ids, icon]) => ({ name, metrics: ids.map((id) => `Analysis_${id}`), icon }));
 
 /**
  * The example portfolio's configuration (#16): it opens on Detailed, leaves the legacy discontinuation metric out, and

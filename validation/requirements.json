@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "f981addfa29691b133c0093a614da024ca8bec7db4c54e71c731bbe6e9c1e75a",
+  "hash": "42bd8e12b61a1716d987d8bd5f62761d5362800224e95340d8e14469e4cd9eaa",
   "issues": [
     {
       "number": 8,
@@ -1619,6 +1619,64 @@
           "text": "Fill gaps is ticked by default, so a later, narrower card moves up into a gap a wider one leaves and the gaps collect at the grid's bottom, the cards' order in the page unchanged; unticked, the cards read in their order across and down with the gap left. The address carries `cardfill=off` only when it's unticked, a reload keeps it, another study keeps its own, and Reset cards ticks it again (test).",
           "sha256": "14da483808264eebe25bb7dba1efa0f7bb25dab7efaa95c3a3fdda60afcdfbb6",
           "kind": "e2e",
+          "reviewed": true
+        }
+      ]
+    },
+    {
+      "number": 61,
+      "title": "Add a portfolio overview strip above the portfolio table",
+      "parent": "Gilead-BioStats/gsm.roadmap#624",
+      "userTest": true,
+      "scopeSection": "**In:**\n- **Placement:**\n  - One strip sits directly above the portfolio table, in every Cell display (Compact, Detailed and Custom) and under Group By. Under Group By it still shows the whole portfolio.\n  - It's one line, 52px high, with a 6px gap above the table. It never wraps.\n  - When its tiles don't fit, it scrolls sideways. With the example data's 8 groups and 20 metrics, that happens below about 1,380px window width.\n- **Population tile:** comes first.\n  - Its number is enrolled participants: the Portfolio total row's Enr., 8,874 unfiltered with the example data.\n  - Beneath the number it says \"enrolled\" and \"X of Y studies\". X is the filtered studies with a snapshot at the as-of date. Y is all of the portfolio's studies.\n- **Group tiles:**\n  - There's one tile per metric group, in the table's band order (#16, #56). A group whose metrics are all hidden has no tile.\n  - Each tile shows the group's icon and name, then each visible metric's abbreviation over its portfolio value, in column order.\n- **Values:**\n  - Each value is the Portfolio total row's value for that metric, formatted as the metric's rate. So the values follow filters, hidden metrics and the as-of date.\n  - The strip shows values only: no flags, status colours or thresholds.\n- **Hover and click:**\n  - Hovering a value shows the Portfolio total cell's hover: the value, n / d and the snapshot.\n  - Clicking a tile scrolls the table sideways to centre that group's band header. In Compact, the band is the group's tile column. The click doesn't open, close or sort anything.\n- **Icons:**\n  - A group in the portfolio configuration may set `icon` to one of these: `disposition` (clipboard), `ip` (capsule), `events` (pulse), `eligibility` (layers), `endpoints` (target), `deviations` (flag), `safety` (shield), `data` (database) or `group` (four squares).\n  - A group without `icon` gets `group`. `population` is reserved for the Population tile.\n  - Icons are 16-unit line icons in the accent colour, drawn at 14px.\n  - Any other value is refused, with a message naming the group and the allowed values. The schema and `README.md` document the key.\n- **Show or hide:**\n  - Config gets an Overview strip control, Shown / Hidden, at the top of its left column above Cells.\n  - A portfolio configuration key sets the default (suggested: `strip`, `true` or `false`). Built in, the strip is shown. Any other value is refused, and the schema and README document the key.\n  - The choice persists like Config's other settings. It's written to the address only when it isn't the default (suggested: `strip=hidden`). It's also kept in the browser's saved view and carried by study links and their back links. Reset restores the default.\n- **Text:** every piece of text in the strip is at least 12px (#44). The prototype's 11.5px, 11px and 10.5px labels are raised to 12px; the strip stays 52px high.\n- **Themes:** the strip uses each theme's panel, line and accent colours in light and dark (#46, #58).\n\n**Out:**\n- Flags or status colours in the strip.\n- Populations other than enrolled (screened, dosed, …), until the summary carries them (`summary.populations`).\n- Removing or restyling the Portfolio total row; it stays.\n- Choosing icons from group names, as the prototype does.\n- E02 (Distribution tab) and E04 (row-2 widgets).\n- #53's share columns, which aren't built yet. #53 decides whether they join the strip.",
+      "criteria": [
+        {
+          "id": "61.01",
+          "text": "With the example data and configuration, the strip sits directly above the table. It shows a Population tile, then one tile per group in the table's band order, each listing its visible metrics' abbreviations in column order. Hiding a metric removes it from its tile. Hiding all of a group's metrics removes the tile. Reordering groups or metrics (#56) reorders the tiles and their values (test).",
+          "sha256": "58f7f6f16c42ec3fe533141d55ecb4bca3d2bd6cf28f53921b09c13b9f6f82ba",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "61.02",
+          "text": "Each value equals the Portfolio total row's value for its metric, and the Population tile equals the row's Enr. (8,874 unfiltered). This holds unfiltered, with a study filter, under Group By and at an earlier as-of date (test).",
+          "sha256": "d3e3dc1bf93fb4af3ba31ce1c33adc3ff449fdd1a97b3307415daa20ed809ecb",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "61.03",
+          "text": "Hovering a value shows its value and n / d, matching the Portfolio total cell's hover. In Detailed and in Compact, clicking a tile scrolls the table so that group's band header is in view (test).",
+          "sha256": "8b8c55d17cf3ecb4327c3c0ddb2ec51c020792835b11fe6518777c8b7f05ce32",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "61.04",
+          "text": "A group's `icon` draws that icon, and a group without one draws the generic icon. A configuration is refused, with a message naming the group and the allowed values, when a group's `icon` isn't text or isn't in the list. The schema and README list the key and its values (test).",
+          "sha256": "18f0d02f3d93bca0ad66af50863c83f89a268c587717925887663b3c6aeec746",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "61.05",
+          "text": "Config's Overview strip control hides and shows the strip. The choice survives a reload, a study link and its back link, and comes back from the saved view; Reset restores the configured default. When the configuration sets the strip hidden, it starts hidden, and a value other than `true` or `false` is refused (test).",
+          "sha256": "f942a748794b0f4b2bdb48e98f25d62d397cab4b6d6cc814c43609c92de934eb",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "61.06",
+          "text": "Every piece of text in the strip renders at 12px or more, icons aside. At 1440px and 1600px the strip is one line, at most 52px high, 6px above the table. At 1024px it stays one line and scrolls sideways (test).",
+          "sha256": "7471cc7ced7ecc8c20b82974e328c3838318968f70b03834c93a63d0dac16be9",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "61.07",
+          "text": "A reviewer compares the strip with the design and this issue's Scope, and accepts it. The comparison covers light and dark themes, Compact and Detailed, at 1440px and 1024px (visual comparison).",
+          "sha256": "0ad2522f3feef4dced1ea665e6e62bd81d0a743425d321264dd395bb0958d2d5",
+          "kind": "visual",
           "reviewed": true
         }
       ]
