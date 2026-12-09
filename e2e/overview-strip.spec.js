@@ -208,30 +208,45 @@ test('61.03: hovering a value shows its value and n / d, the Portfolio total cel
   }
 });
 
-test('61.03: clicking a tile flashes its group\'s band header, column headings and cells in every row, and nothing else, and the flash then clears, in Detailed and in Compact, with reduced motion too (#61)', async ({ app, page }) => {
-  const flashed = () =>
-    page.locator(TABLE).evaluate((t) =>
-      [...t.querySelectorAll('.flash')].map((el) => ({ group: el.getAttribute('data-group') ?? el.getAttribute('data-band'), head: Boolean(el.closest('thead')), washed: getComputedStyle(el).backgroundImage !== 'none' })),
-    );
+test('61.03: clicking a tile rings its group\'s columns at once, from the band header to the frame\'s foot, the ring moving with them as the table scrolls and then fading away, in Detailed and in Compact, without its zoom when motion is reduced (#61)', async ({ app, page }) => {
+  /** The ring, the group's band header and the frame, each as [left, top, right, bottom], and the ring's animation. */
+  const seen = (/** @type {string} */ group) =>
+    page.evaluate((group) => {
+      const box = (/** @type {Element | null} */ el) => {
+        const r = el?.getBoundingClientRect();
+        return r ? [r.left, r.top, r.right, r.bottom] : null;
+      };
+      const frame = /** @type {HTMLElement} */ (document.querySelector('.portfolio-table .tblwrap'));
+      const f = frame.getBoundingClientRect();
+      const rings = frame.querySelectorAll('.group-ring');
+      const keyframes = rings[0]?.getAnimations()[0]?.effect;
+      return {
+        rings: rings.length,
+        ring: box(rings[0] ?? null),
+        band: box(document.querySelector(`.portfolio-table th.bandh[data-band="${CSS.escape(group)}"]`)),
+        foot: f.top + frame.clientTop + frame.clientHeight,
+        zooms: Boolean(keyframes && /** @type {KeyframeEffect} */ (keyframes).getKeyframes().some((k) => k.transform && k.transform !== 'none')),
+      };
+    }, group);
+  const near = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) <= 2;
   for (const [view, motion] of /** @type {const} */ ([['detailed', 'no-preference'], ['compact', 'no-preference'], ['detailed', 'reduce']])) {
     const what = `${view}${motion === 'reduce' ? ', reduced motion' : ''}`;
     await page.emulateMedia({ reducedMotion: motion });
+    await page.setViewportSize({ width: 1024, height: 700 });
     await page.goto('about:blank');
-    await app.open(`#view=${view}&group=phase`);
-    const group = /** @type {string} */ (await page.locator(`${STRIP} .ov-tile[data-ov-group]`).nth(2).getAttribute('data-ov-group'));
-    const metrics = await page.locator(`${TABLE} thead th.bandh[data-band="${group}"]`).evaluate((th) => Number(th.getAttribute('colspan') ?? 1));
-    const rows = await page.locator(`${TABLE} tbody tr`).count();
+    await app.open(`#view=${view}`);
+    // The last group, so the table has to scroll to it.
+    const group = /** @type {string} */ (await page.locator(`${STRIP} .ov-tile[data-ov-group]`).last().getAttribute('data-ov-group'));
     await page.locator(`${STRIP} .ov-tile[data-ov-group="${group}"]`).click();
-    const seen = await flashed();
-    expect(seen.every((f) => f.group === group), `${what}: only ${group}`).toBe(true);
-    expect(seen.every((f) => f.washed), `${what}: each washed`).toBe(true);
-    const cells = view === 'compact' ? rows : rows * metrics;
-    expect([seen.filter((f) => f.head).length, seen.filter((f) => !f.head).length], `${what}: the band and headings, then a cell per column in every row`).toEqual([view === 'compact' ? 1 : 1 + metrics, cells]);
-    // The wash fades, unless motion is reduced: half a second in, it is lighter, or just as it was.
-    const wash = () => page.locator(`${TABLE} tbody .flash`).first().evaluate((el) => getComputedStyle(el).getPropertyValue('--flash'));
-    const [start, later] = [await wash(), await page.waitForTimeout(500).then(wash)];
-    expect(later === start, `${what}: the wash ${motion === 'reduce' ? 'holds' : 'fades'}, ${start} then ${later}`).toBe(motion === 'reduce');
-    await expect.poll(async () => (await flashed()).length, { message: `${what}: the flash clears`, timeout: 3000 }).toBe(0);
+    const start = await seen(group);
+    expect(start.rings, `${what}: one ring at once`).toBe(1);
+    expect(start.zooms, `${what}: its zoom`).toBe(motion !== 'reduce');
+    // Once the scroll ends, the ring still covers the band, down to the frame's foot.
+    await page.waitForTimeout(700);
+    const settled = await seen(group);
+    const [ring, band] = /** @type {number[][]} */ ([settled.ring, settled.band]);
+    expect(near(ring[0], band[0]) && near(ring[2], band[2]) && near(ring[1], band[1]) && near(ring[3], settled.foot), `${what}: the ring ${ring} over the band ${band}, to the foot ${settled.foot}`).toBe(true);
+    await expect.poll(async () => (await seen(group)).rings, { message: `${what}: the ring fades away`, timeout: 3000 }).toBe(0);
   }
 });
 

@@ -900,11 +900,19 @@ table.po thead th.grp { z-index: 5; }
 table.po tr:not(.total):has(+ tr.bucket) > td { border-bottom-width: 0; }
 table.po tr.total + tr.bucket > td { border-top-width: 0; }
 
-/* The group whose overview-strip tile was clicked (#61): an accent wash over its band, headings and cells in every row,
-   over whatever tint they have, fading out over a second; with reduced motion it shows, then goes, without fading. The
-   wash is a background layer the tints' shorthands would clear, so it alone is important. */
-@property --flash { syntax: '<color>'; inherits: false; initial-value: transparent; }
-@keyframes group-flash { from { --flash: var(--flash-from); } }
-table.po .flash { --flash-from: color-mix(in srgb, var(--accent) 28%, transparent); background-image: linear-gradient(var(--flash), var(--flash)) !important; animation: group-flash 1.2s ease-out; }
-table.po thead .flash { --flash-from: color-mix(in srgb, var(--on-hdr) 32%, transparent); }
-@media (prefers-reduced-motion: reduce) { table.po .flash { animation-timing-function: step-end; } }
+/* The ring a strip tile's click draws round its group (#61): an accent outline over the group's columns, from its band
+   header to the frame's foot, that moves with the frame's scroll and fades out; with reduced motion, without its zoom. */
+.portfolio-table .tblwrap { position: relative; }
+.group-ring {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: group-ring 1.5s ease-out forwards;
+}
+@keyframes group-ring { 0% { opacity: 0; transform: scale(1.02); } 12% { opacity: 1; transform: scale(1); } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes group-ring-still { 0% { opacity: 0; } 12%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .group-ring { animation-name: group-ring-still; } }

@@ -6,19 +6,26 @@ import { GroupIcon } from './GroupIcon.jsx';
 import { useHoverTooltip } from './parts.jsx';
 
 /**
- * Flashes a group's band header, column headings and cells in every row (#61), so the eye finds the group after the
- * scroll; a second click starts it again.
+ * Rings a group's columns (#61), from its band header, which the stuck headings keep at the frame's top, to the frame's
+ * foot, so the eye finds the group. The ring sits in the table's frame and moves with the group as the frame scrolls to
+ * it; it fades out, and a second click draws it again.
  * @param {string} name
  */
-function flashGroup(name) {
-  const group = CSS.escape(name);
-  const parts = [...document.querySelectorAll(`.portfolio-table :is(th[data-band="${group}"], [data-group="${group}"])`)];
-  for (const el of parts) el.classList.remove('flash');
-  void document.body.offsetWidth;
-  for (const el of parts) {
-    el.classList.add('flash');
-    el.addEventListener('animationend', () => el.classList.remove('flash'), { once: true });
-  }
+function ringGroup(name) {
+  const band = document.querySelector(`.portfolio-table th.bandh[data-band="${CSS.escape(name)}"]`);
+  const frame = band?.closest('.tblwrap');
+  if (!band || !(frame instanceof HTMLElement)) return;
+  frame.querySelector('.group-ring')?.remove();
+  const [f, b] = [frame.getBoundingClientRect(), band.getBoundingClientRect()];
+  const ring = Object.assign(document.createElement('div'), { className: 'group-ring' });
+  Object.assign(ring.style, {
+    left: `${b.left - f.left - frame.clientLeft + frame.scrollLeft - 1}px`,
+    top: `${frame.scrollTop}px`,
+    width: `${b.width + 2}px`,
+    height: `${frame.clientHeight - 2}px`,
+  });
+  ring.addEventListener('animationend', () => ring.remove());
+  frame.append(ring);
 }
 
 /**
@@ -91,7 +98,7 @@ export function OverviewStrip({ store, rows }) {
         </span>
       </div>
       {strip.groups.map((g) => (
-        <button key={g.name} type="button" className="ov-tile" data-ov-group={g.name} onClick={() => { centreBand(g.name); flashGroup(g.name); }}>
+        <button key={g.name} type="button" className="ov-tile" data-ov-group={g.name} onClick={() => { ringGroup(g.name); centreBand(g.name); }}>
           <span className="ov-head">
             <GroupIcon name={g.icon} />
             {g.name}

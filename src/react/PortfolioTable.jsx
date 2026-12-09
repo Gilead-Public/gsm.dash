@@ -123,12 +123,12 @@ export function PortfolioTable({ store, rows }) {
 
   /**
    * A sortable header; `label` is its content.
-   * @param {{ k: string, label: import('react').ReactNode, classes?: string, tip?: string, rowSpan?: number, abbr?: string, group?: string }} props
+   * @param {{ k: string, label: import('react').ReactNode, classes?: string, tip?: string, rowSpan?: number, abbr?: string }} props
    */
-  const th = ({ k, label, classes = '', tip, rowSpan, abbr, group }) => {
+  const th = ({ k, label, classes = '', tip, rowSpan, abbr }) => {
     const active = sort.key === k;
     return (
-      <th key={k} data-sort={k} className={`sortable ${classes} ${active ? 'active' : ''}`} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} data-tip={tip} rowSpan={rowSpan} data-abbr={abbr} data-group={group}>
+      <th key={k} data-sort={k} className={`sortable ${classes} ${active ? 'active' : ''}`} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} data-tip={tip} rowSpan={rowSpan} data-abbr={abbr}>
         {label}
         {active && (
           <span className="si" aria-hidden="true">
@@ -143,8 +143,6 @@ export function PortfolioTable({ store, rows }) {
   const altGroups = new Set(groups.filter((/** @type {any} */ _, /** @type {number} */ i) => i % 2 === 1).map((/** @type {any} */ g) => g.category));
   const altMetrics = new Set(groups.filter((/** @type {any} */ g) => altGroups.has(g.category)).flatMap((/** @type {any} */ g) => g.metrics.map((/** @type {any} */ m) => m.MetricID)));
   const alt = (/** @type {boolean} */ on) => (on ? ' alt' : '');
-  // Each metric's group, on its headings and cells, so a strip tile's click can flash the group (#61).
-  const groupOf = new Map(groups.flatMap((/** @type {any} */ g) => g.metrics.map((/** @type {any} */ m) => [m.MetricID, g.category])));
 
   const bandRow = (
     <tr className="band">
@@ -216,7 +214,6 @@ export function PortfolioTable({ store, rows }) {
               classes: `metric${i === 0 ? ' gs' : ''}${alt(altMetrics.has(m.MetricID))}`,
               tip: metricHeadTip(m),
               abbr: m.Abbreviation,
-              group: g.category,
             }),
           ),
         )}
@@ -301,7 +298,7 @@ export function PortfolioTable({ store, rows }) {
     // Custom with no measure chosen shows nothing, and a cell with nothing to click doesn't link (#25).
     const href = lines.length ? linkFor(row, metric) : null;
     return (
-      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${alt(altMetrics.has(metric.MetricID))}${outClass(st)}`} data-group={groupOf.get(metric.MetricID)} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
+      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${alt(altMetrics.has(metric.MetricID))}${outClass(st)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
         {href ? (
           <ReportLink id={`report-link-${links++}`} to={linkTo(row, metric)} className={className} href={href}>
             {lines}
@@ -318,7 +315,7 @@ export function PortfolioTable({ store, rows }) {
     groups.flatMap((/** @type {any} */ g) =>
       g.collapsed
         ? [
-            <td key={g.category} className={`cat gs${alt(altGroups.has(g.category))}`} data-group={g.category}>
+            <td key={g.category} className={`cat gs${alt(altGroups.has(g.category))}`}>
               <span className="otiles">
                 {g.metrics.map((/** @type {any} */ m) => {
                   const rollup = row.rollup(m.MetricID);
@@ -407,7 +404,7 @@ export function PortfolioTable({ store, rows }) {
         {groups.flatMap((/** @type {any} */ g) =>
           g.collapsed
             ? [
-                <td key={g.category} className={`cat gs${alt(altGroups.has(g.category))}`} data-group={g.category}>
+                <td key={g.category} className={`cat gs${alt(altGroups.has(g.category))}`}>
                   <span className="otiles">
                     {g.metrics.map((/** @type {any} */ m) => (
                       <span key={m.MetricID} className="dtile">
@@ -418,7 +415,7 @@ export function PortfolioTable({ store, rows }) {
                 </td>,
               ]
             : g.metrics.map((/** @type {any} */ m, /** @type {number} */ i) => (
-                <td key={m.MetricID} className={`metric${i === 0 ? ' gs' : ''}${alt(altMetrics.has(m.MetricID))}`} data-group={g.category}>
+                <td key={m.MetricID} className={`metric${i === 0 ? ' gs' : ''}${alt(altMetrics.has(m.MetricID))}`}>
                   {plot(m, DIST.width)}
                 </td>
               )),
