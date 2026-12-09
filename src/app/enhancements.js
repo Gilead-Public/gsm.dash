@@ -8,7 +8,7 @@
 export const ENHANCEMENTS = [
   ['E01', 'Status strip'],
   ['E02', 'Distribution view'],
-  ['E03', 'Header rug'],
+  ['E03', 'Distribution row'],
   ['E04', 'Row 2 widgets'],
 ];
 

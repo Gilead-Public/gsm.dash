@@ -5,6 +5,7 @@ import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, SHOW_OPTIONS
 import { AdminMenu } from './AdminPanel.jsx';
 import { EnhChips } from './EnhChips.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
+import { DIST_TYPES } from '../app/dist-row.js';
 import { useDismiss } from './parts.jsx';
 
 /** The study filter comes first (#22). */
@@ -207,6 +208,72 @@ function useReorder(help) {
 }
 
 /**
+ * A two-way switch in Config.
+ * @param {{ label: string, name: string, on: boolean, set: (on: boolean) => void, choices?: [string, string] }} props
+ */
+function OnOff({ label, name, on, set, choices = ['On', 'Off'] }) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {choices.map((text, i) => (
+        <button key={text} type="button" {...{ [name]: i ? 'off' : 'on' }} aria-pressed={on === !i} className={on === !i ? 'on' : ''} onClick={() => set(!i)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * E03's settings (enhancements prototype), under Cells while it is on: whether the Distribution row shows and how it
+ * draws, whether outliers colour their cells, ▲▼, and the study highlighted in every plot and in its row.
+ * @param {{ store: any }} props
+ */
+function DistributionSection({ store }) {
+  const { dist, highlightStudy } = store.state;
+  return (
+    <div className="cfg-col" data-sec="distribution">
+      <h3 className="cfg-sec">Distribution</h3>
+      <div className="cfg-pair">
+        <div className="ctl">
+          <label>Row</label>
+          <OnOff label="Distribution row" name="data-dist-show" on={dist.show} set={(on) => store.setDist('show', on)} choices={['Shown', 'Hidden']} />
+        </div>
+        <div className="ctl">
+          <label htmlFor="dist-type">Type</label>
+          <select id="dist-type" data-dist-type="" value={dist.type} disabled={!dist.show} onChange={(e) => store.setDist('type', e.target.value)}>
+            {DIST_TYPES.map(([k, name]) => (
+              <option key={k} value={k}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="ctl">
+          <label>Outlier colours</label>
+          <OnOff label="Outlier colours" name="data-dist-out" on={dist.out} set={(on) => store.setDist('out', on)} />
+        </div>
+        <div className="ctl">
+          <label>▲▼ marks</label>
+          <OnOff label="▲▼ marks" name="data-dist-emph" on={dist.emph} set={(on) => store.setDist('emph', on)} />
+        </div>
+      </div>
+      <div className="ctl">
+        <label htmlFor="dist-highlight">Highlight study</label>
+        <select id="dist-highlight" data-dist-highlight="" value={highlightStudy ?? ''} onChange={(e) => store.set('highlightStudy', e.target.value || null)}>
+          <option value="">None</option>
+          {store.studies.map((/** @type {any} */ s) => (
+            <option key={s.StudyID} value={s.StudyID}>
+              {`${s.StudyID}${s.params?.nickname ? ` ${s.params.nickname}` : ''}`}
+            </option>
+          ))}
+        </select>
+        <p className="sb-hint">Or click a study’s row or mark; click again to clear.</p>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Config (#47), by what it changes: on the left the cells, the Cell display with Custom's own choices under it; on the
  * right the columns, the optional study columns (#21) and the metrics. Each configured group's heading carries a checkbox
  * over its metrics' own: ticked when all are on, half-ticked when some are, clear when none are; its band shows while
@@ -266,6 +333,7 @@ function ConfigPanel({ store }) {
             </div>
           </>
         )}
+        {store.enhanced('E03') && <DistributionSection store={store} />}
       </div>
       <div className="cfg-col" data-sec="columns">
         <h3 className="cfg-sec">Columns</h3>

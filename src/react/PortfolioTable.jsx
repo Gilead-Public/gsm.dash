@@ -1,11 +1,12 @@
 // @ts-check
+import { useLayoutEffect, useRef } from 'react';
 import { metricTip } from '../app/tooltip.js';
 import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
   POP_COLUMNS, MEASURE_LABELS, cellTip, enrollTarget, heatClasses, metricHeadTip, popHeadTip, popTip, popValue, sortMeasure,
   studyTip, tableRows, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
-import { EMPHASIS_NOTE, RUG, emphasisOf, headerRugs, rugPoints, rugScale, rugTip } from '../app/header-rug.js';
+import { DIST, OUTLIER_NOTE, diamondSize, distKey, distLabel, distLayout, distModels, distTip, standingOf } from '../app/dist-row.js';
 import { MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
 
@@ -28,36 +29,88 @@ function Glyph({ em }) {
   );
 }
 
+const f1 = (/** @type {number} */ v) => +v.toFixed(1);
+
 /**
- * E03's dot strip in a metric's heading: a dot per study, the portfolio as a line.
- * @param {{ rug: ReturnType<typeof import('../app/header-rug.js').rugModel> }} props
+ * E03's plot of one metric's spread across the studies, in the Distribution row (dist-row.js): its summary shapes, the
+ * portfolio as a line, and a mark per study, the highlighted one a diamond. Every mark, ghosts too, carries its study
+ * and its x, so a hover anywhere over the plot can find the nearest study.
+ * @param {{ model: import('../app/dist-row.js').DistModel, settings: import('../app/dist-row.js').DistSettings, sel: string | null, width: number }} props
  */
-function Rug({ rug }) {
-  const { width: W, height: H, radius } = RUG;
-  const { points, line } = rugPoints(rug);
+function DistPlot({ model, settings, sel, width: W }) {
+  const H = DIST.height;
+  const { shapes, line, marks } = distLayout(model, settings.type, { width: W, height: H, out: settings.out, emph: settings.emph, sel });
+  const d = diamondSize(H);
+  const label = distLabel(model);
   return (
-    <svg className="rug" width={W} height={H} role="img" aria-label={`${rug.metric.Abbreviation} across ${rug.studies.length} studies; scale ${rugScale(rug)}`}>
-      <line className="rug-base" x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} />
-      {line != null && <line className="rug-line" x1={line} x2={line} y1={0} y2={H} />}
-      {points.map(({ s, x, y }) => (
-        <circle key={s.id} className={s.level ? 'em' : ''} data-hl={s.id} cx={x.toFixed(1)} cy={y.toFixed(1)} r={radius} data-tip={rugTip(rug, s)} />
-      ))}
+    <svg className="dist" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} data-metric={model.metric.MetricID}>
+      <rect className="hit" width={W} height={H} data-sum={label} />
+      {shapes.map((sh, i) =>
+        sh.kind === 'line' ? (
+          <line key={i} className={sh.cls} x1={f1(sh.x1)} x2={f1(sh.x2)} y1={f1(sh.y1)} y2={f1(sh.y2)} />
+        ) : (
+          <rect key={i} className={sh.cls} x={f1(sh.x)} y={f1(sh.y)} width={f1(sh.w)} height={f1(sh.h)} rx={sh.rx} />
+        ),
+      )}
+      {line != null && <line className="pl" x1={f1(line)} x2={f1(line)} y1={0} y2={H} />}
+      {marks.map((mk) => {
+        const cls = mk.ghost ? 'gh' : `mk${mk.em ? ' em' : ''}${mk.side > 0 ? ' oh' : mk.side < 0 ? ' ol' : ''}${mk.sel ? ' sel' : ''}`;
+        const tip = distTip(model, mk.s, settings, mk.sel);
+        const [x, y] = [f1(mk.x), f1(mk.y)];
+        return mk.sel ? (
+          <path key={mk.s.id} className={cls} data-hl={mk.s.id} data-x={x} data-tip={tip} d={`M${x},${f1(y - d)}L${f1(x + d)},${y}L${x},${f1(y + d)}L${f1(x - d)},${y}Z`} />
+        ) : (
+          <circle key={mk.s.id} className={cls} data-hl={mk.s.id} data-x={x} data-tip={tip} cx={x} cy={y} r={mk.r} />
+        );
+      })}
     </svg>
   );
 }
 
 /**
- * Lights a study's dot in every rug and its row, or clears them (E03's hover linking). It works on the DOM, so a hover
- * re-renders nothing.
+ * The study a pointer over a plot points at: the mark under it, or else the study whose value lies nearest, within
+ * DIST.near pixels, so a boxplot's hidden studies can be found over its box.
+ * @param {Element} svg
+ * @param {Element} target
+ * @param {number} clientX
+ * @returns {Element | null}
+ */
+function nearestMark(svg, target, clientX) {
+  const own = target.closest('.mk[data-hl]');
+  if (own) return own;
+  const x = clientX - svg.getBoundingClientRect().left;
+  let best = /** @type {Element | null} */ (null);
+  let gap = DIST.near;
+  for (const el of svg.querySelectorAll('[data-hl]')) {
+    const d = Math.abs(Number(el.getAttribute('data-x')) - x);
+    if (d < gap) [best, gap] = [el, d];
+  }
+  return best;
+}
+
+/**
+ * Lights a study's marks in every plot and its row, or clears them (E03's hover linking). It works on the DOM, so a
+ * hover re-renders nothing.
  * @param {HTMLElement} host
  * @param {string | null} id
  */
 function linkStudy(host, id) {
-  for (const el of host.querySelectorAll('svg.rug circle.on, tr.study.hl')) el.classList.remove('on', 'hl');
+  for (const el of host.querySelectorAll('svg.dist .on, tr.study.hl')) el.classList.remove('on', 'hl');
   if (!id) return;
   const sel = CSS.escape(id);
-  for (const el of host.querySelectorAll(`svg.rug circle[data-hl="${sel}"]`)) el.classList.add('on');
-  for (const el of host.querySelectorAll(`tr.study[data-hl="${sel}"]`)) el.classList.add('hl');
+  for (const el of host.querySelectorAll(`svg.dist [data-hl="${sel}"], tr.study[data-hl="${sel}"]`)) el.classList.add(el.tagName === 'TR' ? 'hl' : 'on');
+}
+
+/**
+ * The outlier colours' key, in the Study heading, where the header has room for it.
+ * @param {{ tip: string }} props
+ */
+function OutlierKey({ tip }) {
+  return (
+    <span className="oleg" data-tip={tip}>
+      <i className="hi"></i>above<i className="lo"></i>below
+    </span>
+  );
 }
 
 /**
@@ -91,16 +144,21 @@ const TILE_WIDTHS = { abbr: 46, short: 92, full: 104 };
 
 export function PortfolioTable({ store }) {
   const ref = useHoverTooltip();
+  const tableRef = /** @type {import('react').MutableRefObject<HTMLTableElement | null>} */ (useRef(null));
+  const lit = /** @type {import('react').MutableRefObject<string | null>} */ (useRef(null));
   const { state } = store;
   const { sort } = state;
   const heatmap = store.activeHeatmap();
   const metrics = store.visibleMetrics();
   const groups = store.metricCategories(metrics).map((/** @type {any} */ g) => ({ ...g, collapsed: state.view === 'compact' }));
   const { filtered, latest, flat, total, primary } = tableRows(store);
-  // E03 stands in for the heatmap: the rugs show each column's spread, and only the outliers are marked.
-  const rugs = store.enhanced('E03') ? headerRugs(store, metrics, filtered, latest) : null;
-  const heatClass = rugs ? () => '' : heatClasses(heatmap, metrics, primary);
-  const emphasis = (/** @type {Row} */ row, /** @type {any} */ m) => (rugs && row.kind === 'study' ? emphasisOf(rugs.get(m.MetricID), row.study.StudyID) : null);
+  // E03 stands in for the heatmap: the Distribution row shows each column's spread, and its outliers colour their cells.
+  const { dist } = state;
+  const models = store.enhanced('E03') ? distModels(store, metrics, filtered, latest) : null;
+  const sel = models ? state.highlightStudy : null;
+  const heatClass = models ? () => '' : heatClasses(heatmap, metrics, primary);
+  const standing = (/** @type {Row} */ row, /** @type {any} */ m) => (models && row.kind === 'study' ? standingOf(models.get(m.MetricID), row.study.StudyID, dist) : null);
+  const outClass = (/** @type {{ side: number } | null} */ st) => (st?.side ? (st.side > 0 ? ' oh' : ' ol') : '');
   const measureLabel = MEASURE_LABELS[sortMeasure(heatmap)];
   // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than
   // the unit names, and Compact's headings are tiles. A metric heading's hover names its display either way.
@@ -116,11 +174,18 @@ export function PortfolioTable({ store }) {
   /** One delegated handler, so a click means the same thing wherever it lands. */
   const onClick = (/** @type {import('react').MouseEvent} */ e) => {
     const target = /** @type {Element} */ (e.target);
-    const dot = target.closest('svg.rug circle[data-hl]');
-    if (dot) {
-      const id = CSS.escape(dot.getAttribute('data-hl') ?? '');
-      return document.querySelector(`.portfolio-table tr.study[data-hl="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // E03: a plot's study, or a study's row away from its link, highlights it; clicking it again clears it.
+    const svg = models && target.closest('svg.dist');
+    if (svg) {
+      const id = nearestMark(svg, target, e.clientX)?.getAttribute('data-hl');
+      if (!id) return;
+      store.highlight(id);
+      if (store.state.highlightStudy === id) requestAnimationFrame(() => document.querySelector(`.portfolio-table tr.study[data-hl="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
+      return;
     }
+    if (models && target.closest('.oleg')) return;
+    const row = models && !target.closest('a[href]') && target.closest('tr.study[data-hl]');
+    if (row) return store.highlight(row.getAttribute('data-hl'));
     const bucketCell = target.closest('tr[data-bucket] td.grp');
     if (bucketCell) return store.toggleBucketOpen(/** @type {HTMLElement} */ (bucketCell.parentElement).dataset.bucket);
     const th = target.closest('th[data-sort]');
@@ -148,7 +213,17 @@ export function PortfolioTable({ store }) {
 
   const bandRow = (
     <tr className="band">
-      {th({ k: 'label', label: flat ? 'Study' : 'Group', classes: 'grp', rowSpan: 2 })}
+      {th({
+        k: 'label',
+        label: (
+          <>
+            {models && dist.out && <OutlierKey tip={OUTLIER_NOTE} />}
+            {flat ? 'Study' : 'Group'}
+          </>
+        ),
+        classes: 'grp',
+        rowSpan: 2,
+      })}
       {!flat && th({ k: 'meta', label: 'Studies', rowSpan: 2 })}
       {shown('status') && (
         <th rowSpan={2} className="status-col">
@@ -209,12 +284,10 @@ export function PortfolioTable({ store }) {
               k: m.MetricID,
               label: (
                 <>
-                  {rugs && <Rug rug={/** @type {any} */ (rugs.get(m.MetricID))} />}
                   {labelOf(m)}
                   {units && <span className="u">{metricUnit(m)}</span>}
                 </>
               ),
-              after: rugs && <span className="sc">{rugScale(/** @type {any} */ (rugs.get(m.MetricID)))}</span>,
               classes: `metric${i === 0 ? ' gs' : ''}`,
               tip: metricHeadTip(m, measureLabel),
               abbr: m.Abbreviation,
@@ -252,7 +325,8 @@ export function PortfolioTable({ store }) {
     const label = `${row.label} · ${labelOf(metric)}`;
     const { show } = state;
     const custom = state.view === 'custom';
-    const em = emphasis(row, metric);
+    const st = standing(row, metric);
+    const em = st?.em ?? null;
     /** @type {import('react').ReactNode[]} */
     const lines = [];
     if (!custom) {
@@ -282,7 +356,7 @@ export function PortfolioTable({ store }) {
     }
     if (custom && show.has('trend')) lines.push(<Sparkline key="trend" index={sparks++} series={row.trend(metric.MetricID)} label={`${label} trend`} />);
     return (
-      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
+      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}${outClass(st)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
         <div className="cell">{lines}</div>
       </td>
     );
@@ -297,8 +371,9 @@ export function PortfolioTable({ store }) {
               <span className="otiles">
                 {g.metrics.map((/** @type {any} */ m) => {
                   const rollup = row.rollup(m.MetricID);
-                  const em = emphasis(row, m);
-                  const className = `otile ${heatClass(row, m)}${em ? ' em' : ''}`;
+                  const st = standing(row, m);
+                  const em = st?.em ?? null;
+                  const className = `otile ${heatClass(row, m)}${em ? ' em' : ''}${outClass(st)}`;
                   const tip = tileTip(row.label, m, rollup, state.admin.labels);
                   return (
                     <span key={m.MetricID} className={className} data-tip={tip}>
@@ -341,6 +416,46 @@ export function PortfolioTable({ store }) {
     );
   };
 
+  /** E03's Distribution row, under the Portfolio total: a plot per metric, or per tile in a folded category. */
+  const distRow = () => {
+    if (!models || !dist.show) return null;
+    const plot = (/** @type {any} */ m, /** @type {number} */ width) => {
+      const model = models.get(m.MetricID);
+      return model ? <DistPlot model={model} settings={dist} sel={sel} width={width} /> : null;
+    };
+    return (
+      <tr key="dist" className="distrow" data-dist-type={dist.type}>
+        <td className="grp" data-tip={distKey(dist)}>
+          Distribution
+        </td>
+        {!flat && <td className="nstud"></td>}
+        {shown('status') && <td className="status-col"></td>}
+        {popColumns.map(({ key, cls }, i) => (
+          <td key={key} className={`pop ${cls} ${i === 0 ? 'gs' : ''}`}></td>
+        ))}
+        {groups.flatMap((/** @type {any} */ g) =>
+          g.collapsed
+            ? [
+                <td key={g.category} className="cat gs">
+                  <span className="otiles">
+                    {g.metrics.map((/** @type {any} */ m) => (
+                      <span key={m.MetricID} className="dtile">
+                        {plot(m, tile)}
+                      </span>
+                    ))}
+                  </span>
+                </td>,
+              ]
+            : g.metrics.map((/** @type {any} */ m, /** @type {number} */ i) => (
+                <td key={m.MetricID} className={`metric${i === 0 ? ' gs' : ''}`}>
+                  {plot(m, DIST.width)}
+                </td>
+              )),
+        )}
+      </tr>
+    );
+  };
+
   // Rows are built in document order, so the sparklines are numbered in page order.
   const body = [
     <tr key="total" className="total">
@@ -351,6 +466,8 @@ export function PortfolioTable({ store }) {
       {cells(total)}
     </tr>,
   ];
+  const drow = distRow();
+  if (drow) body.push(drow);
   for (const row of primary) {
     if (row.kind === 'study') {
       body.push(studyRow(row, false));
@@ -373,18 +490,61 @@ export function PortfolioTable({ store }) {
     if (row.open) for (const child of row.children ?? []) body.push(studyRow(child, true));
   }
 
+  /**
+   * E03's hover linking. It runs before the shared tooltip's handler, so over a plot it can first point the plot's hit
+   * area at the nearest study's tooltip, or at the plot's summary away from every study.
+   * @param {import('react').MouseEvent<HTMLDivElement>} e
+   */
+  const onHover = (e) => {
+    const target = /** @type {Element} */ (e.target);
+    const svg = target.closest('svg.dist');
+    let id = /** @type {string | null} */ (null);
+    if (svg) {
+      const mk = nearestMark(svg, target, e.clientX);
+      const hit = svg.querySelector('rect.hit');
+      hit?.setAttribute('data-tip', mk?.getAttribute('data-tip') ?? hit.getAttribute('data-sum') ?? '');
+      id = mk?.getAttribute('data-hl') ?? null;
+    } else id = target.closest('tr.study[data-hl]')?.getAttribute('data-hl') ?? null;
+    if (id === lit.current) return;
+    lit.current = id;
+    linkStudy(e.currentTarget, id);
+  };
+  const onLeave = (/** @type {import('react').MouseEvent<HTMLDivElement>} */ e) => {
+    lit.current = null;
+    linkStudy(e.currentTarget, null);
+  };
+
+  // A render replaces the classes the hover added: put them back. And the rows under the header stick beneath it, at
+  // the heights it and the Portfolio total have now.
+  useLayoutEffect(() => {
+    const host = ref.current;
+    const table = tableRef.current;
+    if (!host || !table) return;
+    const vars = ['--band-h', '--stick-0', '--stick-1'];
+    if (!models) {
+      for (const v of vars) table.style.removeProperty(v);
+      return;
+    }
+    if (lit.current) linkStudy(host, lit.current);
+    const height = (/** @type {Element | null | undefined} */ el) => el?.getBoundingClientRect().height ?? 0;
+    const head = height(table.tHead);
+    const values = [height(table.tHead?.rows[0]), head, head + height(table.tBodies[0]?.rows[0])];
+    vars.forEach((v, i) => table.style.setProperty(v, `${values[i]}px`));
+  });
+
   const showing = tableShowing(store, filtered, metrics);
   return (
     <div
       className="portfolio-table"
       ref={ref}
       onClick={onClick}
-      onMouseOver={rugs ? (e) => linkStudy(e.currentTarget, /** @type {Element} */ (e.target).closest('tr.study[data-hl], svg.rug circle[data-hl]')?.getAttribute('data-hl') ?? null) : undefined}
-      onMouseLeave={rugs ? (e) => linkStudy(e.currentTarget, null) : undefined}
-      data-rug={rugs ? '' : undefined}
+      onMouseMoveCapture={models ? onHover : undefined}
+      onMouseLeave={models ? onLeave : undefined}
+      data-dist={models ? '' : undefined}
+      data-dist-row={models && dist.show ? '' : undefined}
     >
       <div className="tblwrap">
-        <table className="po" data-cells={state.view} data-labels={state.admin.labels} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
+        <table ref={tableRef} className="po" data-cells={state.view} data-labels={state.admin.labels} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}
             {colRow}
@@ -392,7 +552,7 @@ export function PortfolioTable({ store }) {
           <tbody>{body}</tbody>
         </table>
       </div>
-      {!rugs && state.admin.legend === 'on' && heatmap !== 'none' && <HeatLegend measure={MEASURE_LABELS[heatmap]} />}
+      {!models && state.admin.legend === 'on' && heatmap !== 'none' && <HeatLegend measure={MEASURE_LABELS[heatmap]} />}
       <div className="showing">
         {showing.lead}
         {showing.highlight && (
@@ -402,9 +562,9 @@ export function PortfolioTable({ store }) {
           </>
         )}
         {showing.sortNote}
-        {rugs && (
-          <span className="rug-note" data-tip={EMPHASIS_NOTE}>
-            {' · headings: a dot per study, line = portfolio · ▲▼ unusually high or low'}
+        {models && (
+          <span className="dist-note" data-tip={distKey(dist)}>
+            {' · click a study to highlight it'}
           </span>
         )}
       </div>

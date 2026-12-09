@@ -43,20 +43,75 @@
 .enh-tabs { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
 .enh-tabs .seg button { font-size: 12.5px; padding: 3px 11px; }
 
-/* E03 the header rugs and the sparse emphasis, in place of the heatmap. */
-table.po th svg.rug { display: block; overflow: visible; margin: 0 0 3px auto; }
-table.po th svg.rug .rug-base { stroke: #b9c4c0; }
-table.po th svg.rug .rug-line { stroke: var(--ink); stroke-width: 1.2; }
-table.po th svg.rug circle { fill: #627880; fill-opacity: 0.65; cursor: pointer; }
-table.po th svg.rug circle.em { fill: #2b3a40; fill-opacity: 1; }
-table.po th svg.rug circle.on { fill: #d4a017; fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
-table.po th .sc { display: block; font: 400 10px/12px "Source Sans 3", sans-serif; color: var(--ink-3); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+/* E03 the Distribution row under the Portfolio total, and the outliers it colours in place of the heatmap. Its rows
+   under the header stick beneath it; the table scrolls in its frame for that, capped at the window's height. */
+.portfolio-table[data-dist] {
+  --out-hi: #d55e00; --out-hi-bg: #fde4d2; --out-hi-ink: #983800;
+  --out-lo: #0072b2; --out-lo-bg: #d9e9f6; --out-lo-ink: #00568a;
+  --hl: #d4a017; --hl-row: #fbf6e6; --bar: #627880; --bar-strong: #2b3a40; --dist-bg: #f8faf9; --dist-pop: #f1f4f3;
+}
+:root[data-theme="dark"] .portfolio-table[data-dist] {
+  --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, var(--panel)); --out-hi-ink: #ffd2b0;
+  --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, var(--panel)); --out-lo-ink: #c4e2f8;
+  --hl-row: color-mix(in srgb, #d4a017 18%, var(--panel)); --bar: #9fb3ba; --bar-strong: var(--ink);
+  --dist-bg: var(--panel-2); --dist-pop: color-mix(in srgb, var(--panel-2) 80%, var(--ink) 6%);
+}
+.portfolio-table[data-dist-row] .tblwrap { max-height: calc(100vh - 16px); overflow: auto; }
+.portfolio-table[data-dist-row] table.po thead th { z-index: 4; }
+.portfolio-table[data-dist-row] table.po thead th.grp { z-index: 6; }
+.portfolio-table[data-dist-row] table.po thead tr.cols th { top: var(--band-h, 26px); }
+.portfolio-table[data-dist-row] table.po tr.total td,
+.portfolio-table[data-dist-row] table.po tr.distrow td { position: sticky; z-index: 2; }
+.portfolio-table[data-dist-row] table.po tr.total td { top: var(--stick-0, 0); }
+.portfolio-table[data-dist-row] table.po tr.distrow td { top: var(--stick-1, 0); box-shadow: inset 0 -1px 0 var(--line-2); }
+.portfolio-table[data-dist-row] table.po tr.total td.grp,
+.portfolio-table[data-dist-row] table.po tr.distrow td.grp { z-index: 3; }
+table.po tr.distrow td { padding: 1px 8px; background: var(--dist-bg); vertical-align: middle; border-bottom-color: var(--line-2); }
+table.po tr.distrow td.cat { padding: 1px 9px; }
+table.po tr.distrow td.grp { font: 700 12px/12px "Archivo", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); cursor: help; }
+table.po tr.distrow td.pop { background: var(--dist-pop); }
+table.po tr.distrow .otiles { display: flex; gap: 2px; }
+table.po tr.distrow .dtile { display: block; width: var(--tile); line-height: 0; }
+svg.dist { display: block; margin-left: auto; overflow: visible; }
+svg.dist .hit { fill: transparent; }
+svg.dist :is(.axis, .pl, .iqr, .med, .box, .wh) { pointer-events: none; }
+svg.dist .axis { stroke: #e2e7e5; }
+svg.dist .pl { stroke: var(--ink); stroke-width: 1.2; }
+svg.dist .mk { fill: var(--bar); fill-opacity: 0.65; cursor: pointer; }
+svg.dist .mk.em { fill: var(--bar-strong); fill-opacity: 1; }
+svg.dist .mk.oh { fill: var(--out-hi); fill-opacity: 1; }
+svg.dist .mk.ol { fill: var(--out-lo); fill-opacity: 1; }
+/* The highlighted study: an accent diamond with a halo, in its outlier colour when it is one, outlined so it reads. */
+svg.dist .mk.sel { fill: var(--accent); fill-opacity: 1; stroke: var(--panel); stroke-width: 1.3; paint-order: stroke; }
+svg.dist .mk.sel.oh { fill: var(--out-hi); stroke: var(--accent); }
+svg.dist .mk.sel.ol { fill: var(--out-lo); stroke: var(--accent); }
+svg.dist .mk.on, svg.dist .mk.sel.on { fill: var(--hl); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+svg.dist .gh { visibility: hidden; fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
+svg.dist .gh.on { visibility: visible; }
+svg.dist .iqr { fill: #cfdad6; }
+svg.dist .med { stroke: #8b9894; stroke-width: 1.5; }
+svg.dist .box { fill: #e6ecea; stroke: var(--bar); }
+svg.dist .wh { stroke: var(--bar); }
+:root[data-theme="dark"] svg.dist .axis { stroke: var(--line-2); }
+:root[data-theme="dark"] svg.dist .iqr, :root[data-theme="dark"] svg.dist .box { fill: color-mix(in srgb, var(--ink) 18%, var(--panel)); }
+.portfolio-table[data-dist] tr.study { cursor: pointer; }
+.portfolio-table[data-dist] tr.study.hl td { background-color: var(--hl-row); }
+/* An outlier's cell keeps its tint under the hover and the highlight, which add their bands. */
+.portfolio-table[data-dist] table.po tr.study td.oh { background: var(--out-hi-bg); color: var(--out-hi-ink); }
+.portfolio-table[data-dist] table.po tr.study td.ol { background: var(--out-lo-bg); color: var(--out-lo-ink); }
+.portfolio-table[data-dist] table.po tr.study.hl td:is(.oh, .ol) { box-shadow: inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+.portfolio-table[data-dist] table.po td:is(.oh, .ol) :is(.pc, .cell-rate, .cell-flags) { color: inherit; opacity: 0.85; }
+.portfolio-table[data-dist] table.po td:is(.oh, .ol) .glyph { fill: currentColor; }
+.portfolio-table[data-dist] table.po .otile.oh { background: var(--out-hi-bg); color: var(--out-hi-ink); }
+.portfolio-table[data-dist] table.po .otile.ol { background: var(--out-lo-bg); color: var(--out-lo-ink); }
+.portfolio-table[data-dist] .oleg { display: block; margin: 0 0 6px; font: 400 12px/14px "Source Sans 3", sans-serif; color: var(--ink-2); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: help; }
+.portfolio-table[data-dist] .oleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+.portfolio-table[data-dist] .oleg i.hi { background: var(--out-hi); }
+.portfolio-table[data-dist] .oleg i.lo { background: var(--out-lo); margin-left: 8px; }
 table.po .glyph { display: inline-block; vertical-align: -1px; margin-right: 2px; fill: #2b3a40; }
 table.po .em { font-weight: 700; }
-.portfolio-table[data-rug] tr.study.hl td { background-color: #fbf6e6; }
 :root[data-theme="dark"] table.po .glyph { fill: var(--ink); }
-:root[data-theme="dark"] .portfolio-table[data-rug] tr.study.hl td { background-color: color-mix(in srgb, #d4a017 18%, var(--panel)); }
-.rug-note { cursor: help; }
+.dist-note { cursor: help; }
 
 /* E04 Row 2: three panels, the second and third each switching between two widgets. Flag colour stays in here. */
 .r2-wrap { container: r2 / inline-size; margin: 0 0 6px; }
@@ -155,3 +210,7 @@ table.po .em { font-weight: 700; }
 }
 /* E03: an emphasised value stays on one line, widening its column a little rather than doubling its row. */
 table.po[data-cells="detailed"] td.metric .cell-main.em { white-space: nowrap; overflow-wrap: normal; }
+/* E03's settings, under Cells in Config: the row's four switches two by two, then the highlighted study. */
+.cfg-col[data-sec="distribution"] { margin-top: 6px; }
+.cfg-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 10px; }
+.cfg-pair select { width: 100%; min-width: 0; }

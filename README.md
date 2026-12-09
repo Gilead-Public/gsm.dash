@@ -116,9 +116,13 @@ To share a build for feedback without releasing it: every CI run that passes als
   Enhancements section switches four portfolio additions, all on by default.
   E01 is a status strip of the Portfolio total row's values by metric group;
   E02 a Table | Distribution switch (a dot per study for each metric); E03 a
-  dot strip of the studies in each metric heading, in place of the heatmap,
-  with ▲/▼ on the few cells both statistically and materially away from the
-  portfolio; and E04 a row of three panels: enrollment, participant flow or
+  sticky Distribution row under the Portfolio total, in place of the heatmap:
+  each metric's spread across the studies (Boxplot + outliers, Beeswarm or
+  Strip + IQR), its 1.5×IQR outliers colouring their cells and marks (orange
+  above, blue below), set in Config's Distribution section with a highlighted
+  study (also a click on its row) and ▲/▼, off by default, on the few cells
+  both statistically and materially away from the portfolio; and E04 a row of
+  three panels: enrollment, participant flow or
   reasons, and studies by red flags or flag composition. The address keeps
   them as `enh` (`#enh=E01,E03`, `#enh=none`); with none on, the page is as
   before. Temporary switches marked Prototype in the portfolio's header

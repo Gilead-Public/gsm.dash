@@ -1,10 +1,10 @@
 // @ts-check
 // The portfolio enhancements prototype (src/app/enhancements.js): E01 the status strip, E02 the Distribution view, E03
-// the header rugs and E04 Row 2, each switched on or off in the Admin panel and kept in the address as `enh`. Every
+// the Distribution row and E04 Row 2, each switched on or off in the Admin panel and kept in the address as `enh`. Every
 // other spec sees the page with the prototype off and no switches in its header (fixtures/app.js); this one sees it as
 // the reports open, all on, with the header's temporary switches.
 import { expect, readData, test } from './fixtures/app.js';
-import { chooseHeatmap, closeControls, control } from './fixtures/controls.js';
+import { chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
 test.use({ enhDefault: 'all', enhChips: true });
@@ -17,7 +17,7 @@ const P1 = studies.filter((s) => s.params.phase === 'P1');
 const MARKS = {
   E01: '[data-status-strip]',
   E02: '.enh-tabs [data-tab]',
-  E03: 'table.po th svg.rug',
+  E03: 'tr.distrow svg.dist',
   E04: '[data-row2]',
 };
 
@@ -63,17 +63,17 @@ function consoleErrors(page) {
 }
 
 /**
- * Each strip value beside the Portfolio total cell beneath the same metric's heading, matched by position.
+ * Each strip value beside the Portfolio total cell above the same metric's Distribution plot, matched by position.
  * @param {Page} page
  */
 const stripVsTotal = (page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('[data-status-strip] .ss-v[data-ss]')].map((v) => {
       const abbr = v.getAttribute('data-ss') ?? '';
-      const rug = [...document.querySelectorAll('table.po th svg.rug')].find((s) => (s.getAttribute('aria-label') ?? '').startsWith(`${abbr} across`));
-      const th = rug?.closest('th');
-      if (!th) return { abbr, strip: v.textContent, total: null };
-      const box = th.getBoundingClientRect();
+      const plot = [...document.querySelectorAll('tr.distrow svg.dist')].find((s) => (s.getAttribute('aria-label') ?? '').startsWith(`${abbr} across`));
+      const cell = plot?.closest('td');
+      if (!cell) return { abbr, strip: v.textContent, total: null };
+      const box = cell.getBoundingClientRect();
       const mid = box.left + box.width / 2;
       const td = [...document.querySelectorAll('tr.total td')].find((c) => {
         const b = c.getBoundingClientRect();
@@ -138,7 +138,7 @@ test('the address chooses the enhancements, and with none on the page is the pag
   const before = await page.locator('#app > .layout').evaluate((el) => el.outerHTML);
   // The links carry the address's `enh` on to the study reports, as they do the Admin settings.
   expect(off.replace(/(#|&amp;)enh=none(?=["&])/g, '')).toBe(before);
-  await expect(page.locator('.view-switch, .portfolio-dist, .heat-legend ~ [data-rug], svg.rug, .em, .rug-note')).toHaveCount(0);
+  await expect(page.locator('.view-switch, .portfolio-dist, [data-dist], tr.distrow, svg.dist, .oleg, .dist-note, td.oh, td.ol, .em')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -200,34 +200,185 @@ test('E02 switches the table for the Distribution view, a dot per study for each
   expect(errors).toEqual([]);
 });
 
-test('E03 replaces the heatmap with a rug in each metric heading: hovering a study lights its dots, hovering a dot lights its study, and only outliers are marked', async ({ app, page }) => {
+/**
+ * Each outlier as its cell colours it and as its column's mark does: `study column side`, the column by its position
+ * among the metric columns, which the Distribution row's cells share.
+ * @param {Page} page
+ */
+const outliers = (page) =>
+  page.evaluate(() => {
+    const side = (/** @type {Element} */ el) => (el.classList.contains('oh') ? 'above' : el.classList.contains('ol') ? 'below' : null);
+    const cells = [...document.querySelectorAll('tr.study[data-hl]')].flatMap((tr) =>
+      [...tr.querySelectorAll('td.metric')].flatMap((td, i) => (side(td) ? [`${tr.getAttribute('data-hl')} ${i} ${side(td)}`] : [])),
+    );
+    const marks = [...document.querySelectorAll('tr.distrow td.metric')].flatMap((td, i) =>
+      [...td.querySelectorAll('.mk')].flatMap((mk) => (side(mk) ? [`${mk.getAttribute('data-hl')} ${i} ${side(mk)}`] : [])),
+    );
+    return { cells: cells.sort(), marks: marks.sort() };
+  });
+
+/**
+ * An outlier's mark with no other mark within the plot's 9px reach, so pointing at it means only its study.
+ * @param {Page} page
+ */
+async function loneOutlier(page) {
+  const [i, id] = await page.locator('tr.distrow svg.dist').evaluateAll((svgs) => {
+    for (const [i, svg] of svgs.entries()) {
+      const marks = [...svg.querySelectorAll('[data-hl]')].map((m) => ({ id: m.getAttribute('data-hl'), x: Number(m.getAttribute('data-x')), out: m.matches('.oh, .ol') }));
+      const lone = marks.find((m) => m.out && marks.every((o) => o === m || Math.abs(o.x - m.x) > 9));
+      if (lone) return [i, lone.id];
+    }
+    return [-1, null];
+  });
+  expect(id, 'an outlier on its own').not.toBeNull();
+  return { id: /** @type {string} */ (id), mark: page.locator('tr.distrow svg.dist').nth(i).locator(`[data-hl="${id}"]`) };
+}
+
+/** @param {Page} page */
+const hashParam = (page, /** @type {string} */ key) => new URLSearchParams(new URL(page.url()).hash.slice(1)).get(key);
+
+test('E03 puts a Distribution row under the Portfolio total in place of the heatmap: each type draws every study, its outliers colour their cells and marks alike, and hovering links a study\'s row and marks', async ({ app, page }) => {
   const errors = consoleErrors(page);
   await app.open();
-  const rugs = page.locator('table.po th svg.rug');
-  const n = await rugs.count();
-  expect(n).toBeGreaterThan(0);
-  await expect(rugs.first().locator('circle')).toHaveCount(studies.length);
+  const row = page.locator('tr.total + tr.distrow');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('td.grp')).toHaveText('Distribution');
+  await expect(row).toHaveAttribute('data-dist-type', 'box');
+  const plots = row.locator('svg.dist');
+  const n = await plots.count();
+  expect(n).toBe(await page.locator('tr.study').first().locator('td.metric').count());
+  expect(await plots.first().evaluate((el) => [el.getAttribute('width'), el.getAttribute('height')])).toEqual(['60', '12']);
+  expect(Math.round((await row.boundingBox())?.height ?? 0), 'the row\'s cost: a 12px plot and its padding').toBeLessThanOrEqual(16);
 
-  const marked = await page.locator('table.po td .em').count();
-  expect(marked, 'a few cells').toBeGreaterThan(0);
-  expect(marked, 'at most 5% of the cells').toBeLessThanOrEqual(Math.ceil(0.05 * n * studies.length));
-  expect(marked, 'a marked cell for each marked dot').toBe(await page.locator('table.po th svg.rug circle.em').count());
+  const marked = await outliers(page);
+  expect(marked.cells.length, 'a few outliers').toBeGreaterThan(0);
+  expect(marked.cells, 'each coloured cell has its coloured mark, and no other mark is coloured').toEqual(marked.marks);
+  await expect(page.locator('table.po th.grp .oleg')).toHaveText('abovebelow');
+  await expect(page.locator('table.po .em'), '▲▼ off by default').toHaveCount(0);
+
+  for (const [type, shape] of [['beeswarm', '.axis'], ['strip', '.iqr'], ['box', '.box']]) {
+    await control(page, 'select[data-dist-type]').selectOption(type);
+    await expect(row).toHaveAttribute('data-dist-type', type);
+    await expect(row.locator(`svg.dist ${shape}`), type).toHaveCount(n);
+    await expect(plots.first().locator('[data-hl]'), `${type}: a mark per study`).toHaveCount(studies.length);
+    expect(hashParam(page, 'dtype')).toBe(type === 'box' ? null : type);
+    expect(await outliers(page), type).toEqual(marked);
+  }
+
+  await control(page, 'button[data-dist-out="off"]').click();
+  await expect(page.locator('td.oh, td.ol, svg.dist .mk.oh, svg.dist .mk.ol, .oleg')).toHaveCount(0);
+  expect(hashParam(page, 'dout')).toBe('off');
+  await control(page, 'button[data-dist-emph="on"]').click();
+  expect(await page.locator('table.po td .em').count(), '▲▼ on').toBeGreaterThan(0);
+  await control(page, 'button[data-dist-emph="off"]').click();
+  await control(page, 'button[data-dist-out="on"]').click();
+  expect(await outliers(page)).toEqual(marked);
 
   await page.locator('tr.study[data-hl="STUDY005"] td.grp').hover();
-  const lit = page.locator('svg.rug circle.on');
+  const lit = page.locator('svg.dist .on');
   await expect(lit).toHaveCount(n);
   expect(new Set(await lit.evaluateAll((els) => els.map((e) => e.getAttribute('data-hl'))))).toEqual(new Set(['STUDY005']));
-
-  await rugs.nth(1).locator('circle[data-hl="STUDY006"]').hover({ force: true });
+  const { id, mark } = await loneOutlier(page);
+  await mark.hover({ force: true });
   await expect(page.locator('tr.study.hl')).toHaveCount(1);
-  await expect(page.locator('tr.study.hl')).toHaveAttribute('data-hl', 'STUDY006');
+  await expect(page.locator('tr.study.hl')).toHaveAttribute('data-hl', id);
   await page.mouse.move(0, 0);
-  await expect(page.locator('tr.study.hl, svg.rug circle.on')).toHaveCount(0);
+  await expect(page.locator('tr.study.hl, svg.dist .on')).toHaveCount(0);
+
+  // The header keeps its height, and on a short window the two rows stick beneath it as the table scrolls.
+  const head = await page.locator('table.po thead').evaluate((el) => el.getBoundingClientRect().height);
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await page.locator('.tblwrap').evaluate((el) => el.scrollTo(0, 300));
+  const stuck = await page.evaluate(() => {
+    const top = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+    const head = Math.max(...[...document.querySelectorAll('table.po thead th')].map((th) => th.getBoundingClientRect().bottom));
+    return { scrolled: /** @type {Element} */ (document.querySelector('.tblwrap')).scrollTop, head, total: top('tr.total td').top, totalBottom: top('tr.total td').bottom, dist: top('tr.distrow td').top };
+  });
+  expect(stuck.scrolled, 'the table scrolls in its frame').toBeGreaterThan(50);
+  expect(Math.abs(stuck.total - stuck.head), 'the total under the header').toBeLessThanOrEqual(1.5);
+  expect(Math.abs(stuck.dist - stuck.totalBottom), 'the row under the total').toBeLessThanOrEqual(1.5);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await chooseHeatmap(page, 'rate');
   await expect(page.locator('table.po td[class*="hot"]')).toHaveCount(0);
   await enhSwitch(page, 'E03', 'off');
   expect(await page.locator('table.po td[class*="hot"]').count(), 'the heatmap is back with E03 off').toBeGreaterThan(0);
+  await chooseView(page, 'detailed');
+  expect(await page.locator('table.po thead').evaluate((el) => el.getBoundingClientRect().height), 'no taller for E03').toBe(head);
+  expect(errors).toEqual([]);
+});
+
+test('E03\'s Distribution section in Config, under Cells, shows or hides the row and highlights a study, as a click on its row does, all kept in the address; the study\'s link still opens it', async ({ app, page }) => {
+  const errors = consoleErrors(page);
+  await app.open();
+  await page.locator('#header-controls [data-open="config"]').click();
+  const section = page.locator('#header-controls [data-sec="cells"] > [data-sec="distribution"]');
+  await expect(section.locator('.cfg-sec')).toHaveText('Distribution');
+  await expect(section.locator('.ctl > label')).toHaveText(['Row', 'Type', 'Outlier colours', '▲▼ marks', 'Highlight study']);
+  await expect(section.locator('select[data-dist-highlight] option')).toHaveCount(studies.length + 1);
+  await closeControls(page);
+
+  await control(page, 'button[data-dist-show="off"]').click();
+  await expect(page.locator('tr.distrow')).toHaveCount(0);
+  expect(await page.locator('td.oh, td.ol').count(), 'the outliers still colour their cells').toBeGreaterThan(0);
+  expect(hashParam(page, 'dist')).toBe('hidden');
+  await expect(control(page, 'select[data-dist-type]').locator).toBeDisabled();
+  await control(page, 'button[data-dist-show="on"]').click();
+  await expect(page.locator('tr.distrow')).toHaveCount(1);
+  expect(hashParam(page, 'dist')).toBeNull();
+
+  const n = await page.locator('tr.distrow svg.dist').count();
+  const highlighted = async (/** @type {string | null} */ id) => {
+    await expect(page.locator('tr.study.sel')).toHaveCount(id ? 1 : 0);
+    await expect(page.locator('svg.dist .mk.sel')).toHaveCount(id ? n : 0);
+    if (!id) return expect(hashParam(page, 'hl')).toBeNull();
+    await expect(page.locator('tr.study.sel')).toHaveAttribute('data-hl', id);
+    // A diamond in every plot, drawn over every other mark.
+    expect(await page.locator('tr.distrow svg.dist').evaluateAll((svgs) => svgs.map((s) => [...s.querySelectorAll('[data-hl]')].at(-1)?.matches('path.mk.sel')))).toEqual(Array(n).fill(true));
+    expect(hashParam(page, 'hl')).toBe(id);
+    expect(await control(page, 'select[data-dist-highlight]').inputValue()).toBe(id);
+  };
+  await control(page, 'select[data-dist-highlight]').selectOption('STUDY007');
+  await highlighted('STUDY007');
+  // It looks unlike the hover: a diamond, not the hover's gold.
+  const fill = (/** @type {string} */ sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).fill);
+  await page.locator('tr.study[data-hl="STUDY002"] td.grp').hover();
+  expect(await fill('svg.dist .mk.sel')).not.toBe(await fill('svg.dist .on'));
+  await page.mouse.move(0, 0);
+
+  await control(page, 'select[data-dist-type]').selectOption('strip');
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  await highlighted('STUDY007');
+  await expect(page.locator('tr.distrow')).toHaveAttribute('data-dist-type', 'strip');
+  expect(await control(page, 'select[data-dist-type]').inputValue()).toBe('strip');
+  await control(page, 'select[data-dist-highlight]').selectOption('');
+  await highlighted(null);
+
+  const cell = page.locator('tr.study[data-hl="STUDY002"] td.metric').first();
+  await cell.click();
+  await highlighted('STUDY002');
+  await page.locator('tr.study[data-hl="STUDY009"] td.grp .nick').click();
+  await highlighted('STUDY009');
+  await page.locator('tr.study[data-hl="STUDY009"] td.grp .nick').click();
+  await highlighted(null);
+  const { id, mark } = await loneOutlier(page);
+  await mark.click({ force: true });
+  await highlighted(id);
+  await expect(page.locator(`tr.study[data-hl="${id}"]`)).toBeInViewport();
+
+  await enhSwitch(page, 'E03', 'off');
+  await expect(page.locator('tr.distrow, [data-dist]')).toHaveCount(0);
+  expect(hashParam(page, 'dtype'), 'its settings leave the address with it').toBeNull();
+  await page.locator('#header-controls [data-open="config"]').click();
+  await expect(page.locator('#header-controls [data-sec="distribution"]')).toHaveCount(0);
+  await closeControls(page);
+  await enhSwitch(page, 'E03', 'on');
+  await expect(page.locator('tr.distrow')).toHaveAttribute('data-dist-type', 'strip');
+
+  await page.locator('tr.study[data-hl="STUDY002"] td.grp a').click();
+  await page.waitForURL(/STUDY002\.html/);
+  expect(new URL(page.url()).pathname).toMatch(/STUDY002\.html$/);
   expect(errors).toEqual([]);
 });
 

@@ -59,15 +59,22 @@ describe('highlight study (unwired, kept for a possible enhanced version)', () =
 
 describe('URL params', () => {
   it('round-trips the view, and leaves a highlight out of the address', () => {
-    store.set('view', 'detailed');
-    store.highlight(store.studies[0].StudyID);
-    const params = store.programParams();
-    expect([...params.keys()]).toEqual(['view']);
+    // As the reports are without the enhancements prototype, which carries a highlight (enhancements.test.js).
+    /** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__ = 'none';
+    try {
+      store = new PortfolioStore(portfolio);
+      store.set('view', 'detailed');
+      store.highlight(store.studies[0].StudyID);
+      const params = store.programParams();
+      expect([...params.keys()]).toEqual(['view']);
 
-    const other = new PortfolioStore(portfolio);
-    other.applyProgramParams(new URLSearchParams(params.toString()));
-    expect(other.state.view).toBe('detailed');
-    expect(other.state.highlightStudy).toBeNull();
+      const other = new PortfolioStore(portfolio);
+      other.applyProgramParams(new URLSearchParams(params.toString()));
+      expect(other.state.view).toBe('detailed');
+      expect(other.state.highlightStudy).toBeNull();
+    } finally {
+      delete (/** @type {any} */ (globalThis).__GSM_DASH_ENH_DEFAULT__);
+    }
   });
 
   it('46.07: a study report keeps the portfolio\'s address in its current form: retired params removed, the old View rewritten, everything else as it was (#46)', () => {

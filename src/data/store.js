@@ -6,6 +6,7 @@ import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
 import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, HEATMAPS, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { enhOn, readEnh, withEnh, writeEnh } from '../app/enhancements.js';
+import { DIST_PARAMS, readDist, writeDist } from '../app/dist-row.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
 import { portfolioDefaults } from './portfolio-config.js';
 
@@ -133,9 +134,10 @@ export class PortfolioStore extends EventTarget {
       asOf: null, // view the portfolio as of this date; the study page's visit scrubber drives it
       admin: readAdmin(new URLSearchParams()), // the Admin panel's settings (#46)
       enh: readEnh(new URLSearchParams()), // the enhancements prototype switched on (enhancements.js), in canonical form
-      // StudyID marked in the table. Unwired since the 19 Nov 2026 design review (#35): nothing sets it, and the address
-      // doesn't carry it; kept for a possible enhanced version of the page.
-      highlightStudy: null,
+      dist: readDist(new URLSearchParams()), // E03's distribution row settings (dist-row.js)
+      // StudyID marked in the table. Unwired since the 19 Nov 2026 design review (#35); the enhancements prototype sets it
+      // (E02, E03 and E04) and carries it in the address as `hl` while one of them is on.
+      highlightStudy: /** @type {string | null} */ (null),
     };
   }
 
@@ -261,8 +263,23 @@ export class PortfolioStore extends EventTarget {
     return enhOn(this.state.enh, id);
   }
 
+  /** Whether an enhancement that highlights a study is on (E02, E03 or E04). */
+  #highlights() {
+    return ['E02', 'E03', 'E04'].some((id) => this.enhanced(id));
+  }
+
   /**
-   * Switches one enhancement of the prototype. Only E02 and E04 highlight a study, so with both off nothing does.
+   * Changes one of E03's distribution row settings (dist-row.js).
+   * @param {'show' | 'type' | 'out' | 'emph'} key
+   * @param {any} value
+   */
+  setDist(key, value) {
+    this.state.dist = { ...this.state.dist, [key]: value };
+    this.#emit();
+  }
+
+  /**
+   * Switches one enhancement of the prototype. Only E02, E03 and E04 highlight a study, so with all three off nothing does.
    * @param {string} id
    * @param {boolean} on
    */
@@ -276,7 +293,7 @@ export class PortfolioStore extends EventTarget {
    */
   setEnhValue(value) {
     this.state.enh = value;
-    if (!this.enhanced('E02') && !this.enhanced('E04')) this.state.highlightStudy = null;
+    if (!this.#highlights()) this.state.highlightStudy = null;
     this.#emit();
   }
 
@@ -306,6 +323,9 @@ export class PortfolioStore extends EventTarget {
     // metrics from the link.
     if (hidden.length || this.#defaultHidden().length) addSet('hide', hidden);
     if (state.order) add('order', state.order);
+    // The prototype's settings travel only while their enhancements are on, so with them off the address is as before.
+    if (this.enhanced('E03')) writeDist(params, state.dist);
+    if (state.highlightStudy && this.#highlights()) params.set(DIST_PARAMS.highlight, state.highlightStudy);
     return writeEnh(writeAdmin(params, state.admin), state.enh);
   }
 
@@ -320,6 +340,9 @@ export class PortfolioStore extends EventTarget {
     state.collapsed = new Set(state.groupBy === 'none' ? [] : known(params.getAll('collapse'), this.#bucketValues()));
     state.admin = readAdmin(params);
     state.enh = readEnh(params);
+    state.dist = readDist(params);
+    const hl = params.get(DIST_PARAMS.highlight);
+    state.highlightStudy = this.#highlights() && this.studies.some((s) => s.StudyID === hl) ? hl : null;
     const [sortKey, dir] = [params.get('sort'), params.get('dir')];
     const sortable = ['label', 'meta', ...POP_COLUMNS.map((c) => c.key), ...this.#offeredIds()];
     state.sort = sortable.includes(sortKey) && (dir === 'asc' || dir === 'desc') ? { key: sortKey, dir } : { key: null, dir: null };

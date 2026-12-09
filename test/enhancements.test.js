@@ -3,7 +3,7 @@ import { PortfolioStore } from '../src/data/store.js';
 import { indexSummary } from '../src/data/summary.js';
 import { ENH_PARAM, enhDefault, enhOn, parseEnh, readEnh, withEnh, writeEnh } from '../src/app/enhancements.js';
 import { statusStrip } from '../src/app/status-strip.js';
-import { emphasisLevel, emphasisOf, headerRugs, rugModel, rugPoints } from '../src/app/header-rug.js';
+import { DIST_DEFAULTS, DIST_TYPES, distLayout, distModel, distModels, emphasisLevel, quantile, readDist, standingOf, writeDist } from '../src/app/dist-row.js';
 import { categoryTotals, row2Model, topK } from '../src/app/portfolio-row2.js';
 import { tableRows } from '../src/app/portfolio-table.js';
 import { EXAMPLE_GROUPS, generatePortfolio } from '../scripts/generate-example-data.mjs';
@@ -59,11 +59,12 @@ describe('the enhancement switches', () => {
     expect(other.enhanced('E02')).toBe(true);
   });
 
-  it('clears the highlighted study once neither view that sets one is on', () => {
+  it('clears the highlighted study once none of the views that set one is on', () => {
     store.highlight(store.studies[0].StudyID);
     store.setEnh('E02', false);
-    expect(store.state.highlightStudy).not.toBeNull();
     store.setEnh('E04', false);
+    expect(store.state.highlightStudy).not.toBeNull();
+    store.setEnh('E03', false);
     expect(store.state.highlightStudy).toBeNull();
   });
 
@@ -98,47 +99,99 @@ describe('E01 the status strip', () => {
   });
 });
 
-describe('E03 the header rugs', () => {
-  it('marks a study only when it is both statistically and materially away from the portfolio', () => {
+describe('E03 the Distribution row', () => {
+  /** Ten studies near 20%, one far above and one far below: the boxplot rule's outliers. */
+  const rows = [18, 19, 19, 20, 20, 20, 21, 21, 22, 22, 60, 1].map((n, i) => ({ id: `S${i}`, n, d: 100 }));
+  const model = () => distModel({ Abbreviation: 'X', Display: 'percent' }, rows);
+
+  it('marks ▲▼ only when a study is both statistically and materially away from the portfolio', () => {
     expect(emphasisLevel(2.5, 1.3)).toBe(1);
     expect(emphasisLevel(-3.2, 0.6)).toBe(2);
     expect(emphasisLevel(1.9, 2), 'not statistically').toBe(0);
     expect(emphasisLevel(5, 1.1), 'not materially').toBe(0);
   });
 
-  it('scales z for overdispersion, and leaves out studies with no denominator', () => {
-    const rows = [
-      { id: 'A', n: 10, d: 100 },
-      { id: 'B', n: 12, d: 100 },
-      { id: 'C', n: 40, d: 100 },
-      { id: 'D', n: 0, d: 0 },
-    ];
-    const rug = rugModel({ Display: 'percent' }, rows);
-    expect(rug.studies.map((s) => s.id)).toEqual(['A', 'B', 'C']);
-    expect(rug.p0).toBeCloseTo(62 / 300);
-    expect(rug.phi).toBeGreaterThan(1);
-    for (const s of rug.studies) expect(s.z).toBeCloseTo(s.z0 / Math.sqrt(rug.phi));
-    expect(rug.lo).toBeLessThan(10);
-    expect(rug.hi).toBeGreaterThan(40);
-    expect(emphasisOf(rug, 'D')).toBeNull();
+  it('takes quartiles as R does, and calls a study beyond 1.5×IQR of them an outlier, above or below', () => {
+    expect(quantile([1, 2, 3, 4], 0.25)).toBeCloseTo(1.75);
+    const m = model();
+    expect(m.med).toBeCloseTo(20);
+    expect(m.iqr).toBeCloseTo(m.q3 - m.q1);
+    expect(m.studies.filter((s) => s.out).map((s) => `${s.id} ${s.out}`)).toEqual(['S10 1', 'S11 -1']);
+    expect(m.wlo).toBeGreaterThanOrEqual(m.q1 - 1.5 * m.iqr);
+    expect(m.whi).toBeLessThanOrEqual(m.q3 + 1.5 * m.iqr);
+    const none = distModel({}, [...rows, { id: 'Z', n: 0, d: 0 }]);
+    expect(none.studies.map((s) => s.id), 'leaves out a study with no denominator').not.toContain('Z');
   });
 
-  it('stacks dots that would overlap, and keeps every dot inside the strip', () => {
-    const rows = Array.from({ length: 6 }, (_, i) => ({ id: `S${i}`, n: 20 + (i % 2), d: 100 }));
-    const { points, line } = rugPoints(rugModel({}, rows));
-    expect(new Set(points.map((p) => p.y)).size).toBeGreaterThan(1);
-    for (const p of points) expect(p.x).toBeGreaterThanOrEqual(0);
-    expect(line).not.toBeNull();
+  it('draws each type inside its plot, a mark per study, coloured marks and then the highlighted study last', () => {
+    const m = model();
+    for (const [type] of DIST_TYPES) {
+      const { shapes, line, marks } = distLayout(m, type, { sel: 'S3' });
+      expect(marks, type).toHaveLength(rows.length);
+      expect(line, type).not.toBeNull();
+      expect(shapes.length, type).toBeGreaterThan(0);
+      for (const mk of marks) {
+        expect(mk.x).toBeGreaterThanOrEqual(0);
+        expect(mk.x).toBeLessThanOrEqual(60);
+        expect(mk.y - mk.r, `${type} ${mk.s.id}`).toBeGreaterThanOrEqual(-0.5);
+        expect(mk.y + mk.r, `${type} ${mk.s.id}`).toBeLessThanOrEqual(12.5);
+      }
+      expect(marks.at(-1)?.s.id).toBe('S3');
+      expect(marks.at(-1)?.sel).toBe(true);
+      expect(marks.filter((mk) => mk.side).map((mk) => mk.s.id).sort()).toEqual(['S10', 'S11']);
+    }
+    const box = distLayout(m, 'box', { sel: 'S3' }).marks;
+    expect(box.filter((mk) => !mk.ghost).map((mk) => mk.s.id).sort(), 'a boxplot draws its outliers and the highlighted study').toEqual(['S10', 'S11', 'S3']);
+    expect(distLayout(m, 'box', { out: false }).marks.every((mk) => !mk.side), 'outlier colours off').toBe(true);
+    const swarm = distLayout(m, 'beeswarm').marks;
+    expect(new Set(swarm.map((mk) => mk.y)).size, 'a beeswarm dodges close values').toBeGreaterThan(1);
   });
 
-  it('marks a handful of the example portfolio\'s cells, as the design does', () => {
+  it('gives a study its standing in a column: its outlier side, and its ▲▼ only while that is on', () => {
+    const m = model();
+    expect(standingOf(m, 'S10', DIST_DEFAULTS)).toEqual({ side: 1, em: null });
+    expect(standingOf(m, 'S11', { out: false, emph: false })).toBeNull();
+    expect(standingOf(m, 'S3', DIST_DEFAULTS)).toBeNull();
+    expect(standingOf(m, 'S10', { out: true, emph: true })?.em).toMatchObject({ dir: 1 });
+  });
+
+  it('finds a few outliers in the example portfolio\'s columns', () => {
     const { filtered, latest } = tableRows(store);
     const metrics = store.visibleMetrics();
-    const rugs = headerRugs(store, metrics, filtered, latest);
-    const marked = [...rugs.values()].flatMap((r) => r.studies.filter((s) => s.level).map((s) => `${s.id} ${r.metric.Abbreviation} ${s.dir > 0 ? '▲' : '▼'}`));
-    expect(marked.length).toBeGreaterThan(0);
-    expect(marked.length).toBeLessThanOrEqual(Math.ceil(0.05 * metrics.length * filtered.length));
-    expect(marked).toContain('STUDY005 SDSC ▲');
+    const models = distModels(store, metrics, filtered, latest);
+    const outliers = [...models.values()].flatMap((m) => m.studies.filter((s) => s.out));
+    expect(outliers.length).toBeGreaterThan(0);
+    expect(outliers.length).toBeLessThanOrEqual(Math.ceil(0.15 * metrics.length * filtered.length));
+  });
+
+  it('keeps its settings in the address, only where they differ from the defaults, and only while it is on', () => {
+    expect(writeDist(new URLSearchParams(), DIST_DEFAULTS).toString()).toBe('');
+    const set = { show: false, type: 'strip', out: false, emph: true };
+    expect(readDist(writeDist(new URLSearchParams(), set))).toEqual(set);
+    expect(readDist(new URLSearchParams('dtype=violin'))).toEqual(DIST_DEFAULTS);
+
+    store.setDist('type', 'beeswarm');
+    store.setDist('emph', true);
+    const id = store.studies[3].StudyID;
+    store.highlight(id);
+    const params = store.programParams();
+    expect(params.get('dtype')).toBe('beeswarm');
+    expect(params.get('demph')).toBe('on');
+    expect(params.get('hl')).toBe(id);
+    const other = new PortfolioStore(portfolio);
+    other.applyProgramParams(new URLSearchParams(params.toString()));
+    expect(other.state.dist).toEqual({ ...DIST_DEFAULTS, type: 'beeswarm', emph: true });
+    expect(other.state.highlightStudy).toBe(id);
+    other.applyProgramParams(new URLSearchParams('hl=NOPE'));
+    expect(other.state.highlightStudy, 'an unknown study').toBeNull();
+
+    store.setEnhValue('E01,E02');
+    expect(store.programParams().has('dtype'), 'E03 off').toBe(false);
+    expect(store.programParams().get('hl'), 'E02 still highlights').toBe(id);
+    store.setEnhValue('E01');
+    expect(store.state.highlightStudy).toBeNull();
+    store.highlight(id);
+    expect(store.programParams().has('hl'), 'none on that highlights').toBe(false);
   });
 });
 
