@@ -195,6 +195,9 @@ export const metricHeadTip = (metric) => `${metricTip(metric, { technical: false
 export const popHeadTip = ({ long, param }) =>
   `<b>${long}</b> participants — Reporting_Groups ${param}, summed over the studies in the row at their latest snapshots. Click to sort.`;
 
+/** A study as the highlight names it: its ID, then its nickname when it has one (#62). @param {any} study */
+export const studyName = (study) => `${study.StudyID}${study.params?.nickname ? ` ${study.params.nickname}` : ''}`;
+
 /**
  * The status line under the table. `highlight` names the highlighted study, shown in bold. `sortNote` names any active
  * sort and its direction, marking a sort whose column isn't shown, such as a hidden metric's, as hidden.
@@ -219,7 +222,7 @@ export function tableShowing(store, filtered, metrics) {
     : null;
   return {
     lead: `${filtered.length} / ${store.studies.length} studies · ${metrics.length} / ${store.supportedMetrics().length} metrics`,
-    highlight: hl ? `${hl.StudyID}${hl.params?.nickname ? ` ${hl.params.nickname}` : ''}` : null,
+    highlight: hl ? studyName(hl) : null,
     sortNote: sortedBy && dir ? ` · sorted by ${sortedBy[0]}${sortedBy[1] ? '' : ' (hidden)'} ${dir === 'asc' ? '↑' : '↓'}` : '',
   };
 }

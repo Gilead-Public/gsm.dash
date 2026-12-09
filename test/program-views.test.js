@@ -40,7 +40,7 @@ describe('table view', () => {
   });
 });
 
-describe('highlight study (unwired, kept for a possible enhanced version)', () => {
+describe('highlight study (#62)', () => {
   it('toggles: selecting the highlighted study again clears it', () => {
     const id = store.studies[2].StudyID;
     store.highlight(id);
@@ -48,6 +48,35 @@ describe('highlight study (unwired, kept for a possible enhanced version)', () =
     store.highlight(id);
     expect(store.state.highlightStudy).toBeNull();
     store.highlight(null);
+    expect(store.state.highlightStudy).toBeNull();
+  });
+
+  it('62.09: offers the table\'s studies, and a filter or as-of date that removes the highlighted study clears it for good (#62)', () => {
+    expect(store.tableStudies().map((s) => s.StudyID)).toEqual(store.studies.map((s) => s.StudyID));
+    const study = store.studies[2];
+    const phase = store.studies.find((s) => s.params.phase !== study.params.phase).params.phase;
+    store.highlight(study.StudyID);
+    store.toggleFilter('phase', phase);
+    expect(store.tableStudies().map((s) => s.StudyID), 'the filter').toEqual(store.studies.filter((s) => s.params.phase === phase).map((s) => s.StudyID));
+    expect(store.state.highlightStudy, 'filtered out').toBeNull();
+    store.toggleFilter('phase', phase);
+    expect(store.state.highlightStudy, 'back in the table').toBeNull();
+    store.highlight(study.StudyID);
+    store.set('asOf', '1900-01-01');
+    expect([store.tableStudies(), store.state.highlightStudy], 'before any snapshot').toEqual([[], null]);
+  });
+
+  it('opens a closed group to show the study highlighted in it, and Reset clears the highlight', () => {
+    const study = store.studies[2];
+    store.set('groupBy', 'phase');
+    store.toggleBucketOpen(study.params.phase);
+    expect(store.state.collapsed.has(study.params.phase)).toBe(true);
+    store.highlight(study.StudyID);
+    expect(store.state.collapsed.has(study.params.phase), 'opened').toBe(false);
+    store.toggleBucketOpen(study.params.phase);
+    store.highlight(study.StudyID, { toggle: false });
+    expect([store.state.highlightStudy, store.state.collapsed.has(study.params.phase)], 'selected again, without toggling: opened, still highlighted').toEqual([study.StudyID, false]);
+    store.reset();
     expect(store.state.highlightStudy).toBeNull();
   });
 });

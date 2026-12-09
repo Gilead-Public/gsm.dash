@@ -140,6 +140,18 @@ describe('the plots (#62)', () => {
     expect(standingOf(model, 'S10', { out: false, emph: false })).toBeNull();
     expect(standingOf(model, 'S11', { out: true, emph: true })).toBeNull();
   });
+
+  it('62.08: draws the highlighted study last in every type, above the outliers, a mark even inside a boxplot\'s fences, keeping its outlier side (#62)', () => {
+    for (const type of ['box', 'beeswarm', 'strip']) {
+      for (const sel of ['S05', 'S10']) {
+        const { marks } = distLayout(model, type, { sel });
+        expect(marks.filter((m) => m.sel).map((m) => m.s.id), `${type}, ${sel}`).toEqual([sel]);
+        const last = /** @type {any} */ (marks.at(-1));
+        expect([last.s.id, last.ghost, last.side], `${type}, ${sel}: drawn last`).toEqual([sel, false, sel === 'S10' ? 1 : 0]);
+      }
+      expect(distLayout(model, type).marks.some((m) => m.sel), `${type}: none highlighted`).toBe(false);
+    }
+  });
 });
 
 describe('the Distribution row\'s settings (#62)', () => {

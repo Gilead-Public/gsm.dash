@@ -407,8 +407,279 @@ test('62.07: Config has no Heatmap control and Admin no Heatmap legend; no cell 
   await expect(page.locator('#app .layout')).toHaveCount(0);
 });
 
+/**
+ * The highlight as the page shows it: the marked rows; each plot's diamonds, with their study, outlier side, fill and
+ * whether they are drawn last, above every other mark; Highlight study's value; and the status line.
+ * @param {Page} page
+ */
+const highlightShown = (page) =>
+  page.evaluate(() => ({
+    rows: [...document.querySelectorAll('.portfolio-table tr.study.sel')].map((r) => r.getAttribute('data-hl')),
+    diamonds: [...document.querySelectorAll('.portfolio-table svg.dist')].flatMap((svg) =>
+      [...svg.querySelectorAll('path.mk.sel')].map((d) => ({
+        metric: svg.getAttribute('data-metric'),
+        study: d.getAttribute('data-study'),
+        side: d.classList.contains('oh') ? 'oh' : d.classList.contains('ol') ? 'ol' : '',
+        fill: getComputedStyle(d).fill,
+        last: d === [...svg.querySelectorAll('[data-study]')].at(-1),
+      })),
+    ),
+    select: /** @type {HTMLSelectElement | null} */ (document.querySelector('#header-controls select[data-highlight]'))?.value ?? null,
+    status: document.querySelector('.portfolio-table .showing')?.textContent ?? '',
+  }));
+
+/** A study as Highlight study and the status line name it. @param {string} id */
+const studyLabel = (id) => {
+  const s = /** @type {any} */ (studies.find((x) => x.StudyID === id));
+  return `${id}${s.params.nickname ? ` ${s.params.nickname}` : ''}`;
+};
+
+/**
+ * What the highlight of `id` should show, from the independent fences: a diamond in each plot whose column rates the
+ * study, in the outlier colour where it is one, drawn last.
+ * @param {string[]} plotted The plots' MetricIDs, in order.
+ * @param {string} id
+ */
+const diamondsFor = (plotted, id) =>
+  plotted.flatMap((m) => {
+    const f = columnFences(readData, studies, m);
+    return f.studies.some((s) => s.id === id) ? [{ metric: m, study: id, side: f.above.includes(id) ? 'oh' : f.below.includes(id) ? 'ol' : '', last: true }] : [];
+  });
+
+test('62.08: a study is highlighted by choosing it in Highlight study, by clicking its row outside its links, or by clicking its mark: its diamond shows in every plot, above any outlier colour, its row the tint and bands, and the status line names it; clicking the row again or choosing None clears it; clicking a study\'s name or a linked cell navigates and leaves the highlight as it was (#62)', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1440, height: 600 });
+  const sf = /** @type {any} */ (byAbbr.get('SF')).MetricID;
+  await app.open('#view=detailed&stripes=on&grouptint=on', { portfolio: (/** @type {any} */ p) => {
+    p.reportBase = 'https://reports.example.org/cod/';
+    for (const m of p.metrics) if (m.MetricID === sf) m.ReportLink = 'studies/{StudyID}/sf.html';
+  } });
+  const plotted = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => svgs.map((s) => String(s.getAttribute('data-metric'))));
+  /** The page's own colours: the accent and its tint, and the outlier colours. */
+  const colours = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      const read = (/** @type {string} */ v) => ((probe.style.color = `var(${v})`), getComputedStyle(probe).color);
+      const out = { accent: read('--accent'), tint: read('--accent-soft'), hi: read('--out-hi'), lo: read('--out-lo') };
+      probe.remove();
+      return out;
+    });
+  /**
+   * The highlighted row's tint and bands, over Row stripes and Group tint; an outlier's cell keeps its own tint.
+   * @param {string} what @param {string} id
+   */
+  const tinted = async (what, id) => {
+    const c = await colours();
+    const cells = await page.locator(`${TABLE} tr.study[data-hl="${id}"] td`).evaluateAll((tds) => tds.map((td) => ({ out: td.matches('.oh, .ol'), alt: td.matches('.alt'), bg: getComputedStyle(td).backgroundColor, bands: getComputedStyle(td).boxShadow })));
+    for (const [i, cell] of cells.entries()) {
+      if (!cell.out) expect(cell.bg, `${what}: cell ${i}'s tint`).toBe(c.tint);
+      for (const band of [`${c.accent} 0px 1.5px 0px 0px inset`, `${c.accent} 0px -1.5px 0px 0px inset`]) expect(cell.bands, `${what}: cell ${i}'s bands`).toContain(band);
+    }
+    expect(cells.some((cell) => cell.alt && !cell.out), `${what}: a cell Group tint would wash`).toBe(true);
+    return cells;
+  };
+  /** @param {string} what @param {string | null} id */
+  const shows = async (what, id) => {
+    await page.mouse.move(0, 0);
+    const seen = await highlightShown(page);
+    const c = await colours();
+    expect(seen.rows, `${what}: the marked row`).toEqual(id ? [id] : []);
+    expect(seen.diamonds, `${what}: the diamonds`).toEqual(id ? diamondsFor(plotted, id).map((d) => ({ ...d, fill: d.side === 'oh' ? c.hi : d.side === 'ol' ? c.lo : c.accent })) : []);
+    expect(seen.select, `${what}: Highlight study`).toBe(id ?? '');
+    if (id) expect(seen.status, `${what}: the status line`).toContain(` · highlighting ${studyLabel(id)}`);
+    else expect(seen.status, `${what}: the status line`).not.toContain('highlighting');
+  };
+
+  // Chosen in Highlight study: a study that is an outlier in some column, whose diamond there takes the outlier colour.
+  const outlier = /** @type {string} */ (plotted.flatMap((m) => { const f = columnFences(readData, studies, m); return [...f.above, ...f.below]; })[0]);
+  expect(diamondsFor(plotted, outlier).some((d) => d.side), 'an outlier in some column').toBe(true);
+  await control(page, 'select[data-highlight]').selectOption(outlier);
+  await shows('chosen', outlier);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await shows(`chosen, ${theme}`, outlier);
+    expect((await tinted(`chosen, ${theme}`, outlier)).some((cell) => cell.out), `${theme}: an outlier cell keeps its own tint`).toBe(true);
+    expect(await contrastFailures(page, `${TABLE} tr.study.sel`), `${theme}: the row's text`).toEqual([]);
+  }
+  await page.evaluate(() => { delete document.documentElement.dataset.theme; });
+  await control(page, 'select[data-highlight]').selectOption('');
+  await shows('None chosen', null);
+
+  // Its row, away from its links: once highlights it, again clears it.
+  const row = (/** @type {string} */ id) => page.locator(`${TABLE} tr.study[data-hl="${id}"]`);
+  const other = /** @type {string} */ ((await page.locator(`${TABLE} tr.study.stripe[data-hl]`).evaluateAll((rs) => rs.map((r) => r.getAttribute('data-hl')))).find((id) => id !== outlier));
+  await row(other).locator('td.pop').first().click();
+  await shows('its row clicked', other);
+  await tinted('its row clicked', other);
+  await row(other).locator('td.pop').first().click();
+  await shows('its row clicked again', null);
+
+  // Its mark: the last row, out of view, picked by a plot where its value stands apart, comes into view highlighted.
+  const ids = await page.locator(`${TABLE} tr.study[data-hl]`).evaluateAll((rs) => rs.map((r) => String(r.getAttribute('data-hl'))));
+  const last = /** @type {string} */ (ids.at(-1));
+  await expect(row(last), 'the last row starts out of view').not.toBeInViewport();
+  const spot = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs, id) => {
+    for (const [i, svg] of svgs.entries()) {
+      const marks = [...svg.querySelectorAll('[data-study]')].map((m) => [m.getAttribute('data-study'), Number(m.getAttribute('data-x'))]);
+      const own = marks.find(([s]) => s === id);
+      if (own && marks.every(([s, x]) => s === id || Math.abs(Number(x) - Number(own[1])) > 6)) return { i, x: Number(own[1]) };
+    }
+    return null;
+  }, last);
+  expect(spot, `a plot where ${last}'s value stands apart`).not.toBeNull();
+  const { i, x } = /** @type {{ i: number, x: number }} */ (spot);
+  await page.locator(`${TABLE} svg.dist`).nth(i).click({ position: { x, y: 6 }, force: true });
+  await expect(row(last), 'its row, brought into view').toBeInViewport();
+  await shows('its mark clicked', last);
+
+  // Its name and a linked cell navigate, and the highlight stays as it was.
+  await page.evaluate(() => {
+    /** @type {any} */ (window).followed = [];
+    window.addEventListener('click', (e) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      /** @type {any} */ (window).followed.push({ href: a.getAttribute('href'), prevented: e.defaultPrevented });
+      e.preventDefault();
+    });
+  });
+  for (const [what, link] of [['its name', `a[data-study="${last}"]`], ['a linked cell', 'a.cell'], ['another study\'s name', `a[data-study="${other}"]`]]) {
+    const id = what === 'another study\'s name' ? other : last;
+    await row(id).locator(link).first().click();
+    await shows(`${what} clicked`, last);
+  }
+  const followed = await page.evaluate(() => /** @type {any} */ (window).followed);
+  expect(followed.map((/** @type {any} */ f) => f.prevented), 'each link left to navigate').toEqual([false, false, false]);
+  expect(followed.map((/** @type {any} */ f) => f.href), 'where they lead').toEqual([
+    expect.stringMatching(new RegExp(`(^|/)${last}\\.html`)),
+    `https://reports.example.org/cod/studies/${last}/sf.html`,
+    expect.stringMatching(new RegExp(`(^|/)${other}\\.html`)),
+  ]);
+
+  // A study in a closed group: choosing it opens the group, so its row shows highlighted.
+  await control(page, 'select[data-groupby]').selectOption('phase');
+  const phase = /** @type {any} */ (studies.find((s) => s.StudyID === other)).params.phase;
+  await page.locator(`${TABLE} tr[data-bucket="${phase}"] td.grp`).click();
+  await expect(row(other), 'its group closed').toHaveCount(0);
+  await control(page, 'select[data-highlight]').selectOption(other);
+  await shows('chosen in a closed group', other);
+
+  // Its own diamond, clicked once its group is closed again: the group opens, its row comes into view, still highlighted.
+  await page.locator(`${TABLE} tr[data-bucket="${phase}"] td.grp`).click();
+  await expect(row(other), 'its group closed again').toHaveCount(0);
+  const own = await page.locator(`${TABLE} svg.dist path.mk.sel`).first().evaluate((d) => {
+    const b = /** @type {SVGGraphicsElement} */ (d).getBBox();
+    return { i: [...document.querySelectorAll('.portfolio-table svg.dist')].indexOf(/** @type {Element} */ (/** @type {SVGElement} */ (d).ownerSVGElement)), x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  });
+  await page.locator(`${TABLE} svg.dist`).nth(own.i).click({ position: { x: own.x, y: own.y }, force: true });
+  await expect(row(other), 'its row, back in view').toBeInViewport();
+  await shows('its diamond clicked in a closed group', other);
+
+  // A neighbour whose centre a highlighted diamond covers: over that centre, the hover names the neighbour, which is
+  // nearer, and lights its row, and a click picks it.
+  const pair = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => {
+    for (const [i, svg] of svgs.entries()) {
+      const marks = [...svg.querySelectorAll('[data-study]')].map((m) => {
+        const b = /** @type {SVGGraphicsElement} */ (m).getBBox();
+        return { study: String(m.getAttribute('data-study')), c: [b.x + b.width / 2, b.y + b.height / 2] };
+      });
+      for (const a of marks) {
+        for (const b of marks) {
+          const dx = Math.abs(a.c[0] - b.c[0]);
+          const alone = marks.every((m) => m === b || Math.hypot(m.c[0] - b.c[0], m.c[1] - b.c[1]) > 0.3);
+          if (dx > 0.5 && dx < 3 && Math.abs(a.c[1] - b.c[1]) < 0.5 && alone) return { i, under: a.study, x: b.c[0], y: b.c[1], study: b.study };
+        }
+      }
+    }
+    return null;
+  });
+  expect(pair, 'two studies within 3px in some plot').not.toBeNull();
+  const { i: p, under, x: bx, y: by, study: neighbour } = /** @type {{ i: number, under: string, x: number, y: number, study: string }} */ (pair);
+  await control(page, 'select[data-highlight]').selectOption(under);
+  const plot = page.locator(`${TABLE} svg.dist`).nth(p);
+  await plot.scrollIntoViewIfNeeded();
+  const covered = await plot.evaluate((svg, [x, y]) => {
+    const d = /** @type {SVGGeometryElement | null} */ (svg.querySelector('path.mk.sel'));
+    return d ? d.isPointInFill(new DOMPoint(x, y)) : false;
+  }, [bx, by]);
+  expect(covered, `${under}'s diamond covers ${neighbour}'s centre`).toBe(true);
+  await plot.hover({ position: { x: bx, y: by }, force: true });
+  await expect(page.locator('#gsm-tooltip'), 'the hover names the neighbour').toContainText(`${studyLabel(neighbour)} · `);
+  await expect(page.locator(`${TABLE} tr.study.hl`), 'the row it lights').toHaveAttribute('data-hl', neighbour);
+  await plot.click({ position: { x: bx, y: by }, force: true });
+  await shows('a neighbour under the diamond clicked', neighbour);
+});
+
+test('62.09: the highlight isn\'t written to the address or the saved view, is gone after a reload, and is cleared when a filter removes its study; the select lists only the studies in the table (#62)', async ({ app, page }) => {
+  await app.open('#view=detailed');
+  /** The table's study rows, and Highlight study's options after None, both as StudyIDs in StudyID order. */
+  const listed = async () => ({
+    rows: (await page.locator(`${TABLE} tr.study[data-hl]`).evaluateAll((rs) => rs.map((r) => String(r.getAttribute('data-hl'))))).sort(),
+    options: await control(page, 'select[data-highlight] option').locator.evaluateAll((os) => os.map((o) => [o.getAttribute('value'), o.textContent])),
+  });
+  const { rows, options } = await listed();
+  expect(options, 'None, then each study in the table').toEqual([['', 'None'], ...rows.map((id) => [id, studyLabel(id)])]);
+  expect(rows.length, 'every study').toBe(new Set(studies.map((s) => s.StudyID)).size);
+
+  const id = rows[1];
+  const address = new URL(page.url()).hash;
+  const saved = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('gsm.dash:view:')));
+  const before = await saved();
+  await control(page, 'select[data-highlight]').selectOption(id);
+  await expect(page.locator(`${TABLE} tr.study.sel`)).toHaveCount(1);
+  expect(new URL(page.url()).hash, 'the address').toBe(address);
+  expect(await saved(), 'the saved view').toEqual(before);
+  await page.reload();
+  await page.locator('#app > .layout').waitFor();
+  expect((await highlightShown(page)).rows, 'after a reload').toEqual([]);
+  expect((await highlightShown(page)).select, 'after a reload').toBe('');
+
+  // A filter that removes the study clears the highlight, which stays cleared when the study comes back.
+  const study = /** @type {any} */ (studies.find((s) => s.StudyID === id));
+  const otherPhase = /** @type {string} */ (studies.map((s) => s.params.phase).find((p) => p !== study.params.phase));
+  await control(page, 'select[data-highlight]').selectOption(id);
+  await control(page, `button[data-filter="phase"][data-value="${otherPhase}"]`).click();
+  const filtered = await listed();
+  expect(filtered.rows, 'the filter leaves its phase').toEqual(studies.filter((s) => s.params.phase === otherPhase).map((s) => s.StudyID).sort());
+  expect(filtered.options, 'Highlight study lists only the table\'s studies').toEqual([['', 'None'], ...filtered.rows.map((s) => [s, studyLabel(s)])]);
+  const cleared = await highlightShown(page);
+  expect([cleared.rows, cleared.diamonds, cleared.select, cleared.status.includes('highlighting')], 'filtered out').toEqual([[], [], '', false]);
+  await control(page, `button[data-filter="phase"][data-value="${otherPhase}"]`).click();
+  await expect(page.locator(`${TABLE} tr.study[data-hl="${id}"]`), 'back in the table').toHaveCount(1);
+  expect((await highlightShown(page)).rows, 'and still not highlighted').toEqual([]);
+});
+
+test('62.14: each type, with outlier colours and ▲▼ marks on and off, a highlighted study that is an outlier under both and one that isn\'t with both off, in Detailed and Compact, in the light and dark themes, for visual comparison with the design and this issue\'s Scope (#62)', async ({ app, page, evidence }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await app.open('#view=detailed');
+  const plotted = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => svgs.map((s) => String(s.getAttribute('data-metric'))));
+  const outliers = new Set(plotted.flatMap((m) => { const f = columnFences(readData, studies, m); return [...f.above, ...f.below]; }));
+  const ids = studies.map((s) => s.StudyID);
+  const [outlier, inside] = [ids.find((id) => outliers.has(id)), ids.find((id) => !outliers.has(id))];
+  for (const theme of ['light', 'dark']) {
+    for (const view of ['detailed', 'compact']) {
+      for (const type of ['box', 'beeswarm', 'strip']) {
+        for (const [on, id, who] of [['on', outlier, 'an outlier'], ['off', outlier, 'an outlier'], ['off', inside, 'a study inside the fences']]) {
+          await page.goto('about:blank');
+          await app.open(`#view=${view}&theme=${theme}&dtype=${type}&dout=${on}&demph=${on}`);
+          await control(page, 'select[data-highlight]').selectOption(String(id));
+          await page.mouse.move(0, 0);
+          await evidence.shot(page, `${type}, colours and ▲▼ ${on}, ${who} highlighted, ${view}, ${theme}`);
+        }
+      }
+    }
+  }
+});
+
 test('62.10: hovering a study row lights its marks in every plot; hovering a mark lights its row and shows its study, metric, value with n / d, the portfolio and the difference, and whether it is an outlier; away from the marks a plot\'s hover is its summary and accessible name; neither changes the highlight (#62)', async ({ app, page }) => {
   await app.open('#view=detailed');
+  const sdsc = byAbbr.get('SDSC');
+  const f = columnFences(readData, studies, sdsc.MetricID);
+  const id = /** @type {string} */ (f.above[0] ?? f.below[0]);
+  // A highlighted study, which no hover below changes.
+  const keep = /** @type {string} */ (studies.map((s) => s.StudyID).find((s) => s !== id && s !== 'STUDY005'));
+  await control(page, 'select[data-highlight]').selectOption(keep);
+  await page.mouse.move(0, 0);
+  const held = await highlightShown(page);
+  expect(held.rows, 'highlighted').toEqual([keep]);
   const before = page.url();
   await page.locator(`${TABLE} tr.study[data-hl="STUDY005"] td.grp`).hover({ position: { x: 4, y: 4 } });
   const lit = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) =>
@@ -419,10 +690,8 @@ test('62.10: hovering a study row lights its marks in every plot; hovering a mar
   );
   expect(lit.every(Boolean), 'STUDY005\'s mark lit in every plot').toBe(true);
   expect(await page.locator(`${TABLE} svg.dist .on`).evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-study')))]), 'only its marks').toEqual(['STUDY005']);
+  expect(await highlightShown(page), 'a row hovered: the highlight').toEqual(held);
 
-  const sdsc = byAbbr.get('SDSC');
-  const f = columnFences(readData, studies, sdsc.MetricID);
-  const id = /** @type {string} */ (f.above[0] ?? f.below[0]);
   const mark = page.locator(`${TABLE} svg.dist[data-metric="${sdsc.MetricID}"] circle.mk[data-study="${id}"]`);
   await mark.hover({ force: true });
   await expect(page.locator(`${TABLE} tr.study[data-hl="${id}"]`), 'the mark lights its row').toHaveClass(/\bhl\b/);
@@ -457,7 +726,7 @@ test('62.10: hovering a study row lights its marks in every plot; hovering a mar
   expect(label).toMatch(/^\S+ across \d+ studies, \S+ to \S+; portfolio \S+$/);
   await expect(page.locator(`${TABLE} tr.study.hl`), 'away from the marks, no row lit').toHaveCount(0);
   expect(page.url(), 'the address is unchanged').toBe(before);
-  await expect(page.locator(`${TABLE} tr.study.sel`), 'no study highlighted').toHaveCount(0);
+  expect(await highlightShown(page), 'marks and plots hovered: the highlight').toEqual(held);
 });
 
 test('62.10: a plot\'s hover shows its summary and its marks\' hovers as text, an abbreviation with <, </i> and & included (#62)', async ({ app, page }) => {

@@ -650,9 +650,6 @@ tr.total .otile { font-weight: 700; background: var(--panel); }
 table.po .tlab { font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0; color: var(--ink-2); cursor: help; overflow: hidden; text-overflow: ellipsis; }
 table.po td.cat { text-align: left; padding: 6px 9px; }
 
-/* a highlighted study (unwired, #35) */
-tr.study.sel td { background-color: var(--accent-soft); box-shadow: inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
-tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
 
 
 /* glossary-first tooltip */
@@ -740,10 +737,10 @@ table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent);
 table.po tr.bucket td { font-weight: 700; border-top: 2px solid var(--rule-strong); }
 /* Group tint: every other group's headings a shade further from their text, its cells a wash of the row colour. */
 table.po[data-grouptint="on"] thead th.alt { background: color-mix(in srgb, var(--hdr) 84%, var(--hdr-shade)); }
-table.po[data-grouptint="on"] tr.study:not(.hl) td.alt:not(.oh, .ol) { background: var(--row-wash); }
-table.po[data-stripes="on"] tr.study.stripe:not(.hl) td:not(.oh, .ol) { background: var(--zebra); }
+table.po[data-grouptint="on"] tr.study:not(.hl, .sel) td.alt:not(.oh, .ol) { background: var(--row-wash); }
+table.po[data-stripes="on"] tr.study.stripe:not(.hl, .sel) td:not(.oh, .ol) { background: var(--zebra); }
 /* Cells both tint take a stronger wash of the row colour over the stripe's, a shade further from the card (#58). */
-table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl) td.alt:not(.oh, .ol) { background: var(--row-shared); }
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) td.alt:not(.oh, .ol) { background: var(--row-shared); }
 .tile.card { gap: 13px; }
 /* Fill gaps (#59): a later, narrower card moves up into a gap a wider one leaves, so the gaps collect at the bottom.
    Show more takes a row of its own, which only the grid's end has, so it stays after the cards (#32). */
@@ -812,7 +809,8 @@ table.po tr.distrow .otiles { display: flex; gap: 2px; }
 table.po tr.distrow .dtile { display: block; width: var(--tile); line-height: 0; }
 svg.dist { display: block; margin-left: auto; overflow: visible; }
 svg.dist .hit { fill: transparent; }
-svg.dist :is(.axis, .pl, .iqr, .med, .box, .wh) { pointer-events: none; }
+/* Every hover and click lands on the plot's background, which the table points at the nearest study (#62). */
+svg.dist :is(.axis, .pl, .iqr, .med, .box, .wh, .mk) { pointer-events: none; }
 svg.dist .axis { stroke: var(--dist-axis); }
 svg.dist .pl { stroke: var(--ink); stroke-width: 1.2; }
 svg.dist .mk { fill: var(--dist-mark); fill-opacity: 0.65; }
@@ -820,14 +818,24 @@ svg.dist .mk.em { fill: var(--dist-strong); fill-opacity: 1; }
 svg.dist .mk.oh { fill: var(--out-hi); fill-opacity: 1; }
 svg.dist .mk.ol { fill: var(--out-lo); fill-opacity: 1; }
 svg.dist .mk.on { fill: var(--hl); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+/* The highlighted study (#62): an accent diamond with a halo, filled with its outlier colour and edged in the accent
+   when it is one, and gold while hovered, as every mark is. */
+svg.dist .mk.sel { fill: var(--accent); fill-opacity: 1; stroke: var(--panel); stroke-width: 1.3; paint-order: stroke; }
+svg.dist .mk.sel.oh { fill: var(--out-hi); stroke: var(--accent); }
+svg.dist .mk.sel.ol { fill: var(--out-lo); stroke: var(--accent); }
+svg.dist .mk.sel.on { fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; }
+svg.dist, table.po tr.study { cursor: pointer; }
 svg.dist .gh { visibility: hidden; fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
 svg.dist .gh.on { visibility: visible; }
 svg.dist .iqr { fill: var(--dist-iqr); }
 svg.dist .med { stroke: var(--dist-med); stroke-width: 1.5; }
 svg.dist .box { fill: var(--dist-box); stroke: var(--dist-mark); }
 svg.dist .wh { stroke: var(--dist-mark); }
-/* A hovered study's row, over Row stripes and Group tint (#58); an outlier's cell keeps its tint, and the hover adds
-   bands to it. */
+/* The highlighted study's row (#62): the accent tint, with accent bands top and bottom and a bar at its start. */
+table.po tr.study.sel td { background-color: var(--accent-soft); box-shadow: inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
+table.po tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
+/* A hovered study's row, over Row stripes, Group tint and the highlight (#58); an outlier's cell keeps its tint, and
+   the hover adds bands to it. */
 table.po tr.study.hl td { background-color: var(--hl-row); }
 table.po tr.study td.oh, table.po tr.study .otile.oh { background: var(--out-hi-bg); color: var(--out-hi-ink); }
 table.po tr.study td.ol, table.po tr.study .otile.ol { background: var(--out-lo-bg); color: var(--out-lo-ink); }

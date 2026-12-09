@@ -16,8 +16,11 @@ import { DAYS_PER_MONTH, esc, fmtInt, fmtRate } from '../util/format.js';
  */
 const beyond = (r, fence, dir, size) => dir * (r - fence) > 16 * Number.EPSILON * Math.max(size, Math.abs(r));
 
-/** A plot's size in Detailed and Custom, its dots' radius, and how near the pointer a study's value must be to hover it. */
-export const DIST = { width: 60, height: 12, radius: 2.3, near: 9 };
+/**
+ * A plot's size in Detailed and Custom, its dots' radius, how near the pointer a study's value must be to hover it, and
+ * the highlighted study's diamond, from its centre to a point.
+ */
+export const DIST = { width: 60, height: 12, radius: 2.3, near: 9, diamond: 4 };
 /** The fences' reach beyond the quartiles, in IQRs. */
 export const OUTLIER_IQR = 1.5;
 
@@ -120,19 +123,20 @@ export const DIST_TYPES = [
 /**
  * @typedef {{ kind: 'line', cls: string, x1: number, x2: number, y1: number, y2: number, value?: number }
  *   | { kind: 'rect', cls: string, x: number, y: number, w: number, h: number, rx?: number, from?: number, to?: number }} Shape
- * @typedef {{ s: DistStudy, x: number, y: number, r: number, ghost: boolean, side: number, em: boolean }} Mark
+ * @typedef {{ s: DistStudy, x: number, y: number, r: number, ghost: boolean, side: number, em: boolean, sel: boolean }} Mark
  */
 
 /**
  * Where a plot draws: its summary shapes, the portfolio line, and a mark per study, coloured ones last so none hides
- * under another. A boxplot draws a study between its fences as a ghost, shown only while its row is hovered. `out` is
- * whether outliers take their colours; `emph` whether ▲▼ is on, which draws them dark when they don't.
+ * under another, and the highlighted study (`sel`, #62) last of all. A boxplot draws a study between its fences as a
+ * ghost, shown only while its row is hovered, unless it is highlighted. `out` is whether outliers take their colours;
+ * `emph` whether ▲▼ is on, which draws them dark when they don't.
  * @param {DistModel} model
  * @param {string} type One of DIST_TYPES.
- * @param {{ width?: number, height?: number, out?: boolean, emph?: boolean }} [options]
+ * @param {{ width?: number, height?: number, out?: boolean, emph?: boolean, sel?: string | null }} [options]
  * @returns {{ shapes: Shape[], line: number | null, marks: Mark[] }}
  */
-export function distLayout(model, type, { width: W = DIST.width, height: H = DIST.height, out = true, emph = false } = {}) {
+export function distLayout(model, type, { width: W = DIST.width, height: H = DIST.height, out = true, emph = false, sel = null } = {}) {
   const x = (/** @type {number} */ v) => 2 + Math.max(0, Math.min(1, (v - model.lo) / (model.hi - model.lo))) * (W - 4);
   const line = model.pv == null ? null : x(model.pv);
   /** @type {Shape[]} */
@@ -141,9 +145,9 @@ export function distLayout(model, type, { width: W = DIST.width, height: H = DIS
   const cy = H / 2;
   const side = (/** @type {DistStudy} */ s) => (out ? s.out : 0);
   const em = (/** @type {DistStudy} */ s) => emph && s.out !== 0;
-  const rank = (/** @type {DistStudy} */ s) => (side(s) ? 2 : 0) + (em(s) ? 1 : 0);
+  const rank = (/** @type {DistStudy} */ s) => (s.id === sel ? 4 : 0) + (side(s) ? 2 : 0) + (em(s) ? 1 : 0);
   const ordered = [...model.studies].sort((a, b) => rank(a) - rank(b));
-  const mark = (/** @type {DistStudy} */ s, /** @type {number} */ y, /** @type {number} */ r, ghost = false) => ({ s, x: x(s.v), y, r, ghost, side: side(s), em: em(s) });
+  const mark = (/** @type {DistStudy} */ s, /** @type {number} */ y, /** @type {number} */ r, ghost = false) => ({ s, x: x(s.v), y, r, ghost, side: side(s), em: em(s), sel: s.id === sel });
   /** @type {Mark[]} */
   let marks;
   if (type === 'beeswarm') {
@@ -185,7 +189,7 @@ export function distLayout(model, type, { width: W = DIST.width, height: H = DIS
     shapes.push({ kind: 'line', cls: 'wh cap', x1: x(whi), x2: x(whi), y1: cy - cap / 2, y2: cy + cap / 2, value: whi });
     shapes.push({ kind: 'rect', cls: 'box', x: x(model.q1), y: y1, w: Math.max(1, x(model.q3) - x(model.q1)), h: bh, from: model.q1, to: model.q3 });
     shapes.push({ kind: 'line', cls: 'med', x1: x(model.med), x2: x(model.med), y1, y2: y1 + bh, value: model.med });
-    marks = ordered.map((s) => (s.out ? mark(s, cy, r) : mark(s, cy, 2.7, true)));
+    marks = ordered.map((s) => (s.out || s.id === sel ? mark(s, cy, r) : mark(s, cy, 2.7, true)));
   }
   return { shapes, line, marks };
 }

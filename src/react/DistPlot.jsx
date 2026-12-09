@@ -5,15 +5,17 @@ import { esc } from '../util/format.js';
 const f1 = (/** @type {number} */ v) => +v.toFixed(1);
 
 /**
- * One metric's plot in the Distribution row (#62): its summary shapes, the portfolio as a line, and a mark per study.
+ * One metric's plot in the Distribution row (#62): its summary shapes, the portfolio as a line, and a mark per study,
+ * the highlighted one a diamond.
  * Every mark carries its study and its x, so a hover anywhere over the plot can find the nearest study; the plot's own
  * hover, away from the marks, and its accessible name are its summary, escaped for the tooltip, which reads HTML. The
  * summary shapes and the line carry the values they stand for.
- * @param {{ model: import('../app/dist-row.js').DistModel, type: string, out: boolean, emph: boolean, width: number }} props
+ * @param {{ model: import('../app/dist-row.js').DistModel, type: string, out: boolean, emph: boolean, sel: string | null, width: number }} props
  */
-export function DistPlot({ model, type, out, emph, width: W }) {
+export function DistPlot({ model, type, out, emph, sel, width: W }) {
   const H = DIST.height;
-  const { shapes, line, marks } = distLayout(model, type, { width: W, height: H, out, emph });
+  const { shapes, line, marks } = distLayout(model, type, { width: W, height: H, out, emph, sel });
+  const d = DIST.diamond;
   const label = distLabel(model);
   return (
     <svg className="dist" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} data-metric={model.metric.MetricID}>
@@ -26,19 +28,21 @@ export function DistPlot({ model, type, out, emph, width: W }) {
         ),
       )}
       {line != null && <line className="pl" x1={f1(line)} x2={f1(line)} y1={0} y2={H} data-value={model.pv ?? undefined} />}
-      {marks.map((mk) => (
-        <circle
-          key={mk.s.id}
-          className={mk.ghost ? 'gh' : `mk${mk.em ? ' em' : ''}${mk.side > 0 ? ' oh' : mk.side < 0 ? ' ol' : ''}`}
-          data-study={mk.s.id}
-          data-x={f1(mk.x)}
-          data-value={mk.s.v}
-          data-tip={markTip(model, mk.s)}
-          cx={f1(mk.x)}
-          cy={f1(mk.y)}
-          r={mk.r}
-        />
-      ))}
+      {marks.map((mk) => {
+        const props = {
+          className: mk.ghost ? 'gh' : `mk${mk.em ? ' em' : ''}${mk.side > 0 ? ' oh' : mk.side < 0 ? ' ol' : ''}${mk.sel ? ' sel' : ''}`,
+          'data-study': mk.s.id,
+          'data-x': f1(mk.x),
+          'data-value': mk.s.v,
+          'data-tip': markTip(model, mk.s),
+        };
+        const [x, y] = [f1(mk.x), f1(mk.y)];
+        return mk.sel ? (
+          <path key={mk.s.id} {...props} d={`M${x},${f1(y - d)}L${f1(x + d)},${y}L${x},${f1(y + d)}L${f1(x - d)},${y}Z`} />
+        ) : (
+          <circle key={mk.s.id} {...props} cx={x} cy={y} r={mk.r} />
+        );
+      })}
     </svg>
   );
 }
@@ -59,22 +63,23 @@ export function Glyph({ dir }) {
 }
 
 /**
- * The study a pointer over a plot points at: the mark under it, or else the study whose value lies nearest, within
- * DIST.near pixels, so a boxplot's studies inside its box can be found too.
+ * The study a pointer over a plot points at: among the marks whose centres lie within DIST.near pixels of it across,
+ * hidden ones inside a boxplot's box included, the nearest, or of marks equally near the one drawn last, on top. The
+ * marks take no pointer events, so the highlighted study's diamond, which can cover a neighbour's centre, never decides.
  * @param {Element} svg
- * @param {Element} target
  * @param {number} clientX
+ * @param {number} clientY
  * @returns {Element | null}
  */
-export function nearestMark(svg, target, clientX) {
-  const own = target.closest('.mk[data-study]');
-  if (own) return own;
-  const x = clientX - svg.getBoundingClientRect().left;
+export function nearestMark(svg, clientX, clientY) {
+  const box = svg.getBoundingClientRect();
+  const [x, y] = [clientX - box.left, clientY - box.top];
   let best = /** @type {Element | null} */ (null);
-  let gap = DIST.near;
+  let far = Infinity;
   for (const el of svg.querySelectorAll('[data-study]')) {
-    const d = Math.abs(Number(el.getAttribute('data-x')) - x);
-    if (d < gap) [best, gap] = [el, d];
+    const c = /** @type {SVGGraphicsElement} */ (el).getBBox();
+    const [dx, dy] = [c.x + c.width / 2 - x, c.y + c.height / 2 - y];
+    if (Math.abs(dx) < DIST.near && dx * dx + dy * dy <= far) [best, far] = [el, dx * dx + dy * dy];
   }
   return best;
 }

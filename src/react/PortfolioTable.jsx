@@ -77,6 +77,18 @@ export function PortfolioTable({ store, rows }) {
   /** One delegated handler, so a click means the same thing wherever it lands. */
   const onClick = (/** @type {import('react').MouseEvent} */ e) => {
     const target = /** @type {Element} */ (e.target);
+    // A plot highlights the study nearest the pointer and brings its row into view; a study's row, away from its links,
+    // highlights the study, or clears it when it is the one highlighted (#62).
+    const svg = target.closest('svg.dist');
+    if (svg) {
+      const id = nearestMark(svg, e.clientX, e.clientY)?.getAttribute('data-study');
+      if (!id) return;
+      store.highlight(id, { toggle: false });
+      requestAnimationFrame(() => tableRef.current?.querySelector(`tr.study[data-hl="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
+      return;
+    }
+    const row = !target.closest('a[href]') && target.closest('tr.study[data-hl]');
+    if (row) return store.highlight(row.getAttribute('data-hl'));
     const bucketCell = target.closest('tr[data-bucket] td.grp');
     if (bucketCell) return store.toggleBucketOpen(/** @type {HTMLElement} */ (bucketCell.parentElement).dataset.bucket);
     const th = target.closest('th[data-sort]');
@@ -354,7 +366,7 @@ export function PortfolioTable({ store, rows }) {
     </tr>,
   ];
   if (state.dist === 'shown') {
-    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} width={width} />;
+    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} />;
     body.push(
       <tr key="dist" className="distrow">
         <td className="grp">Distribution</td>
@@ -419,7 +431,7 @@ export function PortfolioTable({ store, rows }) {
       const svg = target.closest('svg.dist');
       let id = /** @type {string | null} */ (null);
       if (svg) {
-        const mark = nearestMark(svg, target, e.clientX);
+        const mark = nearestMark(svg, e.clientX, e.clientY);
         const hit = svg.querySelector('rect.hit');
         hit?.setAttribute('data-tip', mark?.getAttribute('data-tip') ?? hit.getAttribute('data-sum') ?? '');
         id = mark?.getAttribute('data-study') ?? null;

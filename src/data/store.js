@@ -279,10 +279,24 @@ export class PortfolioStore extends EventTarget {
     this.#emit();
   }
 
-  /** Mark one study in the table; selecting it again clears the highlight. */
-  highlight(studyId) {
-    this.state.highlightStudy = studyId && this.state.highlightStudy !== studyId ? studyId : null;
+  /**
+   * Highlights one of the table's studies for the session (#62), or clears the highlight given null, or given the
+   * highlighted study unless `toggle` is false. A study in a closed group opens it, so its row shows.
+   * @param {string | null} studyId
+   */
+  highlight(studyId, { toggle = true } = {}) {
+    const { state } = this;
+    state.highlightStudy = studyId && (!toggle || state.highlightStudy !== studyId) ? studyId : null;
+    const study = state.groupBy === 'none' ? null : this.studies.find((s) => s.StudyID === state.highlightStudy);
+    if (study) state.collapsed.delete(String(studyValue(study, state.groupBy) ?? '(missing)'));
     this.#emit();
+  }
+
+  /** The studies the table has a row for: those the filters leave, each with a snapshot as of the as-of date. */
+  tableStudies() {
+    const filtered = this.filteredStudies();
+    const latest = this.latestFor(filtered);
+    return filtered.filter((s) => latest.has(s.StudyID));
   }
 
   /**
@@ -421,6 +435,9 @@ export class PortfolioStore extends EventTarget {
   }
 
   #emit() {
+    // The highlight goes with its study's row: a filter or as-of date that removes the row clears it (#62).
+    const id = this.state.highlightStudy;
+    if (id && !this.tableStudies().some((s) => s.StudyID === id)) this.state.highlightStudy = null;
     this.dispatchEvent(new CustomEvent('change'));
   }
 
@@ -456,6 +473,7 @@ export class PortfolioStore extends EventTarget {
 
   /** Return every setting the address holds to its configured default, as a fresh load with no hash would. One 'change'. */
   reset() {
+    this.state.highlightStudy = null;
     this.applyProgramParams(new URLSearchParams());
   }
 

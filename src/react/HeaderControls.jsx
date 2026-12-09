@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { attachHoverTooltip } from '../app/tooltip.js';
 import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { DIST_TYPES } from '../app/dist-row.js';
+import { studyName } from '../app/portfolio-table.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
 import { useDismiss } from './parts.jsx';
@@ -144,6 +145,17 @@ function ConfigPanel({ store }) {
             </div>
             <Choice store={store} label="Outlier colors" k="dout" choices={ON_OFF} />
             <Choice store={store} label="▲▼ marks" k="demph" choices={ON_OFF} />
+          </div>
+          <div className="ctl">
+            <label htmlFor="dist-highlight">Highlight study</label>
+            <select id="dist-highlight" data-highlight="" value={state.highlightStudy ?? ''} onChange={(e) => store.highlight(e.target.value || null)}>
+              <option value="">None</option>
+              {store.tableStudies().map((/** @type {any} */ s) => (
+                <option key={s.StudyID} value={s.StudyID}>
+                  {studyName(s)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

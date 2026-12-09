@@ -5,8 +5,8 @@
 // controls moved into the header (#22), when the study highlight was unwired (#35), when Config gained the group chips
 // (#21), when the cells' detailed-report links were removed (#35) and restored (#25), when the column headings were
 // centred (#58), when Admin's Colours became Colors (#46), when the overview strip and its Config control were added
-// (#61), when the Distribution row, its outlier colours and its Config section were added (#62), and when the heatmap
-// was removed (#62), each time with every tooltip, cell background, sparkline and table row unchanged. Each state is reached through the UI and recorded, with the header's controls, as its
+// (#61), when the Distribution row, its outlier colours and its Config section were added (#62), when the heatmap
+// was removed (#62), and when Config gained Highlight study (#62), each time with every tooltip, cell background, sparkline and table row unchanged. Each state is reached through the UI and recorded, with the header's controls, as its
 // canonical DOM and computed styles (by hash), every sparkline's points, its accessibility tree (which leaves out
 // hidden elements) and what CSS colours: every table cell's background, and any open tooltip. The canonical DOM lets
 // the React page be compared with the same records.
