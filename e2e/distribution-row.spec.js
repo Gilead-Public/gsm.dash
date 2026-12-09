@@ -623,30 +623,34 @@ test('62.08: a study is highlighted by choosing it in Highlight study, by clicki
         const b = /** @type {SVGGraphicsElement} */ (m).getBBox();
         return { study: String(m.getAttribute('data-study')), c: [b.x + b.width / 2, b.y + b.height / 2] };
       });
+      // Far enough apart that the pointer, which lands on a whole pixel, can't round onto another mark.
       for (const a of marks) {
         for (const b of marks) {
           const dx = Math.abs(a.c[0] - b.c[0]);
-          const alone = marks.every((m) => m === b || Math.hypot(m.c[0] - b.c[0], m.c[1] - b.c[1]) > 0.3);
-          if (dx > 0.5 && dx < 3 && Math.abs(a.c[1] - b.c[1]) < 0.5 && alone) return { i, under: a.study, x: b.c[0], y: b.c[1], study: b.study };
+          const alone = marks.every((m) => m === a || m === b || Math.hypot(m.c[0] - b.c[0], m.c[1] - b.c[1]) >= 2);
+          if (dx >= 1.5 && dx < 3.5 && Math.abs(a.c[1] - b.c[1]) < 0.5 && alone) return { i, under: a.study, x: b.c[0], y: b.c[1], study: b.study };
         }
       }
     }
     return null;
   });
-  expect(pair, 'two studies within 3px in some plot').not.toBeNull();
+  expect(pair, 'two studies 1.5px to 3.5px apart in some plot').not.toBeNull();
   const { i: p, under, x: bx, y: by, study: neighbour } = /** @type {{ i: number, under: string, x: number, y: number, study: string }} */ (pair);
   await control(page, 'select[data-highlight]').selectOption(under);
   const plot = page.locator(`${TABLE} svg.dist`).nth(p);
   await plot.scrollIntoViewIfNeeded();
-  const covered = await plot.evaluate((svg, [x, y]) => {
+  // The whole pixel nearest the neighbour's centre, which the diamond covers.
+  const point = await plot.evaluate((svg, [x, y]) => {
+    const r = svg.getBoundingClientRect();
+    const [px, py] = [Math.round(r.left + x), Math.round(r.top + y)];
     const d = /** @type {SVGGeometryElement | null} */ (svg.querySelector('path.mk.sel'));
-    return d ? d.isPointInFill(new DOMPoint(x, y)) : false;
+    return { px, py, covered: d ? d.isPointInFill(new DOMPoint(px - r.left, py - r.top)) : false };
   }, [bx, by]);
-  expect(covered, `${under}'s diamond covers ${neighbour}'s centre`).toBe(true);
-  await plot.hover({ position: { x: bx, y: by }, force: true });
+  expect(point.covered, `${under}'s diamond covers ${neighbour}'s centre`).toBe(true);
+  await page.mouse.move(point.px, point.py);
   await expect(page.locator('#gsm-tooltip'), 'the hover names the neighbour').toContainText(`${studyLabel(neighbour)} · `);
   await expect(page.locator(`${TABLE} tr.study.hl`), 'the row it lights').toHaveAttribute('data-hl', neighbour);
-  await plot.click({ position: { x: bx, y: by }, force: true });
+  await page.mouse.click(point.px, point.py);
   await shows('a neighbour under the diamond clicked', neighbour);
 });
 
