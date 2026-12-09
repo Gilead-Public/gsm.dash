@@ -89,7 +89,7 @@ test('58.01: in both themes the portfolio\'s headings sit on the header colour i
       expect(lines.filter((l) => l.left[0] !== 2 || (l.row.includes('study') && l.left[1] !== rgb(c.rule))).length, `${what}: 2px lines between groups, the darker grey's on study rows`).toBe(0);
       const values = await styles(page, `${TABLE} tbody td.metric .cell-main`);
       expect(values.length > 20 && values.every((v) => v.weight >= 600), `${what}: values bold`).toBe(true);
-      const pcs = await styles(page, `${TABLE} tbody tr.study td.metric .pc`);
+      const pcs = await styles(page, `${TABLE} tbody tr.study td.metric:not(.oh, .ol) .pc`);
       expect(pcs.length > 20 && pcs.every((p) => p.ink === rgb(c.quiet) && p.weight === 400), `${what}: percentages regular in the quieter ink`).toBe(true);
       const total = await styles(page, `${TABLE} tbody tr.total td`);
       expect(total.filter((t) => !near(t.bg, c.row) || t.ink !== rgb(c.onRow) || t.weight < 700 || t.bottom[0] !== 2 || t.bottom[1] !== rgb(c.accent)).map((t) => t.cls), `${what}: the total row`).toEqual([]);
@@ -98,14 +98,14 @@ test('58.01: in both themes the portfolio\'s headings sit on the header colour i
         expect(buckets.length, `${what}: group rows`).toBeGreaterThan(3);
         expect(buckets.filter((b) => !near(b.bg, c.row) || b.ink !== rgb(c.onRow) || b.weight < 700 || b.top[0] !== 2 || b.top[1] !== rgb(c.rule)).map((b) => b.cls), `${what}: group rows`).toEqual([]);
         const page_ = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-        expect((await styles(page, `${TABLE} tbody tr.study.child td.metric`)).every((s) => s.bg === page_), `${what}: a group's studies keep their background`).toBe(true);
+        expect((await styles(page, `${TABLE} tbody tr.study.child td.metric:not(.oh, .ol)`)).every((s) => s.bg === page_), `${what}: a group's studies keep their background`).toBe(true);
       }
     }
     // The other Cell displays: Custom's counts, or its rate alone, bold and a rate with counts quieter; Compact's tiles bold.
     await page.goto('about:blank');
     await app.open(`#view=custom&show=num&show=den&show=rate&theme=${theme}`);
     const counts = await styles(page, `${TABLE} tbody tr.study td.metric .cell-nums`);
-    const rates = await styles(page, `${TABLE} tbody tr.study td.metric .cell-rate`);
+    const rates = await styles(page, `${TABLE} tbody tr.study td.metric:not(.oh, .ol) .cell-rate`);
     expect(counts.length > 20 && counts.every((n) => n.weight >= 600), `${theme}, Custom: counts bold`).toBe(true);
     expect(rates.length > 20 && rates.every((r) => r.ink === rgb(c.quiet) && r.weight === 400), `${theme}, Custom: a rate with counts quieter`).toBe(true);
     await page.goto('about:blank');
@@ -121,20 +121,20 @@ test('58.01: in both themes the portfolio\'s headings sit on the header colour i
 
 test('58.02: Group tint and Row stripes are off by default; Group tint tints every other metric group\'s columns, headings included, Row stripes every other study row in each run, both together a shade darker, never the total or group rows; both survive a reload and a study report\'s links, and Reset turns them off (#58)', async ({ app, page }) => {
   const c = THEMES.light;
-  await app.open('#view=detailed&theme=light&group=phase');
+  await app.open('#view=detailed&theme=light&group=phase&dout=off');
   /** Every study, total and group row's metric cells, each with whether it lies under every other band. */
   const cells = async () => {
     const bands = await page.locator(`${TABLE} thead tr.band th.bandh:not(.pop)`).evaluateAll((ths) => ths.map((t) => { const b = t.getBoundingClientRect(); return [b.left, b.right]; }));
     const under = (/** @type {number} */ x) => bands.findIndex(([l, r]) => x >= l && x <= r) % 2 === 1;
-    return (await styles(page, `${TABLE} tbody td.metric`)).map((s) => ({ ...s, odd: under(s.x) }));
+    return (await styles(page, `${TABLE} tbody tr:not(.distrow) td.metric`)).map((s) => ({ ...s, odd: under(s.x) }));
   };
-  const runs = async () => page.locator(`${TABLE} tbody tr`).evaluateAll((trs) => {
+  const runs = async () => page.locator(`${TABLE} tbody tr:not(.distrow)`).evaluateAll((trs) => {
     let n = 0;
     return trs.map((tr) => (tr.classList.contains('study') ? n++ % 2 === 1 : ((n = 0), null)));
   });
   const shade = async () => {
     const [all, striped] = [await cells(), await runs()];
-    const rowsOf = await page.locator(`${TABLE} tbody tr`).evaluateAll((trs) => trs.map((tr) => tr.querySelectorAll('td.metric').length));
+    const rowsOf = await page.locator(`${TABLE} tbody tr:not(.distrow)`).evaluateAll((trs) => trs.map((tr) => tr.querySelectorAll('td.metric').length));
     /** @type {boolean[]} */
     const stripeOf = rowsOf.flatMap((n, i) => Array(n).fill(striped[i] === true));
     return all.map((s, i) => ({ ...s, stripe: stripeOf[i] }));

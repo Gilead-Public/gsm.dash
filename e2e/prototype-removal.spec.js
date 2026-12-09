@@ -310,7 +310,12 @@ test('35.10: the portfolio has no Distribution view, view tabs or hint, or categ
   await expect(page.getByRole('tab')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /distribution|fold|open .* for full values/i })).toHaveCount(0);
   await expect(page.locator('.view-switch, .portfolio-dist, [data-view], [data-fold], [data-dfold], button.fold, [data-seg="density"]')).toHaveCount(0);
-  expect(await bodyText(page)).not.toMatch(/distribution|click a band|each dot|row density|\broomy\b|\bcondensed\b/i);
+  // #62's Distribution row under the Portfolio total is no Distribution view: its label is the one "Distribution".
+  const text = await page.evaluate(() => {
+    const row = document.querySelector('tr.distrow td.grp');
+    return document.body.innerText.replace(row instanceof HTMLElement ? row.innerText : '\u0000', '');
+  });
+  expect(text).not.toMatch(/distribution|click a band|each dot|row density|\broomy\b|\bcondensed\b/i);
 
   const tiles = await page.locator('table.po .otile').count();
   for (const band of await page.locator('thead th.bandh').all()) {

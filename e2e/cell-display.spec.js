@@ -46,7 +46,7 @@ const tableShows = (page) =>
     tiles: table.querySelectorAll('tbody .otile').length,
     cells: table.querySelectorAll('tbody td .cell').length,
     shaded: table.querySelectorAll('[class*="hot"]').length,
-    trends: table.querySelectorAll('tbody svg').length,
+    trends: table.querySelectorAll('tbody tr:not(.distrow) svg').length,
     stacked: table.querySelectorAll('tbody .cell-nums').length,
   }));
 
@@ -118,7 +118,7 @@ test('47.02: Cell display has three buttons, one pressed, Compact by default: Co
   await page.locator('#app > .layout').waitFor();
   expect(await control(page, 'button[data-display]').locator.allTextContents()).toEqual(['Compact', 'Detailed', 'Custom']);
   expect(await pressed(page), 'by default').toEqual(['compact']);
-  const rows = await page.locator(`${TABLE} tbody tr`).count();
+  const rows = await page.locator(`${TABLE} tbody tr:not(.distrow)`).count();
   const compact = await tableShows(page);
   expect(compact, 'Compact: one tile per metric and row, unshaded').toEqual({ tiles: rows * shown.length, cells: 0, shaded: 0, trends: 0, stacked: 0 });
   const tile = page.locator(`${TABLE} tbody tr.total .otile`).first();
@@ -322,7 +322,7 @@ test('47.07: Value and percentage has two buttons, Side by side by default; Deta
     for (const pct of ['below', 'beside']) {
       await page.goto('about:blank');
       await app.open(`#view=custom&${shows}${pct === 'below' ? '&pct=below' : ''}`);
-      const all = await cellLayout(page.locator(`${TABLE} tbody td.metric`));
+      const all = await cellLayout(page.locator(`${TABLE} tbody tr:not(.distrow) td.metric`));
       const cells = all.filter((c) => c.pair);
       const widths = await columnWidths();
       if (pct === 'below') stackedWidths = widths;
@@ -344,7 +344,7 @@ test('47.07: Value and percentage has two buttons, Side by side by default; Deta
     const placed = async (/** @type {string} */ pct) => {
       await page.goto('about:blank');
       await app.open(`#view=custom&${shows}${pct}`);
-      return page.locator(`${TABLE} tbody td.metric`).evaluateAll((tds) =>
+      return page.locator(`${TABLE} tbody tr:not(.distrow) td.metric`).evaluateAll((tds) =>
         tds.map((td) => {
           const edge = td.getBoundingClientRect().right - parseFloat(getComputedStyle(td).paddingRight);
           return Math.round(edge - /** @type {Element} */ (td.querySelector('.cell > span')).getBoundingClientRect().right);
@@ -360,7 +360,7 @@ test('47.07: Value and percentage has two buttons, Side by side by default; Deta
   const compact = async (/** @type {string} */ hash) => {
     await page.goto('about:blank');
     await app.open(hash);
-    return page.locator(`${TABLE} tbody td`).evaluateAll((tds) => tds.map((td) => `${/** @type {HTMLElement} */ (td).innerText.trim()} ${Math.round(td.getBoundingClientRect().width)}x${Math.round(td.getBoundingClientRect().height)}`));
+    return page.locator(`${TABLE} tbody tr:not(.distrow) td`).evaluateAll((tds) => tds.map((td) => `${/** @type {HTMLElement} */ (td).innerText.trim()} ${Math.round(td.getBoundingClientRect().width)}x${Math.round(td.getBoundingClientRect().height)}`));
   };
   expect(await compact('#view=compact&pct=below'), 'Compact, Stacked against Side by side').toEqual(await compact('#view=compact'));
 

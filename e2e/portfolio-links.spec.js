@@ -78,7 +78,7 @@ const tableLinks = (page) =>
       const anchors = [...(el.matches('a') ? [el] : []), ...el.querySelectorAll('a')].map((a) => /** @type {HTMLAnchorElement} */ (a));
       return anchors.length ? anchors.map((a) => `${a.href} ${a.target} ${a.rel}${seen(a) ? '' : ' hidden'}`).join(' + ') : '-';
     };
-    return [...table.querySelectorAll('tbody tr')].map((tr) => {
+    return [...table.querySelectorAll('tbody tr:not(.distrow)')].map((tr) => {
       const row = tr.classList.contains('total') ? 'total' : tr.hasAttribute('data-bucket') ? `group ${tr.getAttribute('data-bucket')}` : `study ${tr.getAttribute('data-hl')}`;
       /** @type {Record<string, string>} */
       const out = {};

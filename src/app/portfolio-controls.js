@@ -29,6 +29,9 @@ export const VIEW_HINTS = {
 };
 /** The overview strip above the table (#61), under Config's Overview strip. */
 export const STRIP_CHOICES = [['shown', 'Shown'], ['hidden', 'Hidden']];
+/** The Distribution row (#62): Config's Row, and its Outlier colors and ▲▼ marks. */
+export const DIST_ROW_CHOICES = [['shown', 'Shown'], ['hidden', 'Hidden']];
+export const ON_OFF = [['on', 'On'], ['off', 'Off']];
 /** The icons a metric group can name for its tile in the overview strip (#61); `group` is the generic one. */
 export const GROUP_ICONS = ['disposition', 'ip', 'events', 'eligibility', 'endpoints', 'deviations', 'safety', 'data', 'group'];
 /** What a Custom cell can show. */

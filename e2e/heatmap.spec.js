@@ -154,8 +154,8 @@ test('23.03: the Controls panel offers no heatmap colour choice (#23)', async ({
     await page.locator('#header-controls [data-open="config"]').click();
     const box = page.locator('#header-controls [data-pop="config"]');
     const labels = await box.locator('.ctl > label').allTextContents();
-    expect(labels, `heatmap ${heatmap}: the Config controls`).toEqual(['Overview strip', 'Cell display', 'Value and percentage', 'Show in each cell', 'Heatmap (also drives column sort)', 'Study columns', 'Metrics']);
-    expect(await box.innerText(), `heatmap ${heatmap}: the panel's text`).not.toMatch(/colou?r|palette|\b(blue|teal|purple|gr[ae]y)\b/i);
+    expect(labels, `heatmap ${heatmap}: the Config controls`).toEqual(['Overview strip', 'Cell display', 'Value and percentage', 'Show in each cell', 'Heatmap (also drives column sort)', 'Row', 'Type', 'Outlier colors', '▲▼ marks', 'Study columns', 'Metrics']);
+    expect((await box.innerText()).replace(/outlier colors/i, ''), `heatmap ${heatmap}: the panel's text, but #62's Outlier colors`).not.toMatch(/colou?r|palette|\b(blue|teal|purple|gr[ae]y)\b/i);
     await expect(control(page, '[data-seg="ramp"], [data-ramp]').locator, `heatmap ${heatmap}: old markup`).toHaveCount(0);
     await expect(page.locator('[data-ramp]'), `heatmap ${heatmap}: no palette on the page`).toHaveCount(0);
   }

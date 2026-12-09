@@ -40,6 +40,12 @@
   --rule-strong: #6f7d77;
   --quiet: #5f6a65;
   --zebra: #eef2f0;
+  /* The Distribution row (#62): outliers in the colour-blind-safe Okabe–Ito pair, orange above and blue below, with
+     their cells' tints and inks; the plots' marks and shapes; and the gold of a hovered study. */
+  --out-hi: #d55e00; --out-hi-bg: #fde4d2; --out-hi-ink: #8a3200;
+  --out-lo: #0072b2; --out-lo-bg: #d9e9f6; --out-lo-ink: #00568a;
+  --dist-bg: #f8faf9; --dist-mark: #627880; --dist-strong: #2b3a40; --dist-box: #e6ecea; --dist-iqr: #cfdad6; --dist-med: #7b8884; --dist-axis: #e2e7e5;
+  --hl: #d4a017; --hl-row: #fbf6e6;
   color-scheme: light;
 }
 /* Dark (Slate, #46): every text at least 4.5:1 on its surface, borders and bars at least 3:1. It follows the OS
@@ -79,6 +85,10 @@
     --rule-strong: #7c8da1;
     --quiet: #9aa6b3;
     --zebra: #232c37;
+    --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, #1b222c); --out-hi-ink: #ffd2b0;
+    --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, #1b222c); --out-lo-ink: #c4e2f8;
+    --dist-bg: #28313d; --dist-mark: #9fb3ba; --dist-strong: #eef2f6; --dist-box: #39434f; --dist-iqr: #39434f; --dist-med: #9aa6b3; --dist-axis: #3d4856;
+    --hl-row: color-mix(in srgb, #d4a017 18%, #1b222c);
     color-scheme: dark;
   }
 }
@@ -116,6 +126,10 @@
   --rule-strong: #7c8da1;
   --quiet: #9aa6b3;
   --zebra: #232c37;
+  --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, #1b222c); --out-hi-ink: #ffd2b0;
+  --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, #1b222c); --out-lo-ink: #c4e2f8;
+  --dist-bg: #28313d; --dist-mark: #9fb3ba; --dist-strong: #eef2f6; --dist-box: #39434f; --dist-iqr: #39434f; --dist-med: #9aa6b3; --dist-axis: #3d4856;
+  --hl-row: color-mix(in srgb, #d4a017 18%, #1b222c);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -244,6 +258,7 @@ header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-
 .heat-scale .hot4 { background: var(--ramp4); }
 .cfg-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cfg-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cfg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
 /* Config's two sections, named for what they change (#47). */
 .cfg-sec { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 700 15px "Archivo", sans-serif; color: var(--ink); }
 .cfg-col .seg { display: flex; }
@@ -753,10 +768,10 @@ table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent);
 table.po tr.bucket td { font-weight: 700; border-top: 2px solid var(--rule-strong); }
 /* Group tint: every other group's headings a shade further from their text, its cells a wash of the row colour. */
 table.po[data-grouptint="on"] thead th.alt { background: color-mix(in srgb, var(--hdr) 84%, var(--hdr-shade)); }
-table.po[data-grouptint="on"] tr.study td.alt:not([class*="hot"]) { background: var(--row-wash); }
-table.po[data-stripes="on"] tr.study.stripe td:not([class*="hot"]) { background: var(--zebra); }
+table.po[data-grouptint="on"] tr.study:not(.hl) td.alt:not([class*="hot"], .oh, .ol) { background: var(--row-wash); }
+table.po[data-stripes="on"] tr.study.stripe:not(.hl) td:not([class*="hot"], .oh, .ol) { background: var(--zebra); }
 /* Cells both tint take a stronger wash of the row colour over the stripe's, a shade further from the card (#58). */
-table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([class*="hot"]) { background: var(--row-shared); }
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl) td.alt:not([class*="hot"], .oh, .ol) { background: var(--row-shared); }
 .tile.card { gap: 13px; }
 /* Fill gaps (#59): a later, narrower card moves up into a gap a wider one leaves, so the gaps collect at the bottom.
    Show more takes a row of its own, which only the grid's end has, so it stays after the cards (#32). */
@@ -817,3 +832,45 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([cla
 @container (width < 652px) {
   .panel.wide > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 1px solid var(--rule-strong); padding-top: 16px; margin-top: 6px; }
 }
+
+/* The Distribution row under the Portfolio total (#62): a 12px plot per metric, or per tile in Compact. */
+table.po tr.distrow td { padding-top: 1px; padding-bottom: 1px; background: var(--dist-bg); vertical-align: middle; border-bottom: 1px solid var(--line-2); }
+table.po tr.distrow td.grp { font: 700 12px/12px "Archivo", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+table.po tr.distrow .otiles { display: flex; gap: 2px; }
+table.po tr.distrow .dtile { display: block; width: var(--tile); line-height: 0; }
+svg.dist { display: block; margin-left: auto; overflow: visible; }
+svg.dist .hit { fill: transparent; }
+svg.dist :is(.axis, .pl, .iqr, .med, .box, .wh) { pointer-events: none; }
+svg.dist .axis { stroke: var(--dist-axis); }
+svg.dist .pl { stroke: var(--ink); stroke-width: 1.2; }
+svg.dist .mk { fill: var(--dist-mark); fill-opacity: 0.65; }
+svg.dist .mk.em { fill: var(--dist-strong); fill-opacity: 1; }
+svg.dist .mk.oh { fill: var(--out-hi); fill-opacity: 1; }
+svg.dist .mk.ol { fill: var(--out-lo); fill-opacity: 1; }
+svg.dist .mk.on { fill: var(--hl); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+svg.dist .gh { visibility: hidden; fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
+svg.dist .gh.on { visibility: visible; }
+svg.dist .iqr { fill: var(--dist-iqr); }
+svg.dist .med { stroke: var(--dist-med); stroke-width: 1.5; }
+svg.dist .box { fill: var(--dist-box); stroke: var(--dist-mark); }
+svg.dist .wh { stroke: var(--dist-mark); }
+/* A hovered study's row, over Row stripes and Group tint (#58); an outlier's cell keeps its tint, and the hover adds
+   bands to it. */
+table.po tr.study.hl td { background-color: var(--hl-row); }
+table.po tr.study td.oh, table.po tr.study .otile.oh { background: var(--out-hi-bg); color: var(--out-hi-ink); }
+table.po tr.study td.ol, table.po tr.study .otile.ol { background: var(--out-lo-bg); color: var(--out-lo-ink); }
+table.po tr.study td:is(.oh, .ol) :is(.pc, .cell-rate, .cell-nums) { color: inherit; }
+table.po tr.study.hl td:is(.oh, .ol) { box-shadow: inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+table.po td :is(.cell-main, .cell-rate, .otile).em, table.po td :is(.cell-main, .cell-rate, .otile).em * { font-weight: 700; }
+table.po .glyph { display: inline-block; vertical-align: -1px; margin-right: 3px; fill: currentColor; }
+/* In a tile, a smaller ▲▼ with a 1px gap, so it fits beside a six-character value. */
+table.po .otile .glyph { width: 6px; height: 6px; margin-right: 1px; vertical-align: 1px; }
+/* A marked value too long to share its tile, such as 1000.00 per 28 days: the ▲▼ moves to the tile's top-left corner,
+   above the digits, and the tile keeps the width its heading and plot have. */
+table.po .otile.cramped { position: relative; }
+table.po .otile.cramped .glyph { position: absolute; left: 2px; top: 2px; margin: 0; }
+/* The outlier colours' key, at the end of the status line. */
+.showing .oleg { white-space: nowrap; cursor: help; }
+.showing .oleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
+.showing .oleg i.hi { background: var(--out-hi); }
+.showing .oleg i.lo { background: var(--out-lo); margin-left: 6px; }

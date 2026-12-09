@@ -1,8 +1,8 @@
 state: table-detailed
-canonical dom: sha256 78d257c43db51cbe286c3289dac6cabfac694174086895017779d104924e0161 (257119 characters)
-computed styles: sha256 14d2bd60cc9dbbe179b490def0f8666cd3a5c23c9c6feb19615b44928b67bd29 (1779 elements)
+canonical dom: sha256 b48a90fdda1132f6c5cc054b500fb9f72ce85e421cabd4ba5ab4a9a64a5aa492 (358165 characters)
+computed styles: sha256 a1c0f420d91d24c993525d4c195f4789c0cfe67fa96511b6db1d7bc220d1b129 (2249 elements)
 tooltip: none
-cell backgrounds: rgb(205, 215, 223) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20
+cell backgrounds: rgb(205, 215, 223) ×22 | rgb(248, 250, 249) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×3 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×16 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×16 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×18 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×18 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×17
 sparklines:
   none
 accessibility:
@@ -80,6 +80,49 @@ accessibility:
         - cell "9.0%"
         - cell "11.7%"
         - cell "3.3%"
+      - row:
+        - cell "Distribution"
+        - cell
+        - cell "SF across 12 studies, 14.1% to 31.8%; portfolio 23.8%":
+          - img "SF across 12 studies, 14.1% to 31.8%; portfolio 23.8%"
+        - cell "SDSC across 12 studies, 5.2% to 13.5%; portfolio 7.9%":
+          - img "SDSC across 12 studies, 5.2% to 13.5%; portfolio 7.9%"
+        - cell "WC across 12 studies, 1.6% to 4.4%; portfolio 2.6%":
+          - img "WC across 12 studies, 1.6% to 4.4%; portfolio 2.6%"
+        - cell "LTFU across 12 studies, 1.0% to 2.6%; portfolio 1.6%":
+          - img "LTFU across 12 studies, 1.0% to 2.6%; portfolio 1.6%"
+        - cell "IPNS across 12 studies, 2.3% to 3.6%; portfolio 3.0%":
+          - img "IPNS across 12 studies, 2.3% to 3.6%; portfolio 3.0%"
+        - cell "PTDSC across 12 studies, 4.8% to 13.1%; portfolio 9.0%":
+          - img "PTDSC across 12 studies, 4.8% to 13.1%; portfolio 9.0%"
+        - cell "DTH30 across 12 studies, 0.2% to 1.4%; portfolio 0.8%":
+          - img "DTH30 across 12 studies, 0.2% to 1.4%; portfolio 0.8%"
+        - cell "DTH90 across 12 studies, 1.2% to 3.6%; portfolio 2.1%":
+          - img "DTH90 across 12 studies, 1.2% to 3.6%; portfolio 2.1%"
+        - cell "IE across 12 studies, 1.6% to 5.2%; portfolio 3.1%":
+          - img "IE across 12 studies, 1.6% to 5.2%; portfolio 3.1%"
+        - cell "STRAT across 12 studies, 1.5% to 3.4%; portfolio 2.3%":
+          - img "STRAT across 12 studies, 1.5% to 3.4%; portfolio 2.3%"
+        - cell "PFSC across 12 studies, 1.5% to 3.5%; portfolio 2.5%":
+          - img "PFSC across 12 studies, 1.5% to 3.5%; portfolio 2.5%"
+        - cell "IPD across 12 studies, 0.02 to 0.09; portfolio 0.06":
+          - img "IPD across 12 studies, 0.02 to 0.09; portfolio 0.06"
+        - cell "PD across 12 studies, 0.22 to 0.52; portfolio 0.37":
+          - img "PD across 12 studies, 0.22 to 0.52; portfolio 0.37"
+        - cell "AE across 12 studies, 0.81 to 1.78; portfolio 1.20":
+          - img "AE across 12 studies, 0.81 to 1.78; portfolio 1.20"
+        - cell "SAE across 12 studies, 0.07 to 0.14; portfolio 0.10":
+          - img "SAE across 12 studies, 0.07 to 0.14; portfolio 0.10"
+        - cell "LB across 12 studies, 2.2% to 6.4%; portfolio 4.5%":
+          - img "LB across 12 studies, 2.2% to 6.4%; portfolio 4.5%"
+        - cell "QRY across 12 studies, 4.1% to 11.1%; portfolio 6.8%":
+          - img "QRY across 12 studies, 4.1% to 11.1%; portfolio 6.8%"
+        - cell "OQRY across 12 studies, 5.5% to 13.4%; portfolio 9.0%":
+          - img "OQRY across 12 studies, 5.5% to 13.4%; portfolio 9.0%"
+        - cell "ODAT across 12 studies, 5.9% to 15.4%; portfolio 11.7%":
+          - img "ODAT across 12 studies, 5.9% to 15.4%; portfolio 11.7%"
+        - cell "CDAT across 12 studies, 1.8% to 4.8%; portfolio 3.3%":
+          - img "CDAT across 12 studies, 1.8% to 4.8%; portfolio 3.3%"
       - row "STUDY001ATLAS-1 988 26.3% 65 (6.6%) 25 (2.5%) 26 (2.6%) 30 (3.0%) 80 (8.5%) 6 (0.6%) 16 (1.6%) Early Deaths (90 days) detailed report for STUDY001, opens in a new tab 37 (3.7%) 32 (3.2%) 32 (3.2%) 0.05 0.41 0.86 0.14 873 (5.0%) 5.2% 5.5% 10.4% 2.1%":
         - cell "STUDY001ATLAS-1":
           - link "STUDY001":
@@ -428,4 +471,4 @@ accessibility:
         - cell "9.5%"
         - cell "11.8%"
         - cell "2.8%"
-  - text: 12 / 12 studies · 20 / 20 metrics
+  - text: 12 / 12 studies · 20 / 20 metrics · outliers above below

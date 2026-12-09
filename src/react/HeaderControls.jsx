@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { attachHoverTooltip } from '../app/tooltip.js';
-import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { DIST_TYPES } from '../app/dist-row.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
 import { useDismiss } from './parts.jsx';
@@ -43,7 +44,27 @@ function FilterChoices({ store, param, values }) {
 }
 
 /**
- * Config (#47), by what it changes: on the left the overview strip (#61), then the cells, the Cell display with Custom's own choices under it; on the
+ * One of Config's settings as a row of buttons, the chosen one pressed; each button carries `data-<key>` with its value.
+ * @param {{ store: any, label: string, k: string, choices: string[][] }} props
+ */
+function Choice({ store, label, k, choices }) {
+  const value = store.state[k];
+  return (
+    <div className="ctl">
+      <label>{label}</label>
+      <div className="seg" role="group" aria-label={label}>
+        {choices.map(([v, text]) => (
+          <button key={v} type="button" {...{ [`data-${k}`]: v }} aria-pressed={value === v} className={value === v ? 'on' : ''} onClick={() => store.set(k, v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Config (#47), by what it changes: on the left the overview strip (#61), the cells, then the Distribution row (#62), the Cell display with Custom's own choices under it; on the
  * right the columns, the optional study columns (#21) and the metrics. Each configured group's heading carries a checkbox
  * over its metrics' own: ticked when all are on, half-ticked when some are, clear when none are; its band shows while
  * any is on. Configured groups start closed behind a caret, so the two sides balance; which are open isn't part of the
@@ -67,16 +88,7 @@ function ConfigPanel({ store }) {
     <>
       <div className="cfg-left">
         <div className="cfg-col" data-sec="overview">
-          <div className="ctl">
-            <label>Overview strip</label>
-            <div className="seg" role="group" aria-label="Overview strip">
-              {STRIP_CHOICES.map(([value, label]) => (
-                <button key={value} type="button" data-strip={value} aria-pressed={state.strip === value} className={state.strip === value ? 'on' : ''} onClick={() => store.set('strip', value)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <Choice store={store} label="Overview strip" k="strip" choices={STRIP_CHOICES} />
         </div>
         <div className="cfg-col" data-sec="cells">
           <h3 className="cfg-sec">Cells</h3>
@@ -127,6 +139,24 @@ function ConfigPanel({ store }) {
               </div>
             </>
           )}
+        </div>
+        <div className="cfg-col" data-sec="distribution">
+          <h3 className="cfg-sec">Distribution</h3>
+          <div className="cfg-pair">
+            <Choice store={store} label="Row" k="dist" choices={DIST_ROW_CHOICES} />
+            <div className="ctl">
+              <label htmlFor="dist-type">Type</label>
+              <select id="dist-type" data-dtype="" value={state.dtype} disabled={state.dist === 'hidden'} onChange={(e) => store.set('dtype', e.target.value)}>
+                {DIST_TYPES.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Choice store={store} label="Outlier colors" k="dout" choices={ON_OFF} />
+            <Choice store={store} label="▲▼ marks" k="demph" choices={ON_OFF} />
+          </div>
         </div>
       </div>
       <div className="cfg-col" data-sec="columns">

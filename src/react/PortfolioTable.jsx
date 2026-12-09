@@ -1,5 +1,7 @@
 // @ts-check
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { reportLink } from '../app/report-links.js';
+import { DIST, OUTLIER_RULE, distModels, standingOf } from '../app/dist-row.js';
 import { metricTip } from '../app/tooltip.js';
 import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
@@ -7,6 +9,7 @@ import {
   studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
 import { MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
+import { DistPlot, Glyph, linkStudy, nearestMark } from './DistPlot.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
 
 /**
@@ -57,6 +60,9 @@ function ReportLink({ id, to, children, ...rest }) {
  */
 /** Compact's tile width by metric label (#46): an abbreviation's, then names on two or more lines. @type {Record<string, number>} */
 const TILE_WIDTHS = { abbr: 46, short: 92, full: 104 };
+/** A tile value's character width (IBM Plex Mono at 12px), and the room a tile's ▲▼ takes before it (#62). */
+const TILE_CHAR = 7.2;
+const TILE_GLYPH = 7;
 
 export function PortfolioTable({ store, rows }) {
   const ref = useHoverTooltip();
@@ -66,6 +72,16 @@ export function PortfolioTable({ store, rows }) {
   const metrics = store.visibleMetrics();
   const groups = store.metricCategories(metrics).map((/** @type {any} */ g) => ({ ...g, collapsed: state.view === 'compact' }));
   const { filtered, latest, flat, total, primary } = rows;
+  const tableRef = useRef(/** @type {HTMLTableElement | null} */ (null));
+  const lit = useRef(/** @type {string | null} */ (null));
+  // The Distribution row's plots and the outliers they find (#62). Until the heatmap goes, a heatmap that is shown keeps
+  // the cells' colours; the plots keep theirs.
+  const models = distModels(metrics, rows);
+  const out = state.dout === 'on';
+  const emph = state.demph === 'on';
+  /** @param {Row} row @param {any} metric */
+  const standing = (row, metric) => (row.kind === 'study' ? standingOf(models.get(metric.MetricID), row.study.StudyID, { out: out && heatmap === 'none', emph }) : null);
+  const outClass = (/** @type {{ side: number } | null} */ st) => (st?.side ? (st.side > 0 ? ' oh' : ' ol') : '');
   const heatClass = heatClasses(heatmap, metrics, primary);
   const measureLabel = MEASURE_LABELS[sortMeasure(heatmap)];
   // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than
@@ -73,7 +89,10 @@ export function PortfolioTable({ store, rows }) {
   const units = state.admin.units === 'shown' && state.view === 'detailed';
   // Each metric's label, abbreviation or name (#46); Compact's tiles widen to hold a name on two or more lines.
   const labelOf = (/** @type {any} */ m) => metricLabel(m, state.admin.labels);
-  const tile = TILE_WIDTHS[state.admin.labels] ?? TILE_WIDTHS.abbr;
+  // An abbreviation's tile widens 5px while ▲▼ marks are on, so a marked value of up to six characters keeps its ▲ or ▼
+  // inline (#62); the wider labels have the room already.
+  const labelWidth = TILE_WIDTHS[state.admin.labels] ?? TILE_WIDTHS.abbr;
+  const tile = labelWidth + (emph && labelWidth === TILE_WIDTHS.abbr ? 5 : 0);
   const shown = (/** @type {string} */ column) => state.columns.has(column);
   const popColumns = POP_COLUMNS.filter((c) => c.key !== 'enroll' || shown('enroll')).map((c, i, all) => ({ ...c, cls: i === all.length - 1 ? 'pop-last' : '' }));
   const statusCell = (/** @type {any} */ study) => shown('status') && <td className="status-col">{study?.params?.status ?? ''}</td>;
@@ -232,9 +251,12 @@ export function PortfolioTable({ store, rows }) {
     const custom = state.view === 'custom';
     /** @type {import('react').ReactNode[]} */
     const lines = [];
+    const st = standing(row, metric);
+    const em = st?.em ?? 0;
     if (!custom) {
       lines.push(
-        <span key="main" className="cell-main">
+        <span key="main" className={`cell-main${em ? ' em' : ''}`}>
+          {em ? <Glyph dir={em} /> : null}
           <MetricValue metric={metric} rollup={rollup} />
         </span>,
       );
@@ -249,7 +271,8 @@ export function PortfolioTable({ store, rows }) {
       }
       if (show.has('rate')) {
         lines.push(
-          <span key="rate" className={`cell-rate ${lines.length ? 'secondary' : ''}`}>
+          <span key="rate" className={`cell-rate ${lines.length ? 'secondary' : ''}${em ? ' em' : ''}`}>
+            {em ? <Glyph dir={em} /> : null}
             {fmtRate(metric, rollup.Rate)}
           </span>,
         );
@@ -262,7 +285,7 @@ export function PortfolioTable({ store, rows }) {
     // Custom with no measure chosen shows nothing, and a cell with nothing to click doesn't link (#25).
     const href = lines.length ? linkFor(row, metric) : null;
     return (
-      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}${alt(altMetrics.has(metric.MetricID))}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
+      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}${alt(altMetrics.has(metric.MetricID))}${outClass(st)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
         {href ? (
           <ReportLink id={`report-link-${links++}`} to={linkTo(row, metric)} className={className} href={href}>
             {lines}
@@ -283,16 +306,27 @@ export function PortfolioTable({ store, rows }) {
               <span className="otiles">
                 {g.metrics.map((/** @type {any} */ m) => {
                   const rollup = row.rollup(m.MetricID);
-                  const className = `otile ${heatClass(row, m)}`;
+                  const st = standing(row, m);
+                  const em = st?.em ?? 0;
+                  const text = fmtRate(m, rollup.Rate);
+                  // A marked value too long to share its tile with ▲▼ keeps the tile's width, its ▲▼ in the corner.
+                  const cramped = em && text.length * TILE_CHAR + TILE_GLYPH > tile;
+                  const className = `otile ${heatClass(row, m)}${em ? ' em' : ''}${cramped ? ' cramped' : ''}${outClass(st)}`;
+                  const value = (
+                    <>
+                      {em ? <Glyph dir={em} /> : null}
+                      {text}
+                    </>
+                  );
                   const tip = tileTip(row.label, m, rollup, state.admin.labels);
                   const href = linkFor(row, m);
                   return href ? (
                     <ReportLink key={m.MetricID} id={`report-link-${links++}`} to={linkTo(row, m)} className={className} data-tip={tip} href={href}>
-                      {fmtRate(m, rollup.Rate)}
+                      {value}
                     </ReportLink>
                   ) : (
                     <span key={m.MetricID} className={className} data-tip={tip}>
-                      {fmtRate(m, rollup.Rate)}
+                      {value}
                     </span>
                   );
                 })}
@@ -344,6 +378,38 @@ export function PortfolioTable({ store, rows }) {
       {cells(total)}
     </tr>,
   ];
+  if (state.dist === 'shown') {
+    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} width={width} />;
+    body.push(
+      <tr key="dist" className="distrow">
+        <td className="grp">Distribution</td>
+        {!flat && <td className="nstud"></td>}
+        {statusCell(null)}
+        {popColumns.map(({ key, cls }, i) => (
+          <td key={key} className={`pop ${cls} ${i === 0 ? 'gs' : ''}`}></td>
+        ))}
+        {groups.flatMap((/** @type {any} */ g) =>
+          g.collapsed
+            ? [
+                <td key={g.category} className={`cat gs${alt(altGroups.has(g.category))}`}>
+                  <span className="otiles">
+                    {g.metrics.map((/** @type {any} */ m) => (
+                      <span key={m.MetricID} className="dtile">
+                        {plot(m, tile)}
+                      </span>
+                    ))}
+                  </span>
+                </td>,
+              ]
+            : g.metrics.map((/** @type {any} */ m, /** @type {number} */ i) => (
+                <td key={m.MetricID} className={`metric${i === 0 ? ' gs' : ''}${alt(altMetrics.has(m.MetricID))}`}>
+                  {plot(m, DIST.width)}
+                </td>
+              )),
+        )}
+      </tr>,
+    );
+  }
   let studies = 0;
   for (const row of primary) {
     if (row.kind === 'study') {
@@ -367,11 +433,47 @@ export function PortfolioTable({ store, rows }) {
     if (row.open) (row.children ?? []).forEach((/** @type {Row} */ child, /** @type {number} */ i) => body.push(studyRow(child, true, i % 2 === 1)));
   }
 
+  // Hovering a study's row lights its marks in every plot, and hovering a plot lights its nearest study's row and gives
+  // that mark's hover, or the plot's summary away from every mark (#62). This listener sits on the table, so it runs
+  // before the shared tooltip's on the host and can point the plot's hover at the right text first.
+  useEffect(() => {
+    const table = tableRef.current;
+    if (!table) return;
+    const move = (/** @type {MouseEvent} */ e) => {
+      const target = /** @type {Element} */ (e.target);
+      const svg = target.closest('svg.dist');
+      let id = /** @type {string | null} */ (null);
+      if (svg) {
+        const mark = nearestMark(svg, target, e.clientX);
+        const hit = svg.querySelector('rect.hit');
+        hit?.setAttribute('data-tip', mark?.getAttribute('data-tip') ?? hit.getAttribute('data-sum') ?? '');
+        id = mark?.getAttribute('data-study') ?? null;
+      } else id = target.closest('tr.study[data-hl]')?.getAttribute('data-hl') ?? null;
+      if (id === lit.current) return;
+      lit.current = id;
+      linkStudy(table, id);
+    };
+    const leave = () => {
+      lit.current = null;
+      linkStudy(table, null);
+    };
+    table.addEventListener('mousemove', move);
+    table.addEventListener('mouseleave', leave);
+    return () => {
+      table.removeEventListener('mousemove', move);
+      table.removeEventListener('mouseleave', leave);
+    };
+  }, []);
+  // A render resets the classes the hover added: put them back.
+  useLayoutEffect(() => {
+    if (lit.current && tableRef.current) linkStudy(tableRef.current, lit.current);
+  });
+
   const showing = tableShowing(store, filtered, metrics);
   return (
     <div className="portfolio-table" ref={ref} onClick={onClick}>
       <div className="tblwrap">
-        <table className="po" data-cells={state.view} data-pct={state.pct} data-labels={state.admin.labels} data-grouptint={state.admin.grouptint} data-stripes={state.admin.stripes} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
+        <table ref={tableRef} className="po" data-cells={state.view} data-pct={state.pct} data-labels={state.admin.labels} data-grouptint={state.admin.grouptint} data-stripes={state.admin.stripes} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}
             {colRow}
@@ -389,6 +491,15 @@ export function PortfolioTable({ store, rows }) {
           </>
         )}
         {showing.sortNote}
+        {out && (
+          <span className="oleg" data-tip={OUTLIER_RULE}>
+            {' · outliers '}
+            <i className="hi" />
+            {'above '}
+            <i className="lo" />
+            below
+          </span>
+        )}
       </div>
     </div>
   );

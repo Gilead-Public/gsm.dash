@@ -162,7 +162,8 @@ async function statusLine(page) {
 }
 
 test('24.02: the status line sits below the table and reads the studies and metrics shown, then the sort where set (#24)', async ({ app, page }) => {
-  await app.open();
+  // Outlier colours off: their key, #62's, would end the line.
+  await app.open('#dout=off');
   expect(await statusLine(page)).toEqual({ text: `${studies.length} / ${studies.length} studies · ${metrics.length} / ${metrics.length} metrics`, below: true });
 
   const phase = studies[0].params.phase;
@@ -182,7 +183,7 @@ test('24.02: the status line sits below the table and reads the studies and metr
 });
 
 test('24.02: the status line names every active sort and its direction, marking a sort whose column is hidden (#24)', async ({ app, page }) => {
-  await app.open();
+  await app.open('#dout=off');
   await chooseView(page, 'detailed');
   const [shown, other] = metrics;
   /** The sort the status line names, or null. */
