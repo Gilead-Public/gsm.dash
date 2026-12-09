@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { attachHoverTooltip } from '../app/tooltip.js';
-import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { DIST_TYPES } from '../app/dist-row.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
@@ -116,28 +116,16 @@ function ConfigPanel({ store }) {
             </div>
           )}
           {state.view === 'custom' && (
-            <>
-              <div className="ctl sub">
-                <label>Show in each cell</label>
-                <div className="chips">
-                  {SHOW_OPTIONS.map(([k, label]) => (
-                    <button key={k} type="button" className={`chip ${state.show.has(k) ? 'on' : ''}`} data-show={k} aria-pressed={state.show.has(k)} onClick={() => store.toggleShow(k)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
+            <div className="ctl sub">
+              <label>Show in each cell</label>
+              <div className="chips">
+                {SHOW_OPTIONS.map(([k, label]) => (
+                  <button key={k} type="button" className={`chip ${state.show.has(k) ? 'on' : ''}`} data-show={k} aria-pressed={state.show.has(k)} onClick={() => store.toggleShow(k)}>
+                    {label}
+                  </button>
+                ))}
               </div>
-              <div className="ctl sub">
-                <label>Heatmap (also drives column sort)</label>
-                <select data-heatmap="" value={state.heatmap} onChange={(e) => store.set('heatmap', e.target.value)}>
-                  {HEATMAPS.map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
+            </div>
           )}
         </div>
         <div className="cfg-col" data-sec="distribution">

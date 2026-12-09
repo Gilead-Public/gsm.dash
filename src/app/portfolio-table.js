@@ -1,8 +1,7 @@
 // @ts-check
-// The portfolio table's rules: its rows and their order, cell shading, and the text of its tooltips and notes. Tooltip
+// The portfolio table's rules: its rows and their order, and the text of its tooltips and notes. Tooltip
 // text is HTML for the shared hover tooltip, and every other string is plain text.
 import { esc, fmtInt, fmtPct, fmtMetric, displayLabel, metricLabel, otherNames, DAYS_PER_MONTH } from '../util/format.js';
-import { relativeBin, heatValue, RELATIVE_MEASURES } from '../scales/flags.js';
 import { sortRows } from '../data/sort.js';
 import { metricTip } from './tooltip.js';
 
@@ -44,16 +43,6 @@ export function enrollTarget(study) {
 }
 
 /**
- * Metric columns sort by whatever measure drives the heatmap, so shading and order tell the same story; with the
- * heatmap off, by rate. The 28-day display rescale is a constant factor, so it never changes the order.
- * @param {string} heatmap
- */
-export const sortMeasure = (heatmap) => (heatmap === 'none' ? 'rate' : heatmap);
-
-/** @type {Record<string, string>} */
-export const MEASURE_LABELS = { num: 'numerator', den: 'denominator', rate: 'rate' };
-
-/**
  * The rows for the store's state: the portfolio total, then one row per study, or one per group-by bucket whose
  * studies open beneath it. Each row memoizes its rollups.
  * @param {any} store
@@ -61,7 +50,6 @@ export const MEASURE_LABELS = { num: 'numerator', den: 'denominator', rate: 'rat
 export function tableRows(store) {
   const { state } = store;
   const { sort } = state;
-  const heatmap = store.activeHeatmap();
   const filtered = store.filteredStudies();
   /** @type {Map<string, string>} */
   const latest = store.latestFor(filtered);
@@ -87,13 +75,12 @@ export function tableRows(store) {
     };
   };
   const studyRow = (/** @type {any} */ s) => makeRow('study', [s], s.StudyID, null, { study: s, date: latest.get(s.StudyID) });
-  const measure = sortMeasure(heatmap);
   const sortValue = (/** @type {Row} */ row) => {
     if (sort.key === 'label') return row.label;
     if (sort.key === 'meta') return row.meta;
     if (sort.key === 'enroll') return row.population().enrolled;
     if (sort.key?.startsWith('pop:')) return row.population()[sort.key.slice(4)];
-    return heatValue(measure, row.rollup(sort.key));
+    return row.rollup(sort.key).Rate;
   };
   const sorted = (/** @type {Row[]} */ rows) => sortRows(rows, sort, sortValue);
   const total = makeRow('total', filtered, 'Portfolio total', filtered.length, {}, store.filteredHistory());
@@ -110,33 +97,6 @@ export function tableRows(store) {
         ),
       );
   return { filtered, latest, flat, total, primary };
-}
-
-/**
- * Column-relative heat bins; folded tiles shade the same way. A study row is binned among every study row the
- * ungrouped table shows, open groups or not, so its shade doesn't depend on the grouping (#23). Group rows and the
- * total are binned among the top-level rows; the total is a sum, so it is shaded only by rate.
- * @param {string} heatmap
- * @param {any[]} metrics
- * @param {Row[]} primary
- * @returns {(row: Row, metric: any) => string}
- */
-export function heatClasses(heatmap, metrics, primary) {
-  if (!RELATIVE_MEASURES.has(heatmap)) return () => '';
-  /** @param {Row[]} rows @returns {Map<string, any>} */
-  const domains = (rows) =>
-    new Map(
-      metrics.map((m) => {
-        const values = rows.map((r) => heatValue(heatmap, r.rollup(m.MetricID))).filter((v) => v != null);
-        return [m.MetricID, { min: Math.min(...values), max: Math.max(...values) }];
-      }),
-    );
-  const top = domains(primary);
-  const study = domains(primary.flatMap((r) => (r.kind === 'study' ? [r] : r.children ?? [])));
-  return (row, metric) => {
-    if (row.kind === 'total' && heatmap !== 'rate') return '';
-    return relativeBin(heatValue(heatmap, row.rollup(metric.MetricID)), (row.kind === 'study' ? study : top).get(metric.MetricID));
-  };
 }
 
 /** @param {number} n */
@@ -228,10 +188,8 @@ export function studyTip(study, date) {
 /**
  * A metric header's tooltip: the glossary entry, without the technical fields, and how the column sorts.
  * @param {any} metric
- * @param {string} measureLabel
  */
-export const metricHeadTip = (metric, measureLabel) =>
-  `${metricTip(metric, { technical: false })}<span class="tip-muted">Click to sort by ${esc(measureLabel)}.</span>`;
+export const metricHeadTip = (metric) => `${metricTip(metric, { technical: false })}<span class="tip-muted">Click to sort by rate.</span>`;
 
 /** @param {{ long: string, param: string }} column */
 export const popHeadTip = ({ long, param }) =>
@@ -257,7 +215,7 @@ export function tableShowing(store, filtered, metrics) {
     key === 'label' ? [flat ? 'Study' : 'Group', true]
     : key === 'meta' ? ['Studies', !flat]
     : pop ? [pop.long, pop.key !== 'enroll' || state.columns.has('enroll')]
-    : metric ? [`${metricLabel(metric, state.admin.labels)} ${MEASURE_LABELS[sortMeasure(store.activeHeatmap())]}`, metrics.includes(metric)]
+    : metric ? [`${metricLabel(metric, state.admin.labels)} rate`, metrics.includes(metric)]
     : null;
   return {
     lead: `${filtered.length} / ${store.studies.length} studies · ${metrics.length} / ${store.supportedMetrics().length} metrics`,

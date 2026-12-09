@@ -3,7 +3,7 @@
 // under the configured defaults (#16); the study filter is kept in the address like the other filters.
 import { expect, readData, test } from './fixtures/app.js';
 import { capturePortfolio } from './fixtures/baseline.js';
-import { chooseAdmin, chooseHeatmap, chooseView, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -14,9 +14,9 @@ const studies = readData('portfolio.json').studies;
 const study = 'STUDY004';
 const studyProduct = /** @type {{ params: Record<string, string> }} */ (studies.find((s) => s.StudyID === study)).params.product;
 const hidden = 'Analysis_kri0005';
-const CONFIG = { ...readData('config.json'), groupBy: 'phase', heatmap: 'rate', show: ['den', 'trend'], metrics: ['Analysis_kri0003', 'Analysis_kri0004'] };
+const CONFIG = { ...readData('config.json'), groupBy: 'phase', show: ['den', 'trend'], metrics: ['Analysis_kri0003', 'Analysis_kri0004'] };
 /** Every setting the address holds, besides one `filter.<param>` per filter the Controls panel offers. */
-const VIEW_KEYS = ['collapse', 'dir', 'group', 'heatmap', 'hide', 'show', 'sort', 'view', 'theme', 'perrow', 'cfgpanel', 'legend', 'combine'];
+const VIEW_KEYS = ['collapse', 'dir', 'group', 'hide', 'show', 'sort', 'view', 'theme', 'perrow', 'cfgpanel', 'combine'];
 
 
 /** @param {Page} page */
@@ -37,11 +37,11 @@ async function changeEverySetting(page) {
   await chooseView(page, 'detailed');
   await page.locator('tr[data-bucket="Cardiology"] td.grp').click();
   await page.locator('th[data-sort="Analysis_kri0008"]').click();
-  await chooseHeatmap(page, 'num');
+  await chooseView(page, 'custom');
   await control(page, 'button[data-show="den"]').click();
   await control(page, 'button[data-show="num"]').click();
   await control(page, 'input[data-group="Data quality"]').click();
-  for (const [key, value] of [['theme', 'light'], ['perrow', '5'], ['cfgpanel', 'side'], ['legend', 'on'], ['combine', 'off']]) await chooseAdmin(page, key, value);
+  for (const [key, value] of [['theme', 'light'], ['perrow', '5'], ['cfgpanel', 'side'], ['combine', 'off']]) await chooseAdmin(page, key, value);
 }
 
 /** @param {Page} page */

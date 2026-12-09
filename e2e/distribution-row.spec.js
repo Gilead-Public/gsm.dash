@@ -3,6 +3,7 @@
 import { expect, offered, readData, test } from './fixtures/app.js';
 import { chooseView, closeControls, control } from './fixtures/controls.js';
 import { contrastFailures } from './fixtures/contrast.js';
+import { capturePortfolio } from './fixtures/baseline.js';
 import { countText, displayed, pooled } from '../test/qual/pooling.js';
 import { COLUMN_6204, columnFences } from '../test/qual/outliers.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -325,6 +326,85 @@ test('62.06: in Compact a ▲▼ sits before its value inside the tile, a marked
     expect(tiles.filter((t) => t !== long && t.placed !== 'before'), `${labels}: ▲▼ before every value of up to six characters`).toEqual([]);
     expect(long.placed, `${labels}: ${long.text}'s ▲▼`).toBe(labels === 'abbr' ? 'corner' : 'before');
   }
+});
+
+test('62.07: Config has no Heatmap control and Admin no Heatmap legend; no cell is shaded by its value; metric columns sort by rate in every Cell display, whatever an old address\'s heatmap; an address or saved view with heatmap=rate or legend=on opens the same page as one without them, and both are removed, from a study report\'s address and back link too; a configuration that sets heatmap is refused, naming the key (#62)', async ({ app, page }) => {
+  await app.open('#view=custom');
+  for (const [what, pop] of [['Config', 'config'], ['Admin', 'admin']]) {
+    await page.locator(`#header-controls [data-open="${pop}"]`).click();
+    expect(await page.locator(`#header-controls [data-pop="${pop}"]`).innerText(), what).not.toMatch(/heatmap|legend/i);
+    await closeControls(page);
+  }
+
+  // Rates in the table's order: highest first, studies with none last.
+  const descending = (/** @type {Array<number | null>} */ list) => list.every((v, i) => i === 0 || v == null || (list[i - 1] != null && /** @type {number} */ (list[i - 1]) >= v));
+  const pooledBy = (/** @type {string} */ id) => new Map(studies.map((s) => [s.StudyID, pooled(readData, [s], id)]));
+  const metric = metrics.find((m) => !descending([...pooledBy(m.MetricID).values()].filter((p) => p.rate != null).sort((a, b) => b.numerator - a.numerator).map((p) => p.rate)));
+  expect(metric, 'a metric whose numerators order its studies otherwise than its rates').toBeDefined();
+  const byStudy = pooledBy(metric.MetricID);
+  for (const view of ['compact', 'detailed', 'custom']) {
+    await page.goto('about:blank');
+    await app.open(`#view=${view}&heatmap=num&sort=${metric.MetricID}&dir=desc&dout=off`);
+    await page.mouse.move(0, 0);
+    expect(address(page).has('heatmap'), `${view}: the address`).toBe(false);
+    const order = await page.locator(`${TABLE} tbody tr.study[data-hl]`).evaluateAll((rows) => rows.map((r) => String(r.getAttribute('data-hl'))));
+    expect(order.length, `${view}: study rows`).toBeGreaterThan(2);
+    expect(descending(order.map((id) => byStudy.get(id)?.rate ?? null)), `${view}: rows by rate, ${order.join(' ')}`).toBe(true);
+    const shades = await page.locator(TABLE).evaluate((t) => [...new Set([...t.querySelectorAll('tbody tr.study td.metric, tbody tr.study .otile')].map((e) => getComputedStyle(e).backgroundColor))]);
+    expect(shades, `${view}: every study cell and tile on one background`).toHaveLength(1);
+  }
+
+  await page.goto('about:blank');
+  await app.open('#view=custom&group=phase');
+  await page.mouse.move(0, 0);
+  const plain = (await capturePortfolio(page, 'plain')).text;
+  const plainAddress = address(page).toString();
+  for (const extra of ['heatmap=rate', 'legend=on', 'heatmap=rate&legend=on']) {
+    await page.goto('about:blank');
+    await app.open(`#view=custom&group=phase&${extra}`);
+    await page.mouse.move(0, 0);
+    expect(address(page).toString(), `${extra}: the address`).toBe(plainAddress);
+    expect((await capturePortfolio(page, 'plain')).text, `${extra}: the page`).toBe(plain);
+  }
+  const key = await page.evaluate(() => {
+    const k = /** @type {string} */ (Object.keys(localStorage).find((name) => name.startsWith('gsm.dash:view:')));
+    localStorage.setItem(k, 'view=custom&group=phase&heatmap=rate&legend=on');
+    return k;
+  });
+  await page.goto('about:blank');
+  await app.open();
+  await page.mouse.move(0, 0);
+  expect(address(page).toString(), 'from the saved view: the address').toBe(plainAddress);
+  expect((await capturePortfolio(page, 'plain')).text, 'from the saved view: the page').toBe(plain);
+  expect(await page.evaluate((k) => localStorage.getItem(k), key), 'the saved view, rewritten').toBe(plainAddress);
+
+  // A study report reached by an old link, or from an old saved view: neither key in its address or its back link, and
+  // the supported settings kept.
+  const check = (/** @type {string} */ what, /** @type {URLSearchParams} */ params, /** @type {Record<string, string>} */ kept) => {
+    expect(['heatmap', 'legend'].filter((k) => params.has(k)), `${what}: retired keys`).toEqual([]);
+    expect(Object.fromEntries(Object.keys(kept).map((k) => [k, params.get(k)])), `${what}: supported settings`).toEqual(kept);
+  };
+  const backLink = async () => new URLSearchParams(String(await page.locator('#app a.back').getAttribute('href')).split('#')[1] ?? '');
+  const study = studies[0].StudyID;
+  for (const [what, hash, kept] of /** @type {Array<[string, string, Record<string, string>]>} */ ([
+    ['an old study link', '#group=phase&view=custom&theme=dark&heatmap=rate&legend=on', { group: 'phase', view: 'custom', theme: 'dark' }],
+    ['a study report from an old saved view', '', { group: 'phase', view: 'custom' }],
+  ])) {
+    await page.evaluate((k) => localStorage.setItem(k, 'view=custom&group=phase&heatmap=rate&legend=on'), key);
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, hash);
+    check(`${what}: the study's address`, address(page), kept);
+    check(`${what}: its back link`, await backLink(), kept);
+    await page.locator('#app a.back').click();
+    await page.locator('#app > .layout').waitFor();
+    check(`${what}: the portfolio it returns to`, address(page), kept);
+  }
+
+  await page.goto('about:blank');
+  await app.openReport('portfolio', { document: (/** @type {any} */ doc) => void (doc.config = { ...doc.config, heatmap: 'none' }) });
+  await expect(page.getByRole('alert').getByRole('heading')).toHaveText("This report can't be shown");
+  await expect(page.getByRole('alert')).toContainText('config.heatmap: "none" is under a key that is not a setting');
+  await expect(page.locator('#app .layout')).toHaveCount(0);
 });
 
 test('62.10: hovering a study row lights its marks in every plot; hovering a mark lights its row and shows its study, metric, value with n / d, the portfolio and the difference, and whether it is an outlier; away from the marks a plot\'s hover is its summary and accessible name; neither changes the highlight (#62)', async ({ app, page }) => {

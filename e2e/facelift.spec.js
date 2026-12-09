@@ -256,17 +256,16 @@ test('58.03: in both themes each study card\'s header is in the header colour wi
 
 test('58.04: in the light and dark themes, ungrouped and grouped, with Group tint and Row stripes off and on, every text in the portfolio\'s table and the study page\'s cards has at least 4.5:1, and the lines between groups 3:1 against the table\'s body (#58)', async ({ app, page }) => {
   for (const theme of ['light', 'dark']) {
-    for (const view of ['view=detailed', 'view=custom&heatmap=rate']) {
+    for (const view of ['view=detailed', 'view=custom']) {
       for (const options of ['', '&grouptint=on&stripes=on']) {
         for (const group of ['', '&group=phase']) {
           await page.goto('about:blank');
           await app.open(`#${view}&theme=${theme}${group}${options}`);
           const what = `${theme}, ${view}${group ? ', grouped' : ''}${options ? ', tint and stripes' : ''}`;
           expect(await contrastFailures(page, '.portfolio-table'), `${what}: text`).toEqual([]);
-          // Each line between groups against the surfaces either side of it, heatmap shading aside.
+          // Each line between groups against the surfaces either side of it.
           const touching = await page.locator(`${TABLE} :is(td, th).gs`).evaluateAll((cells) =>
             cells.flatMap((cell) => {
-              const heat = (/** @type {Element | null} */ e) => !e || /\bhot\d/.test(e.className);
               const line = getComputedStyle(cell).borderLeftColor;
               const surface = (/** @type {Element | null} */ e) => {
                 for (; e; e = e.parentElement) {
@@ -275,7 +274,7 @@ test('58.04: in the light and dark themes, ungrouped and grouped, with Group tin
                 }
                 return getComputedStyle(document.body).backgroundColor;
               };
-              return [cell, cell.previousElementSibling].filter((e) => !heat(e)).map((e) => [line, surface(e)]);
+              return [cell, cell.previousElementSibling].filter((e) => e != null).map((e) => [line, surface(e)]);
             }),
           );
           const low = [...new Set(touching.filter(([line, bg]) => ratio(toHex(line), toHex(bg)) < 3).map(([line, bg]) => `${line} on ${bg}`))];

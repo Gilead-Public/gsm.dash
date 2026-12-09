@@ -83,7 +83,7 @@ To share a build for feedback without releasing it: every CI run that passes als
   it, and a value too long to share its tile, such as 1000.00 per 28 days, has it in the tile's corner), and hovering a row or a plot links the study's
   marks and row (#62);
   **Config**, by what it changes: the Overview strip, Shown or Hidden (#61), then Cells (the Cell display: Compact, Detailed,
-  or Custom with its cell contents and heatmap; #47), Distribution (the row, its Type, Outlier colors and ▲▼ marks;
+  or Custom with its cell contents; #47), Distribution (the row, its Type, Outlier colors and ▲▼ marks;
   #62) and Columns (Study
   columns: study name, **Enrolled**, on by default, Status, #21; and the
   metrics, each configured group's heading with a checkbox over its metrics,
@@ -91,7 +91,7 @@ To share a build for feedback without releasing it: every CI run that passes als
   them; a band shows while any of its metrics is on);
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
-  as a popover or side panel, a heatmap legend, the units under the Detailed
+  as a popover or side panel, the units under the Detailed
   table's headings (hidden by default), the portfolio's metric labels
   (abbreviation by default, or a catalog `ShortName` or full name), whether a panel's metrics
   stay together, the Charts drill-in, off by default, and the layouts of the
@@ -209,7 +209,7 @@ holds the catalog, the study's manifest entry and all its snapshots. Either may 
 "gsm.dash" when there is none.
 
 Portfolio defaults (#16): an optional `config.json` beside `portfolio.json` sets the
-portfolio's initial grouping (`groupBy`), heatmap (`heatmap`), cell values (`show`),
+portfolio's initial grouping (`groupBy`), cell values (`show`),
 hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, MetricIDs: no
 column and no checkbox in Config, whatever an address or saved view says; study reports keep
 them), optional table columns (`columns`: `name`, `enroll`,

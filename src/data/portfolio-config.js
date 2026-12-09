@@ -1,5 +1,5 @@
 // @ts-check
-import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, GROUP_ICONS, HEATMAPS, SHOW_OPTIONS, VIEWS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, GROUP_ICONS, SHOW_OPTIONS, VIEWS } from '../app/portfolio-controls.js';
 import { orderMetrics } from './normalize.js';
 import { OTHER_CATEGORY } from './catalog.js';
 
@@ -7,7 +7,6 @@ import { OTHER_CATEGORY } from './catalog.js';
  * The portfolio's configurable defaults (#16). Every key is optional.
  * @typedef {object} PortfolioConfig
  * @property {string} [groupBy]
- * @property {string} [heatmap]
  * @property {string[]} [show]
  * @property {string[]} [metrics] MetricIDs hidden by default.
  * @property {string[]} [exclude] MetricIDs the portfolio never offers: no column and no checkbox.
@@ -21,7 +20,7 @@ import { OTHER_CATEGORY } from './catalog.js';
  */
 
 /** @type {Required<PortfolioConfig>} */
-const BUILT_IN = { groupBy: 'none', heatmap: 'none', show: ['num', 'rate'], metrics: [], exclude: [], columns: ['name', 'enroll'], view: 'compact', note: '', strip: true, groups: null };
+const BUILT_IN = { groupBy: 'none', show: ['num', 'rate'], metrics: [], exclude: [], columns: ['name', 'enroll'], view: 'compact', note: '', strip: true, groups: null };
 
 /**
  * The MetricIDs a portfolio column can show: active, site-level metrics in the catalog.
@@ -80,7 +79,6 @@ export function configProblems(config, catalog) {
   /** @type {Record<Exclude<keyof PortfolioConfig, 'groups' | 'note' | 'strip'>, { allowed: string[], what: string }>} */
   const settings = {
     groupBy: { allowed: GROUP_BY_OPTIONS.map(([v]) => v), what: 'a Group rows by choice' },
-    heatmap: { allowed: HEATMAPS.map(([v]) => v), what: 'a Heatmap choice' },
     show: { allowed: SHOW_OPTIONS.map(([v]) => v), what: 'a Show in each cell choice' },
     metrics: { allowed: portfolioColumnIds(catalog), what: 'an active, site-level metric in the catalog' },
     exclude: { allowed: portfolioColumnIds(catalog), what: 'an active, site-level metric in the catalog' },

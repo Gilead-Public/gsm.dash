@@ -3,7 +3,7 @@ import { selectLatestSnapshots, poolResults, bucketStudies, filterStudies, study
 import { indexSummary, poolSummary, POPULATIONS } from './summary.js';
 import { nextSort } from './sort.js';
 import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
-import { COLUMN_OPTIONS, DIST_ROW_CHOICES, GROUP_BY_OPTIONS, HEATMAPS, ON_OFF, PCT_LAYOUTS, STRIP_CHOICES, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, DIST_ROW_CHOICES, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, STRIP_CHOICES, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
 import { DIST_TYPES } from '../app/dist-row.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
@@ -13,7 +13,6 @@ import { portfolioDefaults } from './portfolio-config.js';
 const SCALARS = [
   ['group', 'groupBy', GROUP_BY_OPTIONS],
   ['view', 'view', VIEWS],
-  ['heatmap', 'heatmap', HEATMAPS],
   ['pct', 'pct', PCT_LAYOUTS],
   ['strip', 'strip', STRIP_CHOICES],
   ['dist', 'dist', DIST_ROW_CHOICES],
@@ -38,9 +37,9 @@ function legacyView(params) {
   return view;
 }
 
-/** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting, and
- * #47's open groups and cell mode. */
-const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels'];
+/** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting,
+ * #47's open groups and cell mode, and #62's heatmap and Heatmap legend. */
+const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels', 'heatmap', 'legend'];
 
 /**
  * An address in its current form, for a report that only carries the portfolio's (a study report): retired params
@@ -139,8 +138,7 @@ export class PortfolioStore extends EventTarget {
     this.state = {
       show: new Set(this.#defaults.show), // any of num | den | rate | trend; cells stack what's on
       columns: new Set(this.#defaults.columns), // the table's optional columns shown: name | enroll | status (#21)
-      view: this.#defaults.view, // the Cell display (#47): 'compact' (headline tiles) | 'detailed' (as defined) | 'custom' (`show` and the heatmap)
-      heatmap: this.#defaults.heatmap, // 'none' | 'num' | 'den' | 'rate'; applies under Custom only (activeHeatmap)
+      view: this.#defaults.view, // the Cell display (#47): 'compact' (headline tiles) | 'detailed' (as defined) | 'custom' (`show`)
       pct: this.#defaults.pct, // 'beside' | 'below': a cell's percentage beside its count or beneath it (#47)
       strip: this.#defaults.strip, // 'shown' | 'hidden': the overview strip above the table (#61)
       dist: this.#defaults.dist, // 'shown' | 'hidden': the Distribution row under the Portfolio total (#62)
@@ -430,11 +428,6 @@ export class PortfolioStore extends EventTarget {
     this.state[key] = value;
     if (key === 'groupBy') this.state.collapsed.clear();
     this.#emit();
-  }
-
-  /** The heatmap the table shows: its measure under Custom cell display, none otherwise (#47). */
-  activeHeatmap() {
-    return this.state.view === 'custom' ? this.state.heatmap : 'none';
   }
 
   /** @param {string} key @param {string} value */

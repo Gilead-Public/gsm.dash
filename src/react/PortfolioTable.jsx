@@ -5,32 +5,11 @@ import { DIST, OUTLIER_RULE, distModels, standingOf } from '../app/dist-row.js';
 import { metricTip } from '../app/tooltip.js';
 import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
-  POP_COLUMNS, MEASURE_LABELS, cellTip, enrollTarget, heatClasses, metricHeadTip, popHeadTip, popTip, popValue, sortMeasure,
-  studyTip, tableShowing, tileTip,
+  POP_COLUMNS, cellTip, enrollTarget, metricHeadTip, popHeadTip, popTip, popValue, studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
 import { MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
 import { DistPlot, Glyph, linkStudy, nearestMark } from './DistPlot.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
-
-/**
- * The heatmap's key (#46): its measure, and its four shades from lower to higher, each column shaded within its own
- * range.
- * @param {{ measure: string }} props
- */
-function HeatLegend({ measure }) {
-  return (
-    <div className="heat-legend" data-legend="">
-      <span>Heatmap: {measure}, shaded within each column</span>
-      <span className="heat-scale">
-        lower
-        {[1, 2, 3, 4].map((i) => (
-          <i key={i} className={`hot${i}`} />
-        ))}
-        higher
-      </span>
-    </div>
-  );
-}
 
 /**
  * A cell's or tile's link to a detailed report, opened in a new tab (#25). Its accessible name is the value it shows
@@ -68,22 +47,18 @@ export function PortfolioTable({ store, rows }) {
   const ref = useHoverTooltip();
   const { state } = store;
   const { sort } = state;
-  const heatmap = store.activeHeatmap();
   const metrics = store.visibleMetrics();
   const groups = store.metricCategories(metrics).map((/** @type {any} */ g) => ({ ...g, collapsed: state.view === 'compact' }));
   const { filtered, latest, flat, total, primary } = rows;
   const tableRef = useRef(/** @type {HTMLTableElement | null} */ (null));
   const lit = useRef(/** @type {string | null} */ (null));
-  // The Distribution row's plots and the outliers they find (#62). Until the heatmap goes, a heatmap that is shown keeps
-  // the cells' colours; the plots keep theirs.
+  // The Distribution row's plots and the outliers they find (#62).
   const models = distModels(metrics, rows);
   const out = state.dout === 'on';
   const emph = state.demph === 'on';
   /** @param {Row} row @param {any} metric */
-  const standing = (row, metric) => (row.kind === 'study' ? standingOf(models.get(metric.MetricID), row.study.StudyID, { out: out && heatmap === 'none', emph }) : null);
+  const standing = (row, metric) => (row.kind === 'study' ? standingOf(models.get(metric.MetricID), row.study.StudyID, { out, emph }) : null);
   const outClass = (/** @type {{ side: number } | null} */ st) => (st?.side ? (st.side > 0 ? ' oh' : ' ol') : '');
-  const heatClass = heatClasses(heatmap, metrics, primary);
-  const measureLabel = MEASURE_LABELS[sortMeasure(heatmap)];
   // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than
   // the unit names, and Compact's headings are tiles. A metric heading's hover names its display either way.
   const units = state.admin.units === 'shown' && state.view === 'detailed';
@@ -199,7 +174,7 @@ export function PortfolioTable({ store, rows }) {
                 </>
               ),
               classes: `metric${i === 0 ? ' gs' : ''}${alt(altMetrics.has(m.MetricID))}`,
-              tip: metricHeadTip(m, measureLabel),
+              tip: metricHeadTip(m),
               abbr: m.Abbreviation,
             }),
           ),
@@ -285,7 +260,7 @@ export function PortfolioTable({ store, rows }) {
     // Custom with no measure chosen shows nothing, and a cell with nothing to click doesn't link (#25).
     const href = lines.length ? linkFor(row, metric) : null;
     return (
-      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${heatClass(row, metric)}${alt(altMetrics.has(metric.MetricID))}${outClass(st)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
+      <td key={metric.MetricID} className={`metric ${first ? 'gs ' : ''}${alt(altMetrics.has(metric.MetricID))}${outClass(st)}`} data-tip={cellTip(rollup, metric, label, state.admin.labels)}>
         {href ? (
           <ReportLink id={`report-link-${links++}`} to={linkTo(row, metric)} className={className} href={href}>
             {lines}
@@ -311,7 +286,7 @@ export function PortfolioTable({ store, rows }) {
                   const text = fmtRate(m, rollup.Rate);
                   // A marked value too long to share its tile with ▲▼ keeps the tile's width, its ▲▼ in the corner.
                   const cramped = em && text.length * TILE_CHAR + TILE_GLYPH > tile;
-                  const className = `otile ${heatClass(row, m)}${em ? ' em' : ''}${cramped ? ' cramped' : ''}${outClass(st)}`;
+                  const className = `otile${em ? ' em' : ''}${cramped ? ' cramped' : ''}${outClass(st)}`;
                   const value = (
                     <>
                       {em ? <Glyph dir={em} /> : null}
@@ -481,7 +456,6 @@ export function PortfolioTable({ store, rows }) {
           <tbody>{body}</tbody>
         </table>
       </div>
-      {state.admin.legend === 'on' && heatmap !== 'none' && <HeatLegend measure={MEASURE_LABELS[heatmap]} />}
       <div className="showing">
         {showing.lead}
         {showing.highlight && (

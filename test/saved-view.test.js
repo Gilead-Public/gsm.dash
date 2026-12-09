@@ -24,7 +24,7 @@ describe('the portfolio view saved in the browser', () => {
 
   it('leaves the Admin settings out of a view, and an address holding only them carries no view', () => {
     expect(viewParams(p('theme=dark&filter.phase=P1&perrow=3&group=phase&combine=on')).toString()).toBe('filter.phase=P1&group=phase');
-    expect([hasView(p('')), hasView(p('theme=dark&legend=on')), hasView(p('theme=dark&sort=label'))]).toEqual([false, false, true]);
+    expect([hasView(p('')), hasView(p('theme=dark&units=shown')), hasView(p('theme=dark&sort=label'))]).toEqual([false, false, true]);
   });
 
   it('saves a view, and forgets it when the view is the defaults', () => {
@@ -58,6 +58,14 @@ describe('the portfolio view saved in the browser', () => {
     expect(openingParams(p('strip=bogus&theme=dark'), saved, currentParams).toString(), 'unknown, with an Admin setting').toBe('filter.phase=P1&strip=hidden&theme=dark');
     expect(openingParams(p('strip=shown'), saved, currentParams).toString(), 'known: the address').toBe('strip=shown');
     expect(currentParams(p('strip=bogus&strip=hidden')).toString(), 'the first known value kept').toBe('strip=hidden');
+  });
+
+  it('62.07: heatmap and legend carry no view, so the saved view opens, and both are dropped from the address and the saved view (#62)', () => {
+    const saved = p('filter.phase=P1&heatmap=rate&legend=on');
+    expect(openingParams(p('heatmap=rate'), saved, currentParams).toString(), 'heatmap').toBe('filter.phase=P1');
+    expect(openingParams(p('legend=on'), saved, currentParams).toString(), 'legend').toBe('filter.phase=P1');
+    expect(openingParams(p('legend=on&theme=dark'), saved, currentParams).toString(), 'legend beside an Admin setting').toBe('filter.phase=P1&theme=dark');
+    expect(openingParams(p('group=phase&heatmap=rate&legend=on'), saved, currentParams).toString(), 'beside a view').toBe('group=phase');
   });
 
   it('treats the retired deathparts parameter as an Admin one: no view of its own, left out of a saved view, so the saved view still opens', () => {

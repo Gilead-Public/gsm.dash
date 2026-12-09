@@ -3,7 +3,7 @@
 // view survives a reload and the trip to a study report and back under any configuration.
 import { BUILT_IN_VIEW, expect, offered, readData, test } from './fixtures/app.js';
 import { canonicalDom, capturePortfolio } from './fixtures/baseline.js';
-import { chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
+import { chooseView, closeControls, control } from './fixtures/controls.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 import { cardMetrics, withCards } from './fixtures/tiles.js';
@@ -18,7 +18,7 @@ const catalog = portfolio.metrics;
 const studies = portfolio.studies;
 const eligible = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site')).map((m) => m.MetricID);
 // The example data's configuration (its metric groups), with every other key moved from its built-in default.
-const CONFIG = { ...readData('config.json'), groupBy: 'phase', heatmap: 'rate', show: ['den', 'trend'], metrics: ['Analysis_kri0003', 'Analysis_kri0004'], view: 'custom' };
+const CONFIG = { ...readData('config.json'), groupBy: 'phase', show: ['den', 'trend'], metrics: ['Analysis_kri0003', 'Analysis_kri0004'], view: 'custom' };
 const study = 'STUDY004';
 const studyParams = /** @type {{ params: Record<string, string> }} */ (studies.find((s) => s.StudyID === study)).params;
 
@@ -37,8 +37,6 @@ async function controls(page) {
   return {
     view: await control(page, 'button[data-display][aria-pressed="true"]').getAttribute('data-display'),
     groupBy: await control(page, 'select[data-groupby]').inputValue(),
-    // The heatmap's control shows under Custom only (#47).
-    heatmap: (await control(page, 'select[data-heatmap]').locator.count()) ? await control(page, 'select[data-heatmap]').inputValue() : null,
     hidden: (await control(page, 'input[data-metric]:not(:checked)').locator.evaluateAll((els) => els.map((e) => e.getAttribute('data-metric')))).sort(),
     shown: (await control(page, 'input[data-metric]:checked').locator.evaluateAll((els) => els.map((e) => e.getAttribute('data-metric')))).sort(),
   };
@@ -75,7 +73,7 @@ test('16.01: with every setting configured away from its built-in default, the p
   // The same view reached through the controls, under the example data's own configuration.
   await app.openReport('portfolio');
   await control(page, 'select[data-groupby]').selectOption('phase');
-  await chooseHeatmap(page, 'rate');
+  await chooseView(page, 'custom');
   for (const part of ['num', 'rate', 'den', 'trend']) await control(page, `button[data-show="${part}"]`).click();
   for (const id of CONFIG.metrics) await control(page, `input[data-metric="${id}"]`).uncheck();
   const reference = await allViews(page);
@@ -87,7 +85,7 @@ test('16.01: with every setting configured away from its built-in default, the p
   await page.goto('about:blank');
   await app.openReport('portfolio', configured(CONFIG));
   const shown = await controls(page);
-  expect([shown.view, shown.groupBy, shown.heatmap]).toEqual(['custom', 'phase', 'rate']);
+  expect([shown.view, shown.groupBy]).toEqual(['custom', 'phase']);
   await page.mouse.move(0, 0);
   expect(await tableMarkup(page), 'the table opens in Custom').toEqual(reference.custom);
   expect(shown.hidden).toEqual([...CONFIG.metrics].sort());
@@ -106,7 +104,6 @@ test('16.01: with every setting configured away from its built-in default, the p
     }),
   );
   expect(buckets, 'grouped by phase').toEqual(phases);
-  expect(await table.locator('td[class*="hot"]').count(), 'cells shaded by rate').toBeGreaterThan(0);
   await chooseView(page, 'compact');
   const columns = await table.locator('thead th.bandh .tlab').allTextContents();
   const abbr = (/** @type {string} */ id) => catalog.find((m) => m.MetricID === id)?.Abbreviation;
@@ -116,15 +113,14 @@ test('16.01: with every setting configured away from its built-in default, the p
 });
 
 /**
- * Settings away from the configuration, through the controls. The configuration opens in Custom, where the heatmap and
- * the cell contents are set; each change ends on the Cell display it is checked under.
+ * Settings away from the configuration, through the controls. The configuration opens in Custom, where the cell
+ * contents are set; each change ends on the Cell display it is checked under.
  * @type {Record<string, (page: Page) => Promise<void>>}
  */
 const CHANGES = {
   'as configured': async () => {},
   'changed to other values': async (page) => {
     await control(page, 'select[data-groupby]').selectOption('status');
-    await chooseHeatmap(page, 'num');
     for (const part of ['den', 'num']) await control(page, `button[data-show="${part}"]`).click();
     await control(page, 'input[data-metric="Analysis_kri0003"]').check();
     await control(page, 'input[data-metric="Analysis_kri0005"]').uncheck();
@@ -132,7 +128,6 @@ const CHANGES = {
   },
   'changed back to the built-in defaults': async (page) => {
     await control(page, 'select[data-groupby]').selectOption('none');
-    await chooseHeatmap(page, 'none');
     for (const part of ['den', 'trend', 'num', 'rate']) await control(page, `button[data-show="${part}"]`).click();
     for (const id of CONFIG.metrics) await control(page, `input[data-metric="${id}"]`).check();
     await chooseView(page, 'compact');
@@ -182,7 +177,7 @@ test('16.03: under a configuration, the portfolio comes back as it was left afte
 /** @type {Array<[string, unknown, string]>} */
 const REFUSED = [
   ['an unknown key', { colour: 'red' }, 'colour'],
-  ['a value outside the Controls panel\'s choices', { heatmap: 'flag' }, 'heatmap'],
+  ['a value outside the Controls panel\'s choices', { view: 'mixed' }, 'view'],
   ['a study-level MetricID', { metrics: [catalog.find((m) => m.Active !== false && m.GroupLevel !== 'Site')?.MetricID] }, 'metrics'],
   ['an inactive MetricID', { metrics: [catalog.find((m) => m.Active === false)?.MetricID] }, 'metrics'],
 ];

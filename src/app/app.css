@@ -30,10 +30,6 @@
   --warn: #c88c0a;
   --crit: #b0362b;
   --na: #98a19d;
-  --ramp1: #eef4fb;
-  --ramp2: #d6e4f5;
-  --ramp3: #b3cbe9;
-  --ramp4: #86a9d8;
   --on-accent: #ffffff;
   --shadow: none;
   --muted-bar: 0.5;
@@ -76,10 +72,6 @@
     --warn: #e3b341;
     --crit: #f06b5d;
     --na: #8794a3;
-    --ramp1: #1c2a3e;
-    --ramp2: #213656;
-    --ramp3: #28446f;
-    --ramp4: #2f538a;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
     --muted-bar: 0.85;
     --rule-strong: #7c8da1;
@@ -117,10 +109,6 @@
   --warn: #e3b341;
   --crit: #f06b5d;
   --na: #8794a3;
-  --ramp1: #1c2a3e;
-  --ramp2: #213656;
-  --ramp3: #28446f;
-  --ramp4: #2f538a;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
   --muted-bar: 0.85;
   --rule-strong: #7c8da1;
@@ -248,14 +236,6 @@ header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-
 .colour-pick input { width: 32px; height: 24px; padding: 0; border: 1px solid var(--line-2); border-radius: 4px; background: none; cursor: pointer; }
 .colour-picks .linkbtn { margin-left: auto; }
 .colour-picks .linkbtn:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
-/* The heatmap's key, below the table (#46). */
-.heat-legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
-.heat-scale { display: inline-flex; align-items: center; gap: 3px; }
-.heat-scale i { width: 22px; height: 12px; border-radius: 2px; border: 1px solid var(--line-2); }
-.heat-scale .hot1 { background: var(--ramp1); }
-.heat-scale .hot2 { background: var(--ramp2); }
-.heat-scale .hot3 { background: var(--ramp3); }
-.heat-scale .hot4 { background: var(--ramp4); }
 .cfg-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cfg-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .cfg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
@@ -382,10 +362,6 @@ table.po a.otile { cursor: pointer; }
 tr.study.child td { color: var(--ink-2); background: var(--bg); }
 tr.study.child td.grp { padding-left: 32px; background: var(--bg); }
 td .spark { display: inline-block; line-height: 0; vertical-align: middle; }
-table.po td.hot1 { background: var(--ramp1); }
-table.po td.hot2 { background: var(--ramp2); }
-table.po td.hot3 { background: var(--ramp3); }
-table.po td.hot4 { background: var(--ramp4); }
 .nstud { color: var(--ink-3); font-size: 12px; }
 table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; border-right: 1px solid var(--line-2); }
 .cellbar { display: flex; gap: 2px; height: 5px; margin-top: 3px; border-radius: 3px; overflow: hidden; width: 56px; }
@@ -670,8 +646,6 @@ table.po[data-labels="full"] { --tlab-h: 56px; }
 table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed { vertical-align: bottom; padding-bottom: 7px; white-space: normal; overflow-wrap: anywhere; }
 table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed .otiles { position: static; margin-top: 6px; align-items: flex-end; }
 table.po .otile { height: 26px; border-radius: 4px; font: 500 12px/26px "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--panel-2); cursor: help; }
-table.po .otile.hot1 { background-color: var(--ramp1); } table.po .otile.hot2 { background-color: var(--ramp2); }
-table.po .otile.hot3 { background-color: var(--ramp3); } table.po .otile.hot4 { background-color: var(--ramp4); }
 tr.total .otile { font-weight: 700; background: var(--panel); }
 table.po .tlab { font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0; color: var(--ink-2); cursor: help; overflow: hidden; text-overflow: ellipsis; }
 table.po td.cat { text-align: left; padding: 6px 9px; }
@@ -756,22 +730,20 @@ table.po td.metric .cell-main { font-weight: 600; }
 table.po td .pc, table.po td .cell-rate.secondary { color: var(--quiet); font-weight: 400; }
 table.po td :is(.cell-nums, .cell-rate:not(.secondary)) { font-weight: 600; }
 table.po tr:not(.total) .otile { font-weight: 600; }
-/* On the darker heatmap steps the quieter inks fall below 4.5:1, so text takes the full ink (#23). */
-table.po td:is(.hot2, .hot3, .hot4), table.po td:is(.hot2, .hot3, .hot4) :is(.pc, .cell-rate.secondary) { color: var(--ink); }
-/* The total and group rows take the row colour, and their text the colour that reads on it (#46). */
-table.po tr:is(.total, .bucket) td:not([class*="hot"]) { background: var(--row); }
-table.po tr:is(.total, .bucket) td:not([class*="hot"]), table.po tr:is(.total, .bucket) td:not([class*="hot"]) * { color: var(--on-row); }
+/* The total and group rows take the row colour, and their text, the quieter figures' too, the colour that reads on it (#46). */
+table.po tr:is(.total, .bucket) td { background: var(--row); }
+table.po tr:is(.total, .bucket) td, table.po tr:is(.total, .bucket) td *, table.po tr:is(.total, .bucket) td :is(.pc, .cell-rate.secondary) { color: var(--on-row); }
 /* Their trends take the same colour, so a row colour like the accent can't hide them. */
-table.po tr:is(.total, .bucket) td:not([class*="hot"]) .spark-line { stroke: var(--on-row); }
-table.po tr:is(.total, .bucket) td:not([class*="hot"]) :is(.spark-dot, .spark-point, .spark-area) { fill: var(--on-row); }
+table.po tr:is(.total, .bucket) td .spark-line { stroke: var(--on-row); }
+table.po tr:is(.total, .bucket) td :is(.spark-dot, .spark-point, .spark-area) { fill: var(--on-row); }
 table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent); }
 table.po tr.bucket td { font-weight: 700; border-top: 2px solid var(--rule-strong); }
 /* Group tint: every other group's headings a shade further from their text, its cells a wash of the row colour. */
 table.po[data-grouptint="on"] thead th.alt { background: color-mix(in srgb, var(--hdr) 84%, var(--hdr-shade)); }
-table.po[data-grouptint="on"] tr.study:not(.hl) td.alt:not([class*="hot"], .oh, .ol) { background: var(--row-wash); }
-table.po[data-stripes="on"] tr.study.stripe:not(.hl) td:not([class*="hot"], .oh, .ol) { background: var(--zebra); }
+table.po[data-grouptint="on"] tr.study:not(.hl) td.alt:not(.oh, .ol) { background: var(--row-wash); }
+table.po[data-stripes="on"] tr.study.stripe:not(.hl) td:not(.oh, .ol) { background: var(--zebra); }
 /* Cells both tint take a stronger wash of the row colour over the stripe's, a shade further from the card (#58). */
-table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl) td.alt:not([class*="hot"], .oh, .ol) { background: var(--row-shared); }
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl) td.alt:not(.oh, .ol) { background: var(--row-shared); }
 .tile.card { gap: 13px; }
 /* Fill gaps (#59): a later, narrower card moves up into a gap a wider one leaves, so the gaps collect at the bottom.
    Show more takes a row of its own, which only the grid's end has, so it stays after the cards (#32). */

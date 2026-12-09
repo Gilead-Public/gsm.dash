@@ -337,13 +337,13 @@ test('35.10: the portfolio has no Distribution view, view tabs or hint, or categ
 
   // A supported setting beside retired ones keeps its effect.
   await page.goto('about:blank');
-  await app.open('#view=custom&heatmap=rate');
+  await app.open('#view=custom&show=den');
   await settled();
   const supported = await capturePortfolio(page, 'supported settings');
   await page.goto('about:blank');
-  await app.open('#view=custom&density=condensed&open=Disposition&dfold=Safety&heatmap=rate');
+  await app.open('#view=custom&density=condensed&open=Disposition&dfold=Safety&show=den');
   await settled();
-  expect(new URL(page.url()).hash, 'supported settings beside retired ones').toBe('#view=custom&heatmap=rate');
+  expect(new URL(page.url()).hash, 'supported settings beside retired ones').toBe('#view=custom&show=den');
   expect((await capturePortfolio(page, 'supported settings')).text, 'supported settings beside retired ones').toBe(supported.text);
 });
 
@@ -384,7 +384,7 @@ test('35.11: the portfolio has no study highlight: no Highlight study control an
     }
   }
 
-  for (const [hash, kept] of [[`#study=${studies[0].StudyID}`, ''], [`#study=${studies[0].StudyID}&heatmap=rate`, '#heatmap=rate']]) {
+  for (const [hash, kept] of [[`#study=${studies[0].StudyID}`, ''], [`#study=${studies[0].StudyID}&view=custom`, '#view=custom']]) {
     await page.goto('about:blank');
     await app.open(hash);
     await page.mouse.move(0, 0);

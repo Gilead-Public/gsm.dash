@@ -20,11 +20,6 @@ describe('table view', () => {
     expect(new PortfolioStore({ ...portfolio, config: { view: 'detailed' } }).state.view).toBe('detailed');
   });
 
-  it('47.02: shows the heatmap under Custom only, whatever the heatmap setting (#47)', () => {
-    store.set('heatmap', 'rate');
-    expect(['compact', 'detailed', 'custom'].map((v) => (store.set('view', v), store.activeHeatmap()))).toEqual(['none', 'none', 'rate']);
-  });
-
   it('47.03: opens every group when a grouping is chosen; a closed group travels in the address, and a new grouping or Reset opens it again (#47)', () => {
     store.set('groupBy', 'phase');
     const [first, second] = store.buckets().map((b) => String(b.value));
@@ -77,6 +72,18 @@ describe('URL params', () => {
     expect(currentParams(new URLSearchParams('view=distribution&hide=a')).toString()).toBe('hide=a');
     const current = 'filter.study=STUDY001&view=detailed&perrow=3';
     expect(currentParams(new URLSearchParams(current)).toString()).toBe(current);
+  });
+
+  it('62.07: an address with heatmap or legend opens as one without them, and neither is written back; a study report drops both and keeps the rest (#62)', () => {
+    const plain = new PortfolioStore(portfolio);
+    plain.applyProgramParams(new URLSearchParams('group=phase&view=custom'));
+    for (const old of ['heatmap=rate', 'legend=on', 'heatmap=num&legend=on']) {
+      const s = new PortfolioStore(portfolio);
+      s.applyProgramParams(new URLSearchParams(`group=phase&view=custom&${old}`));
+      expect(viewState(s), old).toEqual(viewState(plain));
+      expect(s.programParams().toString(), old).toBe('group=phase&view=custom');
+    }
+    expect(currentParams(new URLSearchParams('heatmap=rate&group=phase&legend=on&theme=dark')).toString()).toBe('group=phase&theme=dark');
   });
 
   it('47.04: reads an old address\'s View and cell mode as the Cell display, and rewrites it in the new form (#47)', () => {
@@ -181,12 +188,12 @@ describe('URL params', () => {
 
 /** Every view setting 27.05 lists, sets as sorted arrays. */
 describe('configured defaults (#16)', () => {
-  const config = { groupBy: 'phase', heatmap: 'rate', show: ['den', 'trend'], metrics: ['Analysis_kri0003', 'Analysis_kri0004'], view: 'custom' };
+  const config = { groupBy: 'phase', show: ['den', 'trend'], metrics: ['Analysis_kri0003', 'Analysis_kri0004'], view: 'custom' };
   const configured = () => new PortfolioStore({ ...portfolio, config });
 
   it('opens with the configured view, and an empty hash restores it', () => {
     const s = configured();
-    expect([s.state.groupBy, s.state.heatmap, [...s.state.show].sort(), [...s.state.hiddenMetrics].sort(), s.state.view]).toEqual(['phase', 'rate', ['den', 'trend'], config.metrics, 'custom']);
+    expect([s.state.groupBy, [...s.state.show].sort(), [...s.state.hiddenMetrics].sort(), s.state.view]).toEqual(['phase', ['den', 'trend'], config.metrics, 'custom']);
     const fresh = viewState(s);
     changeEveryField(s);
     s.applyProgramParams(new URLSearchParams());
@@ -196,7 +203,6 @@ describe('configured defaults (#16)', () => {
   it('writes a setting changed back to its built-in default, and reads it back', () => {
     const s = configured();
     s.set('groupBy', 'none');
-    s.set('heatmap', 'none');
     s.set('view', 'compact');
     s.toggleShow('den');
     s.toggleShow('trend');
@@ -243,7 +249,7 @@ describe('the study filter and Reset (#22)', () => {
   });
 
   it('Reset returns every setting the address holds to a fresh load, under the default and a configured view', () => {
-    const config = { groupBy: 'phase', heatmap: 'rate', show: ['den'], metrics: ['Analysis_kri0003'], view: 'detailed' };
+    const config = { groupBy: 'phase', show: ['den'], metrics: ['Analysis_kri0003'], view: 'detailed' };
     for (const data of [portfolio, { ...portfolio, config }]) {
       const s = new PortfolioStore(data);
       const fresh = new PortfolioStore(data);
@@ -308,7 +314,6 @@ function viewState(s) {
     collapsed: sorted(state.collapsed),
     sort: state.sort,
     show: sorted(state.show),
-    heatmap: state.heatmap,
     filters: Object.fromEntries(Object.entries(state.filters).map(([k, v]) => [k, sorted(v)])),
     hiddenMetrics: sorted(state.hiddenMetrics),
     columns: sorted(state.columns),
@@ -324,7 +329,6 @@ function changeEveryField(s) {
   s.toggleSort(s.supportedMetrics()[0].MetricID);
   s.toggleShow('den');
   s.toggleShow('num');
-  s.set('heatmap', 'rate');
   s.toggleFilter('phase', 'P2');
   s.toggleFilter('status', 'Active');
   s.toggleFilter('therapeutic_area', 'Oncology');
@@ -332,7 +336,6 @@ function changeEveryField(s) {
   s.setAdmin('theme', 'dark');
   s.setAdmin('perrow', '5');
   s.setAdmin('cfgpanel', 'side');
-  s.setAdmin('legend', 'on');
   s.setAdmin('combine', 'off');
   s.toggleMetric(s.supportedMetrics()[1].MetricID);
   s.toggleGroup(s.groupNames().at(-1));

@@ -3,7 +3,7 @@
 import { expect, offered, readData, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
-import { chooseAdmin, chooseHeatmap, chooseView, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
 const portfolio = readData('portfolio.json');
@@ -212,13 +212,10 @@ test('24.02: the status line names every active sort and its direction, marking 
   await control(page, 'button[data-column="enroll"]').click();
   expect(await named(), 'Enrolled hidden').toBe(`Enrolled (hidden) ${dir}`);
 
-  await sortBy(shown.MetricID, `${shown.Abbreviation} rate`);
-  await chooseHeatmap(page, 'num');
-  dir = await arrow(shown.MetricID);
-  expect(await named(), 'heatmap Numerator').toBe(`${shown.Abbreviation} numerator ${dir}`);
+  dir = await sortBy(shown.MetricID, `${shown.Abbreviation} rate`);
   await control(page, `input[data-metric="${shown.MetricID}"]`).uncheck();
-  expect(await named(), 'metric hidden').toBe(`${shown.Abbreviation} numerator (hidden) ${dir}`);
-  await sortBy(other.MetricID, `${other.Abbreviation} numerator`);
+  expect(await named(), 'metric hidden').toBe(`${shown.Abbreviation} rate (hidden) ${dir}`);
+  await sortBy(other.MetricID, `${other.Abbreviation} rate`);
 
   await control(page, 'select[data-groupby]').selectOption('phase');
   await sortBy('label', 'Group');

@@ -174,7 +174,7 @@ describe('the portfolio document', () => {
   });
 
   it('16.01: the portfolio document carries the configuration as given and passes its schema, and carries none when none is given (#16)', () => {
-    const config = { groupBy: 'phase', heatmap: 'rate', show: ['den', 'trend'], metrics: ['Analysis_kri0003'] };
+    const config = { groupBy: 'phase', view: 'custom', show: ['den', 'trend'], metrics: ['Analysis_kri0003'] };
     const doc = buildPortfolioDocument({ ...data, config });
     expect(doc.config).toEqual(config);
     expect(portfolioValidator()(doc)).toBe(true);
@@ -202,14 +202,13 @@ describe('the portfolio document', () => {
     const inactive = metrics.find((m) => m.Active === false && m.GroupLevel === 'Site')?.MetricID;
     const studyLevel = metrics.find((m) => m.Active !== false && m.GroupLevel === 'Study')?.MetricID;
     expect([inactive, studyLevel].every(Boolean), 'the catalog has an inactive and a study-level metric').toBe(true);
-    const settings = ['groupBy', 'heatmap', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note', 'strip'];
+    const settings = ['groupBy', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note', 'strip'];
     const groupBy = ['none', 'therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
     const show = ['num', 'den', 'rate', 'trend'];
     const refused = [
       [{ colour: 'red' }, 'colour', 'red', settings],
       [{ groupBy: 'site' }, 'groupBy', 'site', groupBy],
       [{ groupBy: ['phase'] }, 'groupBy', ['phase'], groupBy],
-      [{ heatmap: 'flag' }, 'heatmap', 'flag', ['none', 'num', 'den', 'rate']],
       [{ show: ['num', 'flag'] }, 'show', 'flag', show],
       [{ show: 'num' }, 'show', 'num', show],
       [{ metrics: ['Analysis_nope'] }, 'metrics', 'Analysis_nope', eligible],
@@ -237,7 +236,13 @@ describe('the portfolio document', () => {
       expect(line, 'names the value').toContain(JSON.stringify(value));
       expect(line?.split('allowed: ')[1]?.split(', ').sort(), 'names the allowed values').toEqual([...allowed].sort());
     }
-    expect(() => buildPortfolioDocument({ ...data, config: { groupBy: 'phase', heatmap: 'rate', show, metrics: eligible } })).not.toThrow();
+    expect(() => buildPortfolioDocument({ ...data, config: { groupBy: 'phase', view: 'custom', show, metrics: eligible } })).not.toThrow();
+  });
+
+  it('62.07: a configuration that sets heatmap is refused, naming the key, whatever its value (#62)', () => {
+    for (const heatmap of ['none', 'rate']) {
+      expect(() => buildPortfolioDocument({ ...data, config: { heatmap } }), heatmap).toThrow(`config.heatmap: "${heatmap}" is under a key that is not a setting`);
+    }
   });
 
   it('16.02: a `groups` configuration that isn\'t a list of { name, metrics, hidden }, repeats a name, uses the reserved name Other, lists a metric twice or names an ineligible MetricID is refused, naming the place and the value (#16)', () => {
@@ -331,9 +336,9 @@ describe('the portfolio document', () => {
     try {
       for (const file of ['portfolio.json', 'summary.json']) writeFileSync(join(withConfig, file), readFileSync(join(dir, file)));
       expect(readData(withConfig).config, 'none').toBeUndefined();
-      writeFileSync(join(withConfig, 'config.json'), JSON.stringify({ heatmap: 'rate' }));
+      writeFileSync(join(withConfig, 'config.json'), JSON.stringify({ view: 'custom' }));
       const [[, doc]] = REPORTS.find((r) => r.template === 'portfolio.html').reports(readData(withConfig));
-      expect(doc.config).toEqual({ heatmap: 'rate' });
+      expect(doc.config).toEqual({ view: 'custom' });
     } finally {
       rmSync(withConfig, { recursive: true, force: true });
     }

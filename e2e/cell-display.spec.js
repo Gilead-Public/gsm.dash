@@ -2,7 +2,7 @@
 // #47: the portfolio's Config, with Group rows by first, one Cell display of three presets holding every display
 // change, and the columns beside the metrics; grouped rows open by default.
 import { BUILT_IN_VIEW, expect, readData, test } from './fixtures/app.js';
-import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -38,14 +38,13 @@ async function configColumns(page) {
 }
 
 /**
- * What the table shows: folded tiles, open cells, shaded cells, trend lines, and cells stacking counts.
+ * What the table shows: folded tiles, open cells, trend lines, and cells stacking counts.
  * @param {Page} page
  */
 const tableShows = (page) =>
   page.locator(TABLE).evaluate((table) => ({
     tiles: table.querySelectorAll('tbody .otile').length,
     cells: table.querySelectorAll('tbody td .cell').length,
-    shaded: table.querySelectorAll('[class*="hot"]').length,
     trends: table.querySelectorAll('tbody tr:not(.distrow) svg').length,
     stacked: table.querySelectorAll('tbody .cell-nums').length,
   }));
@@ -53,12 +52,12 @@ const tableShows = (page) =>
 /** @param {Page} page */
 const pressed = (page) => control(page, 'button[data-display][aria-pressed="true"]').locator.evaluateAll((els) => els.map((e) => e.getAttribute('data-display')));
 
-test('47.01: Config\'s left section, Cells, holds Cell display, then Value and percentage only under Detailed and Custom, then Show in each cell and Heatmap only under Custom; its right section, Columns, holds Study columns, then Metrics; Group rows by is in Filters, not Config; configured metric groups start closed behind a caret, a 24px button the keyboard works, and stay as left while Config closes and reopens; with no groups, or one, the list is open (#47)', async ({ app, page }) => {
+test('47.01: Config\'s left section, Cells, holds Cell display, then Value and percentage only under Detailed and Custom, then Show in each cell only under Custom; its right section, Columns, holds Study columns, then Metrics; Group rows by is in Filters, not Config; configured metric groups start closed behind a caret, a 24px button the keyboard works, and stay as left while Config closes and reopens; with no groups, or one, the list is open (#47)', async ({ app, page }) => {
   await app.open();
   for (const view of /** @type {const} */ (['compact', 'detailed', 'custom'])) {
     await chooseView(page, view);
     const seen = await configColumns(page);
-    const custom = view === 'custom' ? ['Show in each cell', 'Heatmap (also drives column sort)'] : [];
+    const custom = view === 'custom' ? ['Show in each cell'] : [];
     const pct = view === 'compact' ? [] : ['Value and percentage'];
     expect(seen, view).toEqual({ left: ['Cells', 'Cell display', ...pct, ...custom], right: ['Columns', 'Study columns', 'Metrics'], sideBySide: true, groupBy: 0 });
   }
@@ -112,21 +111,21 @@ test('47.01: Config\'s left section, Cells, holds Cell display, then Value and p
   }
 });
 
-test('47.02: Cell display has three buttons, one pressed, Compact by default: Compact shows one rate per metric, Detailed the open cells as defined with no trend or shading, Custom its Show and Heatmap choices; columns sort by the active heatmap, otherwise by rate (#47)', async ({ app, page }) => {
-  // A configuration that asks for a trend and a heatmap, which only Custom applies.
-  await app.openReport('portfolio', { document: (/** @type {any} */ doc) => void (doc.config = { show: ['num', 'trend'], heatmap: 'rate' }) });
+test('47.02: Cell display has three buttons, one pressed, Compact by default: Compact shows one rate per metric, Detailed the open cells as defined with no trend, Custom its Show choices; columns sort by rate (#47)', async ({ app, page }) => {
+  // A configuration that asks for a trend, which only Custom applies.
+  await app.openReport('portfolio', { document: (/** @type {any} */ doc) => void (doc.config = { show: ['num', 'trend'] }) });
   await page.locator('#app > .layout').waitFor();
   expect(await control(page, 'button[data-display]').locator.allTextContents()).toEqual(['Compact', 'Detailed', 'Custom']);
   expect(await pressed(page), 'by default').toEqual(['compact']);
   const rows = await page.locator(`${TABLE} tbody tr:not(.distrow)`).count();
   const compact = await tableShows(page);
-  expect(compact, 'Compact: one tile per metric and row, unshaded').toEqual({ tiles: rows * shown.length, cells: 0, shaded: 0, trends: 0, stacked: 0 });
+  expect(compact, 'Compact: one tile per metric and row').toEqual({ tiles: rows * shown.length, cells: 0, trends: 0, stacked: 0 });
   const tile = page.locator(`${TABLE} tbody tr.total .otile`).first();
   await expect(tile, 'a tile holds one value').toHaveText(/^\s*[\d.,]+%?\s*$/);
 
   await chooseView(page, 'detailed');
   expect(await pressed(page)).toEqual(['detailed']);
-  expect(await tableShows(page), 'Detailed: open cells as defined, no trend, no shading').toEqual({ tiles: 0, cells: rows * shown.length, shaded: 0, trends: 0, stacked: 0 });
+  expect(await tableShows(page), 'Detailed: open cells as defined, no trend').toEqual({ tiles: 0, cells: rows * shown.length, trends: 0, stacked: 0 });
   const metric = shown[1];
   await page.locator(`th[data-sort="${metric.MetricID}"]`).click();
   await expect(page.locator('.portfolio-table .showing'), 'Detailed sorts by rate').toContainText(`sorted by ${metric.Abbreviation} rate`);
@@ -134,13 +133,8 @@ test('47.02: Cell display has three buttons, one pressed, Compact by default: Co
   await chooseView(page, 'custom');
   expect(await pressed(page)).toEqual(['custom']);
   const custom = await tableShows(page);
-  expect([custom.cells, custom.stacked, custom.trends > 0, custom.shaded > 0], 'Custom: the configured cells, trend and heatmap').toEqual([rows * shown.length, rows * shown.length, true, true]);
-  await expect(page.locator('.portfolio-table .showing'), 'Custom sorts by the heatmap\'s measure').toContainText(`sorted by ${metric.Abbreviation} rate`);
-  await chooseHeatmap(page, 'num');
-  await expect(page.locator('.portfolio-table .showing')).toContainText(`sorted by ${metric.Abbreviation} numerator`);
-  await chooseView(page, 'detailed');
-  await expect(page.locator('.portfolio-table .showing'), 'back in Detailed, by rate').toContainText(`sorted by ${metric.Abbreviation} rate`);
-  expect((await tableShows(page)).shaded, 'Detailed with a heatmap set').toBe(0);
+  expect([custom.cells, custom.stacked, custom.trends > 0], 'Custom: the configured cells and trend').toEqual([rows * shown.length, rows * shown.length, true]);
+  await expect(page.locator('.portfolio-table .showing'), 'Custom sorts by rate').toContainText(`sorted by ${metric.Abbreviation} rate`);
 });
 
 test('47.03: choosing a grouping opens every group; a click closes or reopens one; closed groups survive a reload, a study link and its back link; a new grouping or Reset opens them all (#47)', async ({ app, page }) => {
