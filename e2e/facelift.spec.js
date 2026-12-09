@@ -119,7 +119,7 @@ test('58.01: in both themes the portfolio\'s headings sit on the header colour i
   }
 });
 
-test('58.02: Group tint and Row stripes are off by default; Group tint tints every other metric group\'s columns, headings included, Row stripes every other study row in each run, both together a shade darker, never the total or group rows; both survive a reload and a study report\'s links, and Reset turns them off (#58)', async ({ app, page }) => {
+test('58.02: Group tint and Row stripes are off by default; Group tint tints every other metric group\'s columns, headings included, Row stripes every other study row in each run, both together a shade darker, never the total or group rows, and an outlier\'s cell keeps its own tint under both; both survive a reload and a study report\'s links, and Reset turns them off (#58)', async ({ app, page }) => {
   const c = THEMES.light;
   await app.open('#view=detailed&theme=light&group=phase&dout=off');
   /** Every study, total and group row's metric cells, each with whether it lies under every other band. */
@@ -164,6 +164,19 @@ test('58.02: Group tint and Row stripes are off by default; Group tint tints eve
   const both = await shade();
   const fits = (/** @type {{ odd: boolean, stripe: boolean, bg: string }} */ s) => (s.odd && s.stripe ? near(s.bg, c.both) : s.stripe ? s.bg === rgb(c.zebra) : s.odd ? near(s.bg, c.alt) : s.bg === base);
   expect(both.filter((s) => s.row.includes('study') && !fits(s)).length, 'both: the cells they share a shade darker').toBe(0);
+
+  // An outlier's cell keeps its own tint under both (#62).
+  await control(page, 'button[data-dout="on"]').click();
+  await page.mouse.move(0, 0);
+  const outs = await page.locator(`${TABLE} tbody tr.study td:is(.oh, .ol)`).evaluateAll((tds) => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    const read = (/** @type {string} */ v) => ((probe.style.backgroundColor = `var(${v})`), getComputedStyle(probe).backgroundColor);
+    const want = { oh: read('--out-hi-bg'), ol: read('--out-lo-bg') };
+    probe.remove();
+    return tds.map((td) => ({ bg: getComputedStyle(td).backgroundColor, want: want[td.classList.contains('oh') ? 'oh' : 'ol'], shared: td.classList.contains('alt') || Boolean(td.closest('tr')?.classList.contains('stripe')) }));
+  });
+  expect(outs.some((o) => o.shared), 'outlier cells under Group tint or Row stripes').toBe(true);
+  expect(outs.filter((o) => o.bg !== o.want), 'both: every outlier cell in its own tint').toEqual([]);
 
   const attrs = () => page.locator(TABLE).evaluate((t) => [t.getAttribute('data-grouptint'), t.getAttribute('data-stripes')]);
   expect(new URL(page.url()).hash, 'in the address').toMatch(/grouptint=on.*stripes=on|stripes=on.*grouptint=on/);
