@@ -22,6 +22,8 @@ const metricOf = (id) => portfolio.metrics.find((/** @type {any} */ m) => m.ID =
 const TABLE = 'premature-deaths-summary';
 const DEATHS = ['premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
 const ELIGIBILITY = ['eligibility-status', 'ie-criteria'];
+/** The Eligibility panel's parts in page order: its time series sits under Eligibility Status (#17). */
+const ELIGIBILITY_PARTS = ['eligibility-status', 'ineligibility-over-time', 'ie-criteria'];
 const pct = (/** @type {number} */ x) => `${(x * 100).toFixed(1)}%`;
 const int = (/** @type {number} */ x) => x.toLocaleString('en-US');
 
@@ -56,6 +58,8 @@ const panelShown = (page, id) =>
 const stacked = (boxes) => boxes.every((b, i) => i === 0 || b.top >= boxes[i - 1].bottom - 1);
 /** @param {Box[]} boxes */
 const sideBySide = (boxes) => boxes.every((b, i) => i === 0 || (Math.abs(b.top - boxes[0].top) < 1 && b.left >= boxes[i - 1].right - 1));
+/** Side by side with a time series under the first part (#17): the first and last parts in columns, the series below the first. @param {Box[]} boxes */
+const seriesUnderFirst = ([first, series, other]) => sideBySide([first, other]) && series.top >= first.bottom - 1 && Math.abs(series.left - first.left) < 1 && Math.abs(series.right - first.right) < 1;
 /** The first part, the flag bar's, spans the others, which sit in columns below it. @param {Box[]} boxes */
 const columnsBelowFlagBar = ([flags, ...columns]) =>
   sideBySide(columns) && columns.every((b) => b.top >= flags.bottom - 1) && Math.abs(flags.left - columns[0].left) < 1 && Math.abs(flags.right - /** @type {Box} */ (columns.at(-1)).right) < 1;
@@ -167,7 +171,7 @@ function scopeColours(bar, id, status) {
 /** @param {Page} page */
 const cardHeights = (page) => page.locator('.tiles.cards > .card').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
 
-test('10.12: by default the Premature Deaths panel is Stacked with its summary table and then its three breakdowns, and the Eligibility panel Stacked with its breakdowns one above another, status first; neither shows a flag bar; each panel has one header with the metric\'s value and n / N and one footer, and each widget equals the same widget on its own card (#10)', async ({ app, page }) => {
+test('10.12: by default the Premature Deaths panel is Stacked with its summary table and then its three breakdowns, and the Eligibility panel Side by side with its breakdowns in columns, status first; neither shows a flag bar; each panel has one header with the metric\'s value and n / N and one footer, and each widget equals the same widget on its own card (#10)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   await app.openStudy(study.StudyID, undefined, SEPARATE);
   /** @type {Record<string, any>} */
@@ -182,7 +186,7 @@ test('10.12: by default the Premature Deaths panel is Stacked with its summary t
 
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
-  for (const [id, metric, title, layout, ids] of /** @type {const} */ ([['premature-deaths', 'kri0015', 'Premature Deaths', 'stacked', [TABLE, ...DEATHS]], ['eligibility', 'kri0014', 'Eligibility', 'stacked', ELIGIBILITY]])) {
+  for (const [id, metric, title, layout, ids] of /** @type {const} */ ([['premature-deaths', 'kri0015', 'Premature Deaths', 'stacked', [TABLE, ...DEATHS]], ['eligibility', 'kri0014', 'Eligibility', 'wide', ELIGIBILITY_PARTS]])) {
     const p = pooled(readData, [study], metricOf(metric).MetricID, null);
     await expect(page.locator(`.tiles.cards > .card.panel[data-panel="${id}"]`), `${id}: one panel`).toHaveCount(1);
     const seen = await panelShown(page, id);
@@ -199,7 +203,8 @@ test('10.12: by default the Premature Deaths panel is Stacked with its summary t
       card: undefined,
     });
     await expect(page.locator(`.card.panel[data-panel="${id}"] .flag-bar`), `${id}: no flag bar (#11)`).toHaveCount(0);
-    expect(stacked(seen.boxes), `${id}: its parts one above another`).toBe(true);
+    if (layout === 'wide') expect(seriesUnderFirst(seen.boxes), `${id}: its breakdowns in columns, the time series under the first`).toBe(true);
+    else expect(stacked(seen.boxes), `${id}: its parts one above another`).toBe(true);
   }
   expect(await tableOf(page, TABLE), 'the table, as on its own card').toEqual(table);
   for (const part of [...ELIGIBILITY, ...DEATHS]) expect(await sectionsOf(page, part), `${part}: as on its own card`).toEqual(alone[part]);
@@ -216,14 +221,14 @@ test('10.13: Side by side is two columns wide, a summary table across it and its
   expect([deaths.layout, deaths.parts, tableThenColumns(deaths.boxes)]).toEqual(['wide', [TABLE, ...DEATHS], true]);
   expect(Math.abs(deaths.card.width - (2 * single + gap)), 'two columns and the gap between them').toBeLessThan(1);
   const eligibility = await panelShown(page, 'eligibility');
-  expect([eligibility.layout, eligibility.parts, stacked(eligibility.boxes)]).toEqual(['stacked', ELIGIBILITY, true]);
+  expect([eligibility.layout, eligibility.parts, stacked(eligibility.boxes)]).toEqual(['stacked', ELIGIBILITY_PARTS, true]);
   expect(Math.abs(eligibility.card.width - single), 'Stacked: one column wide').toBeLessThan(1);
 
   await page.goto('about:blank');
   await app.openStudy(study.StudyID, undefined, `#deaths=stacked&${SHOWN}&eligibility=wide`);
   const [stackedDeaths, wideEligibility] = [await panelShown(page, 'premature-deaths'), await panelShown(page, 'eligibility')];
   expect([stackedDeaths.layout, stackedDeaths.parts, stacked(stackedDeaths.boxes)], 'each layout applies to either panel').toEqual(['stacked', [TABLE, ...DEATHS], true]);
-  expect([wideEligibility.layout, sideBySide(wideEligibility.boxes)], 'each layout applies to either panel').toEqual(['wide', true]);
+  expect([wideEligibility.layout, seriesUnderFirst(wideEligibility.boxes)], 'each layout applies to either panel').toEqual(['wide', true]);
 
   await page.setViewportSize({ width: 600, height: 900 });
   const grid = await page.locator('.tiles.cards').evaluate((g) => g.getBoundingClientRect().width);
@@ -307,7 +312,7 @@ test('10.13: Separate shows each widget of the two panels in a panel of its own;
     [apart] = heights;
   }
   await expect(page.locator('.card.panel[data-panel="premature-deaths"], .card.panel[data-panel="eligibility"]'), 'Separate: neither panel').toHaveCount(0);
-  for (const [metric, ids] of /** @type {const} */ ([['kri0015', [TABLE, ...DEATHS]], ['kri0014', ELIGIBILITY]])) {
+  for (const [metric, ids] of /** @type {const} */ ([['kri0015', [TABLE, ...DEATHS]], ['kri0014', ELIGIBILITY_PARTS]])) {
     const p = pooled(readData, [study], metricOf(metric).MetricID, null);
     for (const id of ids) {
       const own = await panelShown(page, id);
@@ -345,7 +350,7 @@ test('10.15: in a panel, a part whose breakdown has no rows, or which has a conf
   };
   await app.openStudy(study.StudyID, overrides, `#${SHOWN}`);
   const eligibility = await panelShown(page, 'eligibility');
-  expect(eligibility.titles, 'only the part without rows is named').toEqual([null, 'Eligibility I/E Criteria']);
+  expect(eligibility.titles, 'only the part without rows is named').toEqual([null, null, 'Eligibility I/E Criteria']);
   await expect(card(page, 'ie-criteria').locator('[data-empty="no-rows"]')).toBeVisible();
   await expect(card(page, 'eligibility-status').locator('.dist-row').first(), 'the status part draws').toBeVisible();
 

@@ -117,7 +117,8 @@ const panelWidgets = (page) =>
     els.map((el) => ({
       panel: el.getAttribute('data-panel'),
       widgets: [...el.querySelectorAll('.panel-part')].map((part) => part.getAttribute('data-card')),
-      drawn: [...el.querySelectorAll('.panel-part')].map((part) => part.querySelector(':scope > .part-body')?.children.length ?? 0),
+      // A flag-status widget's part is an empty, hidden placeholder; its value is in the head.
+      drawn: [...el.querySelectorAll('.panel-part:not(.kri[hidden])')].map((part) => part.querySelector(':scope > .part-body')?.children.length ?? 0),
       bodies: el.querySelectorAll('.part-body').length,
     })),
   );
@@ -135,7 +136,7 @@ test('35.05: no study card has a view pager or an "i" icon, and each panel shows
     expect(await page.locator('.cards').innerText(), `${id}: a pager's labels`).not.toMatch(/\b\d+\/\d+\b|^(details|trend over time|outlier sites|flag distribution|breakdowns|report link)$/im);
     for (const c of await panelWidgets(page)) {
       expect(c.widgets.length, `${id}: ${c.panel} holds a listed widget`).toBeGreaterThan(0);
-      expect([c.bodies, c.drawn], `${id}: ${c.panel} shows one widget per part`).toEqual([c.widgets.length, c.widgets.map(() => 1)]);
+      expect([c.bodies, c.drawn], `${id}: ${c.panel} shows one widget per part`).toEqual([c.drawn.length, c.drawn.map(() => 1)]);
     }
 
     // By default each panel holds the widgets its configuration lists, in order, but for the premature death
@@ -146,8 +147,9 @@ test('35.05: no study card has a view pager or an "i" icon, and each panel shows
     expect(await shownCards(page), `${id}, default: the configuration's widgets only, each once`).toEqual(byDefault);
     expect(await panelWidgets(page), `${id}: each panel's widgets, one per part`).toEqual(
       DEFAULT_PANELS.map((p) => {
-        const widgets = DEFAULT_CARDS.filter((c) => c.panel === p.id).map((c) => c.id);
-        return { panel: p.id, widgets, drawn: widgets.map(() => 1), bodies: widgets.length };
+        const cards = DEFAULT_CARDS.filter((c) => c.panel === p.id);
+        const drawn = cards.filter((c) => c.kind !== 'kri');
+        return { panel: p.id, widgets: cards.map((c) => c.id), drawn: drawn.map(() => 1), bodies: drawn.length };
       }),
     );
   }

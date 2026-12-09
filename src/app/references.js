@@ -90,7 +90,7 @@ export function configProblems(
     const metric = catalog.find((c) => c.ID === m.metric || c.MetricID === m.metric);
     for (const w of m.widgets ?? []) {
       const reference = `Widget "${w.id}" in the study page's panels`;
-      if (!['flag-status', 'distribution', 'table'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
+      if (!['flag-status', 'distribution', 'table', 'time-series'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
       if (!['distribution', 'table'].includes(w.type) || !metric) continue;
       if (w.hidden && (metric.Active === false || metric.GroupLevel !== 'Site')) {
         const why = metric.Active === false ? 'is inactive' : `is a ${metric.GroupLevel ?? 'non-site'}-level metric, and the study page shows site-level metrics only`;

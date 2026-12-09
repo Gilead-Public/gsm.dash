@@ -137,27 +137,45 @@ describe('the study page\'s cards (#12, #32)', () => {
     expect(warn.mock.calls.map(([text]) => text)).toEqual(reasons(cards).filter(Boolean).map((t) => `[gsm.dash] ${t}`));
   });
 
-  it('52.09: a widget of a reserved type, or whose id is used twice, shows why in place of the widget, and the notice lists both (#52)', () => {
+  it('a widget of a type no widget draws, or whose id is used twice, shows why in place of the widget, and the notice lists both', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // A fallback: the document schema refuses such a type before any card is made.
     const panels = panelsOf(
-      ['kri0014', flags, breakdown('status', 'Eligibility Status', 'Denominator:drv_eligibility_status'), { type: 'time-series', id: 'trend', title: 'Ineligibility over time' }],
-      ['kri0001', flags, { type: 'time-series', id: 'summary' }],
+      ['kri0014', flags, breakdown('status', 'Eligibility Status', 'Denominator:drv_eligibility_status'), { type: 'calendar', id: 'trend', title: 'Ineligibility calendar' }],
+      ['kri0001', flags, { type: 'calendar', id: 'summary' }],
       ['kri0014', breakdown('status', 'Status again', 'Denominator:drv_eligibility_status')],
     );
     const cards = resolve(panels);
     expect(cards.map((c) => [c.spec.id, Boolean(c.def), c.problem ? problemText(c.problem) : null])).toEqual([
       ['kri0014', true, null],
       ['status', false, 'Widget "status" for the card "Eligibility Status": its id is used more than once in the panel configuration.'],
-      ['trend', false, 'Widget "trend" for the card "Ineligibility over time": widgets of type "time-series" are not available yet.'],
+      ['trend', false, 'Widget "trend" for the card "Ineligibility calendar": widgets of type "calendar" are not available yet.'],
       ['kri0001', true, null],
-      ['summary', false, 'Widget "summary" for the card "AE Reporting Rate": widgets of type "time-series" are not available yet.'],
+      ['summary', false, 'Widget "summary" for the card "AE Reporting Rate": widgets of type "calendar" are not available yet.'],
       ['status', false, 'Widget "status" for the card "Status again": its id is used more than once in the panel configuration.'],
     ]);
     expect(configProblems([ie, ae, sae], sources(panels)).map(problemText)).toEqual([
       'Widget "status" in the study page\'s panels: its id is used more than once.',
-      'Widget "trend" in the study page\'s panels: widgets of type "time-series" are not available yet.',
-      'Widget "summary" in the study page\'s panels: widgets of type "time-series" are not available yet.',
+      'Widget "trend" in the study page\'s panels: widgets of type "calendar" are not available yet.',
+      'Widget "summary" in the study page\'s panels: widgets of type "calendar" are not available yet.',
     ]);
+  });
+
+  it('a time series draws for a site-level proportion, shows why for an exposure metric, and isn\'t blocked by its metric\'s duplicate breakdown options', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const exposure = metric('kri0001', { Abbreviation: 'AE', Metric: 'AE Reporting Rate', Display: 'per_28d' });
+    const twice = { kri0014: EXAMPLE.breakdowns.kri0014, [ie.MetricID]: EXAMPLE.breakdowns.kri0014 };
+    const panels = panelsOf(
+      ['kri0014', { type: 'time-series', id: 'trend', title: 'Ineligibility Over Time' }, breakdown('status', 'Eligibility Status', 'Denominator:drv_eligibility_status')],
+      ['kri0001', { type: 'time-series', id: 'ae-trend', title: 'AE rate over time' }],
+    );
+    const cards = resolve(panels, { metrics: [ie, exposure, sae], breakdowns: twice });
+    expect(cards.map((c) => [c.spec.id, c.def?.name ?? null, c.problem ? problemText(c.problem) : null])).toEqual([
+      ['trend', 'study-timeseries', null],
+      ['status', null, `Breakdowns of IE (${ie.MetricID}) for the card "Eligibility Status": they are configured twice, as "kri0014" and "${ie.MetricID}".`],
+      ['ae-trend', null, `Widget "study-timeseries" for AE (${exposure.MetricID}): it is reported per 28 days of exposure, and this chart plots proportions.`],
+    ]);
+    expect(cards[0].config, 'the card\'s title reaches the widget').toMatchObject({ title: 'Ineligibility Over Time' });
   });
 
   it('52.09: two flag-status widgets for one metric share an id however each names it, and the notice also lists a repeated panel id, an unknown breakdown and a breakdown on a metric without any (#52)', () => {

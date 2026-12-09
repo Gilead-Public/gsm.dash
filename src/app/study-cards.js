@@ -74,7 +74,7 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
     }
     const { widget } = spec;
     const own = /** @type {any} */ (widgetOptions(metric, widget));
-    const twice = kri ? [] : breakdownKeys(breakdowns, metric, catalog);
+    const twice = ['distribution', 'table'].includes(spec.type) ? breakdownKeys(breakdowns, metric, catalog) : [];
     if (twice.length > 1) {
       card.problem = {
         reference: `Breakdowns of ${metric.Abbreviation} (${metric.MetricID}) for the card "${title}"`,
@@ -86,6 +86,7 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
     }
     if (spec.table) card.config = { ...own, title, table: spec.table };
     else if (spec.section) card.config = { ...distributionConfig(metric, breakdowns, own ?? {}, catalog), only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) };
+    else if (spec.type === 'time-series') card.config = { ...own, title };
     else card.config = own;
     const view = resolveView(widget, metric, card.config);
     const missing = view.def && !kri ? unknownSections(spec, metric, breakdowns, catalog) : [];

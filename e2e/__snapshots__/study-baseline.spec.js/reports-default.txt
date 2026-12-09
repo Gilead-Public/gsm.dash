@@ -1,9 +1,10 @@
 state: default (reports)
-dom: sha256 e3b1b88782f9be45ec2b342152f8e0c56100d74551859bf4dd8d3eca5b6237be (64094 characters)
+dom: sha256 cd4f14f385775d0f8b07c4226413048e2f0a555443e83b0e5c542716e373a15f (56648 characters)
 tooltip: none
 drill-in: closed
 cards:
   eligibility-status · Analysis_kri0014: breakdowns 2
+  ineligibility-over-time · Analysis_kri0014: charts 1
   ie-criteria · Analysis_kri0014: breakdowns 7
   premature-deaths-summary · Analysis_kri0015: cells 9
   premature-deaths-window · Analysis_kri0015: breakdowns 2
@@ -15,17 +16,17 @@ cards:
   study-disposition · Analysis_kri0006: breakdowns 7
   screening-disposition · Analysis_kri0012: breakdowns 2
   screen-failure-reasons · Analysis_kri0012: breakdowns 5
-  kri0004 · Analysis_kri0004: flags 4
+  kri0004 · Analysis_kri0004: no marks
   important-pd-categories · Analysis_kri0004: breakdowns 7
-  kri0003 · Analysis_kri0003: flags 4
+  kri0003 · Analysis_kri0003: no marks
   non-important-pd-categories · Analysis_kri0003: breakdowns 7
-  kri0001 · Analysis_kri0001: flags 4
-  kri0002 · Analysis_kri0002: flags 4
-  kri0005 · Analysis_kri0005: flags 4
-  kri0008 · Analysis_kri0008: flags 4
-  kri0009 · Analysis_kri0009: flags 4
-  kri0010 · Analysis_kri0010: flags 4
-  kri0011 · Analysis_kri0011: flags 4
+  kri0001 · Analysis_kri0001: no marks
+  kri0002 · Analysis_kri0002: no marks
+  kri0005 · Analysis_kri0005: no marks
+  kri0008 · Analysis_kri0008: no marks
+  kri0009 · Analysis_kri0009: no marks
+  kri0010 · Analysis_kri0010: no marks
+  kri0011 · Analysis_kri0011: no marks
 accessibility:
 - link "← Portfolio":
   - /url: ./portfolio.html
@@ -36,6 +37,42 @@ accessibility:
     - list:
       - 'listitem "Eligible: 96.3%, 951 of 988"': Eligible 96.3% (951)
       - 'listitem "Ineligible: 3.7%, 37 of 988"': Ineligible 3.7% (37)
+- text: Ineligibility Over Time
+- button "Full chart ↗"
+- table "Eligibility at each snapshot":
+  - caption: Eligibility at each snapshot
+  - rowgroup:
+    - row "Snapshot Number of ineligible participants All enrolled Eligibility":
+      - columnheader "Snapshot"
+      - columnheader "Number of ineligible participants"
+      - columnheader "All enrolled"
+      - columnheader "Eligibility"
+  - rowgroup:
+    - row "2026-02-28 30 591 5.1%":
+      - rowheader "2026-02-28"
+      - cell "30"
+      - cell "591"
+      - cell "5.1%"
+    - row "2026-03-31 31 690 4.5%":
+      - rowheader "2026-03-31"
+      - cell "31"
+      - cell "690"
+      - cell "4.5%"
+    - row "2026-04-30 30 790 3.8%":
+      - rowheader "2026-04-30"
+      - cell "30"
+      - cell "790"
+      - cell "3.8%"
+    - row "2026-05-31 38 890 4.3%":
+      - rowheader "2026-05-31"
+      - cell "38"
+      - cell "890"
+      - cell "4.3%"
+    - row "2026-06-30 37 988 3.7%":
+      - rowheader "2026-06-30"
+      - cell "37"
+      - cell "988"
+      - cell "3.7%"
 - group "Eligibility breakdowns":
   - region "Top I/E criteria not met, n of 58 criteria not met":
     - text: Top I/E criteria not met n
@@ -156,11 +193,6 @@ accessibility:
       - 'listitem "Not recorded: 16 of 353"': Not recorded 16
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
 - text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 23.5% (4)
-  - listitem: Green 76.5% (13)
-  - listitem: No flag 0.0% (0)
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -173,11 +205,6 @@ accessibility:
       - 'listitem "+ 2 more: 29 of 285"': + 2 more 29
       - 'listitem "Not recorded: 10 of 285"': Not recorded 10
 - text: Non-Important Protocol Deviation Rate 0.41 per 28 days 2,244 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 5.9% (1)
-  - listitem: Green 94.1% (16)
-  - listitem: No flag 0.0% (0)
 - group "Non-Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 2,244 deviations":
     - text: Top 5 categories n
@@ -190,45 +217,4 @@ accessibility:
       - 'listitem "+ 2 more: 243 of 2,244"': + 2 more 243
       - 'listitem "Not recorded: 61 of 2,244"': Not recorded 61
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 23.5% (4)
-  - listitem: Amber 17.6% (3)
-  - listitem: Green 58.8% (10)
-  - listitem: No flag 0.0% (0)
-- text: SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 35.3% (6)
-  - listitem: Green 64.7% (11)
-  - listitem: No flag 0.0% (0)
-- text: G3+ Lab Abnormality Rate 5.0% 873 / 17,509
-- list "Sites by flag":
-  - listitem: Red 5.9% (1)
-  - listitem: Amber 17.6% (3)
-  - listitem: Green 76.5% (13)
-  - listitem: No flag 0.0% (0)
-- text: EDC and queries Query Rate 5.2% 13,649 / 260,521
-- list "Sites by flag":
-  - listitem: Red 11.8% (2)
-  - listitem: Amber 17.6% (3)
-  - listitem: Green 70.6% (12)
-  - listitem: No flag 0.0% (0)
-- text: Delayed Query Resolution Rate 5.5% 753 / 13,649
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 11.8% (2)
-  - listitem: Green 88.2% (15)
-  - listitem: No flag 0.0% (0)
-- text: Delayed Data Entry Rate 10.4% 3,297 / 31,612
-- list "Sites by flag":
-  - listitem: Red 5.9% (1)
-  - listitem: Amber 29.4% (5)
-  - listitem: Green 64.7% (11)
-  - listitem: No flag 0.0% (0)
-- text: Data Change Rate 2.1% 5,569 / 260,521
-- list "Sites by flag":
-  - listitem: Red 0.0% (0)
-  - listitem: Amber 0.0% (0)
-  - listitem: Green 100.0% (17)
-  - listitem: No flag 0.0% (0)
+- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2 SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2 G3+ Lab Abnormality Rate 5.0% 873 / 17,509 EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521

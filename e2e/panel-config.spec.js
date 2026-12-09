@@ -48,19 +48,6 @@ function expectedValue(/** @type {string} */ id) {
     : { big: pct(n / d), nd: `${int(n)} / ${int(d)}` };
 }
 
-/** A metric's sites by flag, as the flag bar's key reads: red is |flag| 2, amber |flag| 1, green 0, and the rest have none. */
-function expectedFlags(/** @type {string} */ id) {
-  const rows = siteRows(id);
-  const count = (/** @type {(f: any) => boolean} */ is) => rows.filter((/** @type {any} */ r) => is(r.Flag)).length;
-  const counts = [
-    ['Red', count((f) => Math.abs(f) === 2)],
-    ['Amber', count((f) => Math.abs(f) === 1)],
-    ['Green', count((f) => f === 0)],
-  ];
-  const flagged = counts.reduce((a, [, k]) => a + Number(k), 0);
-  return [...counts, ['No flag', rows.length - flagged]].map(([label, k]) => `${label} ${pct(Number(k) / rows.length)} (${k})`);
-}
-
 /** A breakdown's rows as a user reads them, from the fixture and configuration only (test/qual/distributions.js). */
 function expectedRows(/** @type {(typeof TRACKER_CARDS)[number]} */ c) {
   const rows = snapshot.distributions.filter((/** @type {any} */ d) => d.MetricID === metricOf(c.metric).MetricID && `${d.Source}:${d.Variable}` === c.section && !(c.exclude ?? []).includes(d.Category));
@@ -84,7 +71,7 @@ test('52.01: by default the study page shows the configured panels in order, eac
   await page.goto('about:blank');
   await app.openStudy(study.StudyID);
   expect(await panels(), 'by default').toEqual(want(true));
-  const drawn = await page.locator('.panel-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-body')?.getAttribute('data-state') ?? (e.querySelector('.flag-bar') ? 'ok' : null), e.querySelectorAll('.ref-problem').length]));
+  const drawn = await page.locator('.panel-part:not(.kri[hidden])').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.querySelector(':scope > .part-body')?.getAttribute('data-state') ?? null, e.querySelectorAll('.ref-problem').length]));
   expect(drawn.filter(([, state, problems]) => state !== 'ok' || problems), 'every widget draws').toEqual([]);
   await expect(page.locator('.config-notice'), 'no configuration notice').toHaveCount(0);
 });
@@ -102,23 +89,20 @@ test('52.02: a panel with one metric shows its title, value and n / N in its hea
       const want = expectedValue(m.metric);
       expect([await value.locator('.big').innerText(), await value.locator('.card-nd').innerText()], `${m.metric}: value and n / N`).toEqual([want.big, want.nd]);
       const head = await value.evaluate((v) => /** @type {Element} */ (v.parentElement).getBoundingClientRect().bottom);
-      const first = await card(page, /** @type {string} */ (m.widgets.find((w) => shownByDefault.has(w)))).evaluate((e) => e.getBoundingClientRect().top);
-      expect(first, `${m.metric}: its widgets below its heading`).toBeGreaterThanOrEqual(head - 1);
+      for (const w of m.widgets.filter((x) => shownByDefault.has(x))) {
+        const top = await card(page, w).evaluate((e) => (e.hasAttribute('hidden') ? null : e.getBoundingClientRect().top));
+        if (top !== null) expect(top, `${m.metric}: its widgets below its heading`).toBeGreaterThanOrEqual(head - 1);
+      }
     }
   }
 });
 
-test('52.03: in every panel, each flag bar\'s counts and shares and each breakdown\'s values equal independent computations from the fixture\'s rows (#52)', async ({ app, page }) => {
+test('52.03: in every panel, each breakdown\'s values equal independent computations from the fixture\'s rows (#52)', async ({ app, page }) => {
   await styleFromStart(page, ROOM_FOR_EVERY_BAR);
   await app.openStudy(study.StudyID, undefined, `#${SHOWN}`);
   for (const c of TRACKER_CARDS) {
-    if (c.kind === 'table') continue;
-    if (c.kind === 'kri') {
-      const key = await card(page, c.id).locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim()));
-      expect(key, `${c.id}: sites by flag`).toEqual(expectedFlags(c.metric));
-    } else {
-      expect(await rowsOf(page, c.id), `${c.id}: its rows`).toEqual(expectedRows(c));
-    }
+    if (c.kind !== 'bars') continue;
+    expect(await rowsOf(page, c.id), `${c.id}: its rows`).toEqual(expectedRows(c));
   }
 });
 
@@ -147,11 +131,10 @@ test('52.05: each panel takes its configured layout: Side by side spans two colu
   expect(new Set(at1440.map((b) => b.height)).size, 'one height').toBe(1);
   let seen = await layout(page);
   expect([seen.outside, seen.unseen], 'nothing clipped or unseen at 1440px').toEqual([[], []]);
-  // Stacked: a one-metric panel's breakdowns one above another. Side by side: a panel of several puts its metrics side by
-  // side (a one-metric panel's breakdowns in columns is 10.13's).
+  // Side by side: a one-metric panel's breakdowns share a row; a panel of several puts its metrics side by side.
   const tops = (/** @type {string[]} */ ids) => Promise.all(ids.map((id) => card(page, id).evaluate((e) => Math.round(e.getBoundingClientRect().top))));
   const [status, criteria] = await tops(['eligibility-status', 'ie-criteria']);
-  expect(criteria, 'eligibility: Stacked, its breakdowns one above another').toBeGreaterThan(status);
+  expect(status, 'eligibility: its breakdowns in columns').toBe(criteria);
   const [ip, treatment] = await tops(['ip-status', 'treatment-disposition']);
   expect(ip, 'IP and treatment: one metric per column').toBe(treatment);
 
@@ -210,7 +193,8 @@ test('52.07: a study document\'s panels, with no built-in panels behind them: ot
     { id: 'deaths', title: 'Late deaths', wide: false, headerValue: true, metrics: [{ metric: mid('kri0015'), name: null, value: false, widgets: ['late-deaths'] }] },
   ]);
   for (const id of ['kri0002', 'kri0014']) {
-    expect(await card(page, id).locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim())), `${id}: sites by flag`).toEqual(expectedFlags(id));
+    const v = valueOf(page, id);
+    expect([await v.locator('.big').innerText(), await v.locator('.card-nd').innerText()], `${id}: value and n / N`).toEqual(Object.values(expectedValue(id)));
   }
   expect(await rowsOf(page, criteria.id), 'the criteria').toEqual(expectedRows(/** @type {any} */ (criteria)));
   const lateRows = expectedRows(/** @type {any} */ (late));
@@ -349,7 +333,7 @@ test('52.08: a panels block that isn\'t in the configuration\'s shape is refused
   }
 });
 
-test('52.09: a well-formed panels block naming an unknown metric, an unknown breakdown, a reserved widget type, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference, the notice lists every one, each panel keeps its own widgets, and every other widget draws (#52)', async ({ app, page }) => {
+test('52.09: a well-formed panels block naming an unknown metric, an unknown breakdown, a repeated widget id or a repeated panel id opens: each such widget shows a placeholder naming the reference, the notice lists every one, each panel keeps its own widgets, and every other widget draws (#52)', async ({ app, page }) => {
   const status = { type: 'distribution', title: 'Status', section: 'Denominator:drv_eligibility_status' };
   const ie = metricOf('kri0014');
   await app.openReport(
@@ -387,7 +371,7 @@ test('52.09: a well-formed panels block naming an unknown metric, an unknown bre
     ['kri0014', ie.Metric, twiceFlag],
     ['good', null, null],
     ['nope', 'No such breakdown', cant(`Breakdown "Numerator:nope" for the card "No such breakdown": ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`)],
-    ['trend', 'Over time', cant('Widget "trend" for the card "Over time": widgets of type "time-series" are not available yet.')],
+    ['trend', null, null],
     ['twice', 'Status', cant('Widget "twice" for the card "Status": its id is used more than once in the panel configuration.')],
     ['twice', 'Status again', cant('Widget "twice" for the card "Status again": its id is used more than once in the panel configuration.')],
     ['kri0002', null, null],
@@ -401,11 +385,11 @@ test('52.09: a well-formed panels block naming an unknown metric, an unknown bre
     'Widget "twice" in the study page\'s panels: its id is used more than once.',
     'Widget "kri0014" in the study page\'s panels: its id is used more than once.',
     `Breakdown "Numerator:nope" in the study page's panels: ${ie.Abbreviation} (${ie.MetricID}) has no such breakdown configured.`,
-    'Widget "trend" in the study page\'s panels: widgets of type "time-series" are not available yet.',
   ]);
   const seen = await panelsShown(page);
   expect(seen.filter((p) => p.id === 'again').map((p) => [p.title, p.metrics.map((m) => m.widgets)]), 'two panels with one id each keep their own widgets').toEqual([['First', [['kri0002'], ['window']]], ['Second', [['related']]]]);
-  expect(await card(page, 'kri0002').locator('.flag-key li').evaluateAll((els) => els.map((li) => li.textContent?.replace(/\s+/g, ' ').trim())), 'a valid flag bar draws').toEqual(expectedFlags('kri0002'));
+  const kri = valueOf(page, 'kri0002');
+  expect([await kri.locator('.big').innerText(), await kri.locator('.card-nd').innerText()], 'a valid flag-status widget shows its value').toEqual(Object.values(expectedValue('kri0002')));
   expect(await rowsOf(page, 'good'), 'the valid breakdown draws').toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0014', section: status.section })));
   expect(await rowsOf(page, 'window'), 'a breakdown without a title draws').toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:drv_premature_death_status' })));
   const value = valueOf(page, 'good');
@@ -444,7 +428,7 @@ test('52.09: a panel that lists one metric twice keeps each entry\'s widgets and
   expect(deaths.ReportLink, 'the fixture gives the repeated metric a report link').toBeTruthy();
   expect([await blocks(), await links()], 'before: the hidden metric is out, each entry has its block and link').toEqual([twice, ['By window ↗', 'By relatedness ↗']]);
   await page.locator('[data-kri-expand]').click();
-  await expect(card(page, 'kri0001').locator('.flag-bar')).toBeVisible();
+  await expect(valueOf(page, 'kri0001')).toBeVisible();
   expect([await blocks(), await links()], 'after: three blocks in the configured order, and the same two links').toEqual([[[ae.MetricID, ['kri0001']], ...twice], ['By window ↗', 'By relatedness ↗']]);
   expect(await rowsOf(page, 'window')).toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:drv_premature_death_status' })));
   expect(await rowsOf(page, 'related')).toEqual(expectedRows(/** @type {any} */ ({ metric: 'kri0015', section: 'Numerator:drv_treatment_related_death' })));

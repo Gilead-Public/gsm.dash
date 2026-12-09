@@ -154,11 +154,11 @@
           }
         },
         {
-          "description": "Widget types reserved for later: a report shows a placeholder for one.",
+          "description": "A time series of a site-level proportion's study rate at every snapshot (#17).",
           "type": "object",
           "required": ["type", "id"],
           "additionalProperties": false,
-          "properties": { "type": { "enum": ["time-series"] }, "id": { "$ref": "#/$defs/text" }, "title": { "$ref": "#/$defs/text" } }
+          "properties": { "type": { "const": "time-series" }, "id": { "$ref": "#/$defs/text" }, "title": { "$ref": "#/$defs/text" } }
         }
       ]
     }

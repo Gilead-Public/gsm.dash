@@ -369,10 +369,6 @@ table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; }
 .cell-flags { display: flex; gap: 7px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cell-flags .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
 .cell-flags .dot.pair { margin-left: -5px; box-shadow: 0 0 0 1px var(--panel); }
-.flag-red { background: var(--crit); }
-.flag-amber { background: var(--warn); }
-.flag-green { background: var(--good); }
-.flag-na { background: var(--na); }
 
 /* sparkline */
 .spark-area { fill: var(--accent); opacity: 0.13; }
@@ -449,29 +445,33 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .part-head .name { padding-right: 10px; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .part-head .card-value { gap: 1px; padding-left: 10px; }
 .part-head .card-value .big { font-size: 15px; font-weight: 600; }
-.flag-bar, .stack-bar { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; background: var(--panel-2); }
-.stack-bar { height: 12px; }
-.flag-bar i, .stack-bar i { display: block; flex: 0 1 0; cursor: help; }
-.flag-key, .stack-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: 12px; color: var(--ink-2); }
-.flag-key li, .stack-key li { display: flex; align-items: baseline; gap: 4px; }
-.flag-key i, .stack-key i { flex: none; width: 9px; height: 9px; border-radius: 2px; }
-.flag-key .lbl, .stack-key .lbl { overflow-wrap: anywhere; }
-.flag-key .v, .stack-key .v { flex: none; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stack-bar { display: flex; gap: 2px; height: 12px; border-radius: 3px; overflow: hidden; background: var(--panel-2); }
+.stack-bar i { display: block; flex: 0 1 0; cursor: help; }
+.stack-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: 12px; color: var(--ink-2); }
+.stack-key li { display: flex; align-items: baseline; gap: 4px; }
+.stack-key i { flex: none; width: 9px; height: 9px; border-radius: 2px; }
+.stack-key .lbl { overflow-wrap: anywhere; }
+.stack-key .v { flex: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tile-foot .foot-lab { font-size: 11.5px; color: var(--ink-2); margin-right: 2px; }
 .card-value { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding-left: 12px; border-left: 1px solid var(--line-2); text-align: right; cursor: help; }
 .card-rate { display: flex; align-items: baseline; justify-content: flex-end; column-gap: 5px; white-space: nowrap; }
 .card-value .big { font-size: 20px; line-height: 1.15; }
 .card-rate .unit, .card-nd { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
-.flag-summary { display: flex; flex-direction: column; gap: 5px; }
 .dist-sec.stack, .stack-summary { display: flex; flex-direction: column; gap: 6px; }
 .panel > .tile-body.panel-parts { gap: 10px; }
 .panel-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.panel-part[hidden] { display: none; }
 .panel-part > .part-title { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
-/* Side by side: a metric's breakdowns in columns under its flag bar; several metrics, two to a row. */
+/* Side by side: a metric's breakdowns in columns; several metrics, two to a row. */
 .panel.wide > .tile-body.panel-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; align-content: start; }
 .panel.wide[data-columns="1"] > .tile-body.panel-parts { grid-template-columns: minmax(0, 1fr); }
 .panel.wide[data-columns="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
 .panel.wide:not(.category) > .panel-parts > :is(.panel-part.kri, .panel-part.summary) { grid-column: 1 / -1; }
+/* A time series spans the panel (#17); when the parts shown are breakdown, series, breakdown, as Eligibility has them,
+   it sits under the first and the other runs beside both. */
+.panel.wide:not(.category) > .panel-parts > .panel-part.series { grid-column: 1 / -1; }
+.panel.wide:not(.category) > .panel-parts.series-between > .panel-part.series { grid-column: 1; grid-row: 2; }
+.panel.wide:not(.category) > .panel-parts.series-between > .panel-part.series ~ .panel-part.breakdown { grid-column: 2; grid-row: 1 / span 2; }
 @container (width < 652px) {
   .tile.card.panel.wide { grid-column: auto; }
   .panel.wide > .tile-body.panel-parts { display: flex; flex-direction: column; }
@@ -570,12 +570,24 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .detail-close { font: inherit; font-size: 13px; line-height: 1; padding: 4px 8px; background: none; border: 1px solid var(--line-2); border-radius: 6px; color: var(--ink-2); cursor: pointer; }
 .detail-close:hover { color: var(--accent); border-color: var(--accent); }
 .detail-body { padding: 14px 16px 10px; }
-/* gsm.viz 2.3.0 charts are not theme-aware (Chart.js default inks), so they
-   always sit on a light card — a known widget-mode gap to raise upstream. */
+/* The drill-in's gsm.viz charts are not theme-aware (Chart.js default inks), so they always sit on a light card. The
+   time series takes the dashboard's theme through gsm.viz's `theme` option (#17). */
 .viz { background: #ffffff; border-radius: 6px; position: relative; }
+.ts-chart .viz:not(.viz-placeholder) { background: transparent; }
 .viz-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 20px; color: #1b2320; border: 1px dashed var(--line-2); font-size: 14px; }
 .viz-placeholder .mono { font-size: 12px; color: #55605b; max-width: 60ch; }
-.viz-placeholder .muted { font-size: 12.5px; color: #7d8883; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ts-note { margin: 4px 0; font-size: 13px; color: var(--ink-2); }
+.ts-head { margin-bottom: 4px; }
+.ts-expand { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.chart-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.38); }
+.chart-dialog { width: min(1000px, 92vw); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 10px; padding: 16px 20px 14px; box-shadow: 0 12px 36px rgb(0 0 0 / 0.3); }
+.chart-dialog-body:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 10px; }
+.chart-dialog-title { font-weight: 600; }
+.chart-dialog-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.chart-dialog-close { font-size: 20px; line-height: 1; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.viz-placeholder .muted { font-size: 12.5px; color: #55605b; }
 .viz-cap { font-size: 11px; color: var(--ink-3); margin-top: 6px; font-family: "IBM Plex Mono", monospace; }
 .small { font-size: 13px; }
 
@@ -792,7 +804,7 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) 
 .dist-row { row-gap: 3px; }
 .sec-head { border-bottom: 1px solid var(--line-2); padding-bottom: 4px; margin-bottom: 8px; }
 .sec-head .sub-h, .sec-head .dist-cols { color: var(--ink); font-weight: 700; }
-:is(.panel-part + .panel-part, .dist-sec + .dist-sec) .sec-head { margin-top: 14px; }
+:is(.panel-part:not([hidden]) ~ .panel-part, .dist-sec + .dist-sec) .sec-head { margin-top: 14px; }
 .panel:not(.wide) > .panel-parts > .panel-block + .panel-block { border-top-color: var(--rule-strong); padding-top: 16px; margin-top: 6px; }
 .panel.wide > .tile-body.panel-parts { row-gap: 22px; }
 .panel.wide.category > .tile-body.panel-parts { column-gap: 40px; }
@@ -800,6 +812,11 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) 
 @container (width < 652px) {
   .panel.wide > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 1px solid var(--rule-strong); padding-top: 16px; margin-top: 6px; }
 }
+/* A card of KRIs alone is its metrics' heads, 8px apart, with no rule between them. */
+.panel.category.kri-only > .tile-body.panel-parts { row-gap: 8px; }
+.panel.category.kri-only > .tile-body.panel-parts > .panel-block { gap: 0; }
+.panel.category.kri-only > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 0; padding-top: 0; margin-top: 0; }
+.kri-only > .panel-parts > .panel-block > .part-head { margin-bottom: 0; }
 
 /* The Distribution row under the Portfolio total (#62): a 12px plot per metric, or per tile in Compact. */
 table.po tr.distrow td { padding-top: 1px; padding-bottom: 1px; background: var(--dist-bg); vertical-align: middle; border-bottom: 1px solid var(--line-2); }
@@ -856,9 +873,9 @@ table.po .otile.cramped .glyph { position: absolute; left: 2px; top: 2px; margin
 
 /* The one-screen portfolio page (#62): the page is the window's height, and the table's frame takes what the header,
    notices and strip leave, as tall as its table at most; at least 240px, and room for 120px, about three study rows,
-   below its stuck rows, its borders and any scrollbar, unless the table needs less; below that the page scrolls. Only the frame scrolls otherwise, its
-   column headings, Portfolio total and Distribution row stuck at its top, each below the last, and its first column at
-   its left, above the cells passing under them. */
+   below its stuck rows, its borders and any scrollbar, unless the table needs less; below that the page scrolls. Only
+   the frame scrolls otherwise, its column headings, Portfolio total and Distribution row stuck at its top, each below
+   the last, and its first column at its left, above the cells passing under them. */
 body[data-page="portfolio"] .wrap { display: flex; flex-direction: column; height: 100vh; padding-bottom: 12px; }
 body[data-page="portfolio"] :is(#app, .layout, .content, .portfolio-table) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
 body[data-page="portfolio"] :is(header.app, .content > :not(.portfolio-table), .showing) { flex: none; }

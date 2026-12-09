@@ -4,7 +4,6 @@ import { poolResults } from '../src/data/rollup.js';
 import { studyCards } from '../src/app/study-cards.js';
 import '../src/widgets/index.js';
 import { cardRate, cardValue } from '../src/app/card-value.js';
-import { kriFlags } from '../src/widgets/kri-summary.js';
 import { pooled, shownMetrics } from './qual/pooling.js';
 import { readStudyView } from '../scripts/study-view.mjs';
 
@@ -28,7 +27,7 @@ describe('the study page\'s cards in order (#32)', () => {
   it('32.03: by default the cards follow the panel configuration\'s order, a standard KRI\'s flag status then its breakdowns, each once (#32)', () => {
     const all = cards(shown);
     expect(all.map((c) => c.spec.id)).toEqual([
-      'eligibility-status', 'ie-criteria',
+      'eligibility-status', 'ineligibility-over-time', 'ie-criteria',
       'premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related',
       'ip-status', 'treatment-disposition', 'treatment-discontinuation-reasons',
       'study-disposition',
@@ -47,23 +46,19 @@ describe('the study page\'s cards in order (#32)', () => {
   });
 });
 
-describe('a KRI card\'s header value and flag counts', () => {
+describe('a KRI card\'s header value', () => {
   const kris = KRIS.map((id) => manifest.metrics.find((m) => m.ID === id));
   const expected = (metric, p) => {
     const per28 = metric.Display === 'per_28d';
-    const total = p.flags.red + p.flags.amber + p.flags.green + p.flags.na;
     return {
       rate: p.rate === null ? '—' : per28 ? (p.rate * 28).toFixed(2) : `${(p.rate * 100).toFixed(1)}%`,
       unit: per28 ? 'per 28 days' : null,
       n: p.numerator.toLocaleString('en-US'),
       N: per28 ? (p.denominator / 28).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : p.denominator.toLocaleString('en-US'),
-      flags: [['red', 'Red'], ['amber', 'Amber'], ['green', 'Green'], ['na', 'No flag']].map(([key, label]) => ({
-        key, label, count: p.flags[key], percent: total ? `${((p.flags[key] / total) * 100).toFixed(1)}%` : '—',
-      })),
     };
   };
 
-  it('32.01: the rate, n / N and site counts and percentages per flag equal an independent pooling of the site rows, for every study and KRI at every visit (#32)', () => {
+  it('32.01: the rate and n / N equal an independent pooling of the site rows, for every study and KRI at every visit (#32)', () => {
     let compared = 0;
     for (const study of manifest.studies) {
       for (const date of study.snapshots) {
@@ -72,7 +67,7 @@ describe('a KRI card\'s header value and flag counts', () => {
           const rows = siteRowsAt(snapshot, metric);
           if (!rows.length) continue;
           const { Numerator, Denominator, Rate } = poolResults(rows);
-          const shown = { ...cardValue(metric, { Numerator, Denominator, Metric: Rate }), flags: kriFlags(rows) };
+          const shown = cardValue(metric, { Numerator, Denominator, Metric: Rate });
           expect(shown, `${study.StudyID} ${date} ${metric.ID}`).toEqual(expected(metric, pooled(read, [study], metric.MetricID, date)));
           compared++;
         }
@@ -81,11 +76,8 @@ describe('a KRI card\'s header value and flag counts', () => {
     expect(compared).toBeGreaterThan(500);
   });
 
-  it('32.01: sites without a flag count in every flag percentage (#32)', () => {
-    const metric = kris[0];
-    const flags = kriFlags([{ Flag: 2 }, { Flag: -1 }, { Flag: 0 }, { Flag: null }]);
-    expect(flags.map((f) => [f.key, f.count, f.percent])).toEqual([['red', 1, '25.0%'], ['amber', 1, '25.0%'], ['green', 1, '25.0%'], ['na', 1, '25.0%']]);
-    const s = cardValue(metric, null);
+  it('32.01: a KRI without results shows — for its rate, n and N (#32)', () => {
+    const s = cardValue(kris[0], null);
     expect([s.rate, s.n, s.N]).toEqual(['—', '—', '—']);
   });
 

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { readAdmin, shownSettings, writeAdmin } from '../src/app/admin-settings.js';
 import { readStudyView } from '../scripts/study-view.mjs';
 import { arrangePanels } from '../src/app/study-cards.js';
-import { renderKriSummary } from '../src/widgets/kri-summary.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
   const defaults = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
@@ -25,7 +24,7 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     const shown = (panels) => Object.fromEntries(shownSettings(panels).map(([key, , choices]) => [key, choices[0][1]]));
     const layouts = (panels) => { const s = shown(panels); return [s.deaths ?? null, s.eligibility ?? null]; };
     const panel = (id, layout) => ({ id, title: id, ...(layout && { layout }), metrics: [{ metric: 'kri0015', widgets: [{ type: 'flag-status' }] }] });
-    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Stacked)']);
+    expect(layouts(readStudyView().panels), 'the example').toEqual(['Default (Stacked)', 'Default (Side by side)']);
     expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
     expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
     for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);
@@ -43,18 +42,6 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect(has([panel(breakdown({ hidden: false }))]), 'hidden: false').toBe(false);
     for (const none of [null, undefined, []]) expect(has(none), String(none)).toBe(false);
     expect(readAdmin(new URLSearchParams('optional=shown')).optional).toBe('shown');
-  });
-
-  it('32.01: a KRI\'s flag bar has a segment for each flag with sites, as wide as its count, whose hover gives its count of all sites; the line under it gives every flag\'s share and count, No flag included (#32)', () => {
-    const el = { innerHTML: '' };
-    const key = () => [...el.innerHTML.matchAll(/<li data-flag="(\w+)">.*?<\/i><span class="lbl">(.*?)<\/span> <span class="v">(.*?)<\/span><\/li>/g)].map((m) => `${m[2]} ${m[3]}`);
-    renderKriSummary(el, { siteRows: [{ Flag: 0 }, { Flag: -1 }, { Flag: 0 }] });
-    const segments = [...el.innerHTML.matchAll(/<i class="flag-\w+" data-flag="(\w+)" data-count="(\d+)" style="flex-grow: (\d+)" data-tip="([^"]*)"/g)];
-    expect(segments.map((m) => [m[1], Number(m[2]), Number(m[3])])).toEqual([['amber', 1, 1], ['green', 2, 2]]);
-    expect(segments.map((m) => m[4].replace(/&lt;\/?b&gt;/g, ''))).toEqual(['Amber: 1 of 3 sites (33.3%)', 'Green: 2 of 3 sites (66.7%)']);
-    expect(key()).toEqual(['Red 0.0% (0)', 'Amber 33.3% (1)', 'Green 66.7% (2)', 'No flag 0.0% (0)']);
-    renderKriSummary(el, { siteRows: [{ Flag: 2 }, { Flag: null }, { Flag: 0 }, { Flag: 0 }] });
-    expect(key()).toEqual(['Red 25.0% (1)', 'Amber 0.0% (0)', 'Green 50.0% (2)', 'No flag 25.0% (1)']);
   });
 
   describe('arranging cards into panels (#52)', () => {

@@ -6,7 +6,7 @@
 panels:
   - id: eligibility
     title: Eligibility
-    layout: stacked
+    layout: wide
     metrics:
       - metric: kri0014
         widgets:
@@ -15,6 +15,9 @@ panels:
             title: Eligibility Status
             section: Denominator:drv_eligibility_status
             bar: true
+          - type: time-series
+            id: ineligibility-over-time
+            title: Ineligibility Over Time
           - type: distribution
             id: ie-criteria
             title: Eligibility I/E Criteria

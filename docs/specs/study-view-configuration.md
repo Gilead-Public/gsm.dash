@@ -44,7 +44,8 @@ A metric entry:
 
 A widget is one of:
 
-- **`flag-status`**: the metric's study value, n / N, and its sites by flag as one bar (#32). No other fields.
+- **`flag-status`**: the metric's study value and n / N, in its card's head (#32). Its sites by flag aren't shown. No
+  other fields.
 - **`distribution`**: one breakdown of the metric (#10).
 
   | Field | Required | Meaning |
@@ -60,7 +61,10 @@ A widget is one of:
   (`section`, `categories`, `labels`, `title`, `unavailable`) and `columns` (`label`, `total`, `byRow`). Omit `labels`
   to show the category names: `labels` must give one name per category, so an empty list shows a placeholder.
   `docs/specs/premature-death-summary.md` describes it in full.
-- **`time-series`**: reserved for #17. It takes `id` and `title` only, and shows a placeholder.
+- **`time-series`**: a site-level proportion's study rate at every snapshot (#17), drawn by gsm.viz's `timeSeries`:
+  `id` and `title`. In a Side by side panel between two breakdowns, as the example's Eligibility panel has it, it
+  sits under the first and the second runs beside both, a flag-status widget, shown in the card's head, aside; anywhere else it takes a row of its own across the panel. A snapshot without a rate is a gap; with no rate at all, or a single snapshot, a note shows instead.
+  An exposure metric (reported per 28 days) shows a placeholder.
 
 ## `breakdowns`
 
@@ -122,7 +126,8 @@ it replaces any report.
   distribution that isn't published isn't an error: its cells read "—";
 - a metric with entries under both its ID and its MetricID: each of its breakdowns and tables shows why;
 - a table whose rows give a different number of labels and categories;
-- a widget type reserved for later; the same widget id twice; the same panel id twice (notice only);
+- the same widget id twice; the same panel id twice (notice only);
+- a time series of an exposure metric (placeholder only);
 - a widget whose metric is inactive or not site-level (its placeholder says so; the notice also lists it while the
   breakdown is hidden).
 
@@ -136,7 +141,7 @@ gsm.roadmap#617 widget configuration and this configuration differ.
 | Row | Request | Panel | Widget ids | Metric, section | Decisions and differences |
 |---|---|---|---|---|---|
 | D001 | Eligibility status | `eligibility` | `eligibility-status` | `kri0014`, `Denominator:drv_eligibility_status` | Follows #617 (Eligible, Ineligible). The request names an older source column. |
-| D002 | Ineligibility over time | — | — | `kri0014`, time series | Not in the example: planned (#17). |
+| D002 | Ineligibility over time | `eligibility` | `ineligibility-over-time` | `kri0014`, time series | Under Eligibility Status, from the eligibility feedback of 3 Dec. gsm.viz `timeSeries`; its gaps, legend and style wait for Gilead-Public/gsm.viz#645. |
 | D003 | Eligibility I/E criteria | `eligibility` | `ie-criteria` | `kri0014`, `Numerator:ietestcd` | Top 5; counts criteria not met, not participants. The request names a delimited column; #617 has one criterion per row. |
 | D004 | Premature deaths summary | `premature-deaths` | `premature-deaths-summary`; `-window`, `-eligibility`, `-related` | `kri0015`, a table on `Numerator:drv_premature_death_status`; breakdowns of that, `drv_eligibility_status`, `drv_treatment_related_death` | A summary table, with #617's three one-way breakdowns (D004-1 to D004-3) hidden until Optional breakdowns shows them. The request's table also counts deaths in ineligible participants and treatment-related deaths by window; #617 publishes those as one-way breakdowns, so their Totals are filled and their per-window cells read "—" until upstream publishes the cross-tabs. |
 | D005 | IP status | `ip-treatment` | `ip-status`; `treatment-disposition` | `kri0019`, `Denominator:ip_treatment_status`; `kri0007-2`, `Denominator:drv_drg_completion` | Both as built. The request is one widget over two metrics with different denominators; #617 gives one each. Whether to keep treatment disposition is open. |
@@ -165,7 +170,6 @@ widget each.
 1. D004: the four per-window cells read "—" until upstream publishes the derived columns or the cross-tabs
    (Gilead-BioStats/ctq.wg#88).
 2. D005: keep or drop treatment disposition. D008: show every status or collapse them. D009: the column's final name.
-   D002: the time-series widget (#17).
 3. D012–D015: whether the IPD, non-IPD, AE and SAE rates show per month (per 28 days) is a sign-off item in #617.
 4. Flag status on every metric, as #617's configuration has it.
 5. Whether each widget should name its requirement row in the file.

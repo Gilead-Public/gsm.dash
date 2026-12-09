@@ -402,11 +402,19 @@ function Panel({ item, opened, store, studyId, version, charts = false, eyebrows
     return href ? [{ block: b, href }] : [];
   });
   const toggles = charts ? cards.filter((c) => c.kri && c.def) : [];
+  const kriOnly = !single && cards.length > 0 && cards.every((c) => c.kri && c.def);
+  const kind = (/** @type {import('../app/study-cards.js').Card} */ card) =>
+    card.kri ? 'kri' : card.spec.type === 'table' ? 'summary' : card.spec.type === 'time-series' ? 'series' : card.spec.type === 'distribution' ? 'breakdown' : '';
+  const between = !!single && single.cards.filter((c) => !(c.kri && c.def)).map(kind).join() === 'breakdown,series,breakdown';
   const labelOf = (/** @type {any} */ metric) => blocks.find((b) => b.metric === metric)?.label ?? metric.Metric;
   // A part that can't draw is named by its card's title.
   const titled = (/** @type {import('../app/study-cards.js').Card} */ card) => !card.def || ['empty', 'missing'].includes(parts[card.spec.id]?.state ?? '');
-  const part = (/** @type {import('../app/study-cards.js').Card} */ card, /** @type {number} */ i) => (
-    <section key={`${i}:${card.spec.id}`} className={card.kri ? 'panel-part kri' : card.spec.type === 'table' ? 'panel-part summary' : 'panel-part'} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
+  const part = (/** @type {import('../app/study-cards.js').Card} */ card, /** @type {number} */ i) =>
+    // A flag-status widget's value and n / N are in the head; its part, empty and hidden, only keeps its place.
+    card.kri && card.def ? (
+      <section key={`${i}:${card.spec.id}`} className="panel-part kri" data-card={card.spec.id} data-metric-id={card.metric.MetricID} hidden />
+    ) : (
+    <section key={`${i}:${card.spec.id}`} className={`panel-part ${kind(card)}`.trim()} data-card={card.spec.id} data-metric-id={card.metric?.MetricID}>
       {titled(card) ? <div className="part-title">{card.title}</div> : null}
       {card.def ? (
         <Widget
@@ -429,11 +437,11 @@ function Panel({ item, opened, store, studyId, version, charts = false, eyebrows
   );
   return (
     <div
-      className={`tile card panel${item.wide ? ' wide' : ''}${single ? '' : ' category'}`}
+      className={`tile card panel${item.wide ? ' wide' : ''}${single ? '' : ' category'}${kriOnly ? ' kri-only' : ''}`}
       data-panel={item.id}
       data-entry={item.panel}
       data-layout={item.layout}
-      data-columns={single ? single.cards.filter((c) => !c.kri && c.spec.type !== 'table').length : undefined}
+      data-columns={single ? single.cards.filter((c) => !c.kri && !['table', 'time-series'].includes(c.spec.type)).length : undefined}
       data-metric-id={single?.metric?.MetricID}
     >
       <div className="tile-head">
@@ -443,7 +451,7 @@ function Panel({ item, opened, store, studyId, version, charts = false, eyebrows
         </span>
         {single && drawn(single) ? <CardValue metric={single.metric} store={store} studyId={studyId} /> : null}
       </div>
-      <div className="tile-body panel-parts">
+      <div className={`tile-body panel-parts${between ? ' series-between' : ''}`}>
         {single
           ? single.cards.map(part)
           : blocks.map((b) => (

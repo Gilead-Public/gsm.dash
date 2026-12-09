@@ -430,7 +430,7 @@ test.describe('Layout A distribution widget', () => {
 
   test('10.21: when the snapshot publishes no breakdowns at all, with no distributions or an empty table, every breakdown and summary table says so; a published snapshot without one metric\'s rows shows that metric\'s own empty states (#10)', async ({ app, page, evidence }) => {
     const deaths = portfolio.metrics.find((/** @type {any} */ m) => m.ID === 'kri0015').MetricID;
-    const parts = TRACKER_CARDS.filter((c) => c.kind !== 'kri');
+    const parts = TRACKER_CARDS.filter((c) => c.kind === 'bars' || c.kind === 'table');
     expect(parts.filter((c) => c.kind === 'table'), 'a summary table among them').not.toHaveLength(0);
     // No premature deaths, so a summary table without their rows counts 0 (10.19) unless nothing is published.
     const noDeaths = (/** @type {any} */ snap) => {
@@ -498,7 +498,7 @@ test.describe('Layout A distribution widget', () => {
     expect(shares, 'status bars checked').toBeGreaterThan(0);
   });
 
-  test('10.10: with both panels set to Separate and Optional breakdowns shown, each of their widgets appears once on its own card: eligibility status then criteria; the summary table, then time window, eligibility and relatedness (#10)', async ({ app, page }) => {
+  test('10.10: with both panels set to Separate and Optional breakdowns shown, each of their widgets appears once on its own card: eligibility status, its time series, then criteria; the summary table, then time window, eligibility and relatedness (#10)', async ({ app, page }) => {
     await openStudy(app, page);
     const order = (await shownCards(page)).map(([id, , metric]) => [id, metric]);
     for (const c of TRACKER_CARDS.filter((x) => x.kind === 'table')) {
@@ -516,7 +516,7 @@ test.describe('Layout A distribution widget', () => {
     const at = (/** @type {string} */ id) => breakdowns.findIndex(([x]) => x === id);
     expect(at('treatment-disposition'), 'widget 5: IP status, then treatment disposition').toBe(at('ip-status') + 1);
     expect([breakdowns[at('ip-status')][1], breakdowns[at('treatment-disposition')][1]]).toEqual(['Analysis_kri0019', 'Analysis_kri0007-2']);
-    const eligibility = ['eligibility-status', 'ie-criteria'];
+    const eligibility = ['eligibility-status', 'ineligibility-over-time', 'ie-criteria'];
     const deaths = ['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'];
     const panels = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => ({ panel: e.getAttribute('data-panel'), metric: e.getAttribute('data-metric-id'), parts: [...e.querySelectorAll('.panel-part')].map((p) => p.getAttribute('data-card')) })));
     const cardAt = (/** @type {string} */ id) => panels.findIndex((p) => p.panel === id);
