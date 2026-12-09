@@ -156,7 +156,7 @@ test.describe('cards of one size, with nothing clipped', () => {
     await expectFitted(page, studies[1].StudyID);
   });
 
-  test('32.08: with the category panels, as by default, long KRI titles and a placeholder included, every card keeps one height and, except a Side by side panel, one width, each stacked panel\'s metrics stack closely, ruled apart, and no text is clipped, at any width (#32)', async ({ app, page }) => {
+  test('32.08: with the category panels, as by default, long KRI titles and a placeholder included, every card keeps one height and, except a Side by side panel, one width, each stacked panel\'s metrics stack closely, ruled apart unless the panel holds KRIs alone, and no text is clipped, at any width (#32)', async ({ app, page }) => {
     // Names long enough that a category panel needs more than the configured height, for its first KRI and a later one.
     const long = ' — a much longer name for this rate that wraps over several lines of the card header'.repeat(6);
     await app.openStudy(study.StudyID, {
@@ -167,6 +167,8 @@ test.describe('cards of one size, with nothing clipped', () => {
     });
     await expect(card(page, 'kri0009').locator('.ref-problem')).toBeVisible();
     const several = DEFAULT_PANELS.filter((p) => p.metrics.length > 1);
+    // Each metric only its flag status; kri0009's placeholder is a part of its own.
+    const kriAlone = (/** @type {typeof several[number]} */ p) => p.metrics.every((m) => m.widgets.every((w) => w === m.metric && w !== 'kri0009'));
     expect(several.map((p) => [p.id, p.layout]), 'the category panels: two Side by side, two stacked').toEqual([['ip-treatment', 'wide'], ['protocol-deviations', 'wide'], ['safety', 'stacked'], ['edc-queries', 'stacked']]);
     await expect(page.locator('.card.panel.category')).toHaveCount(several.length);
     for (const width of [1280, 1000, 1920]) {
@@ -175,7 +177,7 @@ test.describe('cards of one size, with nothing clipped', () => {
       const seen = await layout(page);
       expect(seen.cards, `${width} px: one card per panel`).toBe(DEFAULT_PANELS.length);
       await expectOneSize(page, `${width} px`);
-      expect(seen.category, `${width} px: each stacked metric close under the one before, ruled apart`).toEqual(several.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: true })));
+      expect(seen.category, `${width} px: each stacked metric close under the one before, ruled apart unless the panel holds KRIs alone`).toEqual(several.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: p.layout !== 'stacked' || !kriAlone(p) })));
       expect(seen.unseen, `${width} px: text a user can't see`).toEqual([]);
     }
   });

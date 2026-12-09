@@ -182,57 +182,84 @@ test('58.02: Group tint and Row stripes are off by default; Group tint tints eve
   expect(await attrs(), 'Reset').toEqual(['off', 'off']);
 });
 
-test('58.03: in both themes each study card\'s header is in the header colour with a 16px bold title, a combined card\'s title an eyebrow above its first metrics\' heads, which join the header, and its later metrics\' heads blocks of the header colour with 15px bold names and their first section 20px below; side-by-side metric heads one height; section titles full ink, bold and ruled, 8px above their rows; a card\'s first section 13px below its header; stacked metrics parted by a 1px rule and side-by-side ones by 40px of space, a narrow card joining only its first metric\'s head to its header (#58)', async ({ app, page }) => {
+/**
+ * The study page's cards as 58.03 measures them, from the grid. What follows a head is its next part that isn't hidden,
+ * measured to its section's heading. A card of KRIs alone is a combined card whose parts are all KRIs' (#32): it shows
+ * its metrics' heads only.
+ * @param {Element} grid
+ */
+const cardsSeen = (grid) => {
+  const gap = (/** @type {Element} */ a, /** @type {Element | null | undefined} */ b) => (b ? Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) : null);
+  const next = (/** @type {Element | null} */ n) => {
+    while (n?.hasAttribute('hidden')) n = n.nextElementSibling;
+    return n ? (n.querySelector('.sec-head') ?? n) : null;
+  };
+  const cards = [...grid.querySelectorAll(':scope > .card')];
+  const kriOnly = (/** @type {Element | null} */ card) => {
+    const parts = card ? [...card.querySelectorAll('.panel-part')] : [];
+    return !!card?.classList.contains('category') && parts.length > 0 && parts.every((p) => p.classList.contains('kri'));
+  };
+  // A metric head joins its card's header when it starts where the header ends.
+  const joined = (/** @type {Element} */ card) => {
+    const bottom = /** @type {Element} */ (card.querySelector(':scope > .tile-head')).getBoundingClientRect().bottom;
+    return [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - bottom) <= 1);
+  };
+  const leads = cards.flatMap(joined);
+  const blocks = [...grid.querySelectorAll('.panel-block')].filter((b) => !leads.includes(/** @type {Element} */ (b.querySelector(':scope > .part-head'))));
+  const titles = [...grid.querySelectorAll('.sec-head')];
+  const wide = [...grid.querySelectorAll('.panel.wide.category > .panel-parts')].filter((p) => getComputedStyle(p).display === 'grid');
+  const stacked = [...grid.querySelectorAll('.panel:not(.wide) > .panel-parts > .panel-block + .panel-block')].filter((b) => !kriOnly(b.closest('.card')));
+  return {
+    heads: cards.flatMap((card) => {
+      const head = /** @type {Element} */ (card.querySelector(':scope > .tile-head'));
+      const titles = card.classList.contains('category') ? joined(card) : [head];
+      return titles.map((t) => { const n = getComputedStyle(/** @type {Element} */ (t.querySelector('.name'))); return [getComputedStyle(head).backgroundColor, getComputedStyle(t).backgroundColor, parseFloat(n.fontSize), Number(n.fontWeight)]; });
+    }),
+    brows: cards.filter((card) => card.classList.contains('category')).map((card) => [getComputedStyle(/** @type {Element} */ (card.querySelector(':scope > .tile-head .name'))).textTransform, (card.classList.contains('wide') ? 2 : 1) === joined(card).length]),
+    bodyGaps: cards.filter((card) => !kriOnly(card)).map((card) => {
+      const lead = joined(card)[0];
+      return lead ? gap(lead, next(lead.nextElementSibling)) : gap(/** @type {Element} */ (card.querySelector(':scope > .tile-head')), next(card.querySelector(':scope > .tile-body')?.firstElementChild ?? null));
+    }),
+    names: blocks.map((b) => { const n = getComputedStyle(/** @type {Element} */ (b.querySelector(':scope > .part-head .name'))); return [parseFloat(n.fontSize), Number(n.fontWeight)]; }),
+    below: blocks.filter((b) => !kriOnly(b.closest('.card'))).map((b) => { const head = /** @type {Element} */ (b.querySelector(':scope > .part-head')); return gap(head, next(head.nextElementSibling)); }),
+    titles: titles.map((t) => { const s = getComputedStyle(t); const h = getComputedStyle(/** @type {Element} */ (t.querySelector('.sub-h'))); return [h.color, Number(h.fontWeight), parseFloat(s.borderBottomWidth), gap(t, t.nextElementSibling)]; }),
+    partGaps: [...grid.querySelectorAll('.panel > .tile-body.panel-parts')].filter((p) => !kriOnly(p.parentElement)).map((p) => getComputedStyle(p).rowGap),
+    stacked: stacked.map((b) => { const s = getComputedStyle(b); return [parseFloat(s.borderTopWidth), s.borderTopColor]; }),
+    wide: wide.map((p) => {
+      const [a, b] = [...p.querySelectorAll(':scope > .panel-block')];
+      const sb = getComputedStyle(b);
+      const heights = [a, b].map((x) => Math.round(/** @type {Element} */ (x.querySelector(':scope > .part-head')).getBoundingClientRect().height));
+      return [Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right), parseFloat(sb.borderLeftWidth) + parseFloat(sb.borderTopWidth), getComputedStyle(b, '::before').content, heights[0] === heights[1]];
+    }),
+    // In a card of KRIs alone: the parts drawn, each later metric's rule, and each row of heads' distance below the
+    // row above it.
+    kri: cards.filter(kriOnly).map((card) => {
+      const blocks = [...card.querySelectorAll(':scope > .tile-body > .panel-block')];
+      const heads = blocks.map((b) => /** @type {Element} */ (b.querySelector(':scope > .part-head')).getBoundingClientRect());
+      return {
+        panel: card.getAttribute('data-panel'),
+        drawn: [...card.querySelectorAll('.panel-part')].filter((p) => p.getClientRects().length).length,
+        rules: blocks.slice(1).map((b) => parseFloat(getComputedStyle(b).borderTopWidth)),
+        gaps: heads.flatMap((h) => {
+          const above = heads.filter((a) => a.bottom <= h.top + 1);
+          return above.length ? [Math.round(h.top - Math.max(...above.map((a) => a.bottom)))] : [];
+        }),
+      };
+    }),
+  };
+};
+// Protocol deviations stacked and Safety, a card of KRIs alone, Side by side.
+const RESHAPED = {
+  document: (/** @type {any} */ doc) => {
+    for (const p of doc.panels) if (p.id === 'protocol-deviations' || p.id === 'safety') p.layout = p.id === 'safety' ? 'wide' : 'stacked';
+  },
+};
+
+test('58.03: in both themes each study card\'s header is in the header colour with a 16px bold title, a combined card\'s title an eyebrow above its first metrics\' heads, which join the header, and its later metrics\' heads blocks of the header colour with 15px bold names and their first section 20px below; side-by-side metric heads one height; section titles full ink, bold and ruled, 8px above their rows; a card\'s first section 13px below its header; stacked metrics parted by a 1px rule, except in a card of KRIs alone, whose heads follow one another 8px apart with nothing between them, and side-by-side ones by 40px of space, a narrow card stacking them as stacked metrics and joining only its first metric\'s head to its header (#58)', async ({ app, page }) => {
   for (const [theme, c] of Object.entries(THEMES)) {
     await page.goto('about:blank');
     await app.openStudy(study, undefined, `#theme=${theme}`);
-    const seen = await page.locator('.tiles.cards').evaluate((grid) => {
-      const gap = (/** @type {Element} */ a, /** @type {Element | null | undefined} */ b) => (b ? Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) : null);
-      const cards = [...grid.querySelectorAll(':scope > .card')];
-      // A metric head joins its card's header when it starts where the header ends.
-      const joined = (/** @type {Element} */ card) => {
-        const bottom = /** @type {Element} */ (card.querySelector(':scope > .tile-head')).getBoundingClientRect().bottom;
-        return [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - bottom) <= 1);
-      };
-      const leads = cards.flatMap(joined);
-      const blocks = [...grid.querySelectorAll('.panel-block')].filter((b) => !leads.includes(/** @type {Element} */ (b.querySelector(':scope > .part-head'))));
-      const titles = [...grid.querySelectorAll('.sec-head')];
-      const wide = [...grid.querySelectorAll('.panel.wide.category > .panel-parts')].filter((p) => getComputedStyle(p).display === 'grid');
-      const stacked = [...grid.querySelectorAll('.panel:not(.wide) > .panel-parts > .panel-block + .panel-block')];
-      const partGaps = [...grid.querySelectorAll('.panel > .tile-body.panel-parts')].map((p) => getComputedStyle(p).rowGap);
-      return {
-        heads: cards.flatMap((card) => {
-          const head = /** @type {Element} */ (card.querySelector(':scope > .tile-head'));
-          const titles = card.classList.contains('category') ? joined(card) : [head];
-          return titles.map((t) => { const n = getComputedStyle(/** @type {Element} */ (t.querySelector('.name'))); return [getComputedStyle(head).backgroundColor, getComputedStyle(t).backgroundColor, parseFloat(n.fontSize), Number(n.fontWeight)]; });
-        }),
-        brows: cards.filter((card) => card.classList.contains('category')).map((card) => [getComputedStyle(/** @type {Element} */ (card.querySelector(':scope > .tile-head .name'))).textTransform, (card.classList.contains('wide') ? 2 : 1) === joined(card).length]),
-        bodyGaps: cards.map((card) => {
-          const lead = joined(card)[0];
-          return lead ? gap(lead, lead.nextElementSibling) : gap(/** @type {Element} */ (card.querySelector(':scope > .tile-head')), card.querySelector(':scope > .tile-body'));
-        }),
-        names: blocks.map((b) => { const n = getComputedStyle(/** @type {Element} */ (b.querySelector(':scope > .part-head .name'))); return [parseFloat(n.fontSize), Number(n.fontWeight)]; }),
-        below: blocks.map((b) => gap(/** @type {Element} */ (b.querySelector(':scope > .part-head')), b.querySelector(':scope > .part-head')?.nextElementSibling)),
-        titles: titles.map((t) => { const s = getComputedStyle(t); const h = getComputedStyle(/** @type {Element} */ (t.querySelector('.sub-h'))); return [h.color, Number(h.fontWeight), parseFloat(s.borderBottomWidth), gap(t, t.nextElementSibling)]; }),
-        partGaps,
-        stacked: stacked.map((b) => { const s = getComputedStyle(b); return [parseFloat(s.borderTopWidth), s.borderTopColor]; }),
-        wide: wide.map((p) => {
-          const [a, b] = [...p.querySelectorAll(':scope > .panel-block')];
-          const sb = getComputedStyle(b);
-          const heights = [a, b].map((x) => Math.round(/** @type {Element} */ (x.querySelector(':scope > .part-head')).getBoundingClientRect().height));
-          return [Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right), parseFloat(sb.borderLeftWidth) + parseFloat(sb.borderTopWidth), getComputedStyle(b, '::before').content, heights[0] === heights[1]];
-        }),
-      };
-    });
-    expect(seen.heads.length > 8 && seen.heads.every(([bg, own, size, weight]) => near(String(bg), c.hdr) && near(String(own), c.hdr) && size === 16 && Number(weight) >= 700), `${theme}: card headers, a combined card's first metrics' heads included`).toBe(true);
-    expect(seen.brows.length > 1 && seen.brows.every(([caps, all]) => caps === 'uppercase' && all), `${theme}: a combined card's title an eyebrow, its first metrics' heads, one or a row, joining the header`).toBe(true);
-    expect(seen.bodyGaps.every((g) => g === 13), `${theme}: 13px from a card's header to its first section`).toBe(true);
-    expect(seen.names.length > 3 && seen.names.every(([size, weight]) => size === 15 && weight >= 700), `${theme}: later metric names in cards of several`).toBe(true);
-    expect(seen.below.every((g) => g === 20), `${theme}: a later metric's first section 20px below its head`).toBe(true);
-    expect(seen.titles.length > 5 && seen.titles.every(([ink, weight, rule, gap]) => ink === rgb(c.ink) && Number(weight) >= 700 && rule === 1 && Number(gap) >= 8), `${theme}: section titles`).toBe(true);
-    expect(seen.partGaps.length > 5 && seen.partGaps.every((g) => g === '22px'), `${theme}: 22px between a card's parts, Side by side panels included`).toBe(true);
-    expect(seen.stacked.length > 0 && seen.stacked.every(([w, color]) => w === 1 && color === rgb(c.rule)), `${theme}: stacked metrics parted by a 1px rule`).toBe(true);
-    expect(seen.wide.length > 0 && seen.wide.every(([space, border, before, level]) => space === 40 && border === 0 && (before === 'none' || before === 'normal') && level), `${theme}: side-by-side metrics 40px apart, no rule, heads one height`).toBe(true);
+    const byDefault = await page.locator('.tiles.cards').evaluate(cardsSeen);
     // A narrow grid stacks a Side by side panel's metrics: they're parted as stacked metrics.
     await page.setViewportSize({ width: 600, height: 900 });
     const narrow = await page.locator('.tiles.cards').evaluate((grid) =>
@@ -250,7 +277,35 @@ test('58.03: in both themes each study card\'s header is in the header colour wi
       }),
     );
     expect(narrowJoined.length > 0 && narrowJoined.every(([first, ...rest]) => first && rest.every((r) => !r)), `${theme}, one per row: only a Side by side panel's first metric's head joins its header`).toBe(true);
+
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('about:blank');
+    await app.openReport(study, RESHAPED, `#theme=${theme}`);
+    await page.locator('#app > .study-page .cards > *').first().waitFor();
+    const reshaped = await page.locator('.tiles.cards').evaluate(cardsSeen);
+    await page.setViewportSize({ width: 600, height: 900 });
+    const reshapedNarrow = await page.locator('.tiles.cards').evaluate(cardsSeen);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+    const seen = /** @type {typeof byDefault} */ (Object.fromEntries(Object.keys(byDefault).map((k) => [k, [.../** @type {any} */ (byDefault)[k], .../** @type {any} */ (reshaped)[k]]])));
+    expect(seen.heads.length > 8 && seen.heads.every(([bg, own, size, weight]) => near(String(bg), c.hdr) && near(String(own), c.hdr) && size === 16 && Number(weight) >= 700), `${theme}: card headers, a combined card's first metrics' heads included`).toBe(true);
+    expect(seen.brows.length > 1 && seen.brows.every(([caps, all]) => caps === 'uppercase' && all), `${theme}: a combined card's title an eyebrow, its first metrics' heads, one or a row, joining the header`).toBe(true);
+    expect(seen.bodyGaps.every((g) => g === 13), `${theme}: 13px from a card's header to its first section`).toBe(true);
+    expect(seen.names.length > 3 && seen.names.every(([size, weight]) => size === 15 && weight >= 700), `${theme}: later metric names in cards of several`).toBe(true);
+    expect(seen.below.length > 0 && seen.below.every((g) => g === 20), `${theme}: a later metric's first section 20px below its head`).toBe(true);
+    expect(seen.titles.length > 5 && seen.titles.every(([ink, weight, rule, gap]) => ink === rgb(c.ink) && Number(weight) >= 700 && rule === 1 && Number(gap) >= 8), `${theme}: section titles`).toBe(true);
+    expect(seen.partGaps.length > 5 && seen.partGaps.every((g) => g === '22px'), `${theme}: 22px between a card's parts, Side by side panels included`).toBe(true);
+    expect(seen.stacked.length > 0 && seen.stacked.every(([w, color]) => w === 1 && color === rgb(c.rule)), `${theme}: stacked metrics parted by a 1px rule`).toBe(true);
+    expect(seen.wide.length > 1 && seen.wide.every(([space, border, before, level]) => space === 40 && border === 0 && (before === 'none' || before === 'normal') && level), `${theme}: side-by-side metrics 40px apart, no rule, heads one height`).toBe(true);
+    // Stacked and Side by side, and stacked in a narrow card.
+    const kri = [...seen.kri, ...reshapedNarrow.kri];
+    expect(kri.length, `${theme}: cards of KRIs alone`).toBe(6);
+    for (const k of kri) {
+      expect(k.drawn, `${theme}, ${k.panel}: no part drawn`).toBe(0);
+      expect(k.rules.every((w) => w === 0), `${theme}, ${k.panel}: no rule between metrics`).toBe(true);
+      expect(k.gaps.length > 0 && k.gaps.every((g) => Math.abs(g - 8) <= 1), `${theme}, ${k.panel}: heads 8px apart, ${k.gaps}`).toBe(true);
+    }
   }
 });
 

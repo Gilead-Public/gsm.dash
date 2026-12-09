@@ -904,7 +904,9 @@ test('32.09: by default the standard KRIs show in the category panels, in the co
   }
   const seen = await layout(page);
   expect([seen.unseen, seen.outside], 'every category panel\'s text seen and inside its block').toEqual([[], []]);
-  expect(seen.category, 'stacked blocks close together and ruled apart').toEqual(CATEGORY.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: true })));
+  // A stacked panel of KRIs alone, each metric only its flag status, has no rules.
+  const kriAlone = (/** @type {typeof CATEGORY[number]} */ p) => p.metrics.every((m) => m.widgets.every((w) => w === m.metric));
+  expect(seen.category, 'stacked blocks close together and ruled apart unless the panel holds KRIs alone').toEqual(CATEGORY.map((p) => ({ panel: p.id, blocks: p.metrics.length, stacked: p.layout === 'stacked', close: true, ruled: p.layout !== 'stacked' || !kriAlone(p) })));
   const order = await page.locator('.tiles.cards > .card.panel').evaluateAll((els) => els.map((e) => e.getAttribute('data-panel')));
   expect(order, 'each panel at its place in the configuration').toEqual(DEFAULT_PANELS.map((p) => p.id));
   const links = await page.locator('.card.panel.category > .tile-foot a.report-link').evaluateAll((els) =>

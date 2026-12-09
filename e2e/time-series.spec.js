@@ -171,7 +171,7 @@ test('17.04: a second site-level proportion, strat0001, renders from configurati
   await expect(card(page, 'strat-trend').locator('.sub-h')).toHaveText('Mis-stratification Over Time');
 });
 
-test('17.07: by default the chart sits in the Eligibility panel directly under Eligibility Status, one column wide, with I/E Criteria beside both, every snapshot plotted and no card taller than without it; at one column it follows Status (#17)', async ({ app, page }) => {
+test('17.07: by default the chart sits in the Eligibility panel directly under Eligibility Status, one column wide, with I/E Criteria beside both, as it does with a flag status anywhere in the panel, every snapshot plotted and no card taller than without it; at one column it follows Status (#17)', async ({ app, page }) => {
   const without = (/** @type {any} */ doc) => {
     for (const p of doc.panels) for (const m of p.metrics) m.widgets = m.widgets.filter((/** @type {any} */ w) => w.type !== 'time-series');
   };
@@ -180,17 +180,20 @@ test('17.07: by default the chart sits in the Eligibility panel directly under E
   await app.openStudy(study.StudyID);
   await card(page, SERIES).locator('canvas').waitFor();
   const box = async (/** @type {string} */ id) => /** @type {{ x: number, y: number, width: number, height: number }} */ (await card(page, id).boundingBox());
-  const [status, chart, criteria] = [await box('eligibility-status'), await box(SERIES), await box('ie-criteria')];
-  expect(await card(page, SERIES).evaluate((e) => e.closest('.card.panel')?.getAttribute('data-panel'))).toBe('eligibility');
-  expect(chart.x, 'in Status\'s column').toBeCloseTo(status.x, 0);
-  expect(chart.width, 'one column wide').toBeCloseTo(status.width, 0);
-  expect(chart.y, 'directly under Status').toBeGreaterThanOrEqual(status.y + status.height - 1);
-  expect(chart.y - (status.y + status.height), 'with only the grid gap between').toBeLessThan(24);
-  expect(criteria.x, 'Criteria in the other column').toBeGreaterThan(status.x + status.width);
-  expect(criteria.y, 'Criteria level with Status').toBeCloseTo(status.y, 0);
-  const parts = /** @type {{ x: number, width: number }} */ (await page.locator('.card.panel[data-panel="eligibility"] > .panel-parts').boundingBox());
-  expect(status.x, 'two columns filling the panel: Status from its left edge').toBeCloseTo(parts.x, 0);
-  expect(criteria.x + criteria.width, 'and Criteria to its right edge').toBeCloseTo(parts.x + parts.width, 0);
+  const placed = async (/** @type {string} */ what) => {
+    const [status, chart, criteria] = [await box('eligibility-status'), await box(SERIES), await box('ie-criteria')];
+    expect(await card(page, SERIES).evaluate((e) => e.closest('.card.panel')?.getAttribute('data-panel')), what).toBe('eligibility');
+    expect(chart.x, `${what}: in Status's column`).toBeCloseTo(status.x, 0);
+    expect(chart.width, `${what}: one column wide`).toBeCloseTo(status.width, 0);
+    expect(chart.y, `${what}: directly under Status`).toBeGreaterThanOrEqual(status.y + status.height - 1);
+    expect(chart.y - (status.y + status.height), `${what}: with only the grid gap between`).toBeLessThan(24);
+    expect(criteria.x, `${what}: Criteria in the other column`).toBeGreaterThan(status.x + status.width);
+    expect(criteria.y, `${what}: Criteria level with Status`).toBeCloseTo(status.y, 0);
+    const parts = /** @type {{ x: number, width: number }} */ (await page.locator('.card.panel[data-panel="eligibility"] > .panel-parts').boundingBox());
+    expect(status.x, `${what}: two columns filling the panel, Status from its left edge`).toBeCloseTo(parts.x, 0);
+    expect(criteria.x + criteria.width, `${what}: and Criteria to its right edge`).toBeCloseTo(parts.x + parts.width, 0);
+  };
+  await placed('by default');
   expect((await plotted(page, SERIES)).length, 'every snapshot').toBe(study.snapshots.length);
   const withChart = await heights();
 
@@ -207,6 +210,16 @@ test('17.07: by default the chart sits in the Eligibility panel directly under E
   await page.locator('.tiles.cards > .card.panel').first().waitFor();
   await expect(card(page, SERIES)).toHaveCount(0);
   expect(withChart, 'no card taller than without the chart').toEqual(await heights());
+
+  // A flag status shows its value in the card's head, so it leaves the panel's parts where they were.
+  for (const at of [0, 1, 2, 3]) {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.goto('about:blank');
+    await app.openReport(study.StudyID, { document: (/** @type {any} */ doc) => void doc.panels.find((/** @type {any} */ p) => p.id === 'eligibility').metrics[0].widgets.splice(at, 0, { type: 'flag-status' }) });
+    await card(page, SERIES).locator('canvas').waitFor();
+    await expect(page.locator('.card.panel[data-panel="eligibility"] > .panel-parts > .panel-part.kri[hidden]'), `flag status at ${at}`).toHaveCount(1);
+    await placed(`flag status at ${at}`);
+  }
 });
 
 test('17.07: a chart that isn\'t between two breakdowns of a Side by side panel takes a row across it: another widget after the chart, a second chart, or flag status and a summary table either side; no parts overlap (#17)', async ({ app, page }) => {
@@ -234,7 +247,7 @@ test('17.07: a chart that isn\'t between two breakdowns of a Side by side panel 
     await card(page, chart).locator('canvas').waitFor();
     const seen = await page.locator(`.card.panel[data-panel="${panel}"] > .panel-parts`).evaluate((el) => ({
       box: el.getBoundingClientRect().toJSON(),
-      parts: [...el.children].map((c) => ({ id: c.getAttribute('data-card'), kind: c.className, box: c.getBoundingClientRect().toJSON() })),
+      parts: [...el.children].filter((c) => !c.hasAttribute('hidden')).map((c) => ({ id: c.getAttribute('data-card'), kind: c.className, box: c.getBoundingClientRect().toJSON() })),
     }));
     for (const [i, a] of seen.parts.entries()) {
       for (const b of seen.parts.slice(i + 1)) {

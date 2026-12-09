@@ -68,12 +68,13 @@ export const layout = (page) =>
       return `${r.width.toFixed(1)} × ${r.height.toFixed(1)}`;
     });
     // Each panel with several metrics: its blocks, and, where they stack, whether each after the first starts within
-    // 12px of where the one before ends and is ruled apart.
+    // 30px of the one before's last shown part and is ruled apart.
     const category = [...grid.querySelectorAll(':scope > .card.panel.category')].map((c) => {
       const blocks = [...c.querySelectorAll('.panel-block')];
       const stacked = !c.classList.contains('wide');
       const gaps = blocks.slice(1).map((p, i) => {
-        const end = Number(blocks[i].lastElementChild?.getBoundingClientRect().bottom);
+        const last = [...blocks[i].children].filter((e) => !e.hasAttribute('hidden')).at(-1);
+        const end = last ? last.getBoundingClientRect().bottom + Number.parseFloat(getComputedStyle(last).marginBottom) : NaN;
         const next = p.getBoundingClientRect().top;
         // Close: the gap #58 sets between stacked metrics, 22px between a card's parts and 6px above the rule.
         return { close: next >= end - 1 && next - end <= 30, ruled: Number.parseFloat(getComputedStyle(p).borderTopWidth) >= 1 };

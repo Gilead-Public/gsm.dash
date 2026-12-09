@@ -63,7 +63,7 @@ A widget is one of:
   `docs/specs/premature-death-summary.md` describes it in full.
 - **`time-series`**: a site-level proportion's study rate at every snapshot (#17), drawn by gsm.viz's `timeSeries`:
   `id` and `title`. In a Side by side panel between two breakdowns, as the example's Eligibility panel has it, it
-  sits under the first and the second runs beside both; anywhere else it takes a row of its own across the panel. A snapshot without a rate is a gap; with no rate at all, or a single snapshot, a note shows instead.
+  sits under the first and the second runs beside both, a flag-status widget, shown in the card's head, aside; anywhere else it takes a row of its own across the panel. A snapshot without a rate is a gap; with no rate at all, or a single snapshot, a note shows instead.
   An exposure metric (reported per 28 days) shows a placeholder.
 
 ## `breakdowns`

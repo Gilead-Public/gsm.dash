@@ -89,8 +89,10 @@ test('52.02: a panel with one metric shows its title, value and n / N in its hea
       const want = expectedValue(m.metric);
       expect([await value.locator('.big').innerText(), await value.locator('.card-nd').innerText()], `${m.metric}: value and n / N`).toEqual([want.big, want.nd]);
       const head = await value.evaluate((v) => /** @type {Element} */ (v.parentElement).getBoundingClientRect().bottom);
-      const first = await card(page, /** @type {string} */ (m.widgets.find((w) => shownByDefault.has(w)))).evaluate((e) => e.getBoundingClientRect().top);
-      expect(first, `${m.metric}: its widgets below its heading`).toBeGreaterThanOrEqual(head - 1);
+      for (const w of m.widgets.filter((x) => shownByDefault.has(x))) {
+        const top = await card(page, w).evaluate((e) => (e.hasAttribute('hidden') ? null : e.getBoundingClientRect().top));
+        if (top !== null) expect(top, `${m.metric}: its widgets below its heading`).toBeGreaterThanOrEqual(head - 1);
+      }
     }
   }
 });
