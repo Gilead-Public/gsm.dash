@@ -6,6 +6,22 @@ import { GroupIcon } from './GroupIcon.jsx';
 import { useHoverTooltip } from './parts.jsx';
 
 /**
+ * Flashes a group's band header, column headings and cells in every row (#61), so the eye finds the group after the
+ * scroll; a second click starts it again.
+ * @param {string} name
+ */
+function flashGroup(name) {
+  const group = CSS.escape(name);
+  const parts = [...document.querySelectorAll(`.portfolio-table :is(th[data-band="${group}"], [data-group="${group}"])`)];
+  for (const el of parts) el.classList.remove('flash');
+  void document.body.offsetWidth;
+  for (const el of parts) {
+    el.classList.add('flash');
+    el.addEventListener('animationend', () => el.classList.remove('flash'), { once: true });
+  }
+}
+
+/**
  * Scrolls the table sideways to centre a metric group's band header in the part of its frame the sticky study column
  * leaves, or as near as the table's ends allow. In Compact the band is the group's tile column.
  * @param {string} name
@@ -75,7 +91,7 @@ export function OverviewStrip({ store, rows }) {
         </span>
       </div>
       {strip.groups.map((g) => (
-        <button key={g.name} type="button" className="ov-tile" data-ov-group={g.name} onClick={() => centreBand(g.name)}>
+        <button key={g.name} type="button" className="ov-tile" data-ov-group={g.name} onClick={() => { centreBand(g.name); flashGroup(g.name); }}>
           <span className="ov-head">
             <GroupIcon name={g.icon} />
             {g.name}

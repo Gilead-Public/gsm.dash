@@ -96,7 +96,7 @@ test('62.01: with the row shown, in Detailed, Custom and Compact, a row labelled
       };
     });
     expect([row.after, row.label], view).toEqual([true, 'DISTRIBUTION']);
-    expect(Math.abs(row.height - 15), `${view}: the row adds about 15px, ${row.height}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.height - 21), `${view}: the row adds about 21px, ${row.height}`).toBeLessThanOrEqual(1);
     expect([row.popPlots, row.popText], `${view}: nothing under the population columns`).toEqual([0, '']);
     const seen = await plots(page);
     expect(seen.map((p) => p.metric), `${view}: a plot per visible metric`).toEqual(expect.arrayContaining(metrics.map((m) => m.MetricID)));
@@ -595,11 +595,23 @@ test('62.08: a study is highlighted by choosing it in Highlight study, by clicki
   // Its own diamond, clicked once its group is closed again: the group opens, its row comes into view, still highlighted.
   await page.locator(`${TABLE} tr[data-bucket="${phase}"] td.grp`).click();
   await expect(row(other), 'its group closed again').toHaveCount(0);
-  const own = await page.locator(`${TABLE} svg.dist path.mk.sel`).first().evaluate((d) => {
-    const b = /** @type {SVGGraphicsElement} */ (d).getBBox();
-    return { i: [...document.querySelectorAll('.portfolio-table svg.dist')].indexOf(/** @type {Element} */ (/** @type {SVGElement} */ (d).ownerSVGElement)), x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  // A plot where its diamond stands apart, so the click can't round onto a neighbour.
+  const own = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => {
+    const centre = (/** @type {Element} */ el) => {
+      const b = /** @type {SVGGraphicsElement} */ (el).getBBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    for (const [i, svg] of svgs.entries()) {
+      const d = svg.querySelector('path.mk.sel');
+      if (!d) continue;
+      const [x, y] = centre(d);
+      if ([...svg.querySelectorAll('[data-study]')].every((m) => m === d || Math.abs(centre(m)[0] - x) > 3)) return { i, x, y };
+    }
+    return null;
   });
-  await page.locator(`${TABLE} svg.dist`).nth(own.i).click({ position: { x: own.x, y: own.y }, force: true });
+  expect(own, 'a plot where the diamond stands apart').not.toBeNull();
+  const { i: at, x: ox, y: oy } = /** @type {{ i: number, x: number, y: number }} */ (own);
+  await page.locator(`${TABLE} svg.dist`).nth(at).click({ position: { x: ox, y: oy }, force: true });
   await expect.poll(() => inFrame(page, other), 'its row, back in view below the stuck rows').toBe(true);
   await shows('its diamond clicked in a closed group', other);
 
@@ -678,6 +690,8 @@ test('62.09: the highlight isn\'t written to the address or the saved view, is g
 });
 
 test('62.14: each type, with outlier colours and ▲▼ marks on and off, a highlighted study that is an outlier under both and one that isn\'t with both off, in Detailed and Compact, in the light and dark themes, for visual comparison with the design and this issue\'s Scope (#62)', async ({ app, page, evidence }) => {
+  // Thirty-six page loads, each with a shot.
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.open('#view=detailed');
   const plotted = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => svgs.map((s) => String(s.getAttribute('data-metric'))));

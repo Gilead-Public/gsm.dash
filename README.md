@@ -76,8 +76,9 @@ To share a build for feedback without releasing it: every CI run that passes als
   a table with no studies or no metrics says which, with Clear filters or Show
   all metrics; above the table, an overview strip shows the enrolled participants, then a tile per
   metric group with its icon and its visible metrics' Portfolio total values, whose hovers are the total row's;
-  clicking a tile scrolls the table to that group's band (#61); under the Portfolio total, a Distribution row plots
-  each metric's spread across the studies the table shows (Boxplot + outliers by default, Beeswarm or Strip + IQR),
+  clicking a tile scrolls the table to that group's band and briefly flashes the group's band, headings and
+  cells (#61); under the Portfolio total, a Distribution row plots each metric's spread across the studies the table
+  shows (Boxplot + outliers by default, Beeswarm or Strip + IQR),
   with the portfolio as a line; a study beyond 1.5 × IQR of its column's quartiles is an outlier, its cell tinted
   orange above or blue below, with ▲▼ before its value as an option (Compact's abbreviation tiles widen 5px for
   it, and a value too long to share its tile, such as 1000.00 per 28 days, has it in the tile's corner), and hovering a row or a plot links the study's

@@ -208,6 +208,33 @@ test('61.03: hovering a value shows its value and n / d, the Portfolio total cel
   }
 });
 
+test('61.03: clicking a tile flashes its group\'s band header, column headings and cells in every row, and nothing else, and the flash then clears, in Detailed and in Compact, with reduced motion too (#61)', async ({ app, page }) => {
+  const flashed = () =>
+    page.locator(TABLE).evaluate((t) =>
+      [...t.querySelectorAll('.flash')].map((el) => ({ group: el.getAttribute('data-group') ?? el.getAttribute('data-band'), head: Boolean(el.closest('thead')), washed: getComputedStyle(el).backgroundImage !== 'none' })),
+    );
+  for (const [view, motion] of /** @type {const} */ ([['detailed', 'no-preference'], ['compact', 'no-preference'], ['detailed', 'reduce']])) {
+    const what = `${view}${motion === 'reduce' ? ', reduced motion' : ''}`;
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto('about:blank');
+    await app.open(`#view=${view}&group=phase`);
+    const group = /** @type {string} */ (await page.locator(`${STRIP} .ov-tile[data-ov-group]`).nth(2).getAttribute('data-ov-group'));
+    const metrics = await page.locator(`${TABLE} thead th.bandh[data-band="${group}"]`).evaluate((th) => Number(th.getAttribute('colspan') ?? 1));
+    const rows = await page.locator(`${TABLE} tbody tr`).count();
+    await page.locator(`${STRIP} .ov-tile[data-ov-group="${group}"]`).click();
+    const seen = await flashed();
+    expect(seen.every((f) => f.group === group), `${what}: only ${group}`).toBe(true);
+    expect(seen.every((f) => f.washed), `${what}: each washed`).toBe(true);
+    const cells = view === 'compact' ? rows : rows * metrics;
+    expect([seen.filter((f) => f.head).length, seen.filter((f) => !f.head).length], `${what}: the band and headings, then a cell per column in every row`).toEqual([view === 'compact' ? 1 : 1 + metrics, cells]);
+    // The wash fades, unless motion is reduced: half a second in, it is lighter, or just as it was.
+    const wash = () => page.locator(`${TABLE} tbody .flash`).first().evaluate((el) => getComputedStyle(el).getPropertyValue('--flash'));
+    const [start, later] = [await wash(), await page.waitForTimeout(500).then(wash)];
+    expect(later === start, `${what}: the wash ${motion === 'reduce' ? 'holds' : 'fades'}, ${start} then ${later}`).toBe(motion === 'reduce');
+    await expect.poll(async () => (await flashed()).length, { message: `${what}: the flash clears`, timeout: 3000 }).toBe(0);
+  }
+});
+
 test('61.04: a group\'s icon draws that icon and a group without one the generic icon; a configuration whose group icon isn\'t text or isn\'t in the list is refused with a message naming the group and the allowed values (#61)', async ({ app, page }) => {
   await app.open();
   expect((await stripSeen(page)).groups.map((g) => [g.name, g.icon]), 'the configured icons').toEqual(config.groups.map((/** @type {any} */ g) => [g.name, g.icon]));

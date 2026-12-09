@@ -819,7 +819,7 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) 
 .kri-only > .panel-parts > .panel-block > .part-head { margin-bottom: 0; }
 
 /* The Distribution row under the Portfolio total (#62): a 12px plot per metric, or per tile in Compact. */
-table.po tr.distrow td { padding-top: 1px; padding-bottom: 1px; background: var(--dist-bg); vertical-align: middle; border-bottom: 1px solid var(--line-2); }
+table.po tr.distrow td { padding-top: 4px; padding-bottom: 4px; background: var(--dist-bg); vertical-align: middle; border-bottom: 1px solid var(--line-2); }
 table.po tr.distrow td.grp { font: 700 12px/12px "Archivo", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 table.po tr.distrow .otiles { display: flex; gap: 2px; }
 table.po tr.distrow .dtile { display: block; width: var(--tile); line-height: 0; }
@@ -899,3 +899,12 @@ table.po thead th.grp { z-index: 5; }
    wider: a group row's rule over the line above it, the Portfolio total's accent under it. */
 table.po tr:not(.total):has(+ tr.bucket) > td { border-bottom-width: 0; }
 table.po tr.total + tr.bucket > td { border-top-width: 0; }
+
+/* The group whose overview-strip tile was clicked (#61): an accent wash over its band, headings and cells in every row,
+   over whatever tint they have, fading out over a second; with reduced motion it shows, then goes, without fading. The
+   wash is a background layer the tints' shorthands would clear, so it alone is important. */
+@property --flash { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@keyframes group-flash { from { --flash: var(--flash-from); } }
+table.po .flash { --flash-from: color-mix(in srgb, var(--accent) 28%, transparent); background-image: linear-gradient(var(--flash), var(--flash)) !important; animation: group-flash 1.2s ease-out; }
+table.po thead .flash { --flash-from: color-mix(in srgb, var(--on-hdr) 32%, transparent); }
+@media (prefers-reduced-motion: reduce) { table.po .flash { animation-timing-function: step-end; } }

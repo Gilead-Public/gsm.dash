@@ -573,6 +573,8 @@ test('46.02: with Theme on Auto both reports follow the system\'s light or dark 
 });
 
 test('46.03: with Config set to open as a side panel, Config opens at the right edge at full height with the popover\'s controls, as a modal: focus moves into it, neither Tab nor a click reaches the page behind it, and it closes on Escape, an outside click and its close button, focus returning to Config (#46)', async ({ app, page }) => {
+  // It tabs through every control in Config, both ways, which CI's slower machines take a while over.
+  test.setTimeout(60_000);
   await app.open();
   const host = page.locator('#header-controls');
   const pop = host.locator('[data-pop="config"]');
