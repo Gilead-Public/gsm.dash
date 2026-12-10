@@ -4,7 +4,7 @@ import { indexSummary, poolSummary, POPULATIONS } from './summary.js';
 import { nextSort } from './sort.js';
 import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
 import { COLUMN_OPTIONS, DIST_ROW_CHOICES, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, STRIP_CHOICES, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
-import { DIST_TYPES } from '../app/dist-row.js';
+import { DIST_SIZES, DIST_TYPES } from '../app/dist-row.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
 import { portfolioDefaults } from './portfolio-config.js';
@@ -17,11 +17,12 @@ const SCALARS = [
   ['strip', 'strip', STRIP_CHOICES],
   ['dist', 'dist', DIST_ROW_CHOICES],
   ['dtype', 'dtype', DIST_TYPES],
+  ['dsize', 'dsize', DIST_SIZES],
   ['dout', 'dout', ON_OFF],
   ['demph', 'demph', ON_OFF],
 ];
 /** Settings with no configuration key: their built-in defaults (#47's Value and percentage, #62's Distribution row). */
-const FIXED_DEFAULTS = { pct: 'beside', dist: 'shown', dtype: 'box', dout: 'on', demph: 'off' };
+const FIXED_DEFAULTS = { pct: 'beside', dist: 'shown', dtype: 'box', dsize: 'small', dout: 'on', demph: 'off' };
 const SHOW_PARTS = SHOW_OPTIONS.map(([part]) => part);
 const COLUMN_PARTS = COLUMN_OPTIONS.map(([part]) => part);
 
@@ -54,7 +55,7 @@ export function currentParams(params) {
   else if (view != null && view !== params.get('view')) out.set('view', view);
   // An unknown Value and percentage, Overview strip or Distribution setting carries no view, so it can't stand in for
   // the saved one (#47, #61, #62).
-  const normalized = /** @type {Array<[string, string[][]]>} */ ([['pct', PCT_LAYOUTS], ['strip', STRIP_CHOICES], ['dist', DIST_ROW_CHOICES], ['dtype', DIST_TYPES], ['dout', ON_OFF], ['demph', ON_OFF]]);
+  const normalized = /** @type {Array<[string, string[][]]>} */ ([['pct', PCT_LAYOUTS], ['strip', STRIP_CHOICES], ['dist', DIST_ROW_CHOICES], ['dtype', DIST_TYPES], ['dsize', DIST_SIZES], ['dout', ON_OFF], ['demph', ON_OFF]]);
   for (const [key, choices] of normalized) {
     const known = out.getAll(key).find((v) => choices.some(([choice]) => choice === v));
     out.delete(key);
@@ -143,6 +144,7 @@ export class PortfolioStore extends EventTarget {
       strip: this.#defaults.strip, // 'shown' | 'hidden': the overview strip above the table (#61)
       dist: this.#defaults.dist, // 'shown' | 'hidden': the Distribution row under the Portfolio total (#62)
       dtype: this.#defaults.dtype, // the Distribution row's plot type, one of DIST_TYPES
+      dsize: this.#defaults.dsize, // the Distribution row's plot height, one of DIST_SIZES
       dout: this.#defaults.dout, // 'on' | 'off': outliers coloured in their cells and plots
       demph: this.#defaults.demph, // 'on' | 'off': ▲▼ on outlier cells
       groupBy: this.#defaults.groupBy, // 'none' (one row per study) | a study param

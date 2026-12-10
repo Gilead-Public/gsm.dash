@@ -1,7 +1,7 @@
 // @ts-check
 // #62: the Distribution row under the Portfolio total, the outliers it finds and how their cells show them.
 import { expect, offered, readData, test } from './fixtures/app.js';
-import { chooseView, closeControls, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 import { contrastFailures } from './fixtures/contrast.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 import { countText, displayed, pooled } from '../test/qual/pooling.js';
@@ -118,6 +118,91 @@ test('62.01: with the row shown, in Detailed, Custom and Compact, a row labelled
   await page.locator('#header-controls button[data-dist="hidden"]').click();
   await expect(page.locator('#header-controls select[data-dtype]'), 'and disabled while it is hidden').toBeDisabled();
   await closeControls(page);
+});
+
+test('62.15: Size Medium and Large draw every plot 24px and 36px high, of each type, in Detailed, Custom and Compact, at Small\'s widths and mark sizes; more than 9px above or below every mark a pointer shows the plot\'s summary and a click selects nothing; the column headings, Portfolio total and Distribution row still stay at the frame\'s top; Size is disabled while the row is hidden, and its three choices show in full in Config\'s popover and side panel (#62)', async ({ app, page }) => {
+  await app.open();
+  const radii = () => page.locator(`${TABLE} tr.distrow svg.dist circle`).evaluateAll((cs) => [...new Set(cs.map((c) => c.getAttribute('r')))].sort());
+  const rowHeight = () => page.locator(`${TABLE} tr.distrow`).evaluate((tr) => tr.getBoundingClientRect().height);
+  for (const view of /** @type {const} */ (['detailed', 'custom', 'compact'])) {
+    await chooseView(page, view);
+    for (const type of ['box', 'beeswarm', 'strip']) {
+      await control(page, 'select[data-dtype]').selectOption(type);
+      await control(page, 'button[data-dsize="small"]').click();
+      const small = { widths: (await plots(page)).map((p) => p.width), radii: await radii() };
+      for (const [size, height] of /** @type {const} */ ([['medium', 24], ['large', 36]])) {
+        await control(page, `button[data-dsize="${size}"]`).click();
+        const seen = await plots(page);
+        const at = `${view}, ${type}, ${size}`;
+        expect(seen.every((p) => p.height === height), `${at}: each plot ${height}px high`).toBe(true);
+        expect(seen.map((p) => p.width), `${at}: Small's widths`).toEqual(small.widths);
+        expect(await radii(), `${at}: Small's mark sizes`).toEqual(small.radii);
+        expect(Math.abs((await rowHeight()) - (height + 9)), `${at}: the row grows with its plots`).toBeLessThanOrEqual(1);
+      }
+    }
+  }
+  await chooseView(page, 'detailed');
+  await control(page, 'select[data-dtype]').selectOption('box');
+  const plot = page.locator(`${TABLE} svg.dist`).first();
+  const centre = await plot.evaluate((svg) => {
+    const c = /** @type {SVGGraphicsElement} */ (svg.querySelector('[data-study]')).getBBox();
+    return { x: c.x + c.width / 2, y: c.y + c.height / 2 };
+  });
+  expect(centre.y, 'Large: a boxplot\'s marks on its centre line').toBeCloseTo(18, 3);
+  const tip = page.locator('#gsm-tooltip');
+  const label = String(await plot.getAttribute('aria-label'));
+  for (const [dy, what] of /** @type {const} */ ([[-12, 'above'], [12, 'below']])) {
+    const position = { x: centre.x, y: centre.y + dy - Math.sign(dy) * 0.5 };
+    await plot.hover({ position, force: true });
+    await expect(tip, `12px ${what} the marks: the plot's summary`).toHaveText(label);
+    await plot.click({ position, force: true });
+    expect((await highlightShown(page)).rows, `a click 12px ${what} the marks selects nothing`).toEqual([]);
+  }
+  const position = { x: centre.x, y: centre.y - 8 };
+  await plot.hover({ position, force: true });
+  await expect(tip, '8px above a mark: its study').not.toHaveText(label);
+  await plot.click({ position, force: true });
+  expect((await highlightShown(page)).rows, 'and a click there selects it').toHaveLength(1);
+  const stuck = await page.evaluate(() => {
+    const frame = /** @type {HTMLElement} */ (document.querySelector('.portfolio-table .tblwrap'));
+    frame.scrollTop = frame.scrollHeight;
+    const box = frame.getBoundingClientRect();
+    const rect = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(`.portfolio-table table.po ${s}`)).getBoundingClientRect();
+    const [head, total, dist] = [rect('thead th.grp'), rect('tr.total td.grp'), rect('tr.distrow td.grp')];
+    const shows = document.elementFromPoint(box.left + 30, (dist.top + dist.bottom) / 2)?.closest('tr')?.className;
+    return { scrolled: frame.scrollTop > 0, top: box.top + frame.clientTop, head: [head.top, head.bottom], total: [total.top, total.bottom], dist: [dist.top, dist.bottom], shows };
+  });
+  expect(stuck.scrolled, 'Large: the frame scrolls').toBe(true);
+  expect(Math.abs(stuck.head[0] - stuck.top), 'the headings at the frame\'s top').toBeLessThanOrEqual(1);
+  expect(Math.abs(stuck.total[0] - stuck.head[1]) + Math.abs(stuck.dist[0] - stuck.total[1]), 'the Portfolio total and the row beneath them').toBeLessThanOrEqual(2);
+  expect(stuck.dist[1] - stuck.dist[0], 'the stuck row at its Large height').toBeGreaterThanOrEqual(44);
+  expect(stuck.shows, 'the row shows over the study rows').toBe('distrow');
+  await page.locator('#header-controls [data-open="config"]').click();
+  const sizes = page.locator('#header-controls button[data-dsize]');
+  await expect(sizes).toHaveCount(3);
+  for (const button of await sizes.all()) await expect(button, 'Size is enabled while the row shows').toBeEnabled();
+  await page.locator('#header-controls button[data-dist="hidden"]').click();
+  for (const button of await sizes.all()) await expect(button, 'and disabled while it is hidden').toBeDisabled();
+  await closeControls(page);
+  /** Each Size choice whose label is cut, or which lies outside the control or Config. */
+  const cut = () =>
+    page.evaluate(() => {
+      const pop = /** @type {Element} */ (document.querySelector('[data-pop="config"]')).getBoundingClientRect();
+      return [...document.querySelectorAll('[data-pop="config"] button[data-dsize]')].flatMap((b) => {
+        const [box, seg] = [b.getBoundingClientRect(), /** @type {Element} */ (b.parentElement).getBoundingClientRect()];
+        return b.scrollWidth > b.clientWidth || box.right > seg.right + 0.5 || seg.right > pop.right + 0.5 ? [b.textContent] : [];
+      });
+    });
+  for (const panel of ['popover', 'side']) {
+    if (panel === 'side') await chooseAdmin(page, 'cfgpanel', 'side');
+    for (const width of [1440, 1024, 800, 700, 641, 640, 480, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.locator('#header-controls [data-open="config"]').click();
+      await page.locator('[data-pop="config"] button[data-dsize]').first().waitFor();
+      expect(await cut(), `${panel}, ${width}px: Size's choices in full`).toEqual([]);
+      await closeControls(page);
+    }
+  }
 });
 
 test('62.02: each type draws the portfolio line at the Portfolio total\'s value; Boxplot + outliers its box, median, whiskers and outlier dots, each where the independent expectation puts it; Beeswarm and Strip + IQR one dot per plotted study (#62)', async ({ app, page }) => {
@@ -693,9 +778,9 @@ test('62.09: the highlight isn\'t written to the address or the saved view, is g
   expect((await highlightShown(page)).rows, 'and still not highlighted').toEqual([]);
 });
 
-test('62.14: each type, with outlier colours and ▲▼ marks on and off, a highlighted study that is an outlier under both and one that isn\'t with both off, in Detailed and Compact, in the light and dark themes, for visual comparison with the design and this issue\'s Scope (#62)', async ({ app, page, evidence }) => {
-  // Thirty-six page loads, each with a shot.
-  test.setTimeout(180_000);
+test('62.14: each type, with outlier colours and ▲▼ marks on and off, a highlighted study that is an outlier under both and one that isn\'t with both off, and Boxplot + outliers and Beeswarm at Medium and Large, in Detailed and Compact, in the light and dark themes, for visual comparison with the design and this issue\'s Scope (#62)', async ({ app, page, evidence }) => {
+  // Fifty-two page loads, each with a shot.
+  test.setTimeout(270_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.open('#view=detailed');
   const plotted = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => svgs.map((s) => String(s.getAttribute('data-metric'))));
@@ -711,6 +796,15 @@ test('62.14: each type, with outlier colours and ▲▼ marks on and off, a high
           await control(page, 'select[data-highlight]').selectOption(String(id));
           await page.mouse.move(0, 0);
           await evidence.shot(page, `${type}, colours and ▲▼ ${on}, ${who} highlighted, ${view}, ${theme}`);
+        }
+      }
+      for (const type of ['box', 'beeswarm']) {
+        for (const size of ['medium', 'large']) {
+          await page.goto('about:blank');
+          await app.open(`#view=${view}&theme=${theme}&dtype=${type}&dsize=${size}`);
+          await control(page, 'select[data-highlight]').selectOption(String(outlier));
+          await page.mouse.move(0, 0);
+          await evidence.shot(page, `${type} at ${size}, colours on and ▲▼ off, an outlier highlighted, ${view}, ${theme}`);
         }
       }
     }
@@ -815,20 +909,21 @@ const settingsSeen = async (page) => {
   await page.locator('#header-controls [data-open="config"]').click();
   const pop = page.locator('#header-controls [data-pop="config"]');
   const pressed = async (/** @type {string} */ k) => pop.locator(`button[data-${k}][aria-pressed="true"]`).getAttribute(`data-${k}`);
-  const seen = [await pressed('dist'), await pop.locator('select[data-dtype]').inputValue(), await pressed('dout'), await pressed('demph')];
+  const seen = [await pressed('dist'), await pop.locator('select[data-dtype]').inputValue(), await pressed('dsize'), await pressed('dout'), await pressed('demph')];
   await closeControls(page);
   return seen;
 };
 
-test('62.11: Row, Type, Outlier colors and ▲▼ marks survive a reload, a study link and its back link, and come back from the saved view; Reset restores their defaults; an unknown value in the address keeps the saved view (#62)', async ({ app, page }) => {
+test('62.11: Row, Type, Size, Outlier colors and ▲▼ marks survive a reload, a study link and its back link, and come back from the saved view; Reset restores their defaults; an unknown value in the address keeps the saved view (#62)', async ({ app, page }) => {
   await app.open();
-  expect(await settingsSeen(page), 'the defaults').toEqual(['shown', 'box', 'on', 'off']);
+  expect(await settingsSeen(page), 'the defaults').toEqual(['shown', 'box', 'small', 'on', 'off']);
   await control(page, 'select[data-dtype]').selectOption('beeswarm');
+  await control(page, 'button[data-dsize="large"]').click();
   await control(page, 'button[data-dist="hidden"]').click();
   await control(page, 'button[data-dout="off"]').click();
   await control(page, 'button[data-demph="on"]').click();
-  const chosen = ['hidden', 'beeswarm', 'off', 'on'];
-  expect(['dist', 'dtype', 'dout', 'demph'].map((k) => address(page).get(k)), 'the address').toEqual(chosen);
+  const chosen = ['hidden', 'beeswarm', 'large', 'off', 'on'];
+  expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].map((k) => address(page).get(k)), 'the address').toEqual(chosen);
   const kept = async (/** @type {string} */ when) => expect(await settingsSeen(page), when).toEqual(chosen);
   await page.reload();
   await page.locator('#app > .layout').waitFor();
@@ -844,13 +939,13 @@ test('62.11: Row, Type, Outlier colors and ▲▼ marks survive a reload, a stud
   const back = page.locator('#app a.back');
   await back.waitFor();
   const carried = new URLSearchParams(String(await back.getAttribute('href')).split('#')[1]);
-  expect(['dist', 'dtype', 'dout', 'demph'].map((k) => carried.get(k)), 'the back link').toEqual(chosen);
+  expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].map((k) => carried.get(k)), 'the back link').toEqual(chosen);
   await back.click();
   await page.locator('#app > .layout').waitFor();
   await kept('after a study report and its back link');
   await control(page, 'button[data-reset]').click();
-  expect(await settingsSeen(page), 'after Reset').toEqual(['shown', 'box', 'on', 'off']);
-  expect(['dist', 'dtype', 'dout', 'demph'].some((k) => address(page).has(k)), 'after Reset, the address').toBe(false);
+  expect(await settingsSeen(page), 'after Reset').toEqual(['shown', 'box', 'small', 'on', 'off']);
+  expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].some((k) => address(page).has(k)), 'after Reset, the address').toBe(false);
 });
 
 test('62.12: at 1440px and 1024px the portfolio page is one window high and only the table\'s frame scrolls; scrolled down, the column headings, Portfolio total and Distribution row stay in view at its top, above the first column, with the row shown or hidden; a table shorter than the space keeps its height, and a window too short for the frame\'s 240px scrolls the page as well (#62)', async ({ app, page }) => {

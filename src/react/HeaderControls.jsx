@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { attachHoverTooltip } from '../app/tooltip.js';
 import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
-import { DIST_TYPES } from '../app/dist-row.js';
+import { DIST_SIZES, DIST_TYPES } from '../app/dist-row.js';
 import { studyName } from '../app/portfolio-table.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
@@ -46,16 +46,16 @@ function FilterChoices({ store, param, values }) {
 
 /**
  * One of Config's settings as a row of buttons, the chosen one pressed; each button carries `data-<key>` with its value.
- * @param {{ store: any, label: string, k: string, choices: string[][] }} props
+ * @param {{ store: any, label: string, k: string, choices: Array<Array<string | number>>, disabled?: boolean }} props
  */
-function Choice({ store, label, k, choices }) {
+function Choice({ store, label, k, choices, disabled = false }) {
   const value = store.state[k];
   return (
     <div className="ctl">
       <label>{label}</label>
       <div className="seg" role="group" aria-label={label}>
         {choices.map(([v, text]) => (
-          <button key={v} type="button" {...{ [`data-${k}`]: v }} aria-pressed={value === v} className={value === v ? 'on' : ''} onClick={() => store.set(k, v)}>
+          <button key={v} type="button" {...{ [`data-${k}`]: v }} aria-pressed={value === v} className={value === v ? 'on' : ''} disabled={disabled} onClick={() => store.set(k, v)}>
             {text}
           </button>
         ))}
@@ -143,6 +143,9 @@ function ConfigPanel({ store }) {
                 ))}
               </select>
             </div>
+          </div>
+          <Choice store={store} label="Size" k="dsize" choices={DIST_SIZES} disabled={state.dist === 'hidden'} />
+          <div className="cfg-pair">
             <Choice store={store} label="Outlier colors" k="dout" choices={ON_OFF} />
             <Choice store={store} label="▲▼ marks" k="demph" choices={ON_OFF} />
           </div>

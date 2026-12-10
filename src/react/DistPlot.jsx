@@ -10,10 +10,9 @@ const f1 = (/** @type {number} */ v) => +v.toFixed(1);
  * Every mark carries its study and its x, so a hover anywhere over the plot can find the nearest study; the plot's own
  * hover, away from the marks, and its accessible name are its summary, escaped for the tooltip, which reads HTML. The
  * summary shapes and the line carry the values they stand for.
- * @param {{ model: import('../app/dist-row.js').DistModel, type: string, out: boolean, emph: boolean, sel: string | null, width: number }} props
+ * @param {{ model: import('../app/dist-row.js').DistModel, type: string, out: boolean, emph: boolean, sel: string | null, width: number, height: number }} props
  */
-export function DistPlot({ model, type, out, emph, sel, width: W }) {
-  const H = DIST.height;
+export function DistPlot({ model, type, out, emph, sel, width: W, height: H }) {
   const { shapes, line, marks } = distLayout(model, type, { width: W, height: H, out, emph, sel });
   const d = DIST.diamond;
   const label = distLabel(model);
@@ -63,8 +62,8 @@ export function Glyph({ dir }) {
 }
 
 /**
- * The study a pointer over a plot points at: among the marks whose centres lie within DIST.near pixels of it across,
- * hidden ones inside a boxplot's box included, the nearest, or of marks equally near the one drawn last, on top. The
+ * The study a pointer over a plot points at: among the marks whose centres lie within DIST.near pixels of it across and
+ * up or down, so a tall plot's empty space shows its summary, hidden ones inside a boxplot's box included, the nearest, or of marks equally near the one drawn last, on top. The
  * marks take no pointer events, so the highlighted study's diamond, which can cover a neighbour's centre, never decides.
  * @param {Element} svg
  * @param {number} clientX
@@ -79,7 +78,7 @@ export function nearestMark(svg, clientX, clientY) {
   for (const el of svg.querySelectorAll('[data-study]')) {
     const c = /** @type {SVGGraphicsElement} */ (el).getBBox();
     const [dx, dy] = [c.x + c.width / 2 - x, c.y + c.height / 2 - y];
-    if (Math.abs(dx) < DIST.near && dx * dx + dy * dy <= far) [best, far] = [el, dx * dx + dy * dy];
+    if (Math.abs(dx) < DIST.near && Math.abs(dy) < DIST.near && dx * dx + dy * dy <= far) [best, far] = [el, dx * dx + dy * dy];
   }
   return best;
 }

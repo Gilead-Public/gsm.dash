@@ -158,25 +158,28 @@ describe('the Distribution row\'s settings (#62)', () => {
   const portfolio = { ...generatePortfolio(), config: EXAMPLE_CONFIG };
   const p = (/** @type {string} */ s) => new URLSearchParams(s);
 
-  it('62.11: Row, Type, Outlier colors and ▲▼ marks start Shown, Boxplot, On and Off; the address carries each only away from its default; Reset restores them (#62)', () => {
+  it('62.11: Row, Type, Size, Outlier colors and ▲▼ marks start Shown, Boxplot, Small, On and Off; the address carries each only away from its default; Reset restores them (#62)', () => {
     const store = new PortfolioStore(portfolio);
-    expect([store.state.dist, store.state.dtype, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'on', 'off']);
-    expect(store.programParams().toString()).not.toMatch(/dist|dtype|dout|demph/);
+    expect([store.state.dist, store.state.dtype, store.state.dsize, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'small', 'on', 'off']);
+    expect(store.programParams().toString()).not.toMatch(/dist|dtype|dsize|dout|demph/);
     store.set('dist', 'hidden');
     store.set('dtype', 'beeswarm');
+    store.set('dsize', 'medium');
     store.set('dout', 'off');
     store.set('demph', 'on');
     const params = store.programParams();
-    expect(['dist', 'dtype', 'dout', 'demph'].map((k) => params.get(k))).toEqual(['hidden', 'beeswarm', 'off', 'on']);
+    expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].map((k) => params.get(k))).toEqual(['hidden', 'beeswarm', 'medium', 'off', 'on']);
     store.reset();
-    expect([store.state.dist, store.state.dtype, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'on', 'off']);
-    store.applyProgramParams(p('dtype=strip&dist=bogus&dout=nope'));
-    expect([store.state.dist, store.state.dtype, store.state.dout]).toEqual(['shown', 'strip', 'on']);
+    expect([store.state.dist, store.state.dtype, store.state.dsize, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'small', 'on', 'off']);
+    store.applyProgramParams(p('dtype=strip&dist=bogus&dout=nope&dsize=huge'));
+    expect([store.state.dist, store.state.dtype, store.state.dout, store.state.dsize]).toEqual(['shown', 'strip', 'on', 'small']);
+    store.applyProgramParams(p('dsize=large'));
+    expect(store.state.dsize).toBe('large');
   });
 
   it('62.11: an unknown Distribution setting in the address carries no view, so the saved view opens; a known one does (#62)', () => {
     const saved = p('filter.phase=P1&dtype=strip');
-    for (const bad of ['dist=bogus', 'dtype=violin', 'dout=maybe', 'demph=yes']) {
+    for (const bad of ['dist=bogus', 'dtype=violin', 'dsize=huge', 'dout=maybe', 'demph=yes']) {
       expect(openingParams(p(bad), saved, currentParams).toString(), bad).toBe('filter.phase=P1&dtype=strip');
     }
     expect(openingParams(p('dtype=beeswarm'), saved, currentParams).toString()).toBe('dtype=beeswarm');

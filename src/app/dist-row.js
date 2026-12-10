@@ -21,6 +21,12 @@ const beyond = (r, fence, dir, size) => dir * (r - fence) > 16 * Number.EPSILON 
  * the highlighted study's diamond, from its centre to a point.
  */
 export const DIST = { width: 60, height: 12, radius: 2.3, near: 9, diamond: 4 };
+/** Config's Size: a plot's height in each, its width and marks unchanged. @type {Array<[string, string, number]>} */
+export const DIST_SIZES = [
+  ['small', 'Small', 12],
+  ['medium', 'Medium', 24],
+  ['large', 'Large', 36],
+];
 /** The fences' reach beyond the quartiles, in IQRs. */
 export const OUTLIER_IQR = 1.5;
 

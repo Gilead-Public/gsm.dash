@@ -90,7 +90,7 @@ To share a build for feedback without releasing it: every CI run that passes als
   study rows below those rows when long headings make them tall, unless the table needs less, and a window too short
   for that scrolls the page too (#62);
   **Config**, by what it changes: the Overview strip, Shown or Hidden (#61), then Cells (the Cell display: Compact, Detailed,
-  or Custom with its cell contents; #47), Distribution (the row, its Type, Outlier colors, ▲▼ marks and
+  or Custom with its cell contents; #47), Distribution (the row, its Type, Size, Outlier colors, ▲▼ marks and
   Highlight study; #62) and Columns (Study
   columns: study name, **Enrolled**, on by default, Status, #21; and the
   metrics, each configured group's heading with a checkbox over its metrics,

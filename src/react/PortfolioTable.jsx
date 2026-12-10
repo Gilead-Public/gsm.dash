@@ -1,7 +1,7 @@
 // @ts-check
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { reportLink } from '../app/report-links.js';
-import { DIST, OUTLIER_RULE, distModels, standingOf } from '../app/dist-row.js';
+import { DIST, DIST_SIZES, OUTLIER_RULE, distModels, standingOf } from '../app/dist-row.js';
 import { metricTip } from '../app/tooltip.js';
 import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
@@ -82,6 +82,7 @@ export function PortfolioTable({ store, rows }) {
   const models = distModels(metrics, rows);
   const out = state.dout === 'on';
   const emph = state.demph === 'on';
+  const plotHeight = DIST_SIZES.find(([size]) => size === state.dsize)?.[2] ?? DIST.height;
   /** @param {Row} row @param {any} metric */
   const standing = (row, metric) => (row.kind === 'study' ? standingOf(models.get(metric.MetricID), row.study.StudyID, { out, emph }) : null);
   const outClass = (/** @type {{ side: number } | null} */ st) => (st?.side ? (st.side > 0 ? ' oh' : ' ol') : '');
@@ -392,7 +393,7 @@ export function PortfolioTable({ store, rows }) {
     </tr>,
   ];
   if (state.dist === 'shown') {
-    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} />;
+    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} height={plotHeight} />;
     body.push(
       <tr key="dist" className="distrow">
         <td className="grp">Distribution</td>
