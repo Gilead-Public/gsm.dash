@@ -17,14 +17,19 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrows'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Colors', 'Header', 'Study cards per row, at most', 'Config opens as', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
+/** The portfolio's own setting, which a study report, with no cycle notice, doesn't show (#14). */
+const PORTFOLIO_SETTINGS = ['cycle'];
+const PORTFOLIO_LABELS = ['Cycle notice'];
+/** @param {Record<string, string>} settings */
+const onStudy = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PORTFOLIO_SETTINGS.includes(k)));
+const LABELS = ['Theme', 'Colors', 'Header', 'Study cards per row, at most', 'Config opens as', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Cycle notice', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -61,7 +66,7 @@ const portfolioShown = (page) => page.locator('#app > .layout').waitFor();
 const studyShown = (page, id) => page.locator(`#app > [data-study="${id}"] .card`).first().waitFor();
 
 test('46.01: the Admin button on both reports opens the panel with its settings at their defaults; a changed setting survives a reload, a study link and its back link, and Reset restores the defaults (#46)', async ({ app, page }) => {
-  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !PANEL_LABELS.includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS, DEFAULTS]])) {
+  for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !PANEL_LABELS.includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS.filter((l) => !PORTFOLIO_LABELS.includes(l)), onStudy(DEFAULTS)]])) {
     await open();
     await page.locator('#header-controls [data-open="admin"]').click();
     await expect(page.locator('.admin-pop')).toBeVisible();
@@ -82,7 +87,7 @@ test('46.01: the Admin button on both reports opens the panel with its settings 
 
   await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
   await studyShown(page, study);
-  expect([await adminShown(page), await applied(page)], 'the study report').toEqual([CHANGED, { theme: 'dark', perrow: '3' }]);
+  expect([await adminShown(page), await applied(page)], 'the study report').toEqual([onStudy(CHANGED), { theme: 'dark', perrow: '3' }]);
   await page.locator('#app a.back').click();
   await portfolioShown(page);
   expect(page.url(), 'back link').toBe(left);
@@ -104,20 +109,20 @@ test('46.01: Admin settings changed on a study report survive its reload and its
 
   await page.locator(`#app .portfolio-table a[data-study="${study}"]`).click();
   await studyShown(page, study);
-  for (const [key, value] of Object.entries(CHANGED)) await chooseAdmin(page, key, value);
+  for (const [key, value] of Object.entries(onStudy(CHANGED))) await chooseAdmin(page, key, value);
   const back = new URLSearchParams((await page.locator('#app a.back').getAttribute('href'))?.split('#')[1] ?? '');
-  expect([adminParams(back), viewParams(back)], 'the back link, before a reload').toEqual([CHANGED, viewParams(before)]);
+  expect([adminParams(back), viewParams(back)], 'the back link, before a reload').toEqual([onStudy(CHANGED), viewParams(before)]);
   await page.reload();
   await studyShown(page, study);
-  expect([await adminShown(page), await applied(page)], 'the study report, reloaded').toEqual([CHANGED, { theme: 'dark', perrow: '3' }]);
+  expect([await adminShown(page), await applied(page)], 'the study report, reloaded').toEqual([onStudy(CHANGED), { theme: 'dark', perrow: '3' }]);
   expect(viewParams(address(page)), 'the study report keeps the portfolio\'s view it arrived with').toEqual(viewParams(before));
 
   await page.locator('#app a.back').click();
   await portfolioShown(page);
   const after = address(page);
   expect(viewParams(after), 'the portfolio\'s own settings').toEqual(viewParams(before));
-  expect(adminParams(after), 'the Admin settings set on the study report').toEqual(CHANGED);
-  expect(await adminShown(page)).toEqual(onPortfolio(CHANGED));
+  expect(adminParams(after), 'the Admin settings set on the study report').toEqual(onStudy(CHANGED));
+  expect(await adminShown(page)).toEqual(onPortfolio({ ...CHANGED, cycle: DEFAULTS.cycle }));
   await expect(page.locator(`tr[data-bucket="${other.params.phase}"] td.grp .tri`)).toHaveCount(1);
   await expect(page.locator('.portfolio-table tr.study.child'), 'the closed group stays closed').toHaveCount(1);
   expect(await control(page, 'button[data-display="custom"]').getAttribute('aria-pressed')).toBe('true');
@@ -544,7 +549,7 @@ test('46.10: a study report names each layout setting\'s default for its panel\'
   await page.goto('about:blank');
   await app.openReport(study, { document: (/** @type {any} */ doc) => void (doc.panels = [deaths('wide'), deaths('stacked')]) }, '#optional=hidden&eligibility=separate');
   await page.locator('.tiles.cards > .card.panel').first().waitFor();
-  expect(await labels(), 'no Eligibility panel and nothing hidden, so neither setting').toEqual(LABELS.filter((l) => !['Optional breakdowns', 'Eligibility'].includes(l)));
+  expect(await labels(), 'no Eligibility panel and nothing hidden, so neither setting').toEqual(LABELS.filter((l) => ![...PORTFOLIO_LABELS, 'Optional breakdowns', 'Eligibility'].includes(l)));
   expect(await choices('deaths'), 'named for the first of the two panels').toEqual(['Default (Side by side)', ...LAYOUTS]);
   const layouts = () => page.locator('.card.panel[data-panel="premature-deaths"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-layout')));
   expect(await layouts()).toEqual(['wide', 'stacked']);

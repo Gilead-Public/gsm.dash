@@ -6,7 +6,7 @@ import { expect, offered, readData, test } from './fixtures/app.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 import { visibleLines } from './fixtures/visible.js';
 import { displayed, latestSnapshot, pooled, pooledTrend, readRate, shownMetrics, tolerance } from '../test/qual/pooling.js';
-import { chooseView, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta} MetricMeta */
 
@@ -17,7 +17,20 @@ const studies = portfolio.studies;
 const cycle = readData('summary.json').cycle;
 const off = studies[2];
 const offLatest = [...off.snapshots].sort().at(-2);
-const heading = `Studies left out of the ${cycle.SnapshotDate} snapshot cycle`;
+/** The notice's summary line, counting the studies left out (#14). */
+const leftOut = (/** @type {number} */ n, window = cycle.SnapshotDate) => `${n} ${n === 1 ? 'study' : 'studies'} left out of the ${window} snapshot cycle`;
+const heading = leftOut(1);
+
+/**
+ * Opens the cycle notice, which starts closed, and returns it.
+ * @param {Page} page
+ */
+async function openNotice(page) {
+  const notice = page.locator('.cycle-notice');
+  await notice.locator('summary').click();
+  await expect(notice).toHaveJSProperty('open', true);
+  return notice;
+}
 
 /** Drops the study's latest snapshot from the document and the summary, so its latest is a cycle behind. */
 const offCycle = {
@@ -91,8 +104,7 @@ test.describe('the snapshot cycle', () => {
 
   test('14.01: a study off cycle is left out of the table and the study filter, and named with its latest snapshot (#14)', async ({ app, page }) => {
     await app.open('', offCycle);
-    const notice = page.locator('.cycle-notice');
-    await expect(notice).toBeVisible();
+    const notice = await openNotice(page);
     expect(await visibleLines(notice)).toEqual([heading, `${off.StudyID}: off cycle, latest snapshot ${offLatest}`]);
     await expect(page.locator('tbody tr[data-hl]')).toHaveCount(studies.length - 1);
     await expect(page.locator(`tbody tr[data-hl="${off.StudyID}"]`)).toHaveCount(0);
@@ -148,8 +160,7 @@ test.describe('the snapshot cycle', () => {
 
   test('14.04: a study the cycle lists with no data is named as missing, and every other study still shows (#14)', async ({ app, page }) => {
     await app.open('', { summary: (/** @type {any} */ summary) => summary.cycle.studies.push('STUDY099') });
-    const notice = page.locator('.cycle-notice');
-    await expect(notice).toBeVisible();
+    const notice = await openNotice(page);
     expect(await visibleLines(notice)).toEqual([heading, 'STUDY099: missing, no data']);
     await expect(page.locator('tbody tr[data-hl]')).toHaveCount(studies.length);
   });
@@ -171,10 +182,9 @@ test.describe('the snapshot cycle', () => {
     expect(from < cycle.SnapshotDate && latestSnapshot(windowHistory[5]) < from, 'one study in the window before the cycle date, one before it').toBe(true);
     const inWindow = windowHistory.filter((s) => s.StudyID !== early.StudyID);
     await app.open('#view=compact&dtype=beeswarm', windowed);
-    const notice = page.locator('.cycle-notice');
-    await expect(notice).toBeVisible();
+    const notice = await openNotice(page);
     expect(await visibleLines(notice)).toEqual([
-      `Studies left out of the ${from} to ${cycle.SnapshotDate} snapshot cycle`,
+      leftOut(1, `${from} to ${cycle.SnapshotDate}`),
       `${early.StudyID}: off cycle, latest snapshot ${latestSnapshot(windowHistory[5])}`,
     ]);
     await expect(page.locator('tbody tr[data-hl]')).toHaveCount(studies.length - 1);
@@ -230,5 +240,115 @@ test.describe('the snapshot cycle', () => {
         `${off.StudyID} · ${m.Abbreviation} trend: ${own.length} snapshots, latest ${(/** @type {number} */ (own.at(-1)) * 100).toFixed(1)}%`,
       );
     }
+  });
+  test('14.07: the notice sits under the table\'s status line and starts closed on every load, a line counting the studies left out, and opens and closes to name them; left open, a reload starts it closed (#14)', async ({ app, page }) => {
+    const item = `${off.StudyID}: off cycle, latest snapshot ${offLatest}`;
+    await app.open('', offCycle);
+    const notice = page.locator('.cycle-notice');
+    await expect(notice).toHaveJSProperty('open', false);
+    expect(await visibleLines(notice), 'closed').toEqual([heading]);
+    await expect(page.locator('.portfolio-table > .showing + .cycle-notice'), 'right under the status line').toHaveCount(1);
+    await expect(page.locator('.content > .cycle-notice'), 'not above the table').toHaveCount(0);
+    const [frame, showing, box] = await Promise.all(['.tblwrap', '.portfolio-table > .showing', '.cycle-notice'].map((s) => page.locator(s).boundingBox()));
+    expect(/** @type {any} */ (box).y, 'below the frame and the status line').toBeGreaterThanOrEqual(Math.max(/** @type {any} */ (frame).y + /** @type {any} */ (frame).height, /** @type {any} */ (showing).y + /** @type {any} */ (showing).height) - 1);
+    await notice.locator('summary').click();
+    expect(await visibleLines(notice), 'open').toEqual([heading, item]);
+    await notice.locator('summary').click();
+    expect(await visibleLines(notice), 'closed again').toEqual([heading]);
+    await page.locator('.cycle-notice summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(notice, 'opened by keyboard').toHaveJSProperty('open', true);
+
+    await page.reload();
+    await expect(page.locator('.cycle-notice'), 'reloaded while open').toHaveJSProperty('open', false);
+    expect(await visibleLines(page.locator('.cycle-notice')), 'reloaded: closed').toEqual([heading]);
+  });
+
+  test('14.07: open, a long notice scrolls within a bounded height, reached and scrolled by keyboard, and at 1440px and 1024px the page stays one window high (#14)', async ({ app, page }) => {
+    const dropped = studies.slice(0, 6).map((s) => s.StudyID);
+    const missing = Array.from({ length: 10 }, (_, i) => `STUDY0${80 + i}`);
+    await app.open('', {
+      portfolio: (/** @type {any} */ manifest) => {
+        for (const s of manifest.studies) if (dropped.includes(s.StudyID)) s.snapshots = s.snapshots.filter((/** @type {string} */ d) => d !== cycle.SnapshotDate);
+      },
+      summary: (/** @type {any} */ summary) => {
+        for (const s of summary.studies) if (dropped.includes(s.StudyID)) s.snapshots = s.snapshots.filter((/** @type {string} */ d) => d !== cycle.SnapshotDate);
+        summary.counts = summary.counts.filter((/** @type {any} */ r) => !(dropped.includes(r.StudyID) && r.SnapshotDate === cycle.SnapshotDate));
+        summary.cycle.studies.push(...missing);
+      },
+    });
+    const notice = page.locator('.cycle-notice');
+    const list = notice.locator('ul');
+    await notice.locator('summary').click();
+    await expect(list.locator('li')).toHaveCount(dropped.length + missing.length);
+    // Chromium 130 and later focus any scrolling box by keyboard; the browser floor, Chrome 105, needs the tabindex.
+    await expect(list, 'focusable in browsers that don\'t focus scrolling boxes').toHaveAttribute('tabindex', '0');
+    await expect(notice.locator('summary')).toHaveText(leftOut(dropped.length + missing.length));
+    for (const width of [1440, 1024]) {
+      await page.setViewportSize({ width, height: 640 });
+      const seen = await page.evaluate(() => {
+        const ul = /** @type {HTMLElement} */ (document.querySelector('.cycle-notice ul'));
+        return { page: document.documentElement.scrollHeight - innerHeight, list: ul.scrollHeight - ul.clientHeight, bottom: ul.getBoundingClientRect().bottom - innerHeight };
+      });
+      expect(seen.page, `${width}px: the page doesn't scroll`).toBeLessThanOrEqual(0);
+      expect(seen.bottom, `${width}px: the list ends inside the window`).toBeLessThanOrEqual(0);
+      expect(seen.list, `${width}px: the list scrolls within itself`).toBeGreaterThan(0);
+
+      await notice.locator('summary').focus();
+      await page.keyboard.press('Tab');
+      await expect(list, `${width}px: Tab reaches the list`).toBeFocused();
+      await page.keyboard.press('End');
+      await expect.poll(() => list.evaluate((ul) => ul.scrollHeight - ul.clientHeight - ul.scrollTop), `${width}px: End scrolls to the last`).toBeLessThanOrEqual(1);
+      await page.keyboard.press('Home');
+      await expect.poll(() => list.evaluate((ul) => ul.scrollTop), `${width}px: Home scrolls back`).toBe(0);
+    }
+  });
+
+  test('14.08: Admin\'s Cycle notice hides the notice and the status line then counts the studies left out; Hidden writes cycle=hidden, which survives a reload and a study link and its back link; shown again, the notice returns, the count goes and the address drops it; with none left out there is no count; a study report\'s Admin has no such setting (#14)', async ({ app, page }) => {
+    const status = page.locator('.portfolio-table > .showing');
+    const hiddenHere = async (/** @type {string} */ where) => {
+      await expect(page.locator('.portfolio-table'), where).toBeVisible();
+      await expect(page.locator('.cycle-notice'), where).toHaveCount(0);
+      await expect(status, where).toContainText(`${studies.length - 1} / ${studies.length - 1} studies`);
+      expect(await status.textContent(), where).toMatch(/ · 1 left out of the cycle( ·|$)/);
+      expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('cycle'), `${where}: the address`).toBe('hidden');
+    };
+    const target = /** @type {string} */ (studies.find((s) => s !== off)?.StudyID);
+    // The study report sits beside the rewritten portfolio, so its link and back link work in file mode too.
+    await app.openReport('portfolio', {
+      document: (/** @type {any} */ doc) => {
+        offCycle.portfolio({ studies: doc.studies });
+        offCycle.summary(doc.summary);
+      },
+      beside: [target],
+    });
+    await page.locator('#app > .layout').waitFor();
+    await chooseAdmin(page, 'cycle', 'hidden');
+    await closeControls(page);
+    await hiddenHere('hidden');
+    await page.reload();
+    await hiddenHere('reloaded');
+    await page.locator(`#app .portfolio-table a[data-study="${target}"]`).click();
+    await page.locator(`#app > [data-study="${target}"] .card`).first().waitFor();
+    expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('cycle'), 'the study report\'s address').toBe('hidden');
+    await page.locator('#app a.back').click();
+    await hiddenHere('back link');
+
+    await chooseAdmin(page, 'cycle', 'shown');
+    await closeControls(page);
+    await expect(page.locator('.cycle-notice')).toHaveCount(1);
+    await expect(status).not.toContainText('left out');
+    expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).has('cycle'), 'Shown, the default, writes nothing').toBe(false);
+
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.goto('about:blank');
+    await app.open('#cycle=hidden');
+    await expect(page.locator('tbody tr[data-hl]')).toHaveCount(studies.length);
+    await expect(status, 'every study in cycle').not.toContainText('left out');
+
+    await app.openStudy(studies[0].StudyID);
+    await page.locator('#header-controls [data-open="admin"]').click();
+    await expect(page.locator('.admin-pop')).toBeVisible();
+    expect(await page.locator('.admin-pop .ctl > label').allTextContents()).not.toContain('Cycle notice');
   });
 });

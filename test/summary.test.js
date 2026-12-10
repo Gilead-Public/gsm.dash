@@ -7,7 +7,7 @@ import addFormats from 'ajv-formats';
 import { writeExampleData } from '../scripts/generate-example-data.mjs';
 import { buildSummary } from '../scripts/portfolio-summary.mjs';
 import { PortfolioStore } from '../src/data/store.js';
-import { tableRows } from '../src/app/portfolio-table.js';
+import { tableRows, tableShowing } from '../src/app/portfolio-table.js';
 import { indexSummary } from '../src/data/summary.js';
 import { latestSnapshot, pooled, pooledTrend, population, shownMetrics, snapshotAsOf, studiesBy } from './qual/pooling.js';
 
@@ -252,6 +252,17 @@ describe('the snapshot cycle', () => {
   });
 
   afterAll(() => rmSync(edge, { recursive: true, force: true }));
+
+  it('14.08: with Admin\'s Cycle notice hidden, the status line counts the studies left out of the cycle; shown, or with none left out, it doesn\'t (#14)', () => {
+    const lead = (store) => tableShowing(store, tableRows(store).filtered, store.visibleMetrics()).lead;
+    const store = new PortfolioStore(data);
+    expect(lead(store), 'shown').not.toContain('left out');
+    store.setAdmin('cycle', 'hidden');
+    expect(lead(store), 'hidden').toMatch(/ · 1 left out of the cycle$/);
+    const whole = new PortfolioStore(files);
+    whole.setAdmin('cycle', 'hidden');
+    expect(lead(whole), 'every study in cycle').not.toContain('left out');
+  });
 
   it('14.02: with one study off cycle, the portfolio totals equal pooling the in-cycle studies\' files (#14)', () => {
     expect(inCycle.map((s) => s.StudyID)).not.toContain(off.StudyID);

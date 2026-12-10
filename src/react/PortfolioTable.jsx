@@ -59,8 +59,9 @@ function ReportLink({ id, to, children, ...rest }) {
 /**
  * The portfolio table: the portfolio total, then a row per study or per group-by bucket. A folded category shows one
  * headline tile per metric (Compact); an open one shows full cells (Detailed and Custom). Clicking a study's name opens its
- * report, and its cells and tiles open their metric's detailed report in a new tab (#25).
- * @param {{ store: any, rows: ReturnType<typeof import('../app/portfolio-table.js').tableRows> }} props
+ * report, and its cells and tiles open their metric's detailed report in a new tab (#25). `children` sit under the
+ * status line, such as the cycle notice (#14).
+ * @param {{ store: any, rows: ReturnType<typeof import('../app/portfolio-table.js').tableRows>, children?: import('react').ReactNode }} props
  */
 /** Compact's tile width by metric label (#46): an abbreviation's, then names on two or more lines. @type {Record<string, number>} */
 const TILE_WIDTHS = { abbr: 46, short: 92, full: 104 };
@@ -68,7 +69,7 @@ const TILE_WIDTHS = { abbr: 46, short: 92, full: 104 };
 const TILE_CHAR = 7.2;
 const TILE_GLYPH = 7;
 
-export function PortfolioTable({ store, rows }) {
+export function PortfolioTable({ store, rows, children }) {
   const ref = useHoverTooltip();
   const { state } = store;
   const { sort } = state;
@@ -537,6 +538,7 @@ export function PortfolioTable({ store, rows }) {
           </span>
         )}
       </div>
+      {children}
     </div>
   );
 }

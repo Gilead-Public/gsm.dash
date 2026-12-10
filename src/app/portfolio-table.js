@@ -200,7 +200,8 @@ export const studyName = (study) => `${study.StudyID}${study.params?.nickname ? 
 
 /**
  * The status line under the table. `highlight` names the highlighted study, shown in bold. `sortNote` names any active
- * sort and its direction, marking a sort whose column isn't shown, such as a hidden metric's, as hidden.
+ * sort and its direction, marking a sort whose column isn't shown, such as a hidden metric's, as hidden. With Admin's
+ * Cycle notice hidden, the lead counts the studies left out of the cycle, so they're never left out silently (#14).
  * @param {any} store
  * @param {any[]} filtered
  * @param {any[]} metrics
@@ -220,8 +221,9 @@ export function tableShowing(store, filtered, metrics) {
     : pop ? [pop.long, pop.key !== 'enroll' || state.columns.has('enroll')]
     : metric ? [`${metricLabel(metric, state.admin.labels)} rate`, metrics.includes(metric)]
     : null;
+  const leftOut = state.admin.cycle === 'hidden' && store.cycle ? store.cycle.offCycle.length + store.cycle.missing.length : 0;
   return {
-    lead: `${filtered.length} / ${store.studies.length} studies · ${metrics.length} / ${store.supportedMetrics().length} metrics`,
+    lead: `${filtered.length} / ${store.studies.length} studies · ${metrics.length} / ${store.supportedMetrics().length} metrics${leftOut ? ` · ${leftOut} left out of the cycle` : ''}`,
     highlight: hl ? studyName(hl) : null,
     sortNote: sortedBy && dir ? ` · sorted by ${sortedBy[0]}${sortedBy[1] ? '' : ' (hidden)'} ${dir === 'asc' ? '↑' : '↓'}` : '',
   };
