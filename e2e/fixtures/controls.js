@@ -73,16 +73,6 @@ export async function chooseView(page, view) {
 }
 
 /**
- * Sets the heatmap's measure, which applies under Custom only (#47): Custom first, then the measure.
- * @param {Page} page
- * @param {string} measure
- */
-export async function chooseHeatmap(page, measure) {
-  await chooseView(page, 'custom');
-  await control(page, 'select[data-heatmap]').selectOption(measure);
-}
-
-/**
  * Sets one of the Admin panel's settings (#46), opening the panel from the header and closing it after.
  * @param {Page} page
  * @param {string} key

@@ -74,16 +74,31 @@ To share a build for feedback without releasing it: every CI run that passes als
   load (Study, Product, Therapeutic area, Phase, Status; a field no study has a
   value for gets no chip, and a blank value is no value), then Group rows by;
   a table with no studies or no metrics says which, with Clear filters or Show
-  all metrics;
-  **Config**, by what it changes: Cells (the Cell display: Compact, Detailed,
-  or Custom with its cell contents and heatmap; #47) and Columns (Study
+  all metrics; above the table, an overview strip shows the enrolled participants, then a tile per
+  metric group with its icon and its visible metrics' Portfolio total values, whose hovers are the total row's;
+  clicking a tile scrolls the table to that group's band and briefly rings the group's columns, the ring moving
+  with them (#61); under the Portfolio total, a Distribution row plots each metric's spread across the studies the table
+  shows (Boxplot + outliers by default, Beeswarm or Strip + IQR),
+  with the portfolio as a line; a study beyond 1.5 × IQR of its column's quartiles is an outlier, its cell tinted
+  orange above or blue below, with ▲▼ before its value as an option (Compact's abbreviation tiles widen 5px for
+  it, and a value too long to share its tile, such as 1000.00 per 28 days, has it in the tile's corner), and hovering a row or a plot links the study's
+  marks and row; a study can be highlighted for the session, by Config's Highlight study, a click on its row outside
+  its links (again to clear) or a click on a plot (the nearest study within 9px, its row brought into view): its
+  row takes the accent tint and bands, a diamond marks it in every plot, and the status line names it; a filter that
+  removes it clears it; the page is one window high, and only the table's frame scrolls, its column headings,
+  Portfolio total and Distribution row stuck at its top; the frame is at least 240px high, and leaves about three
+  study rows below those rows when long headings make them tall, unless the table needs less, and a window too short
+  for that scrolls the page too (#62);
+  **Config**, by what it changes: the Overview strip, Shown or Hidden (#61), then Cells (the Cell display: Compact, Detailed,
+  or Custom with its cell contents; #47), Distribution (the row, its Type, Size, Outlier colors, ▲▼ marks and
+  Highlight study; #62) and Columns (Study
   columns: study name, **Enrolled**, on by default, Status, #21; and the
   metrics, each configured group's heading with a checkbox over its metrics,
   ticked, half-ticked or clear, and a caret, closed by default, that shows
   them; a band shows while any of its metrics is on);
   **Reset**; and
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
-  as a popover or side panel, a heatmap legend, the units under the Detailed
+  as a popover or side panel, the units under the Detailed
   table's headings (hidden by default), the portfolio's metric labels
   (abbreviation by default, or a catalog `ShortName` or full name), whether a panel's metrics
   stay together, the Charts drill-in, off by default, and the layouts of the
@@ -201,14 +216,17 @@ holds the catalog, the study's manifest entry and all its snapshots. Either may 
 "gsm.dash" when there is none.
 
 Portfolio defaults (#16): an optional `config.json` beside `portfolio.json` sets the
-portfolio's initial grouping (`groupBy`), heatmap (`heatmap`), cell values (`show`),
+portfolio's initial grouping (`groupBy`), cell values (`show`),
 hidden metrics (`metrics`, MetricIDs), metrics left out altogether (`exclude`, MetricIDs: no
 column and no checkbox in Config, whatever an address or saved view says; study reports keep
 them), optional table columns (`columns`: `name`, `enroll`,
 `status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text beside the page title
-(`note`, one paragraph of plain text) and metric groups (`groups`: an
-ordered list of `{ "name", "metrics", "hidden" }`, each metric in one group, `hidden` starting
-its metrics off; metrics no group
+(`note`, one paragraph of plain text), whether the overview strip above the table starts shown
+(`strip`: `true`, the default, or `false`; #61) and metric groups (`groups`: an
+ordered list of `{ "name", "metrics", "hidden", "icon" }`, each metric in one group, `hidden` starting
+its metrics off, and `icon` the group's icon in the overview strip: `disposition`, `ip`, `events`,
+`eligibility`, `endpoints`, `deviations`, `safety`, `data` or `group`, the generic one a group
+without `icon` gets; metrics no group
 lists trail in an "Other" group, a reserved name; without it, or with an empty list, every metric
 sits in one band, "Metrics", with no group checkboxes; #21's group checkboxes in Config switch
 a group's metrics on or off, and a study report opened from the portfolio leaves out the
@@ -217,7 +235,7 @@ in Config a reader can move a metric within its group, or a group among the grou
 grip, dragged or moved with ↑ and ↓ (#56); the address's `order` and the saved view keep the
 reader's order, and Reset returns the configured one.
 Metrics carry no group of their own: the wrapper supplies the default groups, and the example
-data writes its own `config.json`: its groups, Detailed as the Cell display it opens on, the
+data writes its own `config.json`: its groups and their icons, Detailed as the Cell display it opens on, the
 legacy treatment discontinuation metric excluded, and a note on which studies it covers.
 The Enrolled column shows a study's count against its `ParticipantTarget` parameter when
 the study has one. It travels in the portfolio

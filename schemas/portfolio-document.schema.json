@@ -28,7 +28,7 @@
     },
     "summary": { "$ref": "portfolio-summary.schema.json" },
     "config": {
-      "description": "The portfolio's defaults, each optional: groupBy and heatmap (one of the Controls panel's choices), show (a list of them), metrics (the MetricIDs hidden by default) and exclude (those the portfolio never offers), each an active, site-level metric in the catalog; and note (text shown beside the page title). Its values are checked when the document is built and when the report loads.",
+      "description": "The portfolio's defaults, each optional: groupBy and view (one of Config's choices), show and columns (a list of them), metrics (the MetricIDs hidden by default) and exclude (those the portfolio never offers), each an active, site-level metric in the catalog; note (text shown beside the page title); strip (true or false: whether the overview strip above the table starts shown, true when absent); and groups (the metric groups in order, each { name, metrics, hidden, icon }, icon one of disposition, ip, events, eligibility, endpoints, deviations, safety, data or group, group when absent). Its values are checked when the document is built and when the report loads.",
       "type": "object"
     }
   }

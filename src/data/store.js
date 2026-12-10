@@ -3,7 +3,8 @@ import { selectLatestSnapshots, poolResults, bucketStudies, filterStudies, study
 import { indexSummary, poolSummary, POPULATIONS } from './summary.js';
 import { nextSort } from './sort.js';
 import { groupAsConfigured, inOrder, ungrouped } from './catalog.js';
-import { COLUMN_OPTIONS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, DIST_ROW_CHOICES, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, STRIP_CHOICES, VIEWS, SHOW_OPTIONS } from '../app/portfolio-controls.js';
+import { DIST_SIZES, DIST_TYPES } from '../app/dist-row.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
 import { portfolioDefaults } from './portfolio-config.js';
@@ -12,9 +13,16 @@ import { portfolioDefaults } from './portfolio-config.js';
 const SCALARS = [
   ['group', 'groupBy', GROUP_BY_OPTIONS],
   ['view', 'view', VIEWS],
-  ['heatmap', 'heatmap', HEATMAPS],
   ['pct', 'pct', PCT_LAYOUTS],
+  ['strip', 'strip', STRIP_CHOICES],
+  ['dist', 'dist', DIST_ROW_CHOICES],
+  ['dtype', 'dtype', DIST_TYPES],
+  ['dsize', 'dsize', DIST_SIZES],
+  ['dout', 'dout', ON_OFF],
+  ['demph', 'demph', ON_OFF],
 ];
+/** Settings with no configuration key: their built-in defaults (#47's Value and percentage, #62's Distribution row). */
+const FIXED_DEFAULTS = { pct: 'beside', dist: 'shown', dtype: 'box', dsize: 'small', dout: 'on', demph: 'off' };
 const SHOW_PARTS = SHOW_OPTIONS.map(([part]) => part);
 const COLUMN_PARTS = COLUMN_OPTIONS.map(([part]) => part);
 
@@ -30,9 +38,9 @@ function legacyView(params) {
   return view;
 }
 
-/** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting, and
- * #47's open groups and cell mode. */
-const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels'];
+/** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting,
+ * #47's open groups and cell mode, and #62's heatmap and Heatmap legend. */
+const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels', 'heatmap', 'legend'];
 
 /**
  * An address in its current form, for a report that only carries the portfolio's (a study report): retired params
@@ -45,10 +53,14 @@ export function currentParams(params) {
   for (const key of RETIRED_PARAMS) out.delete(key);
   if (view != null && !VIEWS.some(([choice]) => choice === view)) out.delete('view');
   else if (view != null && view !== params.get('view')) out.set('view', view);
-  // An unknown Value and percentage carries no view, so it can't stand in for the saved one (#47).
-  const pct = out.getAll('pct').find((v) => PCT_LAYOUTS.some(([choice]) => choice === v));
-  out.delete('pct');
-  if (pct) out.set('pct', pct);
+  // An unknown Value and percentage, Overview strip or Distribution setting carries no view, so it can't stand in for
+  // the saved one (#47, #61, #62).
+  const normalized = /** @type {Array<[string, string[][]]>} */ ([['pct', PCT_LAYOUTS], ['strip', STRIP_CHOICES], ['dist', DIST_ROW_CHOICES], ['dtype', DIST_TYPES], ['dsize', DIST_SIZES], ['dout', ON_OFF], ['demph', ON_OFF]]);
+  for (const [key, choices] of normalized) {
+    const known = out.getAll(key).find((v) => choices.some(([choice]) => choice === v));
+    out.delete(key);
+    if (known) out.set(key, known);
+  }
   return out;
 }
 
@@ -91,8 +103,9 @@ export class PortfolioStore extends EventTarget {
    */
   constructor({ manifest, snapshots, summary, config }) {
     super();
-    // Value and percentage has no configuration key: Side by side is always its default (#47).
-    this.#defaults = { ...portfolioDefaults(config), pct: 'beside' };
+    const defaults = portfolioDefaults(config);
+    // The configuration's `strip` is true or false, and Config and the address say shown or hidden (#61).
+    this.#defaults = { ...defaults, ...FIXED_DEFAULTS, strip: defaults.strip ? 'shown' : 'hidden' };
     const { active, inactive } = orderMetrics(manifest.metrics.map(normalizeMetric));
     this.metrics = active;
     this.inactiveMetrics = inactive;
@@ -126,9 +139,14 @@ export class PortfolioStore extends EventTarget {
     this.state = {
       show: new Set(this.#defaults.show), // any of num | den | rate | trend; cells stack what's on
       columns: new Set(this.#defaults.columns), // the table's optional columns shown: name | enroll | status (#21)
-      view: this.#defaults.view, // the Cell display (#47): 'compact' (headline tiles) | 'detailed' (as defined) | 'custom' (`show` and the heatmap)
-      heatmap: this.#defaults.heatmap, // 'none' | 'num' | 'den' | 'rate'; applies under Custom only (activeHeatmap)
+      view: this.#defaults.view, // the Cell display (#47): 'compact' (headline tiles) | 'detailed' (as defined) | 'custom' (`show`)
       pct: this.#defaults.pct, // 'beside' | 'below': a cell's percentage beside its count or beneath it (#47)
+      strip: this.#defaults.strip, // 'shown' | 'hidden': the overview strip above the table (#61)
+      dist: this.#defaults.dist, // 'shown' | 'hidden': the Distribution row under the Portfolio total (#62)
+      dtype: this.#defaults.dtype, // the Distribution row's plot type, one of DIST_TYPES
+      dsize: this.#defaults.dsize, // the Distribution row's plot height, one of DIST_SIZES
+      dout: this.#defaults.dout, // 'on' | 'off': outliers coloured in their cells and plots
+      demph: this.#defaults.demph, // 'on' | 'off': ▲▼ on outlier cells
       groupBy: this.#defaults.groupBy, // 'none' (one row per study) | a study param
       filters: { therapeutic_area: new Set(), phase: new Set(), status: new Set(), product: new Set(), study: new Set() },
       hiddenMetrics: new Set(this.#defaultHidden()), // MetricIDs switched off; a band shows while any of its metrics is on
@@ -226,6 +244,14 @@ export class PortfolioStore extends EventTarget {
    * Every group's name, in order, whatever is hidden, when there are groups to choose between: none without `groups`,
    * and none when one group holds every metric, since hiding the only band would leave the table without metrics.
    */
+  /**
+   * A metric group's icon in the overview strip (#61): the one its configuration names, or the generic one.
+   * @param {string} name
+   */
+  groupIcon(name) {
+    return this.#defaults.groups?.find((/** @type {{ name: string }} */ g) => g.name === name)?.icon ?? 'group';
+  }
+
   groupNames() {
     const names = this.#defaults.groups ? this.metricCategories(this.supportedMetrics()).map((g) => g.category) : [];
     return names.length > 1 ? names : [];
@@ -255,10 +281,24 @@ export class PortfolioStore extends EventTarget {
     this.#emit();
   }
 
-  /** Mark one study in the table; selecting it again clears the highlight. */
-  highlight(studyId) {
-    this.state.highlightStudy = studyId && this.state.highlightStudy !== studyId ? studyId : null;
+  /**
+   * Highlights one of the table's studies for the session (#62), or clears the highlight given null, or given the
+   * highlighted study unless `toggle` is false. A study in a closed group opens it, so its row shows.
+   * @param {string | null} studyId
+   */
+  highlight(studyId, { toggle = true } = {}) {
+    const { state } = this;
+    state.highlightStudy = studyId && (!toggle || state.highlightStudy !== studyId) ? studyId : null;
+    const study = state.groupBy === 'none' ? null : this.studies.find((s) => s.StudyID === state.highlightStudy);
+    if (study) state.collapsed.delete(String(studyValue(study, state.groupBy) ?? '(missing)'));
     this.#emit();
+  }
+
+  /** The studies the table has a row for: those the filters leave, each with a snapshot as of the as-of date. */
+  tableStudies() {
+    const filtered = this.filteredStudies();
+    const latest = this.latestFor(filtered);
+    return filtered.filter((s) => latest.has(s.StudyID));
   }
 
   /**
@@ -397,6 +437,9 @@ export class PortfolioStore extends EventTarget {
   }
 
   #emit() {
+    // The highlight goes with its study's row: a filter or as-of date that removes the row clears it (#62).
+    const id = this.state.highlightStudy;
+    if (id && !this.tableStudies().some((s) => s.StudyID === id)) this.state.highlightStudy = null;
     this.dispatchEvent(new CustomEvent('change'));
   }
 
@@ -404,11 +447,6 @@ export class PortfolioStore extends EventTarget {
     this.state[key] = value;
     if (key === 'groupBy') this.state.collapsed.clear();
     this.#emit();
-  }
-
-  /** The heatmap the table shows: its measure under Custom cell display, none otherwise (#47). */
-  activeHeatmap() {
-    return this.state.view === 'custom' ? this.state.heatmap : 'none';
   }
 
   /** @param {string} key @param {string} value */
@@ -437,6 +475,7 @@ export class PortfolioStore extends EventTarget {
 
   /** Return every setting the address holds to its configured default, as a fresh load with no hash would. One 'change'. */
   reset() {
+    this.state.highlightStudy = null;
     this.applyProgramParams(new URLSearchParams());
   }
 

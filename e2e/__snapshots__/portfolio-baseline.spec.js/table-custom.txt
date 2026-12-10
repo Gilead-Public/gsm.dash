@@ -1,8 +1,8 @@
-state: table-heatmap-rate
-canonical dom: sha256 87fe67df9dfcb7a69960a478fc99370e0f3a6ee9ce9d8bdb6830356ddd418af7 (257458 characters)
-computed styles: sha256 744744a0540357bb1e77d865f8f7ce891a04a4c5f590624525ce2e99f021b1cd (1778 elements)
+state: table-custom
+canonical dom: sha256 bfa42a085e2f0f0c0a2142ab46211bf209e231e63d765ec4076fe6cafafbbd72 (376611 characters)
+computed styles: sha256 021e19b7172afedbc3bca5b63802633440d86427a631be1143211527aee0cffc (2392 elements)
 tooltip: none
-cell backgrounds: rgb(205, 215, 223) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) | rgb(214, 228, 245) ×4 | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) ×3 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×4 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) ×2 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(214, 228, 245) ×2 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(214, 228, 245) ×3 | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(238, 244, 251) ×3 | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(214, 228, 245) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) | rgb(134, 169, 216) ×2 | rgb(238, 244, 251) ×2 | rgb(214, 228, 245) ×2 | rgb(179, 203, 233) ×2 | rgb(214, 228, 245) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgb(134, 169, 216) | rgb(238, 244, 251) ×2 | rgb(134, 169, 216) ×2 | rgb(214, 228, 245) | rgb(179, 203, 233) | rgb(134, 169, 216) | rgb(238, 244, 251) | rgb(214, 228, 245) ×2 | rgb(134, 169, 216) | rgb(179, 203, 233) | rgb(134, 169, 216) ×4 | rgb(238, 244, 251) | rgb(179, 203, 233) | rgb(238, 244, 251)
+cell backgrounds: rgb(205, 215, 223) ×22 | rgb(248, 250, 249) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×18 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×18 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×3 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×16 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×17 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×16 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3
 sparklines:
   none
 accessibility:
@@ -11,6 +11,16 @@ accessibility:
 - button "Reset"
 - button "Admin ▾"
 - main:
+  - region "Portfolio overview":
+    - text: Population 8,874 enrolled 12 of 12 studies
+    - button "Study Disposition SF 23.8% SDSC 7.9% WC 2.6% LTFU 1.6%"
+    - button "IP Management IPNS 3.0% PTDSC 9.0%"
+    - button "Early events DTH30 0.8% DTH90 2.1%"
+    - button "Eligibility & integrity IE 3.1% STRAT 2.3%"
+    - button "Endpoints PFSC 2.5%"
+    - button "Protocol Deviations IPD 0.06 PD 0.37"
+    - button "Safety AE 1.20 SAE 0.10 LB 4.5%"
+    - button "Data quality QRY 6.8% OQRY 9.0% ODAT 11.7% CDAT 3.3%"
   - table:
     - rowgroup:
       - row "Study Population Study Disposition IP Management Early events Eligibility & integrity Endpoints Protocol Deviations Safety Data quality":
@@ -70,6 +80,49 @@ accessibility:
         - cell "15,960 9.0%"
         - cell "38,993 11.7%"
         - cell "86,821 3.3%"
+      - row:
+        - cell "Distribution"
+        - cell
+        - cell "SF across 12 studies, 14.1% to 31.8%; portfolio 23.8%":
+          - img "SF across 12 studies, 14.1% to 31.8%; portfolio 23.8%"
+        - cell "SDSC across 12 studies, 5.2% to 13.5%; portfolio 7.9%":
+          - img "SDSC across 12 studies, 5.2% to 13.5%; portfolio 7.9%"
+        - cell "WC across 12 studies, 1.6% to 4.4%; portfolio 2.6%":
+          - img "WC across 12 studies, 1.6% to 4.4%; portfolio 2.6%"
+        - cell "LTFU across 12 studies, 1.0% to 2.6%; portfolio 1.6%":
+          - img "LTFU across 12 studies, 1.0% to 2.6%; portfolio 1.6%"
+        - cell "IPNS across 12 studies, 2.3% to 3.6%; portfolio 3.0%":
+          - img "IPNS across 12 studies, 2.3% to 3.6%; portfolio 3.0%"
+        - cell "PTDSC across 12 studies, 4.8% to 13.1%; portfolio 9.0%":
+          - img "PTDSC across 12 studies, 4.8% to 13.1%; portfolio 9.0%"
+        - cell "DTH30 across 12 studies, 0.2% to 1.4%; portfolio 0.8%":
+          - img "DTH30 across 12 studies, 0.2% to 1.4%; portfolio 0.8%"
+        - cell "DTH90 across 12 studies, 1.2% to 3.6%; portfolio 2.1%":
+          - img "DTH90 across 12 studies, 1.2% to 3.6%; portfolio 2.1%"
+        - cell "IE across 12 studies, 1.6% to 5.2%; portfolio 3.1%":
+          - img "IE across 12 studies, 1.6% to 5.2%; portfolio 3.1%"
+        - cell "STRAT across 12 studies, 1.5% to 3.4%; portfolio 2.3%":
+          - img "STRAT across 12 studies, 1.5% to 3.4%; portfolio 2.3%"
+        - cell "PFSC across 12 studies, 1.5% to 3.5%; portfolio 2.5%":
+          - img "PFSC across 12 studies, 1.5% to 3.5%; portfolio 2.5%"
+        - cell "IPD across 12 studies, 0.02 to 0.09; portfolio 0.06":
+          - img "IPD across 12 studies, 0.02 to 0.09; portfolio 0.06"
+        - cell "PD across 12 studies, 0.22 to 0.52; portfolio 0.37":
+          - img "PD across 12 studies, 0.22 to 0.52; portfolio 0.37"
+        - cell "AE across 12 studies, 0.81 to 1.78; portfolio 1.20":
+          - img "AE across 12 studies, 0.81 to 1.78; portfolio 1.20"
+        - cell "SAE across 12 studies, 0.07 to 0.14; portfolio 0.10":
+          - img "SAE across 12 studies, 0.07 to 0.14; portfolio 0.10"
+        - cell "LB across 12 studies, 2.2% to 6.4%; portfolio 4.5%":
+          - img "LB across 12 studies, 2.2% to 6.4%; portfolio 4.5%"
+        - cell "QRY across 12 studies, 4.1% to 11.1%; portfolio 6.8%":
+          - img "QRY across 12 studies, 4.1% to 11.1%; portfolio 6.8%"
+        - cell "OQRY across 12 studies, 5.5% to 13.4%; portfolio 9.0%":
+          - img "OQRY across 12 studies, 5.5% to 13.4%; portfolio 9.0%"
+        - cell "ODAT across 12 studies, 5.9% to 15.4%; portfolio 11.7%":
+          - img "ODAT across 12 studies, 5.9% to 15.4%; portfolio 11.7%"
+        - cell "CDAT across 12 studies, 1.8% to 4.8%; portfolio 3.3%":
+          - img "CDAT across 12 studies, 1.8% to 4.8%; portfolio 3.3%"
       - row "STUDY006FALCON-2 879 144 14.1% 61 6.9% 21 2.4% 18 2.0% 24 2.7% 40 4.8% 10 1.1% 23 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab 31 3.5% 13 1.5% 18 2.0% 367 0.06 2,945 0.52 7,681 1.34 530 0.09 692 3.7% 17,103 6.5% 1,256 7.3% 3,655 10.8% 11,605 4.4%":
         - cell "STUDY006FALCON-2":
           - link "STUDY006":
@@ -418,4 +471,4 @@ accessibility:
         - cell "1,163 6.2%"
         - cell "2,718 11.7%"
         - cell "3,058 1.8%"
-  - text: 12 / 12 studies · 20 / 20 metrics · sorted by SF rate ↑
+  - text: 12 / 12 studies · 20 / 20 metrics · sorted by SF rate ↑ · outliers above below

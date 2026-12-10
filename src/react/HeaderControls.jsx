@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { attachHoverTooltip } from '../app/tooltip.js';
-import { COLUMN_OPTIONS, FILTER_LABELS, GROUP_BY_OPTIONS, HEATMAPS, PCT_LAYOUTS, SHOW_OPTIONS, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { DIST_SIZES, DIST_TYPES } from '../app/dist-row.js';
+import { studyName } from '../app/portfolio-table.js';
 import { AdminMenu } from './AdminPanel.jsx';
 import { metricLabel, otherNames } from '../util/format.js';
 import { useDismiss } from './parts.jsx';
@@ -43,7 +45,27 @@ function FilterChoices({ store, param, values }) {
 }
 
 /**
- * Config (#47), by what it changes: on the left the cells, the Cell display with Custom's own choices under it; on the
+ * One of Config's settings as a row of buttons, the chosen one pressed; each button carries `data-<key>` with its value.
+ * @param {{ store: any, label: string, k: string, choices: Array<Array<string | number>>, disabled?: boolean }} props
+ */
+function Choice({ store, label, k, choices, disabled = false }) {
+  const value = store.state[k];
+  return (
+    <div className="ctl">
+      <label>{label}</label>
+      <div className="seg" role="group" aria-label={label}>
+        {choices.map(([v, text]) => (
+          <button key={v} type="button" {...{ [`data-${k}`]: v }} aria-pressed={value === v} className={value === v ? 'on' : ''} disabled={disabled} onClick={() => store.set(k, v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Config (#47), by what it changes: on the left the overview strip (#61), the cells, then the Distribution row (#62), the Cell display with Custom's own choices under it; on the
  * right the columns, the optional study columns (#21) and the metrics. Each configured group's heading carries a checkbox
  * over its metrics' own: ticked when all are on, half-ticked when some are, clear when none are; its band shows while
  * any is on. Configured groups start closed behind a caret, so the two sides balance; which are open isn't part of the
@@ -65,33 +87,36 @@ function ConfigPanel({ store }) {
     });
   return (
     <>
-      <div className="cfg-col" data-sec="cells">
-        <h3 className="cfg-sec">Cells</h3>
-        <div className="ctl">
-          <label>Cell display</label>
-          <div className="seg" role="group" aria-label="Cell display">
-            {VIEWS.map(([value, label]) => (
-              <button key={value} type="button" data-display={value} aria-pressed={state.view === value} className={state.view === value ? 'on' : ''} onClick={() => store.set('view', value)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="sb-hint">{VIEW_HINTS[state.view]}</p>
+      <div className="cfg-left">
+        <div className="cfg-col" data-sec="overview">
+          <Choice store={store} label="Overview strip" k="strip" choices={STRIP_CHOICES} />
         </div>
-        {state.view !== 'compact' && (
-          <div className="ctl sub">
-            <label>Value and percentage</label>
-            <div className="seg" role="group" aria-label="Value and percentage">
-              {PCT_LAYOUTS.map(([value, label]) => (
-                <button key={value} type="button" data-pct={value} aria-pressed={state.pct === value} className={state.pct === value ? 'on' : ''} onClick={() => store.set('pct', value)}>
+        <div className="cfg-col" data-sec="cells">
+          <h3 className="cfg-sec">Cells</h3>
+          <div className="ctl">
+            <label>Cell display</label>
+            <div className="seg" role="group" aria-label="Cell display">
+              {VIEWS.map(([value, label]) => (
+                <button key={value} type="button" data-display={value} aria-pressed={state.view === value} className={state.view === value ? 'on' : ''} onClick={() => store.set('view', value)}>
                   {label}
                 </button>
               ))}
             </div>
+            <p className="sb-hint">{VIEW_HINTS[state.view]}</p>
           </div>
-        )}
-        {state.view === 'custom' && (
-          <>
+          {state.view !== 'compact' && (
+            <div className="ctl sub">
+              <label>Value and percentage</label>
+              <div className="seg" role="group" aria-label="Value and percentage">
+                {PCT_LAYOUTS.map(([value, label]) => (
+                  <button key={value} type="button" data-pct={value} aria-pressed={state.pct === value} className={state.pct === value ? 'on' : ''} onClick={() => store.set('pct', value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {state.view === 'custom' && (
             <div className="ctl sub">
               <label>Show in each cell</label>
               <div className="chips">
@@ -102,18 +127,40 @@ function ConfigPanel({ store }) {
                 ))}
               </div>
             </div>
-            <div className="ctl sub">
-              <label>Heatmap (also drives column sort)</label>
-              <select data-heatmap="" value={state.heatmap} onChange={(e) => store.set('heatmap', e.target.value)}>
-                {HEATMAPS.map(([k, label]) => (
-                  <option key={k} value={k}>
+          )}
+        </div>
+        <div className="cfg-col" data-sec="distribution">
+          <h3 className="cfg-sec">Distribution</h3>
+          <div className="cfg-pair">
+            <Choice store={store} label="Row" k="dist" choices={DIST_ROW_CHOICES} />
+            <div className="ctl">
+              <label htmlFor="dist-type">Type</label>
+              <select id="dist-type" data-dtype="" value={state.dtype} disabled={state.dist === 'hidden'} onChange={(e) => store.set('dtype', e.target.value)}>
+                {DIST_TYPES.map(([value, label]) => (
+                  <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
               </select>
             </div>
-          </>
-        )}
+          </div>
+          <Choice store={store} label="Size" k="dsize" choices={DIST_SIZES} disabled={state.dist === 'hidden'} />
+          <div className="cfg-pair">
+            <Choice store={store} label="Outlier colors" k="dout" choices={ON_OFF} />
+            <Choice store={store} label="▲▼ marks" k="demph" choices={ON_OFF} />
+          </div>
+          <div className="ctl">
+            <label htmlFor="dist-highlight">Highlight study</label>
+            <select id="dist-highlight" data-highlight="" value={state.highlightStudy ?? ''} onChange={(e) => store.highlight(e.target.value || null)}>
+              <option value="">None</option>
+              {store.tableStudies().map((/** @type {any} */ s) => (
+                <option key={s.StudyID} value={s.StudyID}>
+                  {studyName(s)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
       <div className="cfg-col" data-sec="columns">
         <h3 className="cfg-sec">Columns</h3>

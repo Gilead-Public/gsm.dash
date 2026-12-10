@@ -9,7 +9,7 @@ export const fmtInt = (value) => (value == null ? '—' : Number(value).toLocale
 // --- metric display rules (glossary `Display`) ---------------------------------
 // The rule is a formatting instruction only: rates are computed (and flagged)
 // upstream as Σn / Σd, and the 28-day rescale is a constant factor, so sort
-// order and heatmap bins never depend on it.
+// order and outliers never depend on it.
 
 export const DAYS_PER_MONTH = 28;
 

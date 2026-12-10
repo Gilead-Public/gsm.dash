@@ -1,7 +1,7 @@
 // @ts-check
 // #44: the portfolio's planned metrics carry no hatching, and its text is readable.
 import { expect, offered, readData, test } from './fixtures/app.js';
-import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -100,12 +100,10 @@ test('44.02: the portfolio\'s text renders at 12px or more in every view, popove
   expect(await smallText(page), 'Details, grouped with the groups open').toEqual([]);
   expect(await rowSizes(page), 'study rows in an open group').toEqual(['14px']);
 
-  // Custom's own controls, Config as a side panel, and the heatmap legend (#46, #47).
-  await chooseHeatmap(page, 'rate');
-  await chooseAdmin(page, 'legend', 'on');
+  // Custom's own controls and Config as a side panel (#46, #47).
+  await chooseView(page, 'custom');
   await chooseAdmin(page, 'cfgpanel', 'side');
-  await expect(page.locator('[data-legend]')).toBeVisible();
-  expect(await smallText(page), 'Custom with a heatmap and its legend').toEqual([]);
+  expect(await smallText(page), 'Custom').toEqual([]);
   await page.locator('button[data-open="config"]').click();
   await expect(page.locator('.config-pop.drawer')).toBeVisible();
   expect(await smallText(page), 'Config as a side panel, under Custom').toEqual([]);

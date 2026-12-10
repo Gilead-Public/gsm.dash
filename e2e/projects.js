@@ -26,7 +26,6 @@ export const SPEC_ARTIFACTS = {
   'e2e/distribution.spec.js': ['reports'],
   'e2e/pd-categories.spec.js': ['reports'],
   'e2e/header.spec.js': ['reports'],
-  'e2e/heatmap.spec.js': ['reports'],
   'e2e/kri-groups.spec.js': ['reports'],
   'e2e/portfolio-config.spec.js': ['reports'],
   'e2e/portfolio-hovers.spec.js': ['reports'],
@@ -55,6 +54,10 @@ export const SPEC_ARTIFACTS = {
   'e2e/summary.spec.js': ['reports'],
   'e2e/reports.spec.js': ['reports'],
   'e2e/portfolio-link.spec.js': ['reports'],
+  'e2e/overview-strip.spec.js': ['reports'],
+  'e2e/overview-strip-scrollbars.spec.js': ['reports'],
+  'e2e/portfolio-frame-scrollbars.spec.js': ['reports'],
+  'e2e/distribution-row.spec.js': ['reports'],
   'e2e/time-series.spec.js': ['reports'],
 };
 

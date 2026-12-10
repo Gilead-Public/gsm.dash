@@ -3,7 +3,7 @@
 // report.
 import { expect, offered, readData, test } from './fixtures/app.js';
 import { chartTextFailures, contrastFailures } from './fixtures/contrast.js';
-import { chooseAdmin, chooseHeatmap, chooseView, closeControls, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 import { CHARTS, DEFAULT_CARDS, DEFAULT_PANELS, SEPARATE, TRACKER_CARDS } from './fixtures/tiles.js';
 import { layout } from './fixtures/card-layout.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -17,14 +17,14 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', legend: 'off', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', legend: 'on', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrows'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 /** @param {Record<string, string>} settings */
 const onPortfolio = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PANEL_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Colors', 'Header', 'Study cards per row, at most', 'Config opens as', 'Heatmap legend', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
+const LABELS = ['Theme', 'Colors', 'Header', 'Study cards per row, at most', 'Config opens as', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -98,7 +98,7 @@ test('46.01: Admin settings changed on a study report survive its reload and its
   for (const id of [study, other.StudyID]) await control(page, `input[data-filter="study"][data-value="${id}"]`).check();
   await control(page, 'select[data-groupby]').selectOption('phase');
   await page.locator(`tr[data-bucket="${other.params.phase}"] td.grp`).click();
-  await chooseHeatmap(page, 'rate');
+  await chooseView(page, 'custom');
   const before = address(page);
   expect(before.getAll('collapse'), 'a group closed').toEqual([other.params.phase]);
 
@@ -120,7 +120,7 @@ test('46.01: Admin settings changed on a study report survive its reload and its
   expect(await adminShown(page)).toEqual(onPortfolio(CHANGED));
   await expect(page.locator(`tr[data-bucket="${other.params.phase}"] td.grp .tri`)).toHaveCount(1);
   await expect(page.locator('.portfolio-table tr.study.child'), 'the closed group stays closed').toHaveCount(1);
-  expect(await control(page, 'select[data-heatmap]').inputValue()).toBe('rate');
+  expect(await control(page, 'button[data-display="custom"]').getAttribute('aria-pressed')).toBe('true');
 });
 
 test('46.14: Colors\' two pickers set the headers\' and the total and group rows\' colours, as picked, on both reports and in both themes, each with the text that reads on it; they are kept in the browser, never in the address, and Default returns the themes\' own (#46)', async ({ app, page }) => {
@@ -325,7 +325,7 @@ test('46.14: in both themes a sorted or hovered heading keeps the text that read
 
   // A trend on a total or group row in the row colour's own text colour, so the accent as a row colour can't hide it.
   await page.goto('about:blank');
-  await app.open('#view=custom&show=rate&show=trend&heatmap=none&group=phase&theme=light');
+  await app.open('#view=custom&show=rate&show=trend&group=phase&theme=light');
   await pick(page, 'rows', '#0e6e64');
   const trends = await page.locator('.portfolio-table tbody tr:is(.total, .bucket) td.metric').evaluateAll((cells) =>
     cells.slice(0, 6).map((td) => {
@@ -573,6 +573,8 @@ test('46.02: with Theme on Auto both reports follow the system\'s light or dark 
 });
 
 test('46.03: with Config set to open as a side panel, Config opens at the right edge at full height with the popover\'s controls, as a modal: focus moves into it, neither Tab nor a click reaches the page behind it, and it closes on Escape, an outside click and its close button, focus returning to Config (#46)', async ({ app, page }) => {
+  // It tabs through every control in Config, both ways, which CI's slower machines take a while over.
+  test.setTimeout(60_000);
   await app.open();
   const host = page.locator('#header-controls');
   const pop = host.locator('[data-pop="config"]');
@@ -779,35 +781,6 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
   expect(text, 'reloaded').toBe(names.full(byAbbr[abbr]));
 });
 
-test('46.04: with the legend on and a heatmap shown, a legend between the table and the status line names the measure and its four shades from lower to higher; with the legend off or no heatmap shown, there is none (#46)', async ({ app, page }) => {
-  await app.open();
-  const legend = page.locator('[data-legend]');
-  await chooseAdmin(page, 'legend', 'on');
-  await expect(legend, 'no heatmap').toHaveCount(0);
-  for (const [measure, name] of [['num', 'numerator'], ['den', 'denominator'], ['rate', 'rate']]) {
-    await chooseHeatmap(page, measure);
-    await expect(legend, name).toBeVisible();
-    expect(await legend.innerText(), name).toMatch(new RegExp(`^Heatmap: ${name}, shaded within each column\\s+lower\\s+higher$`));
-    const shades = await legend.locator('.heat-scale i').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-    const cells = await page.locator('.portfolio-table table.po').evaluate((table) =>
-      [1, 2, 3, 4].map((i) => {
-        const cell = table.querySelector(`td.hot${i}`);
-        return cell ? getComputedStyle(cell).backgroundColor : null;
-      }),
-    );
-    expect(shades, `${name}: the four shades, lower to higher, as the cells use them`).toEqual(cells);
-    const [table, key, status] = await Promise.all(['.portfolio-table .tblwrap', '[data-legend]', '.portfolio-table .showing'].map((s) => page.locator(s).boundingBox()));
-    expect(/** @type {any} */ (key).y, `${name}: below the table`).toBeGreaterThanOrEqual(/** @type {any} */ (table).y + /** @type {any} */ (table).height - 0.5);
-    expect(/** @type {any} */ (status).y, `${name}: above the status line`).toBeGreaterThanOrEqual(/** @type {any} */ (key).y + /** @type {any} */ (key).height - 0.5);
-  }
-  await chooseView(page, 'detailed');
-  await expect(legend, 'Detailed shows no heatmap').toHaveCount(0);
-  await chooseView(page, 'custom');
-  await expect(legend).toBeVisible();
-  await chooseAdmin(page, 'legend', 'off');
-  await expect(legend, 'the legend off').toHaveCount(0);
-});
-
 /** The default panels with several metrics, as the fixture writes them out. */
 const CATEGORY = DEFAULT_PANELS.filter((p) => p.metrics.length > 1);
 const STANDARD_KRIS = ['kri0004', 'kri0003', 'kri0001', 'kri0002', 'kri0005', 'kri0008', 'kri0009', 'kri0010', 'kri0011'];
@@ -958,12 +931,8 @@ async function darkStates(page, app) {
   await check('portfolio, the Admin panel');
   await closeControls(page);
   await control(page, 'select[data-groupby]').selectOption('phase');
-  await chooseHeatmap(page, 'rate');
-  await chooseAdmin(page, 'legend', 'on');
-  for (const measure of ['num', 'den', 'rate']) {
-    await chooseHeatmap(page, measure);
-    await check(`portfolio, Custom with the ${measure} heatmap, grouped, with its legend`);
-  }
+  await chooseView(page, 'custom');
+  await check('portfolio, Custom, grouped');
   await chooseAdmin(page, 'cfgpanel', 'side');
   await page.locator('#header-controls [data-open="config"]').click();
   await check('portfolio, Config as a side panel');
@@ -1013,7 +982,7 @@ test('46.08: by default no card or panel on the study page has a Charts button o
   await expect(page.locator('[data-detail-metric], .detail'), 'off again: the button and the open panel go').toHaveCount(0);
 });
 
-test('46.05: in the dark theme, on both reports, text has at least 4.5:1 against its surface, borders and bars in the page\'s own colours 3:1, cell text 4.5:1 on each heat step, and each open chart\'s axis and legend text 4.5:1 against its surface (#46)', async ({ app, page }) => {
+test('46.05: in the dark theme, on both reports, text has at least 4.5:1 against its surface, borders and bars in the page\'s own colours 3:1, and each open chart\'s axis and legend text 4.5:1 against its surface (#46)', async ({ app, page }) => {
   test.setTimeout(120_000);
   // The measure itself: white text on a white `color()` surface, and on a `color-mix()` of white, fails it.
   await app.open('#theme=dark');
@@ -1035,9 +1004,8 @@ test('46.06: both reports in the dark theme, for visual comparison with this iss
   await app.open('#theme=dark');
   await evidence.shot(page, 'portfolio, Compact');
   await control(page, 'select[data-groupby]').selectOption('phase');
-  await chooseHeatmap(page, 'rate');
-  await chooseAdmin(page, 'legend', 'on');
-  await evidence.shot(page, 'portfolio, Custom with a heatmap and its legend');
+  await chooseView(page, 'custom');
+  await evidence.shot(page, 'portfolio, Custom, grouped');
   await page.locator('#header-controls [data-open="config"]').click();
   await evidence.shot(page, 'portfolio, Config open');
   await closeControls(page);

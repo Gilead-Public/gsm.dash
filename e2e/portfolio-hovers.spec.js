@@ -218,7 +218,7 @@ function valueGrid(page, view) {
       view === 'overview'
         ? [...table.querySelectorAll('thead .tlab')].map((t) => ({ abbr: t.getAttribute('data-abbr') }))
         : [...table.querySelectorAll('thead th[data-sort]')].map((th) => th.getAttribute('data-sort')).filter((k) => k?.startsWith('Analysis_')).map((id) => ({ id })),
-    rows: [...table.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('td.grp a[data-study]')?.textContent ?? tr.querySelector('td.grp')?.textContent?.trim() ?? ''),
+    rows: [...table.querySelectorAll('tbody tr:not(.distrow)')].map((tr) => tr.querySelector('td.grp a[data-study]')?.textContent ?? tr.querySelector('td.grp')?.textContent?.trim() ?? ''),
   }), view);
 }
 
@@ -236,7 +236,7 @@ test('20.06: in Overview and Details, every cell\'s and tile\'s hover gives the 
     let compared = 0;
     for (const [r, label] of rows.entries()) {
       const members = label === 'Portfolio total' ? studies : [/** @type {StudyEntry} */ (byId.get(label))];
-      const tr = page.locator('.portfolio-table table.po tbody tr').nth(r);
+      const tr = page.locator('.portfolio-table table.po tbody tr:not(.distrow)').nth(r);
       const values = view === 'overview' ? tr.locator('td.cat .otile') : tr.locator('td[data-tip]:not(.pop)');
       await expect(values, `${view} ${label}`).toHaveCount(metrics.length);
       for (const [i, m] of metrics.entries()) {

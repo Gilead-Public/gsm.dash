@@ -78,7 +78,7 @@ const tableLinks = (page) =>
       const anchors = [...(el.matches('a') ? [el] : []), ...el.querySelectorAll('a')].map((a) => /** @type {HTMLAnchorElement} */ (a));
       return anchors.length ? anchors.map((a) => `${a.href} ${a.target} ${a.rel}${seen(a) ? '' : ' hidden'}`).join(' + ') : '-';
     };
-    return [...table.querySelectorAll('tbody tr')].map((tr) => {
+    return [...table.querySelectorAll('tbody tr:not(.distrow)')].map((tr) => {
       const row = tr.classList.contains('total') ? 'total' : tr.hasAttribute('data-bucket') ? `group ${tr.getAttribute('data-bucket')}` : `study ${tr.getAttribute('data-hl')}`;
       /** @type {Record<string, string>} */
       const out = {};
@@ -312,7 +312,7 @@ test('25.04: a report link with {StudyID} gives each study its own address, URL-
   }
 });
 
-test('25.05: clicking a linked cell or tile opens its report and changes nothing else on the page; clicking a study row\'s name cell outside its link, a population cell or an unlinked cell changes nothing (#25)', async ({ app, page }) => {
+test('25.05: clicking a linked cell or tile opens its report and changes nothing else on the page; clicking a study row\'s name cell outside its link, a population cell or an unlinked cell highlights the study, and clicking it again clears the highlight (#25)', async ({ app, page }) => {
   await openWithLinks(app, page);
   const row = page.locator(`.portfolio-table tr.study[data-hl="${ids[3]}"]`);
   for (const [view, link] of /** @type {const} */ ([['detailed', 'a.cell'], ['compact', 'a.otile']])) {
@@ -330,11 +330,16 @@ test('25.05: clicking a linked cell or tile opens its report and changes nothing
     await unchanged(`a linked ${link === 'a.cell' ? 'cell' : 'tile'}`);
     const name = row.locator('td.grp');
     const box = /** @type {{ width: number, height: number }} */ (await name.boundingBox());
-    await name.click({ position: { x: box.width - 3, y: box.height / 2 } });
-    await unchanged('the name cell outside its link');
-    await row.locator('td.pop').first().click();
-    await unchanged('a population cell');
-    await row.locator('td:not(.grp):not(.pop):not(.status-col):not(:has(a))').first().click();
-    await unchanged('an unlinked cell');
+    for (const [what, click] of /** @type {Array<[string, () => Promise<void>]>} */ ([
+      ['the name cell outside its link', () => name.click({ position: { x: box.width - 3, y: box.height / 2 } })],
+      ['a population cell', () => row.locator('td.pop').first().click()],
+      ['an unlinked cell', () => row.locator('td:not(.grp):not(.pop):not(.status-col):not(:has(a))').first().click()],
+    ])) {
+      await click();
+      await expect(page.locator('.portfolio-table tr.study.sel'), `${view}: ${what}, the highlighted row`).toHaveAttribute('data-hl', ids[3]);
+      await click();
+      await expect(page.locator('.portfolio-table tr.study.sel'), `${view}: ${what} again`).toHaveCount(0);
+      await unchanged(`${what}, twice`);
+    }
   }
 });

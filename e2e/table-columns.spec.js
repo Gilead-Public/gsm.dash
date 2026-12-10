@@ -324,7 +324,15 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
       const seen = await columns();
       expect(seen.length, labels).toBeGreaterThan(10);
       for (const [i, c] of seen.entries()) expect(c.width, `${labels}, ${width}px: column ${i + 1}`).toBeLessThanOrEqual(105);
-      if (labels === 'abbr') expect(Math.min(...seen.map((c) => c.width)), `${labels}, ${width}px: a column as narrow as it needs`).toBeLessThan(70);
+      if (labels === 'abbr') {
+        // #62's Distribution row gives every column a 60px plot: with it shown, the narrowest column is the plot's.
+        expect(Math.min(...seen.map((c) => c.width)), `${labels}, ${width}px: a column as narrow as its plot needs`).toBeLessThanOrEqual(60 + 16 + 1);
+        await page.goto('about:blank');
+        await app.open(`#view=detailed&labels=${labels}&dist=hidden`);
+        expect(Math.min(...(await columns()).map((c) => c.width)), `${labels}, ${width}px, row hidden: a column as narrow as it needs`).toBeLessThan(70);
+        await page.goto('about:blank');
+        await app.open(`#view=detailed&labels=${labels}`);
+      }
       if (labels === 'full') expect(Math.max(...seen.map((c) => c.height)), 'full names wrap onto more lines').toBeGreaterThan(50);
       expect(await broken(), `${labels}, ${width}px: no word or number broken`).toEqual([]);
       if (width === 1000) {

@@ -312,7 +312,12 @@ test('35.10: the portfolio has no Distribution view, view tabs or hint, or categ
   await expect(page.getByRole('tab')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /distribution|fold|open .* for full values/i })).toHaveCount(0);
   await expect(page.locator('.view-switch, .portfolio-dist, [data-view], [data-fold], [data-dfold], button.fold, [data-seg="density"]')).toHaveCount(0);
-  expect(await bodyText(page)).not.toMatch(/distribution|click a band|each dot|row density|\broomy\b|\bcondensed\b/i);
+  // #62's Distribution row under the Portfolio total is no Distribution view: its label is the one "Distribution".
+  const text = await page.evaluate(() => {
+    const row = document.querySelector('tr.distrow td.grp');
+    return document.body.innerText.replace(row instanceof HTMLElement ? row.innerText : '\u0000', '');
+  });
+  expect(text).not.toMatch(/distribution|click a band|each dot|row density|\broomy\b|\bcondensed\b/i);
 
   const tiles = await page.locator('table.po .otile').count();
   for (const band of await page.locator('thead th.bandh').all()) {
@@ -334,54 +339,21 @@ test('35.10: the portfolio has no Distribution view, view tabs or hint, or categ
 
   // A supported setting beside retired ones keeps its effect.
   await page.goto('about:blank');
-  await app.open('#view=custom&heatmap=rate');
+  await app.open('#view=custom&show=den');
   await settled();
   const supported = await capturePortfolio(page, 'supported settings');
   await page.goto('about:blank');
-  await app.open('#view=custom&density=condensed&open=Disposition&dfold=Safety&heatmap=rate');
+  await app.open('#view=custom&density=condensed&open=Disposition&dfold=Safety&show=den');
   await settled();
-  expect(new URL(page.url()).hash, 'supported settings beside retired ones').toBe('#view=custom&heatmap=rate');
+  expect(new URL(page.url()).hash, 'supported settings beside retired ones').toBe('#view=custom&show=den');
   expect((await capturePortfolio(page, 'supported settings')).text, 'supported settings beside retired ones').toBe(supported.text);
 });
 
-test('35.11: the portfolio has no study highlight: no Highlight study control and no marked row, clicking a study row outside its links changes nothing, and an address\'s study parameter is ignored and removed (#35)', async ({ app, page }) => {
+test('35.11: an address\'s study parameter is ignored and removed, and highlights no study (#35)', async ({ app, page }) => {
   await app.open();
-  const controls = page.locator('#header-controls');
-  await controls.locator('[data-open="config"]').click();
-  await expect(controls.locator('select[data-highlight]')).toHaveCount(0);
-  expect(await controls.innerText(), 'the header controls, Config open').not.toMatch(/highlight/i);
-  await closeControls(page);
-  // No instruction to highlight is left anywhere: the page's text, native titles and hover tips, collapsed and expanded.
-  for (const view of ['overview', 'details']) {
-    await chooseView(page, view === 'details' ? 'detailed' : 'compact');
-    const cues = await page.evaluate(() => [
-      document.body.innerText,
-      ...[...document.querySelectorAll('[title], [data-tip]')].flatMap((el) => [el.getAttribute('title') ?? '', el.getAttribute('data-tip') ?? '']),
-    ].filter((t) => /highlight/i.test(t)));
-    expect(cues, `${view}: highlight instructions`).toEqual([]);
-  }
-  // Back to the view a fresh load opens on, which the address doesn't hold.
-  await control(page, '[data-reset]').click();
-  await closeControls(page);
+  await page.mouse.move(0, 0);
   const fresh = await capturePortfolio(page, 'fresh load');
-
-  for (const { StudyID } of studies.slice(0, 3)) {
-    const row = page.locator(`.portfolio-table tr.study[data-hl="${StudyID}"]`);
-    const name = row.locator('td.grp');
-    const box = /** @type {{ width: number, height: number }} */ (await name.boundingBox());
-    for (const [what, click] of /** @type {Array<[string, () => Promise<void>]>} */ ([
-      ['the name cell outside its link', () => name.click({ position: { x: box.width - 3, y: box.height / 2 } })],
-      ['a population cell', () => row.locator('td.pop').first().click()],
-    ])) {
-      await click();
-      await page.mouse.move(0, 0);
-      expect(new URL(page.url()).hash, `${StudyID}, ${what}: the address`).toBe('');
-      await expect(page.locator('.portfolio-table tr.sel'), `${StudyID}, ${what}: a marked row`).toHaveCount(0);
-      expect((await capturePortfolio(page, 'fresh load')).text, `${StudyID}, ${what}: the page`).toBe(fresh.text);
-    }
-  }
-
-  for (const [hash, kept] of [[`#study=${studies[0].StudyID}`, ''], [`#study=${studies[0].StudyID}&heatmap=rate`, '#heatmap=rate']]) {
+  for (const [hash, kept] of [[`#study=${studies[0].StudyID}`, ''], [`#study=${studies[0].StudyID}&view=custom`, '#view=custom']]) {
     await page.goto('about:blank');
     await app.open(hash);
     await page.mouse.move(0, 0);

@@ -48,7 +48,7 @@ function shownTable(page) {
         abbrs: [...th.querySelectorAll('.tlab')].map((t) => text(t)),
       })),
       populationHeadings: [...table.querySelectorAll('thead tr.cols th.pop')].map((th) => text(th, '.u, .si')),
-      rows: [...table.querySelectorAll('tbody tr')].map((tr) => ({
+      rows: [...table.querySelectorAll('tbody tr:not(.distrow)')].map((tr) => ({
         kind: tr.classList.contains('total') ? 'total' : tr.classList.contains('bucket') ? 'bucket' : 'study',
         label: text(tr.querySelector('td.grp'), '.tri, .nick, .info'),
         count: text(tr.querySelector('td.nstud')),
@@ -98,7 +98,7 @@ async function expectRow(page, table, label, members) {
   const row = table.rows[index];
   expect(row.population, `${label}: Enrolled`).toEqual([countText(population(readData, members, 'ParticipantCount'))]);
   expect(row.tiles.map((t) => t.length), `${label}: values under each category`).toEqual(bands.map((b) => b.metrics.length));
-  const tr = page.locator('.portfolio-table table.po tbody tr').nth(index);
+  const tr = page.locator('.portfolio-table table.po tbody tr:not(.distrow)').nth(index);
   await expectSeen(tr.locator(row.kind === 'study' ? 'td.grp a[data-study]' : 'td.grp'), `${label}: row label`);
   await expectEachVisible(tr.locator('td.pop'), 1, `${label}: population`);
   if (row.count) await expectSeen(tr.locator('td.nstud'), `${label}: study count`);

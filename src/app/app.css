@@ -30,16 +30,18 @@
   --warn: #c88c0a;
   --crit: #b0362b;
   --na: #98a19d;
-  --ramp1: #eef4fb;
-  --ramp2: #d6e4f5;
-  --ramp3: #b3cbe9;
-  --ramp4: #86a9d8;
   --on-accent: #ffffff;
   --shadow: none;
   --muted-bar: 0.5;
   --rule-strong: #6f7d77;
   --quiet: #5f6a65;
   --zebra: #eef2f0;
+  /* The Distribution row (#62): outliers in the colour-blind-safe Okabe–Ito pair, orange above and blue below, with
+     their cells' tints and inks; the plots' marks and shapes; and the gold of a hovered study. */
+  --out-hi: #d55e00; --out-hi-bg: #fde4d2; --out-hi-ink: #8a3200;
+  --out-lo: #0072b2; --out-lo-bg: #d9e9f6; --out-lo-ink: #00568a;
+  --dist-bg: #f8faf9; --dist-mark: #627880; --dist-strong: #2b3a40; --dist-box: #e6ecea; --dist-iqr: #cfdad6; --dist-med: #7b8884; --dist-axis: #e2e7e5;
+  --hl: #d4a017; --hl-row: #fbf6e6;
   color-scheme: light;
 }
 /* Dark (Slate, #46): every text at least 4.5:1 on its surface, borders and bars at least 3:1. It follows the OS
@@ -70,15 +72,15 @@
     --warn: #e3b341;
     --crit: #f06b5d;
     --na: #8794a3;
-    --ramp1: #1c2a3e;
-    --ramp2: #213656;
-    --ramp3: #28446f;
-    --ramp4: #2f538a;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
     --muted-bar: 0.85;
     --rule-strong: #7c8da1;
     --quiet: #9aa6b3;
     --zebra: #232c37;
+    --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, #1b222c); --out-hi-ink: #ffd2b0;
+    --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, #1b222c); --out-lo-ink: #c4e2f8;
+    --dist-bg: #28313d; --dist-mark: #9fb3ba; --dist-strong: #eef2f6; --dist-box: #39434f; --dist-iqr: #39434f; --dist-med: #9aa6b3; --dist-axis: #3d4856;
+    --hl-row: color-mix(in srgb, #d4a017 18%, #1b222c);
     color-scheme: dark;
   }
 }
@@ -107,15 +109,15 @@
   --warn: #e3b341;
   --crit: #f06b5d;
   --na: #8794a3;
-  --ramp1: #1c2a3e;
-  --ramp2: #213656;
-  --ramp3: #28446f;
-  --ramp4: #2f538a;
   --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
   --muted-bar: 0.85;
   --rule-strong: #7c8da1;
   --quiet: #9aa6b3;
   --zebra: #232c37;
+  --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, #1b222c); --out-hi-ink: #ffd2b0;
+  --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, #1b222c); --out-lo-ink: #c4e2f8;
+  --dist-bg: #28313d; --dist-mark: #9fb3ba; --dist-strong: #eef2f6; --dist-box: #39434f; --dist-iqr: #39434f; --dist-med: #9aa6b3; --dist-axis: #3d4856;
+  --hl-row: color-mix(in srgb, #d4a017 18%, #1b222c);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -234,15 +236,9 @@ header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-
 .colour-pick input { width: 32px; height: 24px; padding: 0; border: 1px solid var(--line-2); border-radius: 4px; background: none; cursor: pointer; }
 .colour-picks .linkbtn { margin-left: auto; }
 .colour-picks .linkbtn:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
-/* The heatmap's key, below the table (#46). */
-.heat-legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
-.heat-scale { display: inline-flex; align-items: center; gap: 3px; }
-.heat-scale i { width: 22px; height: 12px; border-radius: 2px; border: 1px solid var(--line-2); }
-.heat-scale .hot1 { background: var(--ramp1); }
-.heat-scale .hot2 { background: var(--ramp2); }
-.heat-scale .hot3 { background: var(--ramp3); }
-.heat-scale .hot4 { background: var(--ramp4); }
 .cfg-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cfg-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cfg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
 /* Config's two sections, named for what they change (#47). */
 .cfg-sec { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 700 15px "Archivo", sans-serif; color: var(--ink); }
 .cfg-col .seg { display: flex; }
@@ -297,11 +293,31 @@ select {
 }
 button:focus-visible, .chip:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* The overview strip above the table (#61): one line of 52px tiles, which scrolls sideways rather than wrap. Its
+   scrollbar is hidden, since one that takes space would add to its height; the wheel, a trackpad and the keyboard
+   scroll it. */
+.overview-strip { display: flex; gap: 4px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none; }
+.overview-strip::-webkit-scrollbar { display: none; }
+.ov-tile { display: flex; flex-direction: column; flex: 1 0 auto; box-sizing: border-box; height: 52px; margin: 0; padding: 2px 8px 3px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--panel); box-shadow: var(--shadow); color: var(--ink); font: inherit; text-align: left; }
+button.ov-tile { cursor: pointer; }
+button.ov-tile:hover { border-color: var(--accent); }
+button.ov-tile:focus-visible { outline-offset: -2px; }
+.ov-head { display: flex; align-items: center; gap: 4px; color: var(--ink-2); white-space: nowrap; font: 700 12px/16px "Archivo", sans-serif; }
+.ov-ico { flex: none; color: var(--accent); }
+.ov-ms { display: flex; justify-content: space-between; gap: 10px; }
+.ov-m { display: flex; flex-direction: column; cursor: help; }
+.ov-ab { color: var(--ink-3); font: 500 12px/12px "IBM Plex Mono", monospace; }
+.ov-v { font: 600 15px/17px "Source Sans 3", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-pop { cursor: help; }
+.ov-popv { display: flex; align-items: center; gap: 6px; height: 29px; }
+.ov-big { font: 700 21px/1 "Archivo", sans-serif; font-variant-numeric: tabular-nums; }
+.ov-sub { color: var(--ink-3); font-size: 12px; line-height: 13px; white-space: nowrap; }
+
 /* table */
 .showing { font-size: 13px; color: var(--ink-2); margin: 8px 0 2px; }
 .tblwrap { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); }
 /* As wide as its columns, so a few metrics don't stretch across the page (#21). */
-table.po { border-collapse: collapse; width: max-content; font-variant-numeric: tabular-nums; color: var(--ink); }
+table.po { border-collapse: separate; border-spacing: 0; width: max-content; font-variant-numeric: tabular-nums; color: var(--ink); }
 table.po th, table.po td { padding: 7px 8px; text-align: right; font-size: 14px; white-space: nowrap; }
 table.po th.status-col, table.po td.status-col { text-align: left; }
 table.po thead th {
@@ -346,12 +362,8 @@ table.po a.otile { cursor: pointer; }
 tr.study.child td { color: var(--ink-2); background: var(--bg); }
 tr.study.child td.grp { padding-left: 32px; background: var(--bg); }
 td .spark { display: inline-block; line-height: 0; vertical-align: middle; }
-table.po td.hot1 { background: var(--ramp1); }
-table.po td.hot2 { background: var(--ramp2); }
-table.po td.hot3 { background: var(--ramp3); }
-table.po td.hot4 { background: var(--ramp4); }
 .nstud { color: var(--ink-3); font-size: 12px; }
-table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; border-right: 1px solid var(--line-2); }
+table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; }
 .cellbar { display: flex; gap: 2px; height: 5px; margin-top: 3px; border-radius: 3px; overflow: hidden; width: 56px; }
 .cellbar i { display: block; height: 100%; border-radius: 2px; }
 .cell-flags { display: flex; gap: 7px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -602,7 +614,6 @@ table.po td.pop, table.po th.pop { color: var(--ink-2); }
 table.po td.pop, table.po tr.cols th.pop { max-width: 160px; white-space: normal; overflow-wrap: anywhere; padding-left: 12px; padding-right: 12px; }
 table.po thead tr.band th.bandh.pop { padding-left: 12px; padding-right: 12px; }
 table.po td.pop { background: color-mix(in srgb, var(--panel-2) 45%, var(--panel)); }
-table.po td.pop-last, table.po th.pop-last { border-right: 1px solid var(--line-2); }
 tr.total td.pop { background: var(--panel-2); }
 table.po td .cell-main { white-space: nowrap; }
 table.po td .pc { color: var(--ink-2); font-size: 12px; margin-left: 1px; }
@@ -646,15 +657,10 @@ table.po[data-labels="full"] { --tlab-h: 56px; }
 table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed { vertical-align: bottom; padding-bottom: 7px; white-space: normal; overflow-wrap: anywhere; }
 table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed .otiles { position: static; margin-top: 6px; align-items: flex-end; }
 table.po .otile { height: 26px; border-radius: 4px; font: 500 12px/26px "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--panel-2); cursor: help; }
-table.po .otile.hot1 { background-color: var(--ramp1); } table.po .otile.hot2 { background-color: var(--ramp2); }
-table.po .otile.hot3 { background-color: var(--ramp3); } table.po .otile.hot4 { background-color: var(--ramp4); }
 tr.total .otile { font-weight: 700; background: var(--panel); }
 table.po .tlab { font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0; color: var(--ink-2); cursor: help; overflow: hidden; text-overflow: ellipsis; }
 table.po td.cat { text-align: left; padding: 6px 9px; }
 
-/* a highlighted study (unwired, #35) */
-tr.study.sel td { background-color: var(--accent-soft); box-shadow: inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
-tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
 
 
 /* glossary-first tooltip */
@@ -732,22 +738,20 @@ table.po td.metric .cell-main { font-weight: 600; }
 table.po td .pc, table.po td .cell-rate.secondary { color: var(--quiet); font-weight: 400; }
 table.po td :is(.cell-nums, .cell-rate:not(.secondary)) { font-weight: 600; }
 table.po tr:not(.total) .otile { font-weight: 600; }
-/* On the darker heatmap steps the quieter inks fall below 4.5:1, so text takes the full ink (#23). */
-table.po td:is(.hot2, .hot3, .hot4), table.po td:is(.hot2, .hot3, .hot4) :is(.pc, .cell-rate.secondary) { color: var(--ink); }
-/* The total and group rows take the row colour, and their text the colour that reads on it (#46). */
-table.po tr:is(.total, .bucket) td:not([class*="hot"]) { background: var(--row); }
-table.po tr:is(.total, .bucket) td:not([class*="hot"]), table.po tr:is(.total, .bucket) td:not([class*="hot"]) * { color: var(--on-row); }
+/* The total and group rows take the row colour, and their text, the quieter figures' too, the colour that reads on it (#46). */
+table.po tr:is(.total, .bucket) td { background: var(--row); }
+table.po tr:is(.total, .bucket) td, table.po tr:is(.total, .bucket) td *, table.po tr:is(.total, .bucket) td :is(.pc, .cell-rate.secondary) { color: var(--on-row); }
 /* Their trends take the same colour, so a row colour like the accent can't hide them. */
-table.po tr:is(.total, .bucket) td:not([class*="hot"]) .spark-line { stroke: var(--on-row); }
-table.po tr:is(.total, .bucket) td:not([class*="hot"]) :is(.spark-dot, .spark-point, .spark-area) { fill: var(--on-row); }
+table.po tr:is(.total, .bucket) td .spark-line { stroke: var(--on-row); }
+table.po tr:is(.total, .bucket) td :is(.spark-dot, .spark-point, .spark-area) { fill: var(--on-row); }
 table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent); }
 table.po tr.bucket td { font-weight: 700; border-top: 2px solid var(--rule-strong); }
 /* Group tint: every other group's headings a shade further from their text, its cells a wash of the row colour. */
 table.po[data-grouptint="on"] thead th.alt { background: color-mix(in srgb, var(--hdr) 84%, var(--hdr-shade)); }
-table.po[data-grouptint="on"] tr.study td.alt:not([class*="hot"]) { background: var(--row-wash); }
-table.po[data-stripes="on"] tr.study.stripe td:not([class*="hot"]) { background: var(--zebra); }
+table.po[data-grouptint="on"] tr.study:not(.hl, .sel) td.alt:not(.oh, .ol) { background: var(--row-wash); }
+table.po[data-stripes="on"] tr.study.stripe:not(.hl, .sel) td:not(.oh, .ol) { background: var(--zebra); }
 /* Cells both tint take a stronger wash of the row colour over the stripe's, a shade further from the card (#58). */
-table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([class*="hot"]) { background: var(--row-shared); }
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) td.alt:not(.oh, .ol) { background: var(--row-shared); }
 .tile.card { gap: 13px; }
 /* Fill gaps (#59): a later, narrower card moves up into a gap a wider one leaves, so the gaps collect at the bottom.
    Show more takes a row of its own, which only the grid's end has, so it stays after the cards (#32). */
@@ -813,3 +817,102 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe td.alt:not([cla
 .panel.category.kri-only > .tile-body.panel-parts > .panel-block { gap: 0; }
 .panel.category.kri-only > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 0; padding-top: 0; margin-top: 0; }
 .kri-only > .panel-parts > .panel-block > .part-head { margin-bottom: 0; }
+
+/* The Distribution row under the Portfolio total (#62): a 12px plot per metric, or per tile in Compact. */
+table.po tr.distrow td { padding-top: 4px; padding-bottom: 4px; background: var(--dist-bg); vertical-align: middle; border-bottom: 1px solid var(--line-2); }
+table.po tr.distrow td.grp { font: 700 12px/12px "Archivo", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+table.po tr.distrow .otiles { display: flex; gap: 2px; }
+table.po tr.distrow .dtile { display: block; width: var(--tile); line-height: 0; }
+svg.dist { display: block; margin-left: auto; overflow: visible; }
+svg.dist .hit { fill: transparent; }
+/* Every hover and click lands on the plot's background, which the table points at the nearest study (#62). */
+svg.dist :is(.axis, .pl, .iqr, .med, .box, .wh, .mk) { pointer-events: none; }
+svg.dist .axis { stroke: var(--dist-axis); }
+svg.dist .pl { stroke: var(--ink); stroke-width: 1.2; }
+svg.dist .mk { fill: var(--dist-mark); fill-opacity: 0.65; }
+svg.dist .mk.em { fill: var(--dist-strong); fill-opacity: 1; }
+svg.dist .mk.oh { fill: var(--out-hi); fill-opacity: 1; }
+svg.dist .mk.ol { fill: var(--out-lo); fill-opacity: 1; }
+svg.dist .mk.on { fill: var(--hl); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+/* The highlighted study (#62): an accent diamond with a halo, filled with its outlier colour and edged in the accent
+   when it is one, and gold while hovered, as every mark is. */
+svg.dist .mk.sel { fill: var(--accent); fill-opacity: 1; stroke: var(--panel); stroke-width: 1.3; paint-order: stroke; }
+svg.dist .mk.sel.oh { fill: var(--out-hi); stroke: var(--accent); }
+svg.dist .mk.sel.ol { fill: var(--out-lo); stroke: var(--accent); }
+svg.dist .mk.sel.on { fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; }
+svg.dist, table.po tr.study { cursor: pointer; }
+svg.dist .gh { visibility: hidden; fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
+svg.dist .gh.on { visibility: visible; }
+svg.dist .iqr { fill: var(--dist-iqr); }
+svg.dist .med { stroke: var(--dist-med); stroke-width: 1.5; }
+svg.dist .box { fill: var(--dist-box); stroke: var(--dist-mark); }
+svg.dist .wh { stroke: var(--dist-mark); }
+/* The highlighted study's row (#62): the accent tint, with accent bands top and bottom and a bar at its start. */
+table.po tr.study.sel td { background-color: var(--accent-soft); box-shadow: inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
+table.po tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
+/* A hovered study's row, over Row stripes, Group tint and the highlight (#58); an outlier's cell keeps its tint, and
+   the hover adds bands to it. */
+table.po tr.study.hl td { background-color: var(--hl-row); }
+table.po tr.study td.oh, table.po tr.study .otile.oh { background: var(--out-hi-bg); color: var(--out-hi-ink); }
+table.po tr.study td.ol, table.po tr.study .otile.ol { background: var(--out-lo-bg); color: var(--out-lo-ink); }
+table.po tr.study td:is(.oh, .ol) :is(.pc, .cell-rate, .cell-nums) { color: inherit; }
+table.po tr.study.hl td:is(.oh, .ol) { box-shadow: inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+table.po td :is(.cell-main, .cell-rate, .otile).em, table.po td :is(.cell-main, .cell-rate, .otile).em * { font-weight: 700; }
+table.po .glyph { display: inline-block; vertical-align: -1px; margin-right: 3px; fill: currentColor; }
+/* In a tile, a smaller ▲▼ with a 1px gap, so it fits beside a six-character value. */
+table.po .otile .glyph { width: 6px; height: 6px; margin-right: 1px; vertical-align: 1px; }
+/* A marked value too long to share its tile, such as 1000.00 per 28 days: the ▲▼ moves to the tile's top-left corner,
+   above the digits, and the tile keeps the width its heading and plot have. */
+table.po .otile.cramped { position: relative; }
+table.po .otile.cramped .glyph { position: absolute; left: 2px; top: 2px; margin: 0; }
+/* The outlier colours' key, at the end of the status line. */
+.showing .oleg { white-space: nowrap; cursor: help; }
+.showing .oleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
+.showing .oleg i.hi { background: var(--out-hi); }
+.showing .oleg i.lo { background: var(--out-lo); margin-left: 6px; }
+
+/* The one-screen portfolio page (#62): the page is the window's height, and the table's frame takes what the header,
+   notices and strip leave, as tall as its table at most; at least 240px, and room for 120px, about three study rows,
+   below its stuck rows, its borders and any scrollbar, unless the table needs less; below that the page scrolls. Only
+   the frame scrolls otherwise, its column headings, Portfolio total and Distribution row stuck at its top, each below
+   the last, and its first column at its left, above the cells passing under them. */
+body[data-page="portfolio"] .wrap { display: flex; flex-direction: column; height: 100vh; padding-bottom: 12px; }
+body[data-page="portfolio"] :is(#app, .layout, .content, .portfolio-table) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+body[data-page="portfolio"] :is(header.app, .content > :not(.portfolio-table), .showing) { flex: none; }
+body[data-page="portfolio"] .tblwrap {
+  flex: 0 1 auto;
+  min-height: min(var(--frame-fit, 240px), max(240px, calc(var(--stuck-h, 0px) + var(--frame-chrome, 2px) + 120px)));
+  overflow: auto;
+  /* Whatever is scrolled into view, by a plot click or by focus, clears the stuck rows and the first column. Focus
+     reaching a study's name scrolls back to the row's start, as in any table. */
+  scroll-padding: var(--stuck-h, 0px) 0 0 var(--first-w, 0px);
+}
+table.po thead tr.cols th { top: var(--band-h, 0px); }
+table.po tr:is(.total, .distrow) td { position: sticky; z-index: 2; }
+table.po tr.total td { top: var(--head-h, 0px); }
+table.po tr.distrow td { top: calc(var(--head-h, 0px) + var(--total-h, 0px)); }
+table.po tbody td.grp { z-index: 1; }
+table.po tr:is(.total, .distrow) td.grp { z-index: 3; }
+table.po thead th { z-index: 4; }
+table.po thead th.grp { z-index: 5; }
+/* The table's borders are its cells' own, so a stuck row keeps its rules. Where two met, the collapsed table drew the
+   wider: a group row's rule over the line above it, the Portfolio total's accent under it. */
+table.po tr:not(.total):has(+ tr.bucket) > td { border-bottom-width: 0; }
+table.po tr.total + tr.bucket > td { border-top-width: 0; }
+
+/* The ring a strip tile's click draws round its group (#61): an accent outline over the group's columns, from its band
+   header to the frame's foot, that moves with the frame's scroll and fades out; with reduced motion, without its zoom. */
+.portfolio-table .tblwrap { position: relative; }
+.group-ring {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: group-ring 1.5s ease-out forwards;
+}
+@keyframes group-ring { 0% { opacity: 0; transform: scale(1.02); } 12% { opacity: 1; transform: scale(1); } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes group-ring-still { 0% { opacity: 0; } 12%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .group-ring { animation-name: group-ring-still; } }

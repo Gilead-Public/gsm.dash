@@ -257,6 +257,21 @@ export async function capturePortfolio(page, name) {
     if ((await filters.getAttribute('aria-expanded')) === 'true') await filters.click();
     await page.evaluate(() => /** @type {HTMLElement | null} */ (document.activeElement)?.blur());
   }
+  // The page keeps the sizes it measures in constructed stylesheets (#62): they depend on the fonts, so the page is read
+  // without them, as the stylesheet alone styles it.
+  await page.evaluate(() => { for (const sheet of document.adoptedStyleSheets) sheet.disabled = true; });
+  try {
+    return await readPortfolio(page, name);
+  } finally {
+    await page.evaluate(() => { for (const sheet of document.adoptedStyleSheets) sheet.disabled = false; });
+  }
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} name
+ */
+async function readPortfolio(page, name) {
   const roots = [page.locator('#header-controls'), page.locator('#app')];
   const each = (/** @type {(root: import('@playwright/test').Locator) => Promise<string>} */ read) => Promise.all(roots.map(read)).then((parts) => parts.join('\n'));
   const dom = await each((r) => r.evaluate((el) => el.innerHTML));

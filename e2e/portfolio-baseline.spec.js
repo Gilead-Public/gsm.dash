@@ -4,14 +4,16 @@
 // when View replaced the category folds and row density, when the status line moved below the table (#24), when the
 // controls moved into the header (#22), when the study highlight was unwired (#35), when Config gained the group chips
 // (#21), when the cells' detailed-report links were removed (#35) and restored (#25), when the column headings were
-// centred (#58), and when Admin's Colours became Colors (#46), each time with every tooltip, cell background, sparkline
-// and table row unchanged. Each state is reached through the UI and recorded, with the header's controls, as its
-// canonical DOM and computed styles (by hash), every sparkline's points, its accessibility tree (which leaves out
-// hidden elements) and what CSS colours: every table cell's background, and any open tooltip. The canonical DOM lets
-// the React page be compared with the same records.
+// centred (#58), when Admin's Colours became Colors (#46), when the overview strip and its Config control were added
+// (#61), when the Distribution row, its outlier colours and its Config section were added (#62), when the heatmap was
+// removed (#62), when Config gained Highlight study (#62), and when the page became one window high (#62), each time
+// with every tooltip, cell background, sparkline and table row unchanged. Each state is reached through the UI and
+// recorded, with the header's controls, as its canonical DOM and computed styles (by hash), every sparkline's points,
+// its accessibility tree (which leaves out hidden elements) and what CSS colours: every table cell's background, and
+// any open tooltip. The canonical DOM lets the React page be compared with the same records.
 import { readData, test } from './fixtures/app.js';
 import { capturePortfolio as capture, expectRecorded } from './fixtures/baseline.js';
-import { chooseHeatmap, chooseView, control } from './fixtures/controls.js';
+import { chooseView, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').TestInfo} TestInfo */
 
@@ -33,7 +35,7 @@ async function expectState(page, testInfo, name) {
 
 
 test.describe('the portfolio against its recorded baseline', () => {
-  test('11.03: the table matches its baseline under each Cell display, sorted both ways, and with a heatmap (#11)', async ({ app, page }, testInfo) => {
+  test('11.03: the table matches its baseline under each Cell display and sorted both ways (#11)', async ({ app, page }, testInfo) => {
     await app.open();
     await chooseView(page, 'compact');
     await expectState(page, testInfo, 'table-compact');
@@ -44,8 +46,8 @@ test.describe('the portfolio against its recorded baseline', () => {
     await expectState(page, testInfo, 'table-sorted-once');
     await page.locator(`th[data-sort="${column}"]`).click();
     await expectState(page, testInfo, 'table-sorted-twice');
-    await chooseHeatmap(page, 'rate');
-    await expectState(page, testInfo, 'table-heatmap-rate');
+    await chooseView(page, 'custom');
+    await expectState(page, testInfo, 'table-custom');
     for (const show of ['num', 'den', 'trend']) await control(page, `button[data-show="${show}"]`).click();
     await expectState(page, testInfo, 'table-custom-cells');
   });

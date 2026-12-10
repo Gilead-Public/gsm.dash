@@ -4,7 +4,7 @@
 import { expect, readData, test } from './fixtures/app.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 import { cardMetrics, withCards } from './fixtures/tiles.js';
-import { chooseAdmin, chooseHeatmap, chooseView, control } from './fixtures/controls.js';
+import { chooseAdmin, chooseView, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
 test.describe.configure({ timeout: 90_000 });
@@ -102,15 +102,15 @@ test('27.05: the table view carries over to a study report, which applies its hi
   expect(closed, 'another group under the filters').toBeDefined();
   await page.locator(`tr[data-bucket="${closed}"] td.grp`).click();
   await page.locator('th[data-sort="Analysis_kri0008"]').click();
-  await chooseHeatmap(page, 'rate');
+  await chooseView(page, 'custom');
   await control(page, 'button[data-show="den"]').click();
   await control(page, 'button[data-show="num"]').click();
   await control(page, 'input[data-group="Data quality"]').click();
-  for (const [key, value] of [['theme', 'dark'], ['perrow', '3'], ['cfgpanel', 'side'], ['legend', 'on'], ['combine', 'off']]) await chooseAdmin(page, key, value);
+  for (const [key, value] of [['theme', 'dark'], ['perrow', '3'], ['cfgpanel', 'side'], ['combine', 'off']]) await chooseAdmin(page, key, value);
 
   const keys = [...new Set(new URLSearchParams(new URL(page.url()).hash.slice(1)).keys())].sort();
   expect(keys, 'every setting moved from its default').toEqual(
-    ['cfgpanel', 'collapse', 'combine', 'dir', 'filter.phase', 'filter.status', 'group', 'heatmap', 'hide', 'legend', 'perrow', 'show', 'sort', 'theme', 'view'].sort(),
+    ['cfgpanel', 'collapse', 'combine', 'dir', 'filter.phase', 'filter.status', 'group', 'hide', 'perrow', 'show', 'sort', 'theme', 'view'].sort(),
   );
   // The study report also leaves out the hidden group's metrics (16.03).
   /** @type {string[]} */

@@ -61,8 +61,8 @@ function ColourPicks({ bars }) {
 }
 
 /**
- * The Admin button and its panel (#46), a demo tool: the theme, the study grid's cards per row, how Config opens, the
- * heatmap legend and whether similar KRI cards are combined. The page owns the settings, and keeps them in its address.
+ * The Admin button and its panel (#46), a demo tool: the theme, the study grid's cards per row, how Config opens and
+ * whether similar KRI cards are combined. The page owns the settings, and keeps them in its address.
  * @param {{ admin: Record<string, string>, onChange: (key: string, value: string) => void, onOpen?: () => void, panels?: import('../config/panels.js').PanelSpec[] | null }} props
  *   `onOpen` lets the controls beside it close their own popover, so only one is open. `panels` are a study report's
  *   own, which its layout settings act on; the portfolio has none.
