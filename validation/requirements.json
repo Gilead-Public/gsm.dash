@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "ea73d287af8b7b139aa69d96b659fe55c87481100f6c0b5447a2533fcd97ae2b",
+  "hash": "be0506684d00fa9fe37e4592b2b34fad798733092e83a7078b60a1af5a43a841",
   "issues": [
     {
       "number": 8,
@@ -327,7 +327,7 @@
       "title": "Reject portfolio inputs from mixed snapshot cycles",
       "parent": "Gilead-BioStats/gsm.roadmap#624",
       "userTest": false,
-      "scopeSection": "**In:**\n- The portfolio summary declares its cycle: the cycle's snapshot date, and the studies taking part.\n- A summary holding a study the cycle doesn't list is refused.\n- Studies whose latest snapshot isn't on the cycle's date are left out of the current-cycle table, totals and Distribution, and named in a visible notice with their latest snapshot date.\n- Participating studies with no data are named as missing in the same notice.\n- Trend history is unaffected.\n\n**Out:** how the pipeline signals that a cycle is complete (gsm.roadmap#624, open question 4).",
+      "scopeSection": "**In:**\n- The portfolio summary declares its cycle: the cycle's snapshot date, the studies taking part, and optionally `from`, the first date of its window.\n- A summary holding a study the cycle doesn't list, or whose `from` isn't a date or is after the cycle's date, is refused.\n- Studies whose latest snapshot isn't within the cycle's window (from `from` to the cycle's date; the cycle's date alone when `from` is absent) are left out of the current-cycle table, totals and Distribution, and named in a visible notice with their latest snapshot date; with `from` before the cycle's date, the notice names the window.\n- Participating studies with no data are named as missing in the same notice.\n- Trend history is unaffected; a total's or group's trend with a study in cycle ends on the cycle's date, counting the in-cycle studies at their latest snapshots, when they have a value there, while a study's own trend keeps to its snapshots.\n\n**Out:** how the pipeline signals that a cycle is complete (gsm.roadmap#624, open question 4).",
       "criteria": [
         {
           "id": "14.01",
@@ -361,6 +361,13 @@
           "id": "14.05",
           "text": "A summary holding a study its cycle doesn't list is refused, and the report says which study (test).",
           "sha256": "1634a150a8fa0fd80fecc6a97f34b4d60d585f6866df52cc730db48777ac47bb",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "14.06",
+          "text": "With a summary whose cycle sets `from`, a study whose latest snapshot is within the window is counted and one whose latest snapshot is before it is left out and named, with the window in the notice, and a group or filter holding both has a trend that ends on the cycle's date at the first alone when it has a value there, while the first's own trend keeps to its snapshots; a `from` that isn't a date or is after the cycle's date is refused (test).",
+          "sha256": "dd45531baba3a956c9acab79073377da1708ecdacaf2ecabe06cb3135e3ed287",
           "kind": "e2e",
           "reviewed": true
         }

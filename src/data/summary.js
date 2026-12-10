@@ -17,10 +17,17 @@ export const POPULATIONS = { screened: 'ScreenedCount', enrolled: 'ParticipantCo
  * @property {Record<string, number>} FlagCounts
  */
 
+/** @param {unknown} text Whether it's a calendar date written YYYY-MM-DD, as the schema's `date` format requires. */
+const isDate = (text) => {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+};
+
 /**
- * Indexes the summary, refusing one that describes different studies or snapshots than the manifest, or a study its
- * cycle doesn't list (#14).
- * @param {{ cycle: { SnapshotDate: string, studies: string[] }, studies: Array<{ StudyID: string, snapshots: string[] } & Record<string, any>>, counts: SummaryRow[] } | null | undefined} summary
+ * Indexes the summary, refusing one that describes different studies or snapshots than the manifest, a study its
+ * cycle doesn't list, or a cycle whose start isn't a date or is after its snapshot date (#14).
+ * @param {{ cycle: { SnapshotDate: string, from?: string, studies: string[] }, studies: Array<{ StudyID: string, snapshots: string[] } & Record<string, any>>, counts: SummaryRow[] } | null | undefined} summary
  * @param {Array<{ StudyID: string, snapshots: string[] }>} studies The manifest's studies.
  */
 export function indexSummary(summary, studies) {
@@ -36,6 +43,9 @@ export function indexSummary(summary, studies) {
   }
   if (entries.size !== studies.length) throw new Error('the portfolio summary has studies the manifest does not list');
   const { cycle } = summary;
+  if (cycle.from !== undefined && !isDate(cycle.from)) throw new Error(`the portfolio summary's cycle starts on ${JSON.stringify(cycle.from)}, which is not a date`);
+  const from = cycle.from ?? cycle.SnapshotDate;
+  if (from > cycle.SnapshotDate) throw new Error(`the portfolio summary's cycle starts on ${from}, after its snapshot date ${cycle.SnapshotDate}`);
   const listed = new Set(cycle.studies);
   for (const id of entries.keys()) {
     if (!listed.has(id)) throw new Error(`the portfolio summary has ${id}, which its ${cycle.SnapshotDate} cycle does not list`);
@@ -53,14 +63,16 @@ export function indexSummary(summary, studies) {
   }
   return {
     /**
-     * The cycle, with the studies whose latest snapshot is on another date and the listed studies with no entry.
-     * @type {{ SnapshotDate: string, offCycle: Array<{ StudyID: string, latest: string }>, missing: string[] }}
+     * The cycle, from its first date to its snapshot date, with the studies whose latest snapshot is outside it and the
+     * listed studies with no entry.
+     * @type {{ SnapshotDate: string, from: string, offCycle: Array<{ StudyID: string, latest: string }>, missing: string[] }}
      */
     cycle: {
       SnapshotDate: cycle.SnapshotDate,
+      from,
       offCycle: summary.studies
         .map((s) => ({ StudyID: s.StudyID, latest: [...s.snapshots].sort().at(-1) ?? '' }))
-        .filter((s) => s.latest !== cycle.SnapshotDate),
+        .filter((s) => s.latest < from || s.latest > cycle.SnapshotDate),
       missing: cycle.studies.filter((id) => !entries.has(id)),
     },
     /** @returns {SummaryRow | null} */

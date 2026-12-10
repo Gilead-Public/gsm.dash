@@ -646,15 +646,20 @@ export class PortfolioStore extends EventTarget {
   /**
    * Portfolio pooled rate per snapshot grid date (D5). Each study contributes
    * its latest snapshot as of the grid date; studies with none yet are absent.
+   * An aggregate with a study in cycle ends on the cycle's date, even when every such study last reported earlier in
+   * the cycle's window, so it ends on its current value, that point marked `reported: false`; one study's series keeps
+   * to its own snapshots (#14).
    */
-  trendSeries(metricId, studies = this.filteredHistory()) {
+  trendSeries(metricId, studies = this.filteredHistory(), aggregate = true) {
     const cycle = this.cycle?.SnapshotDate;
-    const gridDates = [...new Set(studies.flatMap((s) => s.snapshots))].filter((d) => !cycle || d <= cycle).sort();
+    const inCycle = studies.filter((s) => !this.#offCycle.has(s.StudyID));
+    const reported = new Set(studies.flatMap((s) => s.snapshots));
+    const gridDates = [...new Set([...reported, ...(aggregate && cycle && inCycle.length ? [cycle] : [])])].filter((d) => !cycle || d <= cycle).sort();
     return gridDates.map((date) => {
       // The cycle's own point is a current figure, so like the totals it leaves off-cycle studies out (#14).
-      const counted = date === cycle ? studies.filter((s) => !this.#offCycle.has(s.StudyID)) : studies;
+      const counted = date === cycle ? inCycle : studies;
       const { Rate, NumStudies } = poolSummary(this.#index, selectLatestSnapshots(counted, date), metricId);
-      return { date, rate: Rate, nStudies: NumStudies };
+      return { date, rate: Rate, nStudies: NumStudies, ...(!reported.has(date) && { reported: false }) };
     });
   }
 }

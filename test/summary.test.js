@@ -206,6 +206,17 @@ describe('portfolio numbers from the counts-only summary', () => {
     for (const [what, change] of Object.entries(rejected)) expect(validate(variant(change)), what).toBe(false);
   });
 
+  it('the schema takes a cycle\'s first date as a date', () => {
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    addFormats(ajv);
+    const validate = ajv.compile(JSON.parse(readFileSync(new URL('../schemas/portfolio-summary.schema.json', import.meta.url))));
+    const withFrom = (from) => ({ ...files.summary, cycle: { ...files.summary.cycle, from } });
+    expect(validate(withFrom(files.summary.cycle.SnapshotDate)), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
+    expect(validate(withFrom('26/10/2026'))).toBe(false);
+    expect(validate(withFrom(''))).toBe(false);
+    expect(validate(withFrom('2026-02-30'))).toBe(false);
+  });
+
   it('15.03: summary.json is at most 10% of the combined size of the per-study snapshot files the manifest lists (#15)', () => {
     const listed = files.manifest.studies.flatMap((s) => Object.values(s.files));
     expect(listed.length).toBeGreaterThan(50);
@@ -319,6 +330,109 @@ describe('a study ahead of the cycle', () => {
   });
 });
 
+describe('a cycle window', () => {
+  let edge;
+  let data;
+  let inWindow;
+  let before;
+  let inCycle;
+  let cycleDate;
+  let from;
+
+  // The example data with one study's latest snapshot dropped and another's latest two, the two alone in a phase, and a
+  // window that starts on the first study's new latest snapshot.
+  beforeAll(() => {
+    edge = mkdtempSync(join(tmpdir(), 'gsm-dash-summary-window-'));
+    writeExampleData(edge);
+    const { read, manifest } = readDir(edge);
+    inWindow = manifest.studies[2];
+    before = manifest.studies[5];
+    for (const [study, n] of [[inWindow, 1], [before, 2]]) {
+      for (const dropped of study.snapshots.slice(-n)) delete study.files[dropped];
+      study.snapshots = study.snapshots.slice(0, -n);
+      study.params.phase = 'P4';
+    }
+    writeFileSync(join(edge, 'portfolio.json'), JSON.stringify(manifest));
+    const snapshots = manifest.studies.flatMap((s) => Object.values(s.files).map(read));
+    from = latestSnapshot(inWindow);
+    writeFileSync(join(edge, 'summary.json'), JSON.stringify(buildSummary(manifest, snapshots, { ...read('summary.json').cycle, from })));
+    data = readDir(edge);
+    cycleDate = data.summary.cycle.SnapshotDate;
+    inCycle = data.manifest.studies.filter((s) => latestSnapshot(s) >= from && latestSnapshot(s) <= cycleDate);
+  });
+
+  afterAll(() => rmSync(edge, { recursive: true, force: true }));
+
+  it('14.06: with a window, a study whose latest snapshot is on its first date is counted at that snapshot, one whose latest is before it is named off cycle, and the totals equal pooling the in-window studies\' files (#14)', () => {
+    expect(data.summary.cycle.from).toBe(from);
+    expect(from < cycleDate && latestSnapshot(before) < from, 'one study in the window before the cycle date, one before it').toBe(true);
+    expect(inCycle.map((s) => s.StudyID)).toEqual(data.manifest.studies.filter((s) => s.StudyID !== before.StudyID).map((s) => s.StudyID));
+    const store = new PortfolioStore(data);
+    expect(store.cycle).toEqual({ SnapshotDate: cycleDate, from, offCycle: [{ StudyID: before.StudyID, latest: latestSnapshot(before) }], missing: [] });
+    const total = store.filteredStudies();
+    expect(total.map((s) => s.StudyID)).toEqual(inCycle.map((s) => s.StudyID));
+
+    let counted = 0;
+    for (const m of shownMetrics(data.manifest.metrics)) {
+      const want = expected(data.read, inCycle, m.MetricID, null);
+      expect(fromStore(store.rollup(total, m.MetricID)), m.Abbreviation).toEqual(want);
+      const without = inCycle.filter((s) => s.StudyID !== inWindow.StudyID);
+      if (want.numerator !== expected(data.read, without, m.MetricID, null).numerator) counted++;
+    }
+    expect(counted, 'the in-window study changes the totals').toBeGreaterThan(0);
+    const pop = store.population(total);
+    expect([pop.screened, pop.enrolled, pop.dosed]).toEqual(['ScreenedCount', 'ParticipantCount', 'DosedCount'].map((p) => population(data.read, inCycle, p)));
+  });
+
+  it('14.06: with a window, the total\'s trend keeps every study\'s history before the cycle date and its point on the cycle date counts the in-window study at its latest snapshot (#14)', () => {
+    const store = new PortfolioStore(data);
+    let counted = 0;
+    for (const m of shownMetrics(data.manifest.metrics)) {
+      const at = (studies) => (({ rate, studies: n }) => ({ rate, studies: n }))(pooled(data.read, studies, m.MetricID));
+      const want = [...pooledTrend(data.read, data.manifest.studies, m.MetricID).filter((p) => p.date < cycleDate), { date: cycleDate, ...at(inCycle) }];
+      const trend = tableRows(store).total.trend(m.MetricID);
+      expect(trend.map((p) => ({ date: p.date, rate: p.rate, studies: p.nStudies })), m.Abbreviation).toEqual(want);
+      expect(trend.every((p) => p.reported !== false), `${m.Abbreviation}: other studies report on the cycle date`).toBe(true);
+      if (at(inCycle).rate !== at(inCycle.filter((s) => s.StudyID !== inWindow.StudyID)).rate) counted++;
+    }
+    expect(counted, 'the in-window study changes the cycle\'s point').toBeGreaterThan(0);
+  });
+
+  it('14.06: with a window, a group or a filter whose only in-cycle study last reported before the cycle date still ends its trend on the cycle date, at that study alone, as its current value does, while that study\'s own trend keeps to its snapshots (#14)', () => {
+    const shared = data.manifest.studies.filter((s) => s.params.phase === 'P4');
+    expect(shared.map((s) => s.StudyID)).toEqual([inWindow, before].map((s) => s.StudyID).sort());
+    expect(shared.flatMap((s) => s.snapshots), 'neither reports on the cycle date').not.toContain(cycleDate);
+    const counted = shared.filter((s) => s.StudyID === inWindow.StudyID);
+    const grouped = new PortfolioStore(data);
+    grouped.set('groupBy', 'phase');
+    const filtered = new PortfolioStore(data);
+    filtered.toggleFilter('phase', 'P4');
+    const alone = new PortfolioStore(data);
+    alone.toggleFilter('study', inWindow.StudyID);
+    const rows = { grouped: tableRows(grouped).primary.find((r) => r.label === 'P4'), filtered: tableRows(filtered).total, 'the study alone': tableRows(alone).total };
+    const own = tableRows(new PortfolioStore(data)).primary.find((r) => r.kind === 'study' && r.study.StudyID === inWindow.StudyID);
+    const published = data.manifest.studies.find((s) => s.StudyID === inWindow.StudyID).snapshots;
+    for (const m of shownMetrics(data.manifest.metrics)) {
+      const end = { date: cycleDate, ...(({ rate, studies: n }) => ({ rate, studies: n }))(pooled(data.read, counted, m.MetricID)) };
+      const wanted = {
+        grouped: [...pooledTrend(data.read, shared, m.MetricID).filter((p) => p.date < cycleDate), end],
+        filtered: [...pooledTrend(data.read, shared, m.MetricID).filter((p) => p.date < cycleDate), end],
+        'the study alone': [...pooledTrend(data.read, counted, m.MetricID), end],
+      };
+      expect(own.trend(m.MetricID).map((p) => p.date), `the study's own ${m.Abbreviation} trend`).toEqual([...published].sort());
+      for (const [how, row] of Object.entries(rows)) {
+        const want = wanted[how];
+        const trend = row.trend(m.MetricID);
+        expect(trend.map((p) => ({ date: p.date, rate: p.rate, studies: p.nStudies })), `${how} ${m.Abbreviation}`).toEqual(want);
+        expect(trend.at(-1)?.rate, `${how} ${m.Abbreviation} ends on its current value`).toBe(row.rollup(m.MetricID).Rate);
+        expect(trend.map((p) => p.reported !== false), `${how} ${m.Abbreviation}: only the added end is unreported`).toEqual(want.map((p) => p.date !== cycleDate));
+      }
+    }
+    const offOnly = shared.filter((s) => s.StudyID === before.StudyID);
+    expect(grouped.trendSeries(shownMetrics(data.manifest.metrics)[0].MetricID, offOnly).at(-1)?.date, 'with no study in cycle, no point on the cycle date').toBe(latestSnapshot(before));
+  });
+});
+
 describe('reading the summary', () => {
   const studies = [{ StudyID: 'A', snapshots: ['2026-01-31', '2026-02-28'] }];
   const doc = (counts = [], entries = [{ StudyID: 'A', snapshots: ['2026-01-31', '2026-02-28'] }], cycle = { SnapshotDate: '2026-02-28', studies: entries.map((e) => e.StudyID) }) => ({
@@ -360,6 +474,39 @@ describe('reading the summary', () => {
     );
   });
 
+  it('14.06: refuses a cycle that starts after its snapshot date, naming both dates, or on something that is not a date (#14)', () => {
+    expect(() => indexSummary(doc([], undefined, { SnapshotDate: '2026-02-28', from: '2026-03-01', studies: ['A'] }), studies)).toThrow(
+      /cycle starts on 2026-03-01, after its snapshot date 2026-02-28/,
+    );
+    expect(indexSummary(doc([], undefined, { SnapshotDate: '2026-02-28', from: '2026-02-28', studies: ['A'] }), studies).cycle.offCycle).toEqual([]);
+    for (const from of ['', '2026-2-1', '2026-02-30', '2026-13-01', null]) {
+      expect(() => indexSummary(doc([], undefined, { SnapshotDate: '2026-02-28', from, studies: ['A'] }), studies), String(from)).toThrow(/which is not a date/);
+    }
+  });
+
+  it('a window counts a study whose latest snapshot is on its first date or inside it, and leaves out one before it or after the snapshot date', () => {
+    const four = [
+      { StudyID: 'A', snapshots: ['2026-01-31', '2026-02-28'] },
+      { StudyID: 'B', snapshots: ['2026-01-15'] },
+      { StudyID: 'C', snapshots: ['2025-12-31', '2026-01-14'] },
+      { StudyID: 'D', snapshots: ['2026-03-31'] },
+      { StudyID: 'E', snapshots: ['2026-02-01'] },
+    ];
+    const index = indexSummary(doc([], four, { SnapshotDate: '2026-02-28', from: '2026-01-15', studies: four.map((s) => s.StudyID) }), four);
+    expect(index.cycle.offCycle).toEqual([
+      { StudyID: 'C', latest: '2026-01-14' },
+      { StudyID: 'D', latest: '2026-03-31' },
+    ]);
+  });
+
+  it('the generator writes the cycle\'s first date whenever it is given', () => {
+    const manifest = { generated: '', studies: [{ StudyID: 'A', snapshots: ['2026-01-31'] }] };
+    const snap = { StudyID: 'A', SnapshotDate: '2026-01-31', results: [], groups: [] };
+    expect(buildSummary(manifest, [snap], { SnapshotDate: '2026-01-31', from: '2025-12-17', studies: ['A'] }).cycle).toEqual({ SnapshotDate: '2026-01-31', from: '2025-12-17', studies: ['A'] });
+    expect(buildSummary(manifest, [snap], { SnapshotDate: '2026-01-31', studies: ['A'] }).cycle).toEqual({ SnapshotDate: '2026-01-31', studies: ['A'] });
+    expect(buildSummary(manifest, [snap], { SnapshotDate: '2026-01-31', from: '', studies: ['A'] }).cycle, 'an empty date left for the schema to refuse').toEqual({ SnapshotDate: '2026-01-31', from: '', studies: ['A'] });
+  });
+
   it('refuses a summary holding a study its cycle does not list', () => {
     expect(() => indexSummary(doc([], undefined, { SnapshotDate: '2026-02-28', studies: ['B'] }), studies)).toThrow(/has A, which its 2026-02-28 cycle does not list/);
   });
@@ -367,7 +514,7 @@ describe('reading the summary', () => {
   it('names the studies off cycle, with their latest snapshot, and the listed studies with no entry', () => {
     const two = [...studies, { StudyID: 'C', snapshots: ['2026-01-31'] }];
     const index = indexSummary(doc([], two, { SnapshotDate: '2026-02-28', studies: ['A', 'B', 'C'] }), two);
-    expect(index.cycle).toEqual({ SnapshotDate: '2026-02-28', offCycle: [{ StudyID: 'C', latest: '2026-01-31' }], missing: ['B'] });
-    expect(indexSummary(doc(), studies).cycle).toEqual({ SnapshotDate: '2026-02-28', offCycle: [], missing: [] });
+    expect(index.cycle).toEqual({ SnapshotDate: '2026-02-28', from: '2026-02-28', offCycle: [{ StudyID: 'C', latest: '2026-01-31' }], missing: ['B'] });
+    expect(indexSummary(doc(), studies).cycle).toEqual({ SnapshotDate: '2026-02-28', from: '2026-02-28', offCycle: [], missing: [] });
   });
 });

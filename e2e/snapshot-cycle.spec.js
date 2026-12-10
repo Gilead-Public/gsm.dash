@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { expect, offered, readData, test } from './fixtures/app.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 import { visibleLines } from './fixtures/visible.js';
-import { latestSnapshot, pooled, pooledTrend, shownMetrics } from '../test/qual/pooling.js';
+import { displayed, latestSnapshot, pooled, pooledTrend, readRate, shownMetrics, tolerance } from '../test/qual/pooling.js';
 import { chooseView, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../test/qual/pooling.js').MetricMeta} MetricMeta */
@@ -31,6 +31,30 @@ const offCycle = {
     const study = summary.studies.find((/** @type {any} */ s) => s.StudyID === off.StudyID);
     study.snapshots = study.snapshots.filter((/** @type {string} */ d) => d !== cycle.SnapshotDate);
     summary.counts = summary.counts.filter((/** @type {any} */ r) => !(r.StudyID === off.StudyID && r.SnapshotDate === cycle.SnapshotDate));
+  },
+};
+
+const early = studies[5];
+/** @param {{ StudyID: string, snapshots: string[] }} s Its snapshots, `off`'s latest dropped and `early`'s latest two. */
+const trimmed = (s) => [...s.snapshots].sort().slice(0, s.snapshots.length - (s.StudyID === off.StudyID ? 1 : s.StudyID === early.StudyID ? 2 : 0));
+const windowHistory = studies.map((s) => ({ ...s, snapshots: trimmed(s) }));
+const from = latestSnapshot(windowHistory[2]);
+
+/** The trimmed history, `off` and `early` alone in a phase, and the cycle's window opening on `off`'s new latest snapshot. */
+const windowed = {
+  /** @param {any} manifest */
+  portfolio: (manifest) => {
+    for (const s of manifest.studies) {
+      s.snapshots = trimmed(s);
+      if (s.StudyID === off.StudyID || s.StudyID === early.StudyID) s.params.phase = 'P4';
+    }
+  },
+  /** @param {any} summary */
+  summary: (summary) => {
+    for (const s of summary.studies) s.snapshots = trimmed(s);
+    const kept = new Set(windowHistory.flatMap((s) => s.snapshots.map((d) => `${s.StudyID} ${d}`)));
+    summary.counts = summary.counts.filter((/** @type {any} */ r) => kept.has(`${r.StudyID} ${r.SnapshotDate}`));
+    summary.cycle.from = from;
   },
 };
 
@@ -141,5 +165,70 @@ test.describe('the snapshot cycle', () => {
     await expect(error).toBeVisible();
     await expect(error).toContainText(`the portfolio summary has ${unlisted}, which its ${cycle.SnapshotDate} cycle does not list`);
     await expect(page.locator('tbody tr[data-hl]')).toHaveCount(0);
+  });
+
+  test('14.06: with a window, a study whose latest snapshot is on its first date has a row and counts in the strip and the Distribution row, one whose latest is before it is left out and named under the window, and their group\'s trend ends on the cycle date at the first alone while the first\'s own trend keeps to its snapshots (#14)', async ({ app, page }) => {
+    expect(from < cycle.SnapshotDate && latestSnapshot(windowHistory[5]) < from, 'one study in the window before the cycle date, one before it').toBe(true);
+    const inWindow = windowHistory.filter((s) => s.StudyID !== early.StudyID);
+    await app.open('#view=compact&dtype=beeswarm', windowed);
+    const notice = page.locator('.cycle-notice');
+    await expect(notice).toBeVisible();
+    expect(await visibleLines(notice)).toEqual([
+      `Studies left out of the ${from} to ${cycle.SnapshotDate} snapshot cycle`,
+      `${early.StudyID}: off cycle, latest snapshot ${latestSnapshot(windowHistory[5])}`,
+    ]);
+    await expect(page.locator('tbody tr[data-hl]')).toHaveCount(studies.length - 1);
+    await expect(page.locator(`tbody tr[data-hl="${off.StudyID}"]`)).toHaveCount(1);
+    await expect(page.locator(`tbody tr[data-hl="${early.StudyID}"]`)).toHaveCount(0);
+    await expect(page.locator('.overview-strip [data-ov="studies"]')).toHaveText(`${studies.length - 1} of ${studies.length} studies`);
+
+    const tiles = await page.locator('.overview-strip .ov-m').evaluateAll((els) => els.map((el) => [el.getAttribute('data-metric') ?? '', el.querySelector('.ov-v')?.textContent ?? '']));
+    expect(tiles.length).toBeGreaterThan(0);
+    let moved = 0;
+    for (const [id, text] of tiles) {
+      const m = portfolio.metrics.find((/** @type {MetricMeta} */ x) => x.MetricID === id);
+      const { rate } = pooled(readData, inWindow, id);
+      const value = readRate(m, text);
+      if (rate == null) {
+        expect(value, m.Abbreviation).toBeNull();
+        continue;
+      }
+      expect(Math.abs(/** @type {number} */ (value) - displayed(m, rate)), `${m.Abbreviation} ${text}`).toBeLessThanOrEqual(tolerance(m));
+      const without = pooled(readData, inWindow.filter((s) => s.StudyID !== off.StudyID), id).rate;
+      if (without != null && Math.abs(displayed(m, without) - displayed(m, rate)) > tolerance(m)) moved++;
+    }
+    expect(moved, 'the in-window study moves some tile').toBeGreaterThan(0);
+
+    const plots = await page.locator('tr.distrow svg.dist').evaluateAll((svgs) =>
+      svgs.map((svg) => [svg.getAttribute('data-metric') ?? '', [...new Set([...svg.querySelectorAll('[data-study]')].map((el) => el.getAttribute('data-study') ?? ''))].sort()]),
+    );
+    expect(plots.length).toBeGreaterThan(0);
+    for (const [id, marked] of /** @type {Array<[string, string[]]>} */ (plots)) {
+      const rated = inWindow.filter((s) => pooled(readData, [s], id).denominator > 0).map((s) => s.StudyID).sort();
+      expect(marked, id).toEqual(rated);
+    }
+    expect(plots.filter(([, marked]) => marked.includes(off.StudyID)).length, 'the in-window study has a mark').toBeGreaterThan(0);
+
+    // Under the sub-path, an override is a route: drop the last one first.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.goto('about:blank');
+    await app.open('#view=custom&group=phase', windowed);
+    await control(page, 'button[data-show="trend"]').click();
+    const group = windowHistory.filter((s) => s.StudyID === off.StudyID || s.StudyID === early.StudyID);
+    for (const m of /** @type {MetricMeta[]} */ (offered(shownMetrics(portfolio.metrics)))) {
+      // The group's snapshots, then its end on the cycle date, which no study in it reported: drawn, not counted. With no
+      // value there the line keeps to its values, as every portfolio sparkline does (14.06 asks for the end only then).
+      const reported = pooledTrend(readData, group, m.MetricID).filter((p) => p.date < cycle.SnapshotDate).map((p) => p.rate).filter((r) => r != null);
+      const latest = pooled(readData, [windowHistory[2]], m.MetricID).rate ?? reported.at(-1);
+      await expect(page.locator(`svg[aria-label^="P4 · ${m.Abbreviation} trend:"]`), `P4 ${m.Abbreviation}: the trend ends on the cycle date at the in-window study`).toHaveAttribute(
+        'aria-label',
+        `P4 · ${m.Abbreviation} trend: ${reported.length} snapshots, latest ${(/** @type {number} */ (latest) * 100).toFixed(1)}%`,
+      );
+      const own = pooledTrend(readData, [windowHistory[2]], m.MetricID).map((p) => p.rate).filter((r) => r != null);
+      await expect(page.locator(`svg[aria-label^="${off.StudyID} · ${m.Abbreviation} trend:"]`), `${off.StudyID} ${m.Abbreviation}: its own trend keeps to its snapshots`).toHaveAttribute(
+        'aria-label',
+        `${off.StudyID} · ${m.Abbreviation} trend: ${own.length} snapshots, latest ${(/** @type {number} */ (own.at(-1)) * 100).toFixed(1)}%`,
+      );
+    }
   });
 });

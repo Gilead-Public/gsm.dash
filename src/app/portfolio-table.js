@@ -14,7 +14,7 @@ import { metricTip } from './tooltip.js';
  * @property {string} [date] A study row's snapshot date.
  * @property {(metricId: string) => any} rollup
  * @property {() => any} population
- * @property {(metricId: string) => Array<{ date: string, rate: number | null, nStudies: number }>} trend The row's trend, from
+ * @property {(metricId: string) => Array<{ date: string, rate: number | null, nStudies: number, reported?: boolean }>} trend The row's trend, from
  *   its studies' history, off-cycle studies included (#14).
  * @property {any} [study]
  * @property {boolean} [open]
@@ -71,7 +71,7 @@ export function tableRows(store) {
         return cache.get(metricId);
       },
       population: () => (popCache ??= store.population(studies)),
-      trend: (metricId) => store.trendSeries(metricId, history),
+      trend: (metricId) => store.trendSeries(metricId, history, kind !== 'study'),
     };
   };
   const studyRow = (/** @type {any} */ s) => makeRow('study', [s], s.StudyID, null, { study: s, date: latest.get(s.StudyID) });
