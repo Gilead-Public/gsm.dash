@@ -64,7 +64,7 @@ describe('a card\'s value hover (#48)', () => {
     expect(d.split('M')).toHaveLength(2);
   });
 
-  it('the portfolio\'s sparkline draws an unreported end and gives its value as the latest, but counts only reported snapshots, and needs two of them (#14)', () => {
+  it('the portfolio\'s sparkline draws an unreported end and gives its value as the latest, but counts only reported snapshots, and needs two of them', () => {
     const el = { innerHTML: '', textContent: '' };
     const points = [0.02, 0.05, 0.03].map((rate, i) => ({ date: `2026-0${i + 1}-01`, rate, ...(i === 2 && { reported: false }) }));
     sparkline(el, points, { label: 'P4 trend' });
