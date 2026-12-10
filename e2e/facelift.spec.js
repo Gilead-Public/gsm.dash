@@ -11,7 +11,7 @@ const study = readData('portfolio.json').studies[0].StudyID;
 const THEMES = {
   // The header and row colours are #46's defaults; Group tint's are the row colour's 16% wash on the card, the header
   // colour's 16% shade, and, where Row stripes shares a cell, 22% of the row colour over the stripe's.
-  light: { hdr: '#0f6b62', onHdr: '#ffffff', row: '#cdd7df', onRow: '#101418', rule: '#6f7d77', quiet: '#5f6a65', alt: '#f7f9fa', altHead: '#0d5a52', zebra: '#eef2f0', both: '#e7ecec', accent: '#0e6e64', ink: '#1b2320', panel: '#ffffff' },
+  light: { hdr: '#012e57', onHdr: '#ffffff', row: '#d6e9ea', onRow: '#101418', rule: '#6f7d77', quiet: '#5f6a65', alt: '#f8fbfc', altHead: '#012749', zebra: '#eef2f0', both: '#e9f0ef', accent: '#0e6e64', ink: '#1b2320', panel: '#ffffff' },
   dark: { hdr: '#67c1b8', onHdr: '#0c1015', row: '#39505f', onRow: '#eef2f6', rule: '#7c8da1', quiet: '#9aa6b3', alt: '#202934', altHead: '#7fcbc3', zebra: '#232c37', both: '#283440', accent: '#4cc2b0', ink: '#eef2f6', panel: '#1b222c' },
 };
 const rgb = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;

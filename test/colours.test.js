@@ -28,7 +28,7 @@ describe("a reader's header and row colours (#46)", () => {
         expect(contrast(panel, shared) >= contrast(panel, zebra) && contrast(panel, shared) > contrast(panel, wash), `${hex}, ${theme}: shared ${shared}, wash ${wash}`).toBe(true);
       }
     }
-    expect(washesOf('#cdd7df', 'light'), 'the defaults, as the stylesheet gives them').toEqual({ wash: '#f7f9fa', shared: '#e7ecec' });
+    expect(washesOf('#d6e9ea', 'light'), 'the defaults, as the stylesheet gives them').toEqual({ wash: '#f8fbfc', shared: '#e9f0ef' });
     expect(washesOf('#39505f', 'dark')).toEqual({ wash: '#202934', shared: '#283440' });
   });
 

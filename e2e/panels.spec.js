@@ -114,7 +114,11 @@ const barOf = (page, id) =>
         segments: [...bar.children].map((i) => ({ category: i.getAttribute('data-category'), width: i.getBoundingClientRect().width, colour: getComputedStyle(i).backgroundColor })),
         rule: {
           neutral: resolve('var(--na)'),
-          shades: ['var(--accent)', 'color-mix(in srgb, var(--accent) 65%, var(--panel))', 'color-mix(in srgb, var(--accent) 55%, var(--ink))'].map(resolve),
+          // Numerator bars' light default, the header's navy, and its two shades (#46); Denominator's the accent's.
+          shades: (bar.closest('[data-source]')?.getAttribute('data-source') === 'Numerator'
+            ? ['#012e57', '#5a7792', '#a6b6c4']
+            : ['var(--accent)', 'color-mix(in srgb, var(--accent) 65%, var(--panel))', 'color-mix(in srgb, var(--accent) 55%, var(--ink))']
+          ).map(resolve),
           grey: resolve('color-mix(in srgb, var(--ink-3) 70%, var(--panel))'),
         },
       };

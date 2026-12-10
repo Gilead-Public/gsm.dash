@@ -143,7 +143,7 @@ test('46.14: Colors\' two pickers set the headers\' and the total and group rows
     await page.keyboard.press('Escape');
   };
   await app.open('#view=detailed&group=phase&theme=light');
-  expect((await look('.portfolio-table thead th')).bg, 'the light theme\'s own').toBe(rgbOf('#0f6b62'));
+  expect((await look('.portfolio-table thead th')).bg, 'the light theme\'s own').toBe(rgbOf('#012e57'));
   await pick('headers', '#3366cc');
   await pick('rows', '#ffd27f');
   const read = async () => ({ head: await look('.portfolio-table thead th'), total: await look('.portfolio-table tr.total td.grp'), group: await look('.portfolio-table tr.bucket td.grp') });
@@ -163,8 +163,12 @@ test('46.14: Colors\' two pickers set the headers\' and the total and group rows
   await page.locator('#header-controls [data-open="admin"]').click();
   await page.locator('#header-controls [data-colour-reset]').click();
   await page.keyboard.press('Escape');
-  expect((await look('.tiles.cards > .card > .tile-head')).bg, 'Default: the theme\'s own').toBe(rgbOf('#0f6b62'));
+  expect((await look('.tiles.cards > .card > .tile-head')).bg, 'Default: the theme\'s own').toBe(rgbOf('#012e57'));
   expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
+  await page.locator('#header-controls [data-open="admin"]').click();
+  const picks = await page.locator('#header-controls input[data-colour]').evaluateAll((inputs) => Object.fromEntries(inputs.map((i) => [i.getAttribute('data-colour'), /** @type {HTMLInputElement} */ (i).value])));
+  expect([picks.headers, picks.rows, picks.numerator, picks.denominator], 'the pickers show the light theme\'s defaults: Numerator bars the header\'s navy, Denominator bars the accent they draw in').toEqual(['#012e57', '#d6e9ea', '#012e57', '#0e6e64']);
+  await page.keyboard.press('Escape');
 });
 
 test('46.14: on a study report, Colors\' Numerator bars and Denominator bars colour the breakdown bars from each source solid, as picked, in both themes, and in a Bars layout\'s split bar make each source\'s largest part the pick and the rest shades of it, distinct from it and each other for any pick, leaving "+ more" and Not recorded grey; the portfolio has neither; they are kept in the browser, never in the address, and Default returns the page\'s own (#46)', async ({ app, page }) => {
@@ -411,7 +415,7 @@ test('46.15: Eyebrow is In the band and Eyebrow on Combined cards by default, bo
         };
       });
     });
-  const HDR = { light: 'rgb(15, 107, 98)', dark: 'rgb(103, 193, 184)' };
+  const HDR = { light: 'rgb(1, 46, 87)', dark: 'rgb(103, 193, 184)' };
   const metricName = (/** @type {string | null} */ id) => catalog.find((m) => m.MetricID === id)?.Metric;
   await app.open();
   expect(await page.locator('#header-controls .admin-pop .ctl > label').allTextContents(), 'not on the portfolio').not.toEqual(expect.arrayContaining(['Eyebrow']));

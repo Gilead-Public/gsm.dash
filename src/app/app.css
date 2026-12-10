@@ -16,16 +16,18 @@
   --accent-soft: #e0eeec;
   --logo-backing: transparent;
   /* Header and row colours (#46): the defaults until a reader picks their own in Admin, which the page then sets. */
-  --hdr: #0f6b62;
+  --hdr: #012e57;
   --on-hdr: #ffffff;
   --hdr-shade: #000000;
-  --row: #cdd7df;
+  --row: #d6e9ea;
   --on-row: #101418;
   /* Group tint's wash of the row colour, which a reader's pick replaces with one their theme's inks still read on. */
-  --row-wash: var(--row-wash-light, #f7f9fa);
+  --row-wash: var(--row-wash-light, #f8fbfc);
   /* A reader's bar picks' split-bar shades for this theme (#46). */
   --bar-num-1: var(--bar-num-1-light); --bar-num-2: var(--bar-num-2-light); --bar-den-1: var(--bar-den-1-light); --bar-den-2: var(--bar-den-2-light);
-  --row-shared: var(--row-shared-light, #e7ecec);
+  --row-shared: var(--row-shared-light, #e9f0ef);
+  /* Numerator bars' default colour and its split-bar shades (#46), the header's navy, shaded as a reader's pick is. */
+  --num-default: #012e57; --num-default-1: #5a7792; --num-default-2: #a6b6c4;
   --good: #2e7d46;
   --warn: #c88c0a;
   --crit: #b0362b;
@@ -66,6 +68,7 @@
     --row: #39505f;
     --on-row: #eef2f6;
     --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
+    --num-default: var(--accent); --num-default-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --num-default-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
     --bar-num-1: var(--bar-num-1-dark); --bar-num-2: var(--bar-num-2-dark); --bar-den-1: var(--bar-den-1-dark); --bar-den-2: var(--bar-den-2-dark);
     --on-accent: #0b1414;
     --good: #4fbf78;
@@ -103,6 +106,7 @@
   --row: #39505f;
   --on-row: #eef2f6;
   --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
+  --num-default: var(--accent); --num-default-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --num-default-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
   --bar-num-1: var(--bar-num-1-dark); --bar-num-2: var(--bar-num-2-dark); --bar-den-1: var(--bar-den-1-dark); --bar-den-2: var(--bar-den-2-dark);
   --on-accent: #0b1414;
   --good: #4fbf78;
@@ -498,14 +502,15 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 .dist-row.more .b, .dist-row.not-recorded .b { background: var(--ink-3); opacity: var(--muted-bar); }
 /* A reader's bar colours (#46): a breakdown's bars by its source, "+ more" and Not recorded aside, drawn solid so they
    show as picked. */
-.dist-sec[data-source="Numerator"] .dist-row.category .b { background: var(--bar-num, var(--accent)); }
+.dist-sec[data-source="Numerator"] .dist-row.category .b { background: var(--bar-num, var(--num-default)); }
 .dist-sec[data-source="Denominator"] .dist-row.category .b { background: var(--bar-den, var(--accent)); }
 :root[data-bar-num] .dist-sec[data-source="Numerator"] .dist-row.category .b:is(:not(.status), [style*="--bar-num"]),
 :root[data-bar-den] .dist-sec[data-source="Denominator"] .dist-row.category .b:is(:not(.status), [style*="--bar-den"]) { opacity: 1; }
-/* A Bars layout's split bar (#10), by size: accent shades, after a status bar's neutral largest part. A reader's pick for
-   its source (#46) is its largest part's colour, and two shades of it, kept apart from it and each other, the rest's. */
+/* A Bars layout's split bar (#10), by size: shades of Numerator bars' default or of the accent, after a status bar's
+   neutral largest part. A reader's pick for its source (#46) is its largest part's colour, and two shades of it, kept
+   apart from it and each other, the rest's. */
 :root {
-  --num-shade-0: var(--accent); --num-shade-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --num-shade-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --num-shade-0: var(--num-default); --num-shade-1: var(--num-default-1); --num-shade-2: var(--num-default-2);
   --num-lead: var(--na); --num-after-0: var(--num-shade-0); --num-after-1: var(--num-shade-1); --num-after-2: var(--num-shade-2);
   --den-shade-0: var(--accent); --den-shade-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --den-shade-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
   --den-lead: var(--na); --den-after-0: var(--den-shade-0); --den-after-1: var(--den-shade-1); --den-after-2: var(--den-shade-2);

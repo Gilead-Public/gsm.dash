@@ -42,11 +42,11 @@ function ColourPicks({ bars }) {
         {bars ? (
           <>
             <span className="colour-pick">
-              <input type="color" data-colour="numerator" aria-label="Numerator bar color" value={shown('numerator', '--accent')} onChange={(e) => keep({ numerator: e.target.value })} />
+              <input type="color" data-colour="numerator" aria-label="Numerator bar color" value={shown('numerator', '--num-default')} onChange={(e) => keep({ numerator: e.target.value })} />
               Numerator bars
             </span>
             <span className="colour-pick">
-              <input type="color" data-colour="denominator" aria-label="Denominator bar color" value={shown('denominator', '--na')} onChange={(e) => keep({ denominator: e.target.value })} />
+              <input type="color" data-colour="denominator" aria-label="Denominator bar color" value={shown('denominator', '--accent')} onChange={(e) => keep({ denominator: e.target.value })} />
               Denominator bars
             </span>
           </>
