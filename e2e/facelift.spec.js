@@ -228,7 +228,7 @@ const cardsSeen = (grid) => {
       const titles = card.classList.contains('category') ? joined(card) : [head];
       return titles.map((t) => { const n = getComputedStyle(/** @type {Element} */ (t.querySelector('.name'))); return [getComputedStyle(head).backgroundColor, getComputedStyle(t).backgroundColor, parseFloat(n.fontSize), Number(n.fontWeight)]; });
     }),
-    brows: cards.filter((card) => card.classList.contains('category')).map((card) => [getComputedStyle(/** @type {Element} */ (card.querySelector(':scope > .tile-head .name'))).textTransform, (card.classList.contains('wide') ? 2 : 1) === joined(card).length]),
+    brows: cards.filter((card) => card.classList.contains('category')).map((card) => [getComputedStyle(/** @type {Element} */ (card.querySelector(':scope > .tile-head .name'))).textTransform, (kriOnly(card) ? 0 : card.classList.contains('wide') ? 2 : 1) === joined(card).length]),
     bodyGaps: cards.filter((card) => !kriOnly(card)).map((card) => {
       const lead = joined(card)[0];
       return lead ? gap(lead, next(lead.nextElementSibling)) : gap(/** @type {Element} */ (card.querySelector(':scope > .tile-head')), next(card.querySelector(':scope > .tile-body')?.firstElementChild ?? null));
@@ -268,10 +268,11 @@ const RESHAPED = {
   },
 };
 
-test('58.03: in both themes each study card\'s header is in the header colour with a 16px bold title, a combined card\'s title an eyebrow above its first metrics\' heads, which join the header, and its later metrics\' heads blocks of the header colour with 15px bold names and their first section 20px below; side-by-side metric heads one height; section titles full ink, bold and ruled, 8px above their rows; a card\'s first section 13px below its header; stacked metrics parted by a 1px rule, except in a card of KRIs alone, whose heads follow one another 8px apart with nothing between them, and side-by-side ones by 40px of space, a narrow card stacking them as stacked metrics and joining only its first metric\'s head to its header (#58)', async ({ app, page }) => {
+test('58.03: in both themes each study card\'s header is in the header colour with a 16px bold title, a combined card\'s title, In the band, an eyebrow above its first metrics\' heads, which join the header unless the card holds KRIs alone, and its later metrics\' heads blocks of the header colour with 15px bold names and their first section 20px below; side-by-side metric heads one height; section titles full ink, bold and ruled, 8px above their rows; a card\'s first section 13px below its header; stacked metrics parted by a 1px rule, except in a card of KRIs alone, whose heads follow one another 8px apart with nothing between them, and side-by-side ones by 40px of space, a narrow card stacking them as stacked metrics and joining only its first metric\'s head to its header (#58)', async ({ app, page }) => {
   for (const [theme, c] of Object.entries(THEMES)) {
     await page.goto('about:blank');
-    await app.openStudy(study, undefined, `#theme=${theme}`);
+    // In the band, where a combined card's first metrics' heads join its header (#46's Eyebrow, Above the card by default).
+    await app.openStudy(study, undefined, `#theme=${theme}&eyebrow=band`);
     const byDefault = await page.locator('.tiles.cards').evaluate(cardsSeen);
     // A narrow grid stacks a Side by side panel's metrics: they're parted as stacked metrics.
     await page.setViewportSize({ width: 600, height: 900 });
@@ -284,7 +285,7 @@ test('58.03: in both themes each study card\'s header is in the header colour wi
     );
     expect(narrow.length > 0 && narrow.every(([w, color, gap, pad]) => w === 1 && color === rgb(c.rule) && gap === 28 && pad === 16), `${theme}, one per row: a Side by side panel's metrics parted as stacked`).toBe(true);
     const narrowJoined = await page.locator('.tiles.cards').evaluate((grid) =>
-      [...grid.querySelectorAll(':scope > .panel.wide.category')].map((card) => {
+      [...grid.querySelectorAll(':scope > .panel.wide.category:not(.kri-only)')].map((card) => {
         const bottom = /** @type {Element} */ (card.querySelector(':scope > .tile-head')).getBoundingClientRect().bottom;
         return [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].map((h) => Math.abs(h.getBoundingClientRect().top - bottom) <= 1);
       }),
@@ -293,7 +294,7 @@ test('58.03: in both themes each study card\'s header is in the header colour wi
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('about:blank');
-    await app.openReport(study, RESHAPED, `#theme=${theme}`);
+    await app.openReport(study, RESHAPED, `#theme=${theme}&eyebrow=band`);
     await page.locator('#app > .study-page .cards > *').first().waitFor();
     const reshaped = await page.locator('.tiles.cards').evaluate(cardsSeen);
     await page.setViewportSize({ width: 600, height: 900 });

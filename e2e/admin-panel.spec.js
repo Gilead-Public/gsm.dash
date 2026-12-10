@@ -17,8 +17,8 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'above', eyebrows: 'combined' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'band', eyebrows: 'every' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrows'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
@@ -381,7 +381,7 @@ test('46.14: in both themes a sorted or hovered heading keeps the text that read
   await other.close();
 });
 
-test('46.15: Eyebrow is In the band and Eyebrow on Combined cards by default, both only on a study report; In the band a combined card\'s title is a small capitalised eyebrow in its header, and Above the card sets every eyebrow above its card in the quieter ink; Every card gives a one-metric card its panel\'s title as its eyebrow and its metric\'s name as its title, unless the two are the same; in both themes every eyebrow and heading reads at 4.5:1, and the address keeps both (#46)', async ({ app, page }) => {
+test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default, both only on a study report; Above the card sets every eyebrow above its card in the quieter ink, and In the band a combined card\'s title is a small capitalised eyebrow in its header; a card of KRIs alone joins no KRI\'s head to its header in either; Every card gives a one-metric card its panel\'s title as its eyebrow and its metric\'s name as its title, unless the two are the same; in both themes every eyebrow and heading reads at 4.5:1, and the address keeps both (#46)', async ({ app, page }) => {
   /** @param {string} c */
   const lum = (c) => {
     const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -406,12 +406,13 @@ test('46.15: Eyebrow is In the band and Eyebrow on Combined cards by default, bo
         const look = (/** @type {Element} */ el) => getComputedStyle(el);
         return {
           category,
+          kriOnly: c.classList.contains('kri-only'),
           wide: c.classList.contains('wide'),
           metricId: c.getAttribute('data-metric-id'),
           title: category ? null : head.querySelector('.name')?.textContent ?? null,
-          brow: brow ? { text: brow.textContent ?? '', caps: look(brow).textTransform === 'uppercase', size: parseFloat(look(brow).fontSize), ink: look(brow).color, bg: above ? behind : hs.backgroundColor, above } : null,
+          brow: brow ? { text: brow.textContent ?? '', caps: look(brow).textTransform === 'uppercase', size: parseFloat(look(brow).fontSize), ink: look(brow).color, bg: above ? behind : hs.backgroundColor, above, gap: Math.round(box.top - brow.getBoundingClientRect().bottom) } : null,
           headBottom: hs.position === 'absolute' ? box.top + parseFloat(getComputedStyle(c).borderTopWidth) : head.getBoundingClientRect().bottom,
-          heads: [...c.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].map((h) => ({ top: h.getBoundingClientRect().top, bg: look(h).backgroundColor, radius: look(h).borderTopLeftRadius, ink: look(/** @type {Element} */ (h.querySelector('.name'))).color, size: parseFloat(look(/** @type {Element} */ (h.querySelector('.name'))).fontSize) })),
+          heads: [...c.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].map((h) => ({ top: h.getBoundingClientRect().top, left: Math.round(h.getBoundingClientRect().left - box.left), width: Math.round(h.getBoundingClientRect().width), bg: look(h).backgroundColor, radius: look(h).borderTopLeftRadius, ink: look(/** @type {Element} */ (h.querySelector('.name'))).color, size: parseFloat(look(/** @type {Element} */ (h.querySelector('.name'))).fontSize) })),
         };
       });
     });
@@ -419,27 +420,53 @@ test('46.15: Eyebrow is In the band and Eyebrow on Combined cards by default, bo
   const metricName = (/** @type {string | null} */ id) => catalog.find((m) => m.MetricID === id)?.Metric;
   await app.open();
   expect(await page.locator('#header-controls .admin-pop .ctl > label').allTextContents(), 'not on the portfolio').not.toEqual(expect.arrayContaining(['Eyebrow']));
+  /** A card of KRIs alone joins no head to its header: each KRI's head is the same block, below the card's top. */
+  const kriOnlyHeads = (/** @type {any} */ c, /** @type {string} */ what, /** @type {string} */ theme) => {
+    expect(c.heads.map((/** @type {any} */ h) => [h.bg, h.radius, h.size, h.left, h.width]), `${what}: every KRI's head one block`).toEqual(Array(c.heads.length).fill([HDR[theme], '6px', c.heads[0].size, c.heads[0].left, c.heads[0].width]));
+    expect(Math.round(c.heads[0].top - c.headBottom), `${what}: its first KRI's head 8px below the card's top or header, as each KRI is below the last`).toBe(8);
+  };
+  // The page's eyebrow setting when its body first appears, before the app runs: set from the address, so the first paint
+  // already has the eyebrows where they'll stay.
+  await page.addInitScript(() => {
+    new MutationObserver((_, watch) => {
+      if (!document.body) return;
+      /** @type {any} */ (window).firstEyebrow = document.documentElement.dataset.eyebrow ?? null;
+      watch.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
   for (const theme of /** @type {const} */ (['light', 'dark'])) {
     await page.goto('about:blank');
     await app.openStudy(study, undefined, `#theme=${theme}`);
+    expect(await page.evaluate(() => /** @type {any} */ (window).firstEyebrow), `${theme}: Above the card from the first paint`).toBe('above');
     let cards = await read();
+    expect(cards.filter((c) => c.category).map((c) => c.brow?.above), `${theme}: by default every combined card's eyebrow sits above it`).toEqual(cards.filter((c) => c.category).map(() => true));
+    expect(cards.some((c) => c.kriOnly), `${theme}: the example has a card of KRIs alone`).toBe(true);
+    const gaps = cards.filter((c) => c.category).map((c) => Number(c.brow?.gap));
+    expect(Math.max(...gaps) - Math.min(...gaps), `${theme}: every combined card's eyebrow, a card of KRIs alone's too, the same height above its card`).toBeLessThanOrEqual(1);
+    for (const c of cards.filter((x) => x.kriOnly)) kriOnlyHeads(c, `${theme}, ${c.brow?.text}, above`, theme);
+    await page.goto('about:blank');
+    await app.openStudy(study, undefined, `#theme=${theme}&eyebrow=band`);
+    expect(await page.evaluate(() => /** @type {any} */ (window).firstEyebrow), `${theme}: In the band from the first paint`).toBeNull();
+    cards = await read();
     const combined = cards.filter((c) => c.category);
     expect([combined.some((c) => c.wide), combined.some((c) => !c.wide && c.heads.length > 1)], `${theme}: a Side by side and a stacked combined card`).toEqual([true, true]);
     for (const c of combined) {
       const what = `${theme}, ${c.brow?.text}`;
-      const lead = c.wide ? 2 : 1;
+      const lead = c.kriOnly ? 0 : c.wide ? 2 : 1;
       expect([c.brow?.caps, Number(c.brow?.size) <= 11, c.brow?.bg, c.brow?.above], `${what}: its title, an eyebrow in the header`).toEqual([true, true, HDR[theme], false]);
+      if (c.kriOnly) kriOnlyHeads(c, `${what}, in the band`, theme);
       expect(c.heads.slice(0, lead).map((h) => [h.bg, Math.abs(h.top - c.headBottom) <= 1, h.size]), `${what}: its first metrics' heads join the header`).toEqual(Array(lead).fill([HDR[theme], true, 16]));
-      expect(c.heads.slice(lead).map((h) => [h.bg, h.radius, h.top > c.headBottom + 10]), `${what}: its later metrics' heads, blocks of the header colour`).toEqual(Array(c.heads.length - lead).fill([HDR[theme], '6px', true]));
+      if (!c.kriOnly) expect(c.heads.slice(lead).map((h) => [h.bg, h.radius, h.top > c.headBottom + 10]), `${what}: its later metrics' heads, blocks of the header colour`).toEqual(Array(c.heads.length - lead).fill([HDR[theme], '6px', true]));
       expect([ratio(String(c.brow?.ink), String(c.brow?.bg)), ...c.heads.map((h) => ratio(h.ink, h.bg))].every((r) => r >= 4.5), `${what}: every heading readable`).toBe(true);
     }
     expect(cards.filter((c) => !c.category && c.brow).map((c) => c.title), `${theme}: no eyebrow on a one-metric card`).toEqual([]);
 
     await chooseAdmin(page, 'eyebrow', 'above');
     await chooseAdmin(page, 'eyebrows', 'every');
-    expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).toString(), `${theme}: in the address`).toMatch(/eyebrow=above.*eyebrows=every|eyebrows=every.*eyebrow=above/);
+    const address = new URLSearchParams(new URL(page.url()).hash.slice(1));
+    expect([address.has('eyebrow'), address.get('eyebrows')], `${theme}: Above, the default, leaves the address; Every card is in it`).toEqual([false, 'every']);
     cards = await read();
-    for (const c of cards.filter((x) => x.category)) {
+    for (const c of cards.filter((x) => x.category && !x.kriOnly)) {
       expect([c.brow?.above, ratio(String(c.brow?.ink), String(c.brow?.bg)) >= 4.5, Math.abs(c.heads[0].top - c.headBottom) <= 1], `${theme}, ${c.brow?.text}: above the card, readable, its header the metrics' heads`).toEqual([true, true, true]);
     }
     const singles = cards.filter((c) => !c.category && metricName(c.metricId));

@@ -4,11 +4,11 @@ import { readStudyView } from '../scripts/study-view.mjs';
 import { arrangePanels } from '../src/app/study-cards.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
-  const defaults = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
+  const defaults = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'above', eyebrows: 'combined' };
 
   it('46.01: reads each setting, its default when missing or unknown (#46)', () => {
     expect(readAdmin(new URLSearchParams(''))).toEqual(defaults);
-    expect(readAdmin(new URLSearchParams('theme=dark&header=full&perrow=3&cfgpanel=side&units=shown&labels=full&grouptint=on&stripes=on&cycle=hidden&combine=off&charts=on&deaths=bars&optional=hidden&eligibility=separate&eyebrow=above&eyebrows=every'))).toEqual({ theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'full', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' });
+    expect(readAdmin(new URLSearchParams('theme=dark&header=full&perrow=3&cfgpanel=side&units=shown&labels=full&grouptint=on&stripes=on&cycle=hidden&combine=off&charts=on&deaths=bars&optional=hidden&eligibility=separate&eyebrow=band&eyebrows=every'))).toEqual({ theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'full', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'band', eyebrows: 'every' });
     expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&units=yes&labels=long&optional=yes'))).toEqual(defaults);
   });
 

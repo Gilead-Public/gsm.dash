@@ -27,7 +27,7 @@ export const ADMIN_SETTINGS = [
   ['deaths', 'auto', LAYOUTS],
   ['optional', 'shown', [['shown', 'Shown'], ['hidden', 'Hidden']]],
   ['eligibility', 'auto', LAYOUTS],
-  ['eyebrow', 'band', [['band', 'In the band'], ['above', 'Above the card']]],
+  ['eyebrow', 'above', [['band', 'In the band'], ['above', 'Above the card']]],
   ['eyebrows', 'combined', [['combined', 'Combined cards'], ['every', 'Every card']]],
 ];
 
