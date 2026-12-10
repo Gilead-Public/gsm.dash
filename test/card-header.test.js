@@ -64,4 +64,18 @@ describe('a card\'s value hover (#48)', () => {
     expect(d.split('M')).toHaveLength(2);
   });
 
+  it('the portfolio\'s sparkline draws an unreported end and gives its value as the latest, but counts only reported snapshots, and needs two of them (#14)', () => {
+    const el = { innerHTML: '', textContent: '' };
+    const points = [0.02, 0.05, 0.03].map((rate, i) => ({ date: `2026-0${i + 1}-01`, rate, ...(i === 2 && { reported: false }) }));
+    sparkline(el, points, { label: 'P4 trend' });
+    expect(el.innerHTML).toContain('aria-label="P4 trend: 2 snapshots, latest 3.0%"');
+    const d = /<path d="([^"]+)" class="spark-line"/.exec(el.innerHTML)?.[1] ?? '';
+    expect(shape(d).map((y) => Number(y.toFixed(2)))).toEqual([0, 1, 0.33]);
+    const gapped = { innerHTML: '', textContent: '' };
+    sparkline(gapped, [points[0], { date: '2026-01-15', rate: null }, ...points.slice(1)], { label: 'P4 trend', gaps: true });
+    expect(gapped.innerHTML).toContain('aria-label="P4 trend: 3 snapshots, 1 without a value, latest 3.0%"');
+    const one = { innerHTML: '', textContent: '' };
+    sparkline(one, points.slice(1), { label: 'P4 trend' });
+    expect([one.innerHTML, one.textContent]).toEqual(['', '—']);
+  });
 });

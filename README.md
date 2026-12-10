@@ -257,11 +257,17 @@ it, as when the R wrapper renders one study on its own (#54); its study page the
 has no Portfolio link.
 
 Snapshot cycle (#14): the summary's `cycle` names one snapshot date and every study taking
-part. A study whose latest snapshot is on another date is left out of the table and the
-totals, and a notice names it with its latest snapshot; a listed study with no
-data is named as missing. Trends keep every study's history before the cycle date; their
-point on the cycle date, like the totals, leaves off-cycle studies out, and they end there. A
-summary holding a study its cycle doesn't list is refused.
+part, and may set `from`, the first date of its window. A study whose latest snapshot is
+outside the window, from `from` to the snapshot date (the snapshot date alone without
+`from`), is left out of the table and the totals, and a notice names the window (the
+snapshot date alone when the window is that one day) and the study with its latest
+snapshot; a listed study with no data is named as missing. Trends keep every study's
+history before the cycle date; their point on the cycle date, like the totals, leaves
+off-cycle studies out and counts an in-window study at its latest snapshot, and a total's
+or group's trend with a study in cycle ends there when those studies have a value, a point
+its label doesn't count as a snapshot when none of its studies reported that day; a study's
+own trend keeps to its snapshots. A summary holding a study its cycle doesn't list,
+or whose `from` isn't a date or is after its snapshot date, is refused.
 
 Detailed-report links (#13): a catalog entry's `ReportLink` is a path to that metric's
 report, resolved against the manifest's optional `reportBase`, which itself resolves

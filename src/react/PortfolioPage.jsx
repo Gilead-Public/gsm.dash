@@ -11,13 +11,13 @@ import { tableRows } from '../app/portfolio-table.js';
 
 /**
  * Names the studies left out of the snapshot cycle: off cycle, with their latest snapshot, or missing (#14).
- * @param {{ cycle: { SnapshotDate: string, offCycle: Array<{ StudyID: string, latest: string }>, missing: string[] } | null }} props
+ * @param {{ cycle: { SnapshotDate: string, from: string, offCycle: Array<{ StudyID: string, latest: string }>, missing: string[] } | null }} props
  */
 function CycleNotice({ cycle }) {
   if (!cycle || (!cycle.offCycle.length && !cycle.missing.length)) return null;
   return (
     <div className="cycle-notice" role="status">
-      <b>Studies left out of the {cycle.SnapshotDate} snapshot cycle</b>
+      <b>Studies left out of the {cycle.from === cycle.SnapshotDate ? cycle.SnapshotDate : `${cycle.from} to ${cycle.SnapshotDate}`} snapshot cycle</b>
       <ul>
         {cycle.offCycle.map((s) => (
           <li key={s.StudyID}>

@@ -10,7 +10,9 @@ import { esc } from '../util/format.js';
 
 /**
  * @param {HTMLElement} element container; replaced content
- * @param {Array<{date: string, rate: (number|null)}>} points
+ * @param {Array<{date: string, rate: (number|null), reported?: boolean}>} points A point with `reported: false`, a
+ *   total's or group's end on the cycle's date where none of its studies reported (#14), is drawn and gives the latest
+ *   value, but isn't counted as a snapshot or toward the two a line needs.
  * @param {{width?: number, height?: number, label?: string, format?: (rate: number) => string, gaps?: boolean}} config
  *   `format` writes the latest value in the label; a percentage by default. Without `gaps` the points that have a value
  *   are spaced evenly and joined. With `gaps` every point keeps its place: one without a value breaks the line, a
@@ -20,7 +22,8 @@ import { esc } from '../util/format.js';
 export function sparkline(element, points, config = {}) {
   const { width = 96, height = 26, label = 'trend', format = (rate) => `${(rate * 100).toFixed(1)}%`, gaps = false } = config;
   const values = points.filter((p) => p.rate != null);
-  if (values.length < 2) {
+  const counted = (/** @type {typeof points} */ list) => list.filter((p) => p.reported !== false).length;
+  if (counted(values) < 2) {
     element.textContent = '—';
     return;
   }
@@ -41,10 +44,10 @@ export function sparkline(element, points, config = {}) {
   const end = slots.length - 1;
   const alone = runs.filter((r) => r.length === 1 && r[0] !== end).map(([i]) => `<circle cx="${x(i)}" cy="${y(i)}" r="1.8" class="spark-point"></circle>`);
   const latest = slots[end].rate;
-  const missing = points.length - values.length;
+  const missing = counted(points) - counted(values);
   const text = gaps
-    ? `${label}: ${points.length} snapshots${missing ? `, ${missing} without a value` : ''}, latest ${latest == null ? '—' : format(latest)}`
-    : `${label}: ${values.length} snapshots, latest ${format(latest)}`;
+    ? `${label}: ${counted(points)} snapshots${missing ? `, ${missing} without a value` : ''}, latest ${latest == null ? '—' : format(latest)}`
+    : `${label}: ${counted(values)} snapshots, latest ${format(latest)}`;
   element.innerHTML =
     `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(text)}">` +
     (line ? `<path d="${area}" class="spark-area"></path><path d="${line}" class="spark-line"></path>` : '') +
