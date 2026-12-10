@@ -10,15 +10,20 @@ import { tableRows } from '../app/portfolio-table.js';
 // same tests and styles apply.
 
 /**
- * Names the studies left out of the snapshot cycle: off cycle, with their latest snapshot, or missing (#14).
- * @param {{ cycle: { SnapshotDate: string, from: string, offCycle: Array<{ StudyID: string, latest: string }>, missing: string[] } | null }} props
+ * Names the studies left out of the snapshot cycle: off cycle, with their latest snapshot, or missing (#14). It starts
+ * closed on every load, a line counting them, and Admin's Cycle notice can hide it. Open, a long list scrolls within a
+ * bounded height, by keyboard too, so it never pushes the one-screen page past the window.
+ * @param {{ cycle: { SnapshotDate: string, from: string, offCycle: Array<{ StudyID: string, latest: string }>, missing: string[] } | null, hidden: boolean }} props
  */
-function CycleNotice({ cycle }) {
-  if (!cycle || (!cycle.offCycle.length && !cycle.missing.length)) return null;
+function CycleNotice({ cycle, hidden }) {
+  const count = cycle ? cycle.offCycle.length + cycle.missing.length : 0;
+  if (hidden || !cycle || !count) return null;
   return (
-    <div className="cycle-notice" role="status">
-      <b>Studies left out of the {cycle.from === cycle.SnapshotDate ? cycle.SnapshotDate : `${cycle.from} to ${cycle.SnapshotDate}`} snapshot cycle</b>
-      <ul>
+    <details className="cycle-notice">
+      <summary>
+        {count} {count === 1 ? 'study' : 'studies'} left out of the {cycle.from === cycle.SnapshotDate ? cycle.SnapshotDate : `${cycle.from} to ${cycle.SnapshotDate}`} snapshot cycle
+      </summary>
+      <ul tabIndex={0} aria-label="Studies left out of the cycle">
         {cycle.offCycle.map((s) => (
           <li key={s.StudyID}>
             {s.StudyID}: off cycle, latest snapshot {s.latest}
@@ -28,7 +33,7 @@ function CycleNotice({ cycle }) {
           <li key={id}>{id}: missing, no data</li>
         ))}
       </ul>
-    </div>
+    </details>
   );
 }
 
@@ -71,10 +76,11 @@ export function PortfolioPage({ store }) {
     <div className="layout">
       <HeaderControls store={store} />
       <div className="content">
-        <CycleNotice cycle={store.cycle} />
         <EmptyNotice store={store} />
         {store.state.strip === 'shown' && <OverviewStrip store={store} rows={rows} />}
-        <PortfolioTable store={store} rows={rows} />
+        <PortfolioTable store={store} rows={rows}>
+          <CycleNotice cycle={store.cycle} hidden={store.state.admin.cycle === 'hidden'} />
+        </PortfolioTable>
       </div>
     </div>
   );

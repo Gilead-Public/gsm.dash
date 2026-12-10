@@ -4,11 +4,11 @@ import { readStudyView } from '../scripts/study-view.mjs';
 import { arrangePanels } from '../src/app/study-cards.js';
 
 describe('the Admin panel\'s settings in the address (#46)', () => {
-  const defaults = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
+  const defaults = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'band', eyebrows: 'combined' };
 
   it('46.01: reads each setting, its default when missing or unknown (#46)', () => {
     expect(readAdmin(new URLSearchParams(''))).toEqual(defaults);
-    expect(readAdmin(new URLSearchParams('theme=dark&header=full&perrow=3&cfgpanel=side&units=shown&labels=full&grouptint=on&stripes=on&combine=off&charts=on&deaths=bars&optional=hidden&eligibility=separate&eyebrow=above&eyebrows=every'))).toEqual({ theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'full', grouptint: 'on', stripes: 'on', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' });
+    expect(readAdmin(new URLSearchParams('theme=dark&header=full&perrow=3&cfgpanel=side&units=shown&labels=full&grouptint=on&stripes=on&cycle=hidden&combine=off&charts=on&deaths=bars&optional=hidden&eligibility=separate&eyebrow=above&eyebrows=every'))).toEqual({ theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'full', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'above', eyebrows: 'every' });
     expect(readAdmin(new URLSearchParams('theme=pink&perrow=6&cfgpanel=left&units=yes&labels=long&optional=yes'))).toEqual(defaults);
   });
 
@@ -20,6 +20,13 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect(params.toString()).toBe('group=phase&collapse=P1&filter.study=STUDY001&hide=a&hide=b');
   });
 
+  it('14.08: Cycle notice shows on the portfolio, which has no panels, and not on a study report (#14)', () => {
+    const has = (panels) => shownSettings(panels).some(([key]) => key === 'cycle');
+    expect(has(null), 'the portfolio').toBe(true);
+    expect(has(readStudyView().panels), 'a study report').toBe(false);
+    expect(readAdmin(new URLSearchParams('cycle=hidden')).cycle, 'the address keeps it either way').toBe('hidden');
+  });
+
   it('46.10: a layout setting shows where the panels include its panel, its default named for the first such panel\'s layout, and nowhere without panels; the address keeps its value either way (#46)', () => {
     const shown = (panels) => Object.fromEntries(shownSettings(panels).map(([key, , choices]) => [key, choices[0][1]]));
     const layouts = (panels) => { const s = shown(panels); return [s.deaths ?? null, s.eligibility ?? null]; };
@@ -28,7 +35,7 @@ describe('the Admin panel\'s settings in the address (#46)', () => {
     expect(layouts([panel('premature-deaths', 'wide'), panel('eligibility')]), 'a study\'s own; no layout is Stacked').toEqual(['Default (Side by side)', 'Default (Stacked)']);
     expect(layouts([panel('premature-deaths', 'stacked'), panel('premature-deaths', 'wide')]), 'the first of two sharing an id; no Eligibility panel').toEqual(['Default (Stacked)', null]);
     for (const none of [null, undefined, []]) expect(layouts(none), String(none)).toEqual([null, null]);
-    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'header', 'perrow', 'cfgpanel', 'units', 'labels', 'grouptint', 'stripes', 'combine', 'charts']);
+    expect(Object.keys(shown(null)), 'every other setting stays').toEqual(['theme', 'header', 'perrow', 'cfgpanel', 'units', 'labels', 'grouptint', 'stripes', 'cycle', 'combine', 'charts']);
     expect(readAdmin(new URLSearchParams('deaths=bars&eligibility=separate')), 'read whether shown or not').toMatchObject({ deaths: 'bars', eligibility: 'separate' });
   });
 

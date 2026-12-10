@@ -101,8 +101,9 @@ To share a build for feedback without releasing it: every CI run that passes als
   as a popover or side panel, the units under the Detailed
   table's headings (hidden by default), the portfolio's metric labels
   (abbreviation by default, or a catalog `ShortName` or full name), whether a panel's metrics
-  stay together, the Charts drill-in, off by default, and the layouts of the
-  Premature Deaths and Eligibility panels (#46). Enrolled, the
+  stay together, the Charts drill-in, off by default, the layouts of the
+  Premature Deaths and Eligibility panels (#46), and whether the portfolio's
+  cycle notice shows (#14). Enrolled, the
   Population band's one column, is the summary's `ParticipantCount`, summed
   over the row's studies; screened shows in the hovers. The study page
   is one grid of panels at the study's latest snapshot (#48), as the panel
@@ -259,9 +260,12 @@ has no Portfolio link.
 Snapshot cycle (#14): the summary's `cycle` names one snapshot date and every study taking
 part, and may set `from`, the first date of its window. A study whose latest snapshot is
 outside the window, from `from` to the snapshot date (the snapshot date alone without
-`from`), is left out of the table and the totals, and a notice names the window (the
-snapshot date alone when the window is that one day) and the study with its latest
-snapshot; a listed study with no data is named as missing. Trends keep every study's
+`from`), is left out of the table and the totals, and a notice under the table names the
+window (the snapshot date alone when the window is that one day) and the study with its
+latest snapshot; a listed study with no data is named as missing. The notice starts closed
+on every load, a line counting the studies left out, and opens to name them, a long list
+scrolling in its own box so the page stays one window high; Admin's Cycle notice
+(`cycle=hidden` in the address) can hide it, and the status line then counts them. Trends keep every study's
 history before the cycle date; their point on the cycle date, like the totals, leaves
 off-cycle studies out and counts an in-window study at its latest snapshot, and a total's
 or group's trend with a study in cycle ends there when those studies have a value, a point
