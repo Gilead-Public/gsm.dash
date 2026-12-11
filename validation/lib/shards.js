@@ -1,6 +1,7 @@
 // @ts-check
-// A run's browser tests split across CI jobs: each shard tests a share of them against its own build, and the job that
-// gates the run merges their reports into one, after checking every shard tested the same commit, data and build.
+// A run split across CI jobs: each shard runs a share of the browser tests against its own build, a unit-test job runs
+// the unit tests and lists every test, and the job that gates the run merges their results into one, after checking
+// they all tested its commit, and the shards its data and build.
 
 /**
  * @typedef {object} ShardRecord
@@ -8,6 +9,14 @@
  * @property {string} commit
  * @property {string | null} dataSha256
  * @property {Record<string, string>} builds
+ * @property {import('./record.js').Environment | null} environment
+ * @property {import('./record.js').StepRecord[]} steps
+ * @property {string[]} failures
+ */
+
+/**
+ * @typedef {object} UnitRecord
+ * @property {string} commit
  * @property {import('./record.js').Environment | null} environment
  * @property {import('./record.js').StepRecord[]} steps
  * @property {string[]} failures
@@ -46,6 +55,21 @@ export function shardProblems(shards, run) {
     for (const f of s.failures) problems.push(`${name}: ${f}`);
     return problems;
   });
+}
+
+/**
+ * Why the unit-test job's results can't stand in the run: it left no record or tested another commit; and its own
+ * failures, named as its.
+ * @param {UnitRecord | null} unit
+ * @param {{ commit: string }} run
+ * @returns {string[]}
+ */
+export function unitProblems(unit, run) {
+  if (!unit) return ["the unit-test job left no record; its tests didn't run or weren't uploaded"];
+  return [
+    ...(unit.commit !== run.commit ? [`the unit-test job tested commit ${unit.commit}, not ${run.commit}`] : []),
+    ...unit.failures.map((f) => `unit-test job: ${f}`),
+  ];
 }
 
 /**

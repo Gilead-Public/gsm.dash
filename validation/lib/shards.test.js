@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergePlaywrightReports, parseShard, rebaseAttachments, shardProblems } from './shards.js';
+import { mergePlaywrightReports, parseShard, rebaseAttachments, shardProblems, unitProblems } from './shards.js';
 
 const run = { commit: 'abc', dataSha256: 'd1', builds: { 'build/reports/portfolio.html': 'h1', 'build/data/portfolio.json': 'h2' } };
 const shard = (over = {}) => ({ shard: '1/2', commit: 'abc', dataSha256: 'd1', builds: { ...run.builds }, environment: null, steps: [], failures: [], ...over });
@@ -22,6 +22,14 @@ describe('a run split across shards', () => {
       'shard 1/2: tested another build (1 files differ, such as build/reports/portfolio.html)',
     ]);
     expect(shardProblems([shard({ failures: ['step "playwright" exited 1'] }), shard()], run)).toEqual(['shard 1/2: step "playwright" exited 1']);
+  });
+
+  it('accepts the unit-test job\'s record for the run\'s commit, and names one missing, for another commit, or with failures', () => {
+    const unit = (over = {}) => ({ commit: 'abc', environment: null, steps: [], failures: [], ...over });
+    expect(unitProblems(unit(), run)).toEqual([]);
+    expect(unitProblems(null, run)).toEqual(["the unit-test job left no record; its tests didn't run or weren't uploaded"]);
+    expect(unitProblems(unit({ commit: 'def' }), run)).toEqual(['the unit-test job tested commit def, not abc']);
+    expect(unitProblems(unit({ failures: ['step "vitest" exited 1'] }), run)).toEqual(['unit-test job: step "vitest" exited 1']);
   });
 
   it('moves each attachment under the run folder, whatever machine the shard wrote it on, and leaves other paths alone', () => {

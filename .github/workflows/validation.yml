@@ -46,15 +46,10 @@ jobs:
             validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/playwright-artifacts/
           if-no-files-found: warn
 
-  # The run as a whole: the shards checked against its own build and merged, the unit tests, and the gate.
-  validate:
-    needs: shard
-    if: ${{ !cancelled() }}
+  # Alongside the shards: the typecheck, every test listed, and the unit tests, with the environment the run records.
+  unit:
+    name: unit tests
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VALIDATION_REPO: ${{ github.repository }}
-      VALIDATION_PR: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,9 +62,38 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
+      - run: node validation/run.js --unit
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-unit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/unit.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/vitest.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/inventory-vitest.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/inventory-playwright.json
+          if-no-files-found: warn
+
+  # The run as a whole: the other jobs checked and merged against its own build, and the gate. It needs no browser or
+  # R, so it starts as soon as they finish.
+  validate:
+    needs: [shard, unit]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VALIDATION_REPO: ${{ github.repository }}
+      VALIDATION_PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          pattern: validation-shard-${{ github.run_id }}-${{ github.run_attempt }}-*
+          pattern: validation-*-${{ github.run_id }}-${{ github.run_attempt }}*
           path: validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/
           merge-multiple: true
       - run: node validation/run.js --merge 3
