@@ -487,3 +487,15 @@ test('17.06: the chart takes the dashboard\'s colours and font in the light and 
   await expect.poll(styled, 'the Admin panel\'s Light: drawn again in light').toEqual(expected(light));
   expect(await live(), 'still one chart').toBe(charts);
 });
+
+test('17.02: the ineligibility-over-time chart on its card and in Full chart, in the light and dark themes, captured for user acceptance (user acceptance) (#17)', async ({ app, page, evidence }) => {
+  for (const theme of ['light', 'dark']) {
+    await page.goto('about:blank');
+    await app.openStudy(study.StudyID, undefined, `#theme=${theme}`);
+    await card(page, SERIES).locator('canvas').waitFor();
+    await evidence.shot(page, `the chart on its card, ${theme}`);
+    await card(page, SERIES).locator('.ts-expand').click();
+    await expect(page.locator('.chart-dialog[role="dialog"] canvas').first()).toBeVisible();
+    await evidence.shot(page, `the chart in Full chart, ${theme}`);
+  }
+});

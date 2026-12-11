@@ -175,8 +175,7 @@ To share a build for feedback without releasing it: every CI run that passes als
   none (#35). Each adapter guards the gsm.viz call and
   degrades to a labeled placeholder if a chart cannot run in widget mode.
   gsm.viz is vendored under `public/vendor/` (see its README) until it ships
-  as an ESM package: for now the build at the head of Gilead-Public/gsm.viz#646
-  (6167fea, 2.4.1 plus 83 commits), until the release that includes it.
+  as an ESM package: its 2.5.0 release.
 
 ### Known gsm.viz widget-mode gaps (to raise upstream)
 
