@@ -114,7 +114,16 @@ const barOf = (page, id) =>
         segments: [...bar.children].map((i) => ({ category: i.getAttribute('data-category'), width: i.getBoundingClientRect().width, colour: getComputedStyle(i).backgroundColor })),
         rule: {
           neutral: resolve('var(--na)'),
-          shades: ['var(--accent)', 'color-mix(in srgb, var(--accent) 65%, var(--panel))', 'color-mix(in srgb, var(--accent) 55%, var(--ink))'].map(resolve),
+          // Numerator bars' light default, the header's navy, and its two shades (#46); Denominator's the neutral grey and
+          // its two. A status bar's largest part is neutral, then four slots in turn: Numerator's navy, its shades and its
+          // first again, or, the grey being that neutral, its two shades, a third and its second again. A reason bar's
+          // largest takes the source's colour, and the rest its shades: Numerator's two in turn, or the grey's as above.
+          ...(() => {
+            const numerator = bar.closest('[data-source]')?.getAttribute('data-source') === 'Numerator';
+            const shades = (numerator ? ['#012e57', '#5a7792', '#a6b6c4'] : ['#98a19d', '#bcc2bf', '#606865']).map(resolve);
+            const after = numerator ? [...shades, shades[1]] : [shades[1], shades[2], resolve('#3f4643'), shades[2]];
+            return { shades, after, rest: numerator ? [shades[1], shades[2], shades[1], shades[2]] : after };
+          })(),
           grey: resolve('color-mix(in srgb, var(--ink-3) 70%, var(--panel))'),
         },
       };
@@ -152,20 +161,20 @@ function expectBar(bar, id, colours) {
 }
 
 /**
- * Scope's colours for a card's bar: categories by size, a status section's largest neutral and the rest accent shades,
- * a reason section's all accent shades; "+ k more" and Not recorded grey.
+ * Scope's colours for a card's bar: its largest category neutral in a status section and its source's colour in a
+ * reason one, the rest its source's four slots in turn, in the order the bar shows them; "+ k more" and Not recorded
+ * grey.
  * @param {Awaited<ReturnType<typeof barOf>>} bar
  * @param {string} id
  * @param {boolean} status
  */
 function scopeColours(bar, id, status) {
   const want = expectedSegments(id);
-  const out = want.map(() => bar.rule.grey);
-  const bySize = want.map((w, i) => ({ w, i })).filter(({ w }) => w.category !== 'more' && w.category !== 'not-recorded').sort((a, b) => b.w.count - a.w.count || a.i - b.i);
-  bySize.forEach(({ i }, rank) => {
-    out[i] = status && rank === 0 ? bar.rule.neutral : bar.rule.shades[Math.min(status ? rank - 1 : rank, 2)];
-  });
-  return out;
+  const grey = (/** @type {{ category: string }} */ w) => w.category === 'more' || w.category === 'not-recorded';
+  const largest = want.reduce((top, w, i) => (!grey(w) && (top < 0 || w.count > want[top].count) ? i : top), -1);
+  const ring = status ? bar.rule.after : bar.rule.rest;
+  let step = 0;
+  return want.map((w, i) => (grey(w) ? bar.rule.grey : i === largest ? (status ? bar.rule.neutral : bar.rule.shades[0]) : ring[step++ % 4]));
 }
 
 /** @param {Page} page */
@@ -235,6 +244,92 @@ test('10.13: Side by side is two columns wide, a summary table across it and its
   const widths = () => page.locator('.tiles.cards > .card').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().width)))]);
   await expect.poll(widths, 'one column: the panel and every card the grid\'s width').toEqual([Math.round(grid)]);
   expect(stacked((await panelShown(page, 'eligibility')).boxes), 'its parts stacked in one column').toBe(true);
+});
+
+test('10.13: a Bars layout\'s split bar leads with its largest category overall wherever it shows, a named blank showing last however large: neutral in a status bar, its source\'s colour or a reader\'s pick in a reason bar; the rest take their source\'s shades in the order the bar draws them, so no two neighbouring drawn categories without a configured colour share one, a category with no count keeping its place in the key; four status parts take four colours, in both themes (#10)', async ({ app, page }) => {
+  /**
+   * Eligibility's status as the given categories, each a weight of every site's total; a weight under `blank` is the
+   * blank, which the section then names, so it shows last as a category. Optionally a reason section.
+   * @param {Array<[string, number]>} cats
+   * @param {boolean} reason
+   */
+  const reshape = (cats, reason) => (/** @type {any} */ doc) => {
+    const sum = cats.reduce((a, [, w]) => a + w, 0);
+    for (const snap of doc.snapshots) {
+      if (!snap.distributions) continue;
+      const seen = new Set();
+      snap.distributions = snap.distributions.flatMap((/** @type {any} */ d) => {
+        if (d.MetricID !== 'Analysis_kri0014' || d.Variable !== 'drv_eligibility_status') return [d];
+        if (seen.has(`${d.GroupLevel} ${d.GroupID}`)) return [];
+        seen.add(`${d.GroupLevel} ${d.GroupID}`);
+        let left = d.Total;
+        return cats.map(([name, w], i) => {
+          const count = i === cats.length - 1 ? left : Math.round((d.Total * w) / sum);
+          left -= count;
+          return { ...d, Category: name === 'blank' ? 'Not recorded' : name, Count: count, Participants: count, Percent: d.Total ? count / d.Total : 0 };
+        });
+      });
+    }
+    const b = doc.breakdowns.kri0014;
+    if (cats.some(([name]) => name === 'blank')) b.sections['Denominator:drv_eligibility_status'] = { ...b.sections['Denominator:drv_eligibility_status'], blank: 'Not assessed' };
+    if (reason) b.statusVariables = [];
+  };
+  const parts = () =>
+    page.locator('.dist-sec[data-variable="drv_eligibility_status"] .stack-bar i').evaluateAll((is) => {
+      const rgb = (/** @type {string} */ c) => {
+        const m = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(c);
+        return m ? `rgb(${m.slice(1).map((v) => Math.round(Number(v) * 255)).join(', ')})` : c;
+      };
+      const probe = document.createElement('i');
+      probe.style.background = 'var(--na)';
+      document.body.append(probe);
+      const neutral = rgb(getComputedStyle(probe).backgroundColor);
+      probe.remove();
+      const key = [...(is[0]?.closest('.dist-sec')?.querySelectorAll('.stack-key li') ?? [])].map((li) => li.getAttribute('data-category'));
+      return { neutral, key, parts: is.map((i) => ({ category: i.getAttribute('data-category'), bg: rgb(getComputedStyle(i).backgroundColor) })) };
+    });
+  const four = /** @type {Array<[string, number]>} */ ([['A', 4], ['B', 3], ['C', 2], ['D', 1]]);
+  const five = /** @type {Array<[string, number]>} */ ([['A', 5], ['B', 4], ['C', 3], ['D', 2], ['E', 1]]);
+  const blankSecond = /** @type {Array<[string, number]>} */ ([['A', 50], ['blank', 40], ['B', 30], ['C', 20], ['D', 10]]);
+  const blankLargest = /** @type {Array<[string, number]>} */ ([['blank', 60], ['A', 50], ['B', 40], ['C', 30]]);
+  const zero = /** @type {Array<[string, number]>} */ ([['A', 50], ['B', 30], ['C', 20], ['D', 0], ['blank', 10]]);
+  /** @type {Array<{ what: string, cats: Array<[string, number]>, reason: boolean, lead?: 'first' | 'last', distinct?: number }>} */
+  const CASES = [
+    { what: 'four status categories', cats: four, reason: false, lead: 'first', distinct: 4 },
+    { what: 'five status categories', cats: five, reason: false, lead: 'first' },
+    { what: 'five reason categories', cats: five, reason: true, lead: 'first' },
+    { what: 'a named blank second largest', cats: blankSecond, reason: false, lead: 'first' },
+    { what: 'a named blank second largest, as reasons', cats: blankSecond, reason: true, lead: 'first' },
+    { what: 'a named blank largest', cats: blankLargest, reason: false, lead: 'last' },
+    { what: 'a named blank largest, as reasons', cats: blankLargest, reason: true, lead: 'last' },
+    { what: 'a category with no count', cats: zero, reason: false, lead: 'first' },
+    { what: 'a category with no count, as reasons', cats: zero, reason: true, lead: 'first' },
+  ];
+  const check = async (/** @type {typeof CASES[number]} */ c, /** @type {string} */ theme, /** @type {string | null} */ lead) => {
+    const what = `${theme}, ${c.what}${lead ? ', with a pick' : ''}`;
+    await page.goto('about:blank');
+    await app.openReport(study.StudyID, { document: reshape(c.cats, c.reason) }, `#theme=${theme}&eligibility=bars`);
+    const drawn = c.cats.filter(([, w]) => w > 0);
+    await expect(page.locator('.dist-sec[data-variable="drv_eligibility_status"] .stack-bar i'), what).toHaveCount(drawn.length);
+    if (lead) {
+      await page.locator('#header-controls [data-open="admin"]').click();
+      await page.locator('#header-controls input[data-colour="denominator"]').fill('#204060');
+      await page.keyboard.press('Escape');
+    }
+    const seen = await parts();
+    // The blank's segment is keyed by its kind, having no category of its own.
+    const order = (/** @type {Array<[string, number]>} */ cs) => [...cs.filter(([n]) => n !== 'blank'), ...cs.filter(([n]) => n === 'blank')].map(([n]) => (n === 'blank' ? 'category' : n));
+    expect(seen.parts.map((p) => p.category), `${what}: the parts drawn, in order`).toEqual(order(drawn));
+    expect(seen.key, `${what}: the key lists every category`).toEqual(order(c.cats));
+    const bgs = seen.parts.map((p) => p.bg);
+    expect(bgs.filter((bg, i) => i > 0 && bg === bgs[i - 1]), `${what}: neighbours differ`).toEqual([]);
+    if (c.lead) expect(c.lead === 'first' ? bgs[0] : bgs.at(-1), `${what}: the largest overall leads`).toBe(lead ?? seen.neutral);
+    // A pick has two shades, which alternate; the default grey has three.
+    if (c.distinct && !lead) expect(new Set(bgs).size, `${what}: ${c.distinct} colours`).toBe(c.distinct);
+  };
+  for (const theme of ['light', 'dark']) for (const c of CASES) await check(c, theme, null);
+  // A reader's Denominator pick: a bar's largest part takes it, wherever it shows, and the rest its two shades in turn.
+  for (const theme of ['light', 'dark']) for (const c of CASES) await check(c, theme, 'rgb(32, 64, 96)');
 });
 
 test('10.13: Bars draws each premature-death breakdown, and eligibility\'s status, as one bar, segments as wide as their counts, values beneath as on the separate cards, coloured by section type, configured colours winning (#10)', async ({ app, page }) => {

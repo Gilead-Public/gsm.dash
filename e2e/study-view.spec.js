@@ -104,7 +104,7 @@ test('48.02: each card\'s header shows its title on the left and, behind a rule 
     );
   const withValue = (/** @type {string | null} */ id, /** @type {string | undefined} */ title) => ({ id, title, right: true, rule: true, big: ['20px', '700'], stacked: true, small: true, extras: 0, pad: ['7px', '7px'], gap: '1px' });
   expect(await headsShown(), 'by default: a one-metric panel\'s header has its value, a panel with several its title alone').toEqual(
-    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0, pad: ['6px', '2px'], gap: null } : withValue(p.id, p.title))),
+    DEFAULT_PANELS.map((p) => (p.metrics.length > 1 ? { id: p.id, title: p.title, right: false, rule: false, big: null, stacked: false, small: false, extras: 0, pad: ['0px', '0px'], gap: null } : withValue(p.id, p.title))),
   );
 
   await page.goto('about:blank');
@@ -337,9 +337,14 @@ test('48.09: at 3, 4 and 5 columns, with Fill gaps off, with a Side by side pane
  */
 const cardHeads = (page) =>
   page.locator('.tiles.cards').evaluate((grid) =>
-    [...grid.querySelectorAll(':scope > .card')].map((card) => {
+    [...grid.querySelectorAll(':scope > .card')].flatMap((card) => {
       const head = /** @type {Element} */ (card.querySelector(':scope > .tile-head'));
-      const joined = [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - head.getBoundingClientRect().bottom) <= 1);
+      // Above the card (#46), a combined card's title sits above it and its in-card header is its first metrics' heads
+      // at its top; a card of KRIs alone has none there.
+      const above = getComputedStyle(head).position === 'absolute';
+      if (above && card.classList.contains('kri-only')) return [];
+      const edge = above ? card.getBoundingClientRect().top + parseFloat(getComputedStyle(card).borderTopWidth) : head.getBoundingClientRect().bottom;
+      const joined = [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - edge) <= 1);
       const measure = (/** @type {Element} */ h) => {
         const s = getComputedStyle(h);
         const box = h.getBoundingClientRect();
@@ -355,14 +360,15 @@ const cardHeads = (page) =>
           centred: Math.abs((from + to) / 2 - (top + bottom) / 2) <= 1,
         };
       };
-      const [own, ...leads] = [head, ...joined].map(measure);
-      return {
+      const none = { height: 0, needs: 0, cut: false, centred: true };
+      const [own, ...leads] = above ? [none, ...joined.map(measure)] : [head, ...joined].map(measure);
+      return [{
         title: head.querySelector('.name')?.textContent ?? '',
         height: own.height + Math.max(0, ...leads.map((l) => l.height)),
         needs: own.needs + Math.max(0, ...leads.map((l) => l.needs)),
         cut: own.cut || leads.some((l) => l.cut),
         centred: own.centred && leads.every((l) => l.centred),
-      };
+      }];
     }),
   );
 
@@ -379,15 +385,17 @@ test('48.10: every card header in the grid, a combined card\'s with its first me
     return heads;
   };
 
-  let defaultCards = 0;
+  const defaultCards = { above: 0, band: 0 };
+  // Above the card, the default, and In the band (#46's Eyebrow); Above, a card of KRIs alone has no in-card header.
+  for (const mode of ['above', 'band'])
   for (const [width, perrow, columns] of /** @type {Array<[number, string | null, number]>} */ ([[1440, '3', 3], [1440, null, 4], [1920, '5', 5], [600, null, 1]])) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('about:blank');
-    await app.openStudy(study.StudyID, undefined, perrow ? `#perrow=${perrow}` : '');
+    await app.openStudy(study.StudyID, undefined, `#eyebrow=${mode}${perrow ? `&perrow=${perrow}` : ''}`);
     expect(await page.locator('.tiles.cards').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length), `${width}px: cards per row`).toBe(columns);
-    const heads = await oneHeight(`${columns} per row`);
-    defaultCards = heads.length;
-    expect(heads.some((h) => h.needs < h.height - 4), `${columns} per row: a shorter header, such as a panel with several metrics, raised to the tallest`).toBe(true);
+    const heads = await oneHeight(`${mode}, ${columns} per row`);
+    defaultCards[/** @type {'above' | 'band'} */ (mode)] = heads.length;
+    if (mode === 'band') expect(heads.some((h) => h.needs < h.height - 4), `${columns} per row: a shorter header, such as a panel with several metrics, raised to the tallest`).toBe(true);
   }
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -456,9 +464,11 @@ test('48.10: every card header in the grid, a combined card\'s with its first me
       const problems = [];
       cards.forEach((c, i) => {
         const box = c.getBoundingClientRect();
+        // With eyebrows above the cards (#46), a combined card's header sits in the room its row leaves above it.
+        const room = Number.parseFloat(getComputedStyle(c).marginTop) || 0;
         for (const part of c.querySelectorAll(':scope > .tile-head, :scope > .tile-body, :scope > .tile-foot')) {
           const r = part.getBoundingClientRect();
-          if (r.top < box.top - 1 || r.bottom > box.bottom + 1) problems.push(`card ${i + 1}: ${part.className} outside the card`);
+          if (r.top < box.top - room - 1 || r.bottom > box.bottom + 1) problems.push(`card ${i + 1}: ${part.className} outside the card`);
         }
         const body = c.querySelector(':scope > .tile-body');
         if (body && body.scrollHeight > body.clientHeight + 1) problems.push(`card ${i + 1}: its body cut off`);
@@ -474,11 +484,11 @@ test('48.10: every card header in the grid, a combined card\'s with its first me
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  for (const [hash, where] of [['#combine=off', 'similar KRIs apart'], ['#eligibility=separate', 'Eligibility Separate']]) {
+  for (const [hash, where] of [['#combine=off', 'similar KRIs apart'], ['#eligibility=separate', 'Eligibility Separate'], ['#combine=off&eyebrow=band', 'similar KRIs apart, In the band'], ['#eligibility=separate&eyebrow=band', 'Eligibility Separate, In the band']]) {
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, hash);
     const heads = await oneHeight(where);
-    expect(heads.length, `${where}: more cards than by default`).toBeGreaterThan(defaultCards);
+    expect(heads.length, `${where}: more cards than by default`).toBeGreaterThan(defaultCards[hash.includes('eyebrow=band') ? 'band' : 'above']);
   }
 });
 

@@ -56,23 +56,25 @@ function CardList({ panels, keys, catalog, arrangement, onArrange }) {
 
 /**
  * The study report's header controls (#24, #59): Config, with the study's panels; Reset cards, which returns them to
- * their configured order, all shown; and Admin (#46). One popover is open at a time.
- * @param {{ admin: Record<string, string>, onAdmin: (key: string, value: string) => void, panels: import('../config/panels.js').PanelSpec[], keys: string[], catalog: any[], arrangement: Arrangement, onArrange: (next: Arrangement) => void }} props
+ * their configured order, all shown; and Admin (#46). One popover is open at a time. A button the study view hides
+ * isn't drawn.
+ * @param {{ admin: Record<string, string>, onAdmin: (key: string, value: string) => void, panels: import('../config/panels.js').PanelSpec[], keys: string[], catalog: any[], arrangement: Arrangement, onArrange: (next: Arrangement) => void, shown: Record<string, boolean> }} props
  */
-export function StudyControls({ admin, onAdmin, panels, keys, catalog, arrangement, onArrange }) {
+export function StudyControls({ admin, onAdmin, panels, keys, catalog, arrangement, onArrange, shown }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   useDismiss(ref, () => setOpen(false));
+  if (!Object.values(shown).some(Boolean)) return null;
   return (
     <div className="hctl" ref={ref}>
       <div className="hbtns">
-        <ConfigPop side={admin.cfgpanel === 'side'} open={open} onToggle={() => setOpen((o) => !o)} onClose={() => setOpen(false)} className="cards-pop">
+        {shown.config && <ConfigPop side={admin.cfgpanel === 'side'} open={open} onToggle={() => setOpen((o) => !o)} onClose={() => setOpen(false)} className="cards-pop">
           <CardList panels={panels} keys={keys} catalog={catalog} arrangement={arrangement} onArrange={onArrange} />
-        </ConfigPop>
-        <button type="button" className="hbtn" data-reset-cards="" data-tip="Return this study's cards to their configured order and show them all." onClick={() => onArrange(configured(keys))}>
+        </ConfigPop>}
+        {shown.reset && <button type="button" className="hbtn" data-reset-cards="" data-tip="Return this study's cards to their configured order and show them all." onClick={() => onArrange(configured(keys))}>
           Reset cards
-        </button>
-        <AdminMenu admin={admin} onChange={onAdmin} onOpen={() => setOpen(false)} panels={panels} />
+        </button>}
+        {shown.admin && <AdminMenu admin={admin} onChange={onAdmin} onOpen={() => setOpen(false)} panels={panels} />}
       </div>
     </div>
   );

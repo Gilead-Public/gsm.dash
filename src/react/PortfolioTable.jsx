@@ -1,9 +1,9 @@
 // @ts-check
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { reportLink } from '../app/report-links.js';
-import { DIST, DIST_SIZES, OUTLIER_RULE, distModels, standingOf } from '../app/dist-row.js';
+import { DIST, DIST_SIZES, OUTLIER_RULE, distAbout, distModels, standingOf } from '../app/dist-row.js';
 import { metricTip } from '../app/tooltip.js';
-import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
+import { esc, fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
   POP_COLUMNS, cellTip, enrollTarget, metricHeadTip, popHeadTip, popTip, popValue, studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
@@ -13,6 +13,24 @@ import { DistPlot, Glyph, linkStudy, nearestMark } from './DistPlot.jsx';
 
 /** @type {CSSStyleSheet | null} */
 let measured = null;
+
+/**
+ * Fits each band's title to its band (#21), over its columns or, in Compact, its tiles. It wraps between words only; a word still too wide for it first loses
+ * its letter-spacing, and if even that doesn't fit, the title keeps to one line ending in "…", its full name its hover.
+ * @param {HTMLTableElement} table
+ */
+function fitBandTitles(table) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (table.querySelectorAll('thead th.bandh .btitle'))) {
+    const over = () => el.scrollWidth > el.clientWidth + 0.5;
+    delete el.dataset.fit;
+    delete el.dataset.tip;
+    if (!over()) continue;
+    el.dataset.fit = 'tight';
+    if (!over()) continue;
+    el.dataset.fit = 'clip';
+    el.dataset.tip = esc(el.textContent ?? '');
+  }
+}
 
 /**
  * The one-screen page's measures (#62), kept in a stylesheet of their own: they depend on the fonts, so a check of the
@@ -171,8 +189,8 @@ export function PortfolioTable({ store, rows, children }) {
         }
         return (
           // The labels sit at the cell's foot, out of its flow, so its width is theirs: tiles 2px apart, 9px in.
-          <th key={g.category} rowSpan={2} className={`bandh gs closed${alt(altGroups.has(g.category))}`} data-band={g.category} style={{ minWidth: (tile + 2) * n + 16 }}>
-            {g.category}
+          <th key={g.category} rowSpan={2} className={`bandh gs closed${alt(altGroups.has(g.category))}`} data-band={g.category} style={/** @type {any} */ ({ minWidth: (tile + 2) * n + 16, '--tiles-w': `${(tile + 2) * n - 2}px` })}>
+            <span className="btitle">{g.category}</span>
             <span className="otiles">
               {g.metrics.map((/** @type {any} */ m) => (
                 <span key={m.MetricID} className="tlab" data-abbr={m.Abbreviation} data-tip={metricTip(m, { technical: false })}>
@@ -397,7 +415,7 @@ export function PortfolioTable({ store, rows, children }) {
     const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} height={plotHeight} />;
     body.push(
       <tr key="dist" className="distrow">
-        <td className="grp">Distribution</td>
+        <td className="grp" tabIndex={0} data-tip={esc(distAbout(state.dtype))} aria-describedby="dist-about">Distribution</td>
         {!flat && <td className="nstud"></td>}
         {statusCell(null)}
         {popColumns.map(({ key, cls }, i) => (
@@ -487,7 +505,9 @@ export function PortfolioTable({ store, rows, children }) {
   // load or the window narrows. A resize is measured in the next frame: the measures set the frame's minimum height, so
   // measuring at once would resize the frame being observed.
   useLayoutEffect(() => {
-    if (tableRef.current && frameRef.current) measureStuck(tableRef.current, frameRef.current);
+    if (!tableRef.current || !frameRef.current) return;
+    fitBandTitles(tableRef.current);
+    measureStuck(tableRef.current, frameRef.current);
   });
   useEffect(() => {
     const [table, frame] = [tableRef.current, frameRef.current];
@@ -496,6 +516,7 @@ export function PortfolioTable({ store, rows, children }) {
     const observer = new ResizeObserver(() => {
       if (!queued) queued = requestAnimationFrame(() => {
         queued = 0;
+        fitBandTitles(table);
         measureStuck(table, frame);
       });
     });
@@ -519,6 +540,7 @@ export function PortfolioTable({ store, rows, children }) {
           <tbody>{body}</tbody>
         </table>
       </div>
+      {state.dist === 'shown' && <span id="dist-about" hidden>{distAbout(state.dtype)}</span>}
       <div className="showing">
         {showing.lead}
         {showing.highlight && (

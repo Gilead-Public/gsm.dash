@@ -26,6 +26,7 @@ export const SPEC_ARTIFACTS = {
   'e2e/distribution.spec.js': ['reports'],
   'e2e/pd-categories.spec.js': ['reports'],
   'e2e/header.spec.js': ['reports'],
+  'e2e/header-buttons.spec.js': ['reports'],
   'e2e/kri-groups.spec.js': ['reports'],
   'e2e/portfolio-config.spec.js': ['reports'],
   'e2e/portfolio-hovers.spec.js': ['reports'],

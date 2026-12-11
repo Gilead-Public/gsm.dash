@@ -29,6 +29,10 @@ export const layout = (page) =>
     const unseen = [];
     for (const c of cards) {
       const id = c.getAttribute('data-panel');
+      // With eyebrows above the cards (#46), a card's title sits in the room its row leaves above it, its top margin.
+      const room = Number.parseFloat(getComputedStyle(c).marginTop) || 0;
+      const own = c.getBoundingClientRect();
+      const cardBox = new DOMRect(own.left, own.top - room, own.width, own.height + room);
       const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const content = n.textContent?.trim() ?? '';
@@ -47,7 +51,7 @@ export const layout = (page) =>
           if (a.parentElement === c || a.matches('.panel-block, .panel-part') || st.overflowX !== 'visible' || st.overflowY !== 'visible') boxes.push(a);
         }
         for (const r of rects) {
-          for (const b of boxes) if (!inside(r, b.getBoundingClientRect())) outside.push(`${id}: "${content}" outside ${b === c ? 'the card' : b.className}`);
+          for (const b of boxes) if (!inside(r, b === c ? cardBox : b.getBoundingClientRect())) outside.push(`${id}: "${content}" outside ${b === c ? 'the card' : b.className}`);
         }
       }
     }

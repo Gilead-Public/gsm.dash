@@ -9,7 +9,8 @@ import { EXAMPLE_CONFIG, writeExampleData } from '../scripts/generate-example-da
 import { assertNoImports, flatten, packagePage, readData, REPORTS, writeReports } from '../scripts/package-reports.mjs';
 import { inject, PLACEHOLDER } from '../scripts/inject.mjs';
 import { buildStudyDocument } from '../scripts/study-document.mjs';
-import { readStudyView } from '../scripts/study-view.mjs';
+import { checkStudyView, readStudyView } from '../scripts/study-view.mjs';
+import { PortfolioStore } from '../src/data/store.js';
 import { buildPortfolioDocument } from '../scripts/portfolio-document.mjs';
 import { readPortfolioDocument, readStudyDocument } from '../src/react/document.js';
 
@@ -202,7 +203,7 @@ describe('the portfolio document', () => {
     const inactive = metrics.find((m) => m.Active === false && m.GroupLevel === 'Site')?.MetricID;
     const studyLevel = metrics.find((m) => m.Active !== false && m.GroupLevel === 'Study')?.MetricID;
     expect([inactive, studyLevel].every(Boolean), 'the catalog has an inactive and a study-level metric').toBe(true);
-    const settings = ['groupBy', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note', 'strip'];
+    const settings = ['groupBy', 'show', 'metrics', 'exclude', 'columns', 'view', 'groups', 'note', 'strip', 'controls'];
     const groupBy = ['none', 'therapeutic_area', 'protocol_indication', 'phase', 'status', 'product'];
     const show = ['num', 'den', 'rate', 'trend'];
     const refused = [
@@ -575,5 +576,92 @@ describe('packaging a built page', () => {
   it('escapes </script inside inlined code', async () => {
     const { html } = await packagePage(makeDist('import"./app.js";const s="</script>";'), 'page.html');
     expect(html).toContain('<\\/script>');
+  });
+});
+
+describe('the header buttons a configuration hides', () => {
+  const PORTFOLIO = ['admin', 'config', 'filters', 'reset'];
+  const STUDY = ['admin', 'config', 'reset'];
+  const refusals = (at, buttons) => [
+    [true, at, true, buttons],
+    [['admin'], at, ['admin'], buttons],
+    [{ export: false }, `${at}.export`, false, buttons],
+    [{ Admin: false }, `${at}.Admin`, false, buttons],
+    [{ admin: 'false' }, `${at}.admin`, 'false', ['false', 'true']],
+    [{ reset: 0 }, `${at}.reset`, 0, ['false', 'true']],
+    [{ config: null }, `${at}.config`, null, ['false', 'true']],
+  ];
+  const named = (line, value, allowed) => {
+    expect(line, 'names the value').toContain(JSON.stringify(value));
+    expect(line?.split('allowed: ')[1]?.split(', ').sort(), 'names the allowed values').toEqual(allowed);
+  };
+
+  it('66.01: a portfolio configuration\'s controls take true or false for filters, config, reset and admin, any of them, and anything else is refused when the document is built and when the report loads, naming the key, the value and the allowed values (#66)', () => {
+    for (const controls of [{}, { filters: false }, { config: false, reset: true }, { filters: false, config: false, reset: false, admin: false }]) {
+      expect(buildPortfolioDocument({ ...data, config: { controls } }).config, JSON.stringify(controls)).toEqual({ controls });
+    }
+    for (const [controls, key, value, allowed] of refusals('config.controls', PORTFOLIO)) {
+      let message = '';
+      try {
+        buildPortfolioDocument({ ...data, config: { controls } });
+      } catch (e) {
+        message = e.message;
+      }
+      named(message.split('\n').find((l) => l.includes(`${key}:`)), value, allowed);
+      const doc = { ...buildPortfolioDocument(data), config: { controls } };
+      const loaded = readPortfolioDocument(JSON.stringify(doc));
+      expect(loaded.ok, JSON.stringify(controls)).toBe(false);
+      named(loaded.ok ? '' : loaded.errors.find((l) => l.includes(`${key}:`)), value, allowed);
+    }
+  });
+
+  it('66.02: the portfolio shows each header button unless its configuration sets it false, and neither the address nor Reset changes which (#66)', () => {
+    const open = (controls) => new PortfolioStore({ manifest: data.manifest, snapshots: [], summary: data.summary, config: controls && { controls } });
+    expect(open(undefined).buttons).toEqual({ filters: true, config: true, reset: true, admin: true });
+    expect(open({}).buttons).toEqual({ filters: true, config: true, reset: true, admin: true });
+    const store = open({ filters: false, admin: false, reset: true });
+    expect(store.buttons).toEqual({ filters: false, config: true, reset: true, admin: false });
+    expect(store.programParams().toString(), 'the address carries nothing for them').toBe('');
+    store.applyProgramParams(new URLSearchParams('controls=all&admin=shown&filters=shown'));
+    store.reset();
+    expect(store.buttons).toEqual({ filters: false, config: true, reset: true, admin: false });
+  });
+
+  it('66.03: a study view\'s controls take true or false for config, reset and admin and pass into every study document; anything else is refused by packaging, naming the file, the key, the value and the allowed values, and by the document\'s schema and the page as the report loads (#66)', () => {
+    const view = readStudyView();
+    expect(checkStudyView(view, 'v.yaml')).not.toHaveProperty('controls');
+    const { StudyID } = data.manifest.studies[0];
+    expect(buildStudyDocument(data, StudyID)).not.toHaveProperty('controls');
+    const validate = schemaValidator();
+    for (const controls of [{}, { config: false }, { config: false, reset: false, admin: false }]) {
+      expect(checkStudyView({ ...view, controls }, 'v.yaml').controls, JSON.stringify(controls)).toEqual(controls);
+      const doc = buildStudyDocument({ ...data, controls }, StudyID);
+      expect(doc.controls).toEqual(controls);
+      expect(validate(doc), JSON.stringify(validate.errors?.slice(0, 3))).toBe(true);
+      expect(readStudyDocument(JSON.stringify(doc)).ok).toBe(true);
+    }
+    for (const [controls, key, value, allowed] of refusals('controls', STUDY)) {
+      let message = '';
+      try {
+        checkStudyView({ ...view, controls }, 'v.yaml');
+      } catch (e) {
+        message = e.message;
+      }
+      expect(message, JSON.stringify(controls)).toMatch(/^v\.yaml: /);
+      named(message.split('\n').find((l) => l.includes(`${key}:`)), value, allowed);
+      const doc = { ...buildStudyDocument(data, StudyID), controls };
+      expect(validate(doc), JSON.stringify(controls)).toBe(false);
+      expect(readStudyDocument(JSON.stringify(doc)).ok, JSON.stringify(controls)).toBe(false);
+    }
+    const packaged = mkdtempSync(join(tmpdir(), 'gsm-dash-controls-'));
+    try {
+      for (const file of ['portfolio.json', 'summary.json']) writeFileSync(join(packaged, file), readFileSync(join(dir, file)));
+      writeFileSync(join(packaged, 'study-view.json'), JSON.stringify({ ...view, controls: { reset: false } }));
+      const docs = REPORTS.find((r) => r.template === 'study.html').reports({ ...readData(packaged), read: data.read });
+      expect(docs.map(([, doc]) => doc.controls), 'packaged from study-view.json').toEqual(docs.map(() => ({ reset: false })));
+    } finally {
+      rmSync(packaged, { recursive: true, force: true });
+    }
+    expect(() => checkStudyView({ ...view, controls: { filters: false } }, 'v.yaml'), 'a study report has no Filters').toThrow('v.yaml: its controls are refused:\n  controls.filters: false is under a key that is not a header button; allowed: config, reset, admin');
   });
 });

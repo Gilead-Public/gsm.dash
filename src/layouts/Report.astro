@@ -31,7 +31,7 @@ const logos = { word: inline('cod-wordmark.png'), mark: inline('cod-mark.png'), 
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
         const header = params.get('header');
         if (header === 'mark' || header === 'full') document.documentElement.dataset.header = header;
-        if (params.get('eyebrow') === 'above') document.documentElement.dataset.eyebrow = 'above';
+        if (params.get('eyebrow') !== 'band') document.documentElement.dataset.eyebrow = 'above';
         // The reader's own header, row and bar colours (#46), kept in the browser with the properties they set; a bar
         // pick also marks the page, so its bars are drawn solid and a split bar's shades are made from it.
         try {

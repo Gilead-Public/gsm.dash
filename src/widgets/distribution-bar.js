@@ -51,25 +51,27 @@ function sectionHtml(s) {
   </section>`;
 }
 
-// A section drawn as one bar (#10) takes its source's shades by size, which the stylesheet gives: accent shades, each at
-// least 3:1 against the card and the bar's track in the dark theme (#46), or a reader's pick and shades of it.
+// A section drawn as one bar (#10) takes its source's shades by size, which the stylesheet gives: its default's shades,
+// each at least 3:1 against the card and the bar's track in the dark theme (#46), or a reader's pick and shades of it.
 const GREY = 'color-mix(in srgb, var(--ink-3) 70%, var(--panel))';
 
 /**
- * Each bar's colour when its section is drawn as one bar: a configured status colour wins; otherwise a status
- * section's largest category is neutral and the rest take accent shades by size, a reason section's categories take
- * them all, and "+ k more" and Not recorded are grey. Size, not position, ranks them: a named blank stays last
- * however large it is.
+ * Each bar's colour when its section is drawn as one bar: a configured status colour wins. Otherwise the largest
+ * category overall leads, wherever it shows (a named blank shows last however large): neutral in a status section, its
+ * source's colour, or the reader's pick, in a reason one. The other categories without a colour take its source's
+ * shades in turn, four slots round, first those the bar draws, in the order it shows them, so no two drawn neighbours
+ * match, then those with no count, which show in the key alone. "+ k more" and Not recorded are grey.
  */
 function barColours(s, configured) {
   const status = s.bars.some((b) => b.colour);
   const src = s.source === 'Numerator' ? 'num' : 'den';
-  const colours = s.bars.map(() => GREY);
-  const bySize = s.bars.map((b, i) => ({ b, i })).filter(({ b }) => b.kind === 'category').sort((x, y) => y.b.count - x.b.count || x.i - y.i);
+  const colours = s.bars.map((b) => (b.kind === 'category' ? entryFor(configured, b.key) : GREY));
+  const largest = s.bars.reduce((top, b, i) => (b.kind === 'category' && (top < 0 || b.count > s.bars[top].count) ? i : top), -1);
+  if (largest >= 0 && !colours[largest]) colours[largest] = status ? `var(--${src}-lead)` : `var(--${src}-shade-0)`;
+  const rest = colours.flatMap((c, i) => (c ? [] : [i]));
+  const drawn = rest.filter((i) => s.bars[i].count > 0);
   let step = 0;
-  bySize.forEach(({ b, i }, rank) => {
-    colours[i] = entryFor(configured, b.key) || (!status ? `var(--${src}-shade-${Math.min(step++, 2)})` : rank === 0 ? `var(--${src}-lead)` : `var(--${src}-after-${Math.min(step++, 2)})`);
-  });
+  for (const i of [...drawn, ...rest.filter((i) => !drawn.includes(i))]) colours[i] = `var(--${src}-${status ? 'after' : 'rest'}-${step++ % 4})`;
   return colours;
 }
 

@@ -97,8 +97,8 @@ export const REPORTS = [
     template: 'study.html',
     reports: (data) => {
       if (!data.view) throw new Error('the data folder has no study-view.json, whose panels and breakdowns every study report needs');
-      const { panels, breakdowns } = data.view;
-      return data.manifest.studies.map((/** @type {any} */ { StudyID }) => [`${StudyID}.html`, buildStudyDocument({ ...data, panels, breakdowns }, StudyID)]);
+      const { panels, breakdowns, controls } = data.view;
+      return data.manifest.studies.map((/** @type {any} */ { StudyID }) => [`${StudyID}.html`, buildStudyDocument({ ...data, panels, breakdowns, controls }, StudyID)]);
     },
   },
   { template: 'portfolio.html', reports: (data) => [['portfolio.html', buildPortfolioDocument(data)]] },

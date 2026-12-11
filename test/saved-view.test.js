@@ -68,6 +68,13 @@ describe('the portfolio view saved in the browser', () => {
     expect(openingParams(p('group=phase&heatmap=rate&legend=on'), saved, currentParams).toString(), 'beside a view').toBe('group=phase');
   });
 
+  it('66.02: an address\'s controls carries no view, so the saved view opens, and it is dropped from the address and the saved view (#66)', () => {
+    const saved = p('filter.phase=P1&controls=none');
+    expect(openingParams(p('controls=none'), saved, currentParams).toString(), 'alone').toBe('filter.phase=P1');
+    expect(openingParams(p('controls=admin&controls=reset&theme=dark'), saved, currentParams).toString(), 'beside an Admin setting').toBe('filter.phase=P1&theme=dark');
+    expect(openingParams(p('group=phase&controls=none'), saved, currentParams).toString(), 'beside a view').toBe('group=phase');
+  });
+
   it('treats the retired deathparts parameter as an Admin one: no view of its own, left out of a saved view, so the saved view still opens', () => {
     const saved = p('filter.phase=P1&hide=Analysis_kri0001');
     expect([hasView(p('deathparts=shown')), viewParams(p('deathparts=shown&group=phase')).toString()]).toEqual([false, 'group=phase']);

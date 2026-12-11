@@ -79,7 +79,7 @@ const expectedSides = (list, metricId, asOf = null) => {
   return [...f.above.map((id) => [id, 'oh']), ...f.below.map((id) => [id, 'ol'])].sort();
 };
 
-test('62.01: with the row shown, in Detailed, Custom and Compact, a row labelled DISTRIBUTION sits directly below the Portfolio total, with one 12px plot per visible metric column, or per tile in Compact, and none under the population columns; the header keeps its height, and Row: Hidden removes the row (#62)', async ({ app, page }) => {
+test('62.01: with the row shown, in Detailed, Custom and Compact, a row labelled DISTRIBUTION sits directly below the Portfolio total, with one 24px plot per visible metric column, Medium being the default Size, or per tile in Compact, and none under the population columns; the header keeps its height, and Row: Hidden removes the row (#62)', async ({ app, page }) => {
   await app.open();
   for (const view of /** @type {const} */ (['detailed', 'custom', 'compact'])) {
     await chooseView(page, view);
@@ -96,13 +96,13 @@ test('62.01: with the row shown, in Detailed, Custom and Compact, a row labelled
       };
     });
     expect([row.after, row.label], view).toEqual([true, 'DISTRIBUTION']);
-    expect(Math.abs(row.height - 21), `${view}: the row adds about 21px, ${row.height}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.height - 33), `${view}: the row adds about 33px, ${row.height}`).toBeLessThanOrEqual(1);
     expect([row.popPlots, row.popText], `${view}: nothing under the population columns`).toEqual([0, '']);
     const seen = await plots(page);
     expect(seen.map((p) => p.metric), `${view}: a plot per visible metric`).toEqual(expect.arrayContaining(metrics.map((m) => m.MetricID)));
     expect(seen, view).toHaveLength(metrics.length);
     const width = view === 'compact' ? row.tile : 60;
-    expect(seen.every((p) => p.height === 12 && p.width === width), `${view}: each plot 12px high and ${width}px wide`).toBe(true);
+    expect(seen.every((p) => p.height === 24 && p.width === width), `${view}: each plot 24px high and ${width}px wide`).toBe(true);
     if (view === 'compact') {
       const inTiles = await page.locator(`${TABLE} tr.distrow td.cat .dtile svg.dist`).count();
       expect(inTiles, 'Compact: each plot in its tile\'s place').toBe(metrics.length);
@@ -120,7 +120,38 @@ test('62.01: with the row shown, in Detailed, Custom and Compact, a row labelled
   await closeControls(page);
 });
 
-test('62.15: Size Medium and Large draw every plot 24px and 36px high, of each type, in Detailed, Custom and Compact, at Small\'s widths and mark sizes; more than 9px above or below every mark a pointer shows the plot\'s summary and a click selects nothing; the column headings, Portfolio total and Distribution row still stay at the frame\'s top; Size is disabled while the row is hidden, and its three choices show in full in Config\'s popover and side panel (#62)', async ({ app, page }) => {
+test('62.16: hovering or focusing the Distribution row\'s title shows what the row draws, in the chosen Type\'s own words, and the outlier rule, at 12px or more, and the title carries it as its accessible description (#62)', async ({ app, page }) => {
+  await app.open('#view=detailed');
+  const title = page.locator(`${TABLE} tr.distrow td.grp`);
+  const tip = page.locator('#gsm-tooltip');
+  /** @type {string[]} */
+  const texts = [];
+  for (const [type, name, explains] of /** @type {const} */ ([
+    ['box', 'Boxplot + outliers', 'box = middle half (Q1–Q3), grey tick = median, whiskers to the most extreme studies inside the fences, dots = outliers; line = portfolio'],
+    ['beeswarm', 'Beeswarm', 'a dot per study, dodged either side of a centre line where values are close; line = portfolio'],
+    ['strip', 'Strip + IQR', 'a dot per study on one line; shaded = middle half (Q1–Q3), grey tick = median; line = portfolio'],
+  ])) {
+    await control(page, 'select[data-dtype]').selectOption(type);
+    await closeControls(page);
+    await title.hover();
+    await expect(tip, `${type}: on hover`).toBeVisible();
+    const text = (await tip.textContent()) ?? '';
+    expect(text.startsWith(`Each metric's spread across the studies the table shows, as ${name}: ${explains}.`), `${type}: its own explanation: ${text}`).toBe(true);
+    texts.push(text);
+    expect(text, `${type}: the outlier rule`).toContain('Outliers: studies beyond 1.5 × IQR');
+    expect(Number.parseFloat(await tip.evaluate((t) => getComputedStyle(t).fontSize)), `${type}: 12px or more`).toBeGreaterThanOrEqual(12);
+    await page.mouse.move(0, 0);
+    await expect(tip, `${type}: gone when the pointer leaves`).toBeHidden();
+    await title.focus();
+    await expect(tip, `${type}: on keyboard focus`).toBeVisible();
+    expect(await tip.textContent(), `${type}: the same on focus`).toBe(text);
+    await expect(title, `${type}: the title's accessible description`).toHaveAccessibleDescription(text);
+    await title.blur();
+  }
+  expect(new Set(texts).size, 'each Type explained in its own words').toBe(3);
+});
+
+test('62.15: Size Medium and Large draw every plot 24px and 36px high, of each type, in Detailed, Custom and Compact, at Small\'s widths, a box plot\'s dots 1.5 and 2 times Small\'s and Beeswarm\'s and Strip\'s at Small\'s; more than 9px above or below every mark a pointer shows the plot\'s summary and a click selects nothing; the column headings, Portfolio total and Distribution row still stay at the frame\'s top; Size is disabled while the row is hidden, and its three choices show in full in Config\'s popover and side panel (#62)', async ({ app, page }) => {
   await app.open();
   const radii = () => page.locator(`${TABLE} tr.distrow svg.dist circle`).evaluateAll((cs) => [...new Set(cs.map((c) => c.getAttribute('r')))].sort());
   const rowHeight = () => page.locator(`${TABLE} tr.distrow`).evaluate((tr) => tr.getBoundingClientRect().height);
@@ -136,7 +167,25 @@ test('62.15: Size Medium and Large draw every plot 24px and 36px high, of each t
         const at = `${view}, ${type}, ${size}`;
         expect(seen.every((p) => p.height === height), `${at}: each plot ${height}px high`).toBe(true);
         expect(seen.map((p) => p.width), `${at}: Small's widths`).toEqual(small.widths);
-        expect(await radii(), `${at}: Small's mark sizes`).toEqual(small.radii);
+        // A box plot scales with its row (by 1.5 at Medium, 2 at Large); Beeswarm and Strip keep Small's dots.
+        const k = type === 'box' ? (size === 'medium' ? 1.5 : 2) : 1;
+        const scaled = (await radii()).map(Number);
+        expect(scaled.length === small.radii.length && scaled.every((r, i) => Math.abs(r - Number(small.radii[i]) * k) <= 0.06), `${at}: Small's mark sizes, times ${k}: ${scaled}`).toBe(true);
+        if (type === 'box') {
+          const strokes = await page.locator(`${TABLE} tr.distrow svg.dist`).first().evaluate((svg) => ['.box', '.wh', '.med'].map((c) => Number.parseFloat(getComputedStyle(/** @type {Element} */ (svg.querySelector(c))).strokeWidth)));
+          expect(strokes, `${at}: box, whisker and median strokes times ${k}`).toEqual([k, k, 1.5 * k]);
+          // Every dot, hidden hover dots and the leftmost study's at its plot's edge included, stays inside its own plot
+          // with the largest stroke a dot takes (1.3px, selected): Compact's plots are 2px apart.
+          const spill = await page.locator(`${TABLE} tr.distrow svg.dist`).evaluateAll((svgs) =>
+            svgs.flatMap((svg) => {
+              const W = Number(svg.getAttribute('width'));
+              return [...svg.querySelectorAll('circle')]
+                .filter((c) => Number(c.getAttribute('cx')) - Number(c.getAttribute('r')) - 0.65 < 0 || Number(c.getAttribute('cx')) + Number(c.getAttribute('r')) + 0.65 > W)
+                .map((c) => `${svg.getAttribute('data-metric')}: ${c.getAttribute('data-study')}`);
+            }),
+          );
+          expect(spill, `${at}: every dot inside its own plot`).toEqual([]);
+        }
         expect(Math.abs((await rowHeight()) - (height + 9)), `${at}: the row grows with its plots`).toBeLessThanOrEqual(1);
       }
     }
@@ -548,7 +597,8 @@ const diamondsFor = (plotted, id) =>
 test('62.08: a study is highlighted by choosing it in Highlight study, by clicking its row outside its links, or by clicking its mark: its diamond shows in every plot, above any outlier colour, its row the tint and bands, and the status line names it; clicking the row again or choosing None clears it; clicking a study\'s name or a linked cell navigates and leaves the highlight as it was (#62)', async ({ app, page }) => {
   await page.setViewportSize({ width: 1440, height: 600 });
   const sf = /** @type {any} */ (byAbbr.get('SF')).MetricID;
-  await app.open('#view=detailed&stripes=on&grouptint=on', { portfolio: (/** @type {any} */ p) => {
+  // Small plots, whose marks spread widest, so a study's own mark can be picked out (62.15 covers the larger sizes).
+  await app.open('#view=detailed&stripes=on&grouptint=on&dsize=small', { portfolio: (/** @type {any} */ p) => {
     p.reportBase = 'https://reports.example.org/cod/';
     for (const m of p.metrics) if (m.MetricID === sf) m.ReportLink = 'studies/{StudyID}/sf.html';
   } });
@@ -812,7 +862,8 @@ test('62.14: each type, with outlier colours and ▲▼ marks on and off, a high
 });
 
 test('62.10: hovering a study row lights its marks in every plot; hovering a mark lights its row and shows its study, metric, value with n / d, the portfolio and the difference, and whether it is an outlier; away from the marks a plot\'s hover is its summary and accessible name; neither changes the highlight (#62)', async ({ app, page }) => {
-  await app.open('#view=detailed');
+  // Small plots, whose marks spread widest, so a spot away from every mark can be found (62.15 covers the larger sizes).
+  await app.open('#view=detailed&dsize=small');
   const sdsc = byAbbr.get('SDSC');
   const f = columnFences(readData, studies, sdsc.MetricID);
   const id = /** @type {string} */ (f.above[0] ?? f.below[0]);
@@ -916,7 +967,7 @@ const settingsSeen = async (page) => {
 
 test('62.11: Row, Type, Size, Outlier colors and ▲▼ marks survive a reload, a study link and its back link, and come back from the saved view; Reset restores their defaults; an unknown value in the address keeps the saved view (#62)', async ({ app, page }) => {
   await app.open();
-  expect(await settingsSeen(page), 'the defaults').toEqual(['shown', 'box', 'small', 'on', 'off']);
+  expect(await settingsSeen(page), 'the defaults').toEqual(['shown', 'box', 'medium', 'on', 'off']);
   await control(page, 'select[data-dtype]').selectOption('beeswarm');
   await control(page, 'button[data-dsize="large"]').click();
   await control(page, 'button[data-dist="hidden"]').click();
@@ -944,7 +995,7 @@ test('62.11: Row, Type, Size, Outlier colors and ▲▼ marks survive a reload, 
   await page.locator('#app > .layout').waitFor();
   await kept('after a study report and its back link');
   await control(page, 'button[data-reset]').click();
-  expect(await settingsSeen(page), 'after Reset').toEqual(['shown', 'box', 'small', 'on', 'off']);
+  expect(await settingsSeen(page), 'after Reset').toEqual(['shown', 'box', 'medium', 'on', 'off']);
   expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].some((k) => address(page).has(k)), 'after Reset, the address').toBe(false);
 });
 

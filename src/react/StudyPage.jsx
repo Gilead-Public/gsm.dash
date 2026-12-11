@@ -143,7 +143,7 @@ function ConfigNotice({ problems }) {
  *   eyebrows sit, which changes the headers' heights, and `eyebrows` gives every single-metric card one too (#46).
  *   `controls` are the report's buttons, which sit in the study bar (#48, #24).
  */
-export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false, eyebrow = 'band', eyebrows = false, arrangement = null, controls = null }) {
+export function StudyPage({ store, studyId, back, combine = false, charts = false, layouts = {}, optional = false, eyebrow = 'above', eyebrows = false, arrangement = null, controls = null }) {
   const version = useStore(store);
   const root = useRef(/** @type {HTMLDivElement | null} */ (null));
   const grid = useRef(/** @type {HTMLDivElement | null} */ (null));
