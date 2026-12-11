@@ -284,8 +284,10 @@ test.describe('the snapshot cycle', () => {
     // Chromium 130 and later focus any scrolling box by keyboard; the browser floor, Chrome 105, needs the tabindex.
     await expect(list, 'focusable in browsers that don\'t focus scrolling boxes').toHaveAttribute('tabindex', '0');
     await expect(notice.locator('summary')).toHaveText(leftOut(dropped.length + missing.length));
+    // A window tall enough for the table frame's minimum (#62) beside the open notice, with room for text that sets a
+    // little taller, as Linux's fonts do.
     for (const width of [1440, 1024]) {
-      await page.setViewportSize({ width, height: 640 });
+      await page.setViewportSize({ width, height: 700 });
       const seen = await page.evaluate(() => {
         const ul = /** @type {HTMLElement} */ (document.querySelector('.cycle-notice ul'));
         return { page: document.documentElement.scrollHeight - innerHeight, list: ul.scrollHeight - ul.clientHeight, bottom: ul.getBoundingClientRect().bottom - innerHeight };
