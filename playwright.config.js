@@ -31,7 +31,8 @@ export default defineConfig({
   timeout: 20_000,
   retries: 0,
   forbidOnly: !!process.env.CI,
-  workers: process.env.CI ? 2 : undefined,
+  // CI's runner has four CPUs.
+  workers: process.env.CI ? 4 : undefined,
   use: { trace: 'retain-on-failure' },
   projects: projects.map(({ artifact, mode }) => ({
     name: projectName(artifact, mode),

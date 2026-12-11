@@ -7,6 +7,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer run for the same pull request, from a push or an edit, replaces the one still running. Runs on main and
+# by hand each get a group of their own, so none is cancelled or held back: a release may rest on them.
+concurrency:
+  group: validation-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   issues: read
