@@ -804,7 +804,7 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
     const overlaps = await page.locator('.portfolio-table thead th.bandh.closed').evaluateAll((ths) =>
       ths.flatMap((th) => {
         const range = document.createRange();
-        range.selectNodeContents(/** @type {Node} */ ([...th.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
+        range.selectNodeContents(/** @type {Node} */ (th.querySelector('.btitle')));
         const title = range.getBoundingClientRect().bottom;
         return [...th.querySelectorAll('.tlab')].filter((t) => t.getBoundingClientRect().top < title - 0.5).map((t) => t.textContent);
       }),

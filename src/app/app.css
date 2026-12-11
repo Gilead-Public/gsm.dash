@@ -391,6 +391,8 @@ table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; }
   font-size: 12.5px;
   line-height: 1.45;
   max-width: 340px;
+  /* A long unbroken name, as a clipped band title's, wraps within the tooltip's width. */
+  overflow-wrap: anywhere;
 }
 
 /* study page + widget tiles */
@@ -649,10 +651,15 @@ table.po th.metric { white-space: normal; overflow-wrap: anywhere; max-width: 10
    breaks, so the column keeps its width; Custom's cells may widen it. */
 table.po[data-cells="detailed"] td.metric { max-width: 104px; }
 table.po[data-cells="detailed"] td.metric, table.po[data-cells="detailed"] td.metric .cell-main { white-space: normal; overflow-wrap: anywhere; }
-/* A band's title wraps to the width its columns' headings and values give them, widening them only to fit its
-   longest word, and no further than a 104px column, its 6px sides included: a longer word breaks (#21). */
+/* A band's title wraps between its words to the width its columns' headings and values give them, widening them only
+   to fit its longest word, and no further than a 104px column, its 6px sides included. A longer word never breaks: the
+   page tightens its letter-spacing, and if that isn't enough, keeps the title to one line ending in "…" (#21). */
 table.po thead tr.band th.bandh.open { white-space: normal; }
-table.po thead tr.band th.bandh.open .btitle { display: inline-block; width: min-content; min-width: 100%; max-width: calc(104px - 12px); overflow-wrap: break-word; }
+table.po thead tr.band th.bandh.open .btitle { display: inline-block; width: min-content; min-width: 100%; max-width: calc(104px - 12px); overflow-wrap: normal; }
+/* In Compact, a band's title wraps within its tiles' width, as a column's does. */
+table.po thead tr.band th.closed .btitle { display: block; max-width: var(--tiles-w); white-space: normal; overflow-wrap: normal; }
+table.po thead tr.band th.bandh .btitle[data-fit] { letter-spacing: 0; }
+table.po thead tr.band th.bandh .btitle[data-fit="clip"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Names, not abbreviations (#46): the page's text face; in Compact, wider tiles with the names on two or more lines
    beneath the band's title, the row as tall as its longest name. */
 table.po:is([data-labels="short"], [data-labels="full"]) th.metric { font: 600 12px "Source Sans 3", sans-serif; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }

@@ -15,6 +15,24 @@ import { DistPlot, Glyph, linkStudy, nearestMark } from './DistPlot.jsx';
 let measured = null;
 
 /**
+ * Fits each band's title to its band (#21), over its columns or, in Compact, its tiles. It wraps between words only; a word still too wide for it first loses
+ * its letter-spacing, and if even that doesn't fit, the title keeps to one line ending in "…", its full name its hover.
+ * @param {HTMLTableElement} table
+ */
+function fitBandTitles(table) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (table.querySelectorAll('thead th.bandh .btitle'))) {
+    const over = () => el.scrollWidth > el.clientWidth + 0.5;
+    delete el.dataset.fit;
+    delete el.dataset.tip;
+    if (!over()) continue;
+    el.dataset.fit = 'tight';
+    if (!over()) continue;
+    el.dataset.fit = 'clip';
+    el.dataset.tip = esc(el.textContent ?? '');
+  }
+}
+
+/**
  * The one-screen page's measures (#62), kept in a stylesheet of their own: they depend on the fonts, so a check of the
  * page's stylesheet can read the page without them. They are, for the table's frame: where the column headings, the Portfolio total and the
  * Distribution row stick, each below the last; their height together and the first column's width, which whatever is
@@ -171,8 +189,8 @@ export function PortfolioTable({ store, rows, children }) {
         }
         return (
           // The labels sit at the cell's foot, out of its flow, so its width is theirs: tiles 2px apart, 9px in.
-          <th key={g.category} rowSpan={2} className={`bandh gs closed${alt(altGroups.has(g.category))}`} data-band={g.category} style={{ minWidth: (tile + 2) * n + 16 }}>
-            {g.category}
+          <th key={g.category} rowSpan={2} className={`bandh gs closed${alt(altGroups.has(g.category))}`} data-band={g.category} style={/** @type {any} */ ({ minWidth: (tile + 2) * n + 16, '--tiles-w': `${(tile + 2) * n - 2}px` })}>
+            <span className="btitle">{g.category}</span>
             <span className="otiles">
               {g.metrics.map((/** @type {any} */ m) => (
                 <span key={m.MetricID} className="tlab" data-abbr={m.Abbreviation} data-tip={metricTip(m, { technical: false })}>
@@ -487,7 +505,9 @@ export function PortfolioTable({ store, rows, children }) {
   // load or the window narrows. A resize is measured in the next frame: the measures set the frame's minimum height, so
   // measuring at once would resize the frame being observed.
   useLayoutEffect(() => {
-    if (tableRef.current && frameRef.current) measureStuck(tableRef.current, frameRef.current);
+    if (!tableRef.current || !frameRef.current) return;
+    fitBandTitles(tableRef.current);
+    measureStuck(tableRef.current, frameRef.current);
   });
   useEffect(() => {
     const [table, frame] = [tableRef.current, frameRef.current];
@@ -496,6 +516,7 @@ export function PortfolioTable({ store, rows, children }) {
     const observer = new ResizeObserver(() => {
       if (!queued) queued = requestAnimationFrame(() => {
         queued = 0;
+        fitBandTitles(table);
         measureStuck(table, frame);
       });
     });

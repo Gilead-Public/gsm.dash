@@ -268,7 +268,7 @@ test('in Compact, each band\'s label sits at the top of the header, level with P
     const textTop = (/** @type {import('@playwright/test').Locator} */ th) =>
       th.evaluate((el) => {
         const range = document.createRange();
-        range.selectNodeContents(/** @type {Node} */ ([...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
+        range.selectNodeContents(/** @type {Node} */ (el.querySelector('.btitle') ?? [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())));
         return range.getBoundingClientRect().top;
       });
     const population = await textTop(head.locator('th.bandh.pop'));
@@ -290,7 +290,7 @@ test('in Compact, each band\'s label sits at the top of the header, level with P
   }
 });
 
-test('21.06: in Detailed each metric column is only as wide as its heading and values need, up to 104px, at 1440 and 1000px, never breaking a word or number that fits and never widened by a band title, a table too wide for the window scrolling in its own frame, a longer label wrapping onto more lines, a band shown in part and an oversized band title included, a long value wrapping between its count and percentage, and a word or count too long on its own breaking; and the table is only as wide as its columns, so a few metrics don\'t stretch across the page (#21)', async ({ app, page }) => {
+test('21.06: in Detailed each metric column is only as wide as its heading and values need, up to 104px, at 1440 and 1000px, never breaking a word or number that fits and never widened by a band title, a table too wide for the window scrolling in its own frame, a longer label wrapping onto more lines, a band shown in part and an oversized band title included, a band title wrapping between its words only, a word too wide for it tightened and then ending in an ellipsis with its full name on hover, a long value wrapping between its count and percentage, and a value\'s word or count too long on its own breaking; and the table is only as wide as its columns, so a few metrics don\'t stretch across the page (#21)', async ({ app, page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   /** Each metric column's width, its padding included, and its heading's height. */
   const columns = () =>
@@ -374,8 +374,49 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 
-  // A band over one column whose title is a word longer than 104px: it breaks within the cap.
-  const LONG_BAND = 'Eligibilityandintegritywithoutanyspace';
+  // Eligibility & integrity over one narrow column, the Distribution row hidden: its title wraps between its words only,
+  // ELIGIBILITY's letter-spacing tightened rather than the word broken.
+  await page.goto('about:blank');
+  await app.open(`#view=detailed&dist=hidden&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`);
+  const titleWords = () =>
+    page.locator(`.portfolio-table thead th.bandh[data-band="${band.name}"] .btitle`).evaluate((b) => {
+      const node = /** @type {Node} */ (b.firstChild);
+      const cut = [...(node.textContent ?? '').matchAll(/\S+/g)].filter((m) => {
+        const r = document.createRange();
+        r.setStart(node, m.index ?? 0);
+        r.setEnd(node, (m.index ?? 0) + m[0].length);
+        return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1;
+      });
+      const fit = /** @type {HTMLElement} */ (b).dataset.fit ?? '';
+      return { cut: cut.map((m) => m[0]), fit, spacing: Number.parseFloat(getComputedStyle(b).letterSpacing) || 0, spill: fit !== 'clip' && b.scrollWidth > b.clientWidth + 0.5, tip: b.getAttribute('data-tip') };
+    });
+  expect(await titleWords(), 'one narrow column: whole words, tightened, nothing spilling').toEqual({ cut: [], fit: 'tight', spacing: 0, spill: false, tip: null });
+  expect(await broken(), 'one narrow column: no word broken anywhere in the headings').toEqual([]);
+  // Narrowed through CSS alone, with no render, the title is fitted again when the table resizes (as when fonts load).
+  await page.addStyleTag({ content: 'table.po thead tr.band th.bandh.open .btitle { min-width: 0 !important; width: 40px !important; max-width: 40px !important; } table.po thead tr.cols th.metric { padding-right: 24px !important; }' });
+  await expect.poll(async () => (await titleWords()).fit, 'narrowed without a render: fitted again, to one line').toBe('clip');
+
+  // In Compact, the title wraps within its tiles' width, never widening the band: under one tile it keeps whole words,
+  // tightened, or one line ending in "…" with its full name on hover.
+  for (const labels of ['abbr', 'short', 'full']) {
+    await page.goto('about:blank');
+    await app.open(`#view=compact&dist=hidden&labels=${labels}&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`);
+    const seen = await titleWords();
+    expect([seen.cut, seen.spill, seen.fit === '' || seen.spacing === 0], `Compact, ${labels}: whole words, nothing spilling`).toEqual([[], false, true]);
+    if (seen.fit === 'clip') {
+      await page.locator(`.portfolio-table thead th.bandh[data-band="${band.name}"] .btitle`).hover();
+      await expect(page.locator('#gsm-tooltip'), `Compact, ${labels}: clipped, its full name its hover`).toHaveText(band.name);
+    }
+    // Its own minimum, its tiles and their sides, with its borders: the title never widens it.
+    const widths = await page.locator(`.portfolio-table thead th.bandh[data-band="${band.name}"]`).evaluate((th) => {
+      const st = getComputedStyle(th);
+      return { band: th.getBoundingClientRect().width, least: Number.parseFloat(/** @type {HTMLElement} */ (th).style.minWidth) + Number.parseFloat(st.borderLeftWidth) + Number.parseFloat(st.borderRightWidth) };
+    });
+    expect(widths.band, `Compact, ${labels}: the band no wider than its tiles need`).toBeLessThanOrEqual(widths.least + 0.5);
+  }
+
+  // A band over one column whose title is a word too long for it even tightened: one line, ending in "…".
+  const LONG_BAND = 'Eligibilityandintegritywithoutanyspaceinabandnamelongerthanthetooltipiswide';
   for (const labels of ['abbr', 'full']) {
     await page.goto('about:blank');
     await app.open(`#view=detailed&labels=${labels}&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`, {
@@ -384,7 +425,19 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
     const title = page.locator(`.portfolio-table thead th.bandh.open[data-band="${LONG_BAND}"]`);
     const seen = await title.evaluate((th) => ({ spans: th.getAttribute('colspan'), lines: new Set([...(/** @type {Element} */ (th.querySelector('.btitle'))).getClientRects()].map((r) => Math.round(r.top))).size, spill: th.scrollWidth > th.clientWidth + 1 }));
     expect(seen, `${labels}: an oversized band title over one column`).toEqual({ spans: '1', lines: 1, spill: false });
-    expect(await title.evaluate((th) => { const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (th.querySelector('.btitle'))); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }), `${labels}: it wraps`).toBeGreaterThan(1);
+    expect(
+      await title.evaluate((th) => {
+        const b = /** @type {HTMLElement} */ (th.querySelector('.btitle'));
+        const r = document.createRange();
+        r.selectNodeContents(b);
+        return { lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, fit: b.dataset.fit, overflow: getComputedStyle(b).textOverflow, tip: b.getAttribute('data-tip') };
+      }),
+      `${labels}: no word broken: one line ending in an ellipsis, its full name its hover`,
+    ).toEqual({ lines: 1, fit: 'clip', overflow: 'ellipsis', tip: LONG_BAND });
+    await title.locator('.btitle').hover();
+    await expect(page.locator('#gsm-tooltip'), `${labels}: the hover names it in full`).toHaveText(LONG_BAND);
+    const tip = await page.locator('#gsm-tooltip').evaluate((t) => ({ box: t.getBoundingClientRect().toJSON(), over: t.scrollWidth > t.clientWidth + 1, view: innerWidth }));
+    expect([tip.over, tip.box.left >= 0, tip.box.right <= tip.view], `${labels}: the whole name readable, wrapped within the tooltip and the window`).toEqual([false, true, true]);
     expect(/** @type {any} */ (await page.locator(`.portfolio-table thead tr.cols th[data-sort="${keep}"]`).boundingBox()).width, `${labels}: its column stays within 104px`).toBeLessThanOrEqual(105);
   }
 
