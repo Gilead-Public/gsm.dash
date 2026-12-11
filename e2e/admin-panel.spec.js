@@ -167,7 +167,7 @@ test('46.14: Colors\' two pickers set the headers\' and the total and group rows
   expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
   await page.locator('#header-controls [data-open="admin"]').click();
   const picks = await page.locator('#header-controls input[data-colour]').evaluateAll((inputs) => Object.fromEntries(inputs.map((i) => [i.getAttribute('data-colour'), /** @type {HTMLInputElement} */ (i).value])));
-  expect([picks.headers, picks.rows, picks.numerator, picks.denominator], 'the pickers show the light theme\'s defaults: Numerator bars the header\'s navy, Denominator bars the accent they draw in').toEqual(['#012e57', '#d6e9ea', '#012e57', '#0e6e64']);
+  expect([picks.headers, picks.rows, picks.numerator, picks.denominator], 'the pickers show the light theme\'s defaults: Numerator bars the header\'s navy, Denominator bars the neutral grey they draw in').toEqual(['#012e57', '#d6e9ea', '#012e57', '#98a19d']);
   await page.keyboard.press('Escape');
 });
 
@@ -261,6 +261,24 @@ test('46.14: on a study report, Colors\' Numerator bars and Denominator bars col
   await page.keyboard.press('Escape');
   expect(await bars(), 'Default: the page\'s own').toEqual(own);
   expect(await page.evaluate(() => localStorage.getItem('gsm.dash:colours')), 'and forgotten').toBeNull();
+});
+
+test('46.14: until a reader picks, each source\'s breakdown bars take the theme\'s own: Numerator bars the header\'s navy in the light theme and a light blue in the dark, Denominator bars the neutral grey in both (#46)', async ({ app, page }) => {
+  // The example's Denominator sections are all statuses, so eligibility's is made a reason section here.
+  const asReason = (/** @type {any} */ doc) => {
+    const b = doc.breakdowns.kri0014;
+    b.statusVariables = b.statusVariables.filter((/** @type {string} */ v) => v !== 'drv_eligibility_status');
+  };
+  const OWN = { light: { num: 'rgb(1, 46, 87)', den: 'rgb(152, 161, 157)' }, dark: { num: 'rgb(127, 178, 229)', den: 'rgb(135, 148, 163)' } };
+  for (const theme of /** @type {const} */ (['light', 'dark'])) {
+    await page.goto('about:blank');
+    await app.openReport(study, { document: asReason }, `#theme=${theme}`);
+    const reason = (/** @type {string} */ source) => page.locator(`.dist-sec[data-source="${source}"]:not(.stack)`).filter({ has: page.locator('.dist-row.category .b:not(.status)') });
+    await expect(reason('Denominator').first(), `${theme}: a Denominator reason section`).toBeVisible();
+    const seen = (/** @type {string} */ source) =>
+      reason(source).locator('.dist-row.category .b:not(.status)').evaluateAll((bs) => [...new Set(bs.map((b) => getComputedStyle(b).backgroundColor))]);
+    expect([await seen('Numerator'), await seen('Denominator')], theme).toEqual([[OWN[theme].num], [OWN[theme].den]]);
+  }
 });
 
 test('46.14: in both themes a sorted or hovered heading keeps the text that reads on the header colour, hover underlining it; with extreme row picks and Group tint on, every text in the table keeps 4.5:1 and every line between groups 3:1; and a pick in one open report keeps another\'s (#46)', async ({ app, page }) => {
@@ -416,7 +434,7 @@ test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default,
         };
       });
     });
-  const HDR = { light: 'rgb(1, 46, 87)', dark: 'rgb(103, 193, 184)' };
+  const HDR = { light: 'rgb(1, 46, 87)', dark: 'rgb(42, 90, 140)' };
   const metricName = (/** @type {string | null} */ id) => catalog.find((m) => m.MetricID === id)?.Metric;
   await app.open();
   expect(await page.locator('#header-controls .admin-pop .ctl > label').allTextContents(), 'not on the portfolio').not.toEqual(expect.arrayContaining(['Eyebrow']));

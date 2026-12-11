@@ -357,10 +357,9 @@ test.describe('Layout A distribution widget', () => {
       return colour;
     }, css);
     const neutral = await colourOf('var(--na)');
-    const accent = await colourOf('var(--accent)');
-    // Numerator bars' light default is the header's navy (#46); Denominator bars keep the accent.
+    // Numerator bars' light default is the header's navy, and Denominator bars' the neutral grey (#46).
     const numerator = await colourOf('#012e57');
-    expect(neutral).not.toBe(accent);
+    expect(neutral).not.toBe(numerator);
     const checked = { status: 0, reason: 0 };
     for (const m of configured) {
       // Which sections exist and which are statuses comes from the fixture and configuration, not from the page.
@@ -370,7 +369,7 @@ test.describe('Layout A distribution widget', () => {
         await expect(section, `${m.card} ${want.title}`).toHaveAttribute('data-variable', want.variable);
         for (const row of want.rows.filter((r) => r.kind === 'category')) {
           const bar = section.locator('.dist-row').filter({ has: page.locator('.lbl', { hasText: exactly(row.label) }) }).locator('.b');
-          await expect(bar, `${m.card} ${want.title} ${row.label}`).toHaveCSS('background-color', want.isStatus ? neutral : want.source === 'Numerator' ? numerator : accent);
+          await expect(bar, `${m.card} ${want.title} ${row.label}`).toHaveCSS('background-color', want.isStatus || want.source !== 'Numerator' ? neutral : numerator);
           checked[want.isStatus ? 'status' : 'reason']++;
         }
       }

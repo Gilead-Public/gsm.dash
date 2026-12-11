@@ -11,8 +11,8 @@ const study = readData('portfolio.json').studies[0].StudyID;
 const THEMES = {
   // The header and row colours are #46's defaults; Group tint's are the row colour's 16% wash on the card, the header
   // colour's 16% shade, and, where Row stripes shares a cell, 22% of the row colour over the stripe's.
-  light: { hdr: '#012e57', onHdr: '#ffffff', row: '#d6e9ea', onRow: '#101418', rule: '#6f7d77', quiet: '#5f6a65', alt: '#f8fbfc', altHead: '#012749', zebra: '#eef2f0', both: '#e9f0ef', accent: '#0e6e64', ink: '#1b2320', panel: '#ffffff' },
-  dark: { hdr: '#67c1b8', onHdr: '#0c1015', row: '#39505f', onRow: '#eef2f6', rule: '#7c8da1', quiet: '#9aa6b3', alt: '#202934', altHead: '#7fcbc3', zebra: '#232c37', both: '#283440', accent: '#4cc2b0', ink: '#eef2f6', panel: '#1b222c' },
+  light: { hdr: '#012e57', onHdr: '#ffffff', row: '#d6e9ea', onRow: '#101418', rule: '#6f7d77', quiet: '#5f6a65', alt: '#f8fbfc', altHead: '#012749', zebra: '#eef2f0', both: '#e9f0ef', accent: '#1f63b0', ink: '#1b2320', panel: '#ffffff' },
+  dark: { hdr: '#2a5a8c', onHdr: '#ffffff', row: '#39505f', onRow: '#eef2f6', rule: '#7c8da1', quiet: '#9aa6b3', alt: '#202934', altHead: '#234c76', zebra: '#232c37', both: '#283440', accent: '#6aaee8', ink: '#eef2f6', panel: '#1b222c' },
 };
 const rgb = (/** @type {string} */ hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 /** Whether a computed colour, as `rgb()` or `color(srgb …)`, is `hex` to within a step in each channel. @param {string} c @param {string} hex */
@@ -193,6 +193,15 @@ test('58.02: Group tint and Row stripes are off by default; Group tint tints eve
   expect(await attrs(), 'back from a study report').toEqual(['on', 'on']);
   await control(page, '[data-reset]').click();
   expect(await attrs(), 'Reset').toEqual(['off', 'off']);
+});
+
+test('58.02: in the dark theme too, Group tint\'s headings are a shade further from their text: a darker navy under the white text (#58)', async ({ app, page }) => {
+  const c = THEMES.dark;
+  await app.open('#view=detailed&theme=dark&grouptint=on');
+  const alt = await styles(page, `${TABLE} thead th.alt`);
+  const plain = await styles(page, `${TABLE} thead tr.band th.bandh:not(.alt)`);
+  expect(alt.length > 0 && alt.every((h) => near(h.bg, c.altHead)), 'tinted headings').toBe(true);
+  expect(plain.length > 0 && plain.every((h) => near(h.bg, c.hdr)), 'the others').toBe(true);
 });
 
 /**

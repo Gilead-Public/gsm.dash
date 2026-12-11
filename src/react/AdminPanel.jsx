@@ -46,7 +46,7 @@ function ColourPicks({ bars }) {
               Numerator bars
             </span>
             <span className="colour-pick">
-              <input type="color" data-colour="denominator" aria-label="Denominator bar color" value={shown('denominator', '--accent')} onChange={(e) => keep({ denominator: e.target.value })} />
+              <input type="color" data-colour="denominator" aria-label="Denominator bar color" value={shown('denominator', '--den-default')} onChange={(e) => keep({ denominator: e.target.value })} />
               Denominator bars
             </span>
           </>

@@ -12,8 +12,8 @@
   --ink-3: #5f6a65;
   --line: #dde3e0;
   --line-2: #c9d1cd;
-  --accent: #0e6e64;
-  --accent-soft: #e0eeec;
+  --accent: #1f63b0;
+  --accent-soft: #e3ecf7;
   --logo-backing: transparent;
   /* Header and row colours (#46): the defaults until a reader picks their own in Admin, which the page then sets. */
   --hdr: #012e57;
@@ -28,6 +28,8 @@
   --row-shared: var(--row-shared-light, #e9f0ef);
   /* Numerator bars' default colour and its split-bar shades (#46), the header's navy, shaded as a reader's pick is. */
   --num-default: #012e57; --num-default-1: #5a7792; --num-default-2: #a6b6c4;
+  /* Denominator bars' default: the neutral grey, with its split-bar shades. */
+  --den-default: var(--na); --den-default-1: #bcc2bf; --den-default-2: #606865; --den-default-3: #3f4643;
   --good: #2e7d46;
   --warn: #c88c0a;
   --crit: #b0362b;
@@ -59,16 +61,17 @@
     --ink-3: #9aa6b3;
     --line: #343f4c;
     --line-2: #66768a;
-    --accent: #4cc2b0;
-    --accent-soft: #17383a;
+    --accent: #6aaee8;
+    --accent-soft: #172c40;
     --logo-backing: #fff;
-    --hdr: #67c1b8;
-    --on-hdr: #0c1015;
-    --hdr-shade: #ffffff;
+    --hdr: #2a5a8c;
+    --on-hdr: #ffffff;
+    --hdr-shade: #000000;
     --row: #39505f;
     --on-row: #eef2f6;
     --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
-    --num-default: var(--accent); --num-default-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --num-default-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
+    --num-default: #7fb2e5; --num-default-1: #5c80a4; --num-default-2: #b1cfed;
+    --den-default: var(--na); --den-default-1: #727f8e; --den-default-2: #b5bec8; --den-default-3: #dfe4ea;
     --bar-num-1: var(--bar-num-1-dark); --bar-num-2: var(--bar-num-2-dark); --bar-den-1: var(--bar-den-1-dark); --bar-den-2: var(--bar-den-2-dark);
     --on-accent: #0b1414;
     --good: #4fbf78;
@@ -97,16 +100,17 @@
   --ink-3: #9aa6b3;
   --line: #343f4c;
   --line-2: #66768a;
-  --accent: #4cc2b0;
-  --accent-soft: #17383a;
+  --accent: #6aaee8;
+  --accent-soft: #172c40;
   --logo-backing: #fff;
-  --hdr: #67c1b8;
-  --on-hdr: #0c1015;
-  --hdr-shade: #ffffff;
+  --hdr: #2a5a8c;
+  --on-hdr: #ffffff;
+  --hdr-shade: #000000;
   --row: #39505f;
   --on-row: #eef2f6;
   --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
-  --num-default: var(--accent); --num-default-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --num-default-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --num-default: #7fb2e5; --num-default-1: #5c80a4; --num-default-2: #b1cfed;
+  --den-default: var(--na); --den-default-1: #727f8e; --den-default-2: #b5bec8; --den-default-3: #dfe4ea;
   --bar-num-1: var(--bar-num-1-dark); --bar-num-2: var(--bar-num-2-dark); --bar-den-1: var(--bar-den-1-dark); --bar-den-2: var(--bar-den-2-dark);
   --on-accent: #0b1414;
   --good: #4fbf78;
@@ -507,25 +511,31 @@ div:where(.study-page) .back { color: var(--accent); text-decoration: none; font
 /* A reader's bar colours (#46): a breakdown's bars by its source, "+ more" and Not recorded aside, drawn solid so they
    show as picked. */
 .dist-sec[data-source="Numerator"] .dist-row.category .b { background: var(--bar-num, var(--num-default)); }
-.dist-sec[data-source="Denominator"] .dist-row.category .b { background: var(--bar-den, var(--accent)); }
+.dist-sec[data-source="Denominator"] .dist-row.category .b { background: var(--bar-den, var(--den-default)); }
 :root[data-bar-num] .dist-sec[data-source="Numerator"] .dist-row.category .b:is(:not(.status), [style*="--bar-num"]),
 :root[data-bar-den] .dist-sec[data-source="Denominator"] .dist-row.category .b:is(:not(.status), [style*="--bar-den"]) { opacity: 1; }
-/* A Bars layout's split bar (#10), by size: shades of Numerator bars' default or of the accent, after a status bar's
-   neutral largest part. A reader's pick for its source (#46) is its largest part's colour, and two shades of it, kept
-   apart from it and each other, the rest's. */
+/* A Bars layout's split bar (#10): its largest part leads, neutral in a status bar (Denominator bars' grey being that
+   neutral) and its source's colour in a reason bar; the other parts take four slots in turn, in the order the bar draws
+   them, so no two neighbours match: after a status bar's lead, Numerator's navy and its shades, or the grey's shades;
+   after a reason bar's, its shades alone. A reader's pick for its source (#46) is its largest part's colour, and its
+   two shades, kept apart from it and each other, alternate in the rest. */
 :root {
   --num-shade-0: var(--num-default); --num-shade-1: var(--num-default-1); --num-shade-2: var(--num-default-2);
-  --num-lead: var(--na); --num-after-0: var(--num-shade-0); --num-after-1: var(--num-shade-1); --num-after-2: var(--num-shade-2);
-  --den-shade-0: var(--accent); --den-shade-1: color-mix(in srgb, var(--accent) 65%, var(--panel)); --den-shade-2: color-mix(in srgb, var(--accent) 55%, var(--ink));
-  --den-lead: var(--na); --den-after-0: var(--den-shade-0); --den-after-1: var(--den-shade-1); --den-after-2: var(--den-shade-2);
+  --num-lead: var(--na); --num-after-0: var(--num-shade-0); --num-after-1: var(--num-shade-1); --num-after-2: var(--num-shade-2); --num-after-3: var(--num-shade-1);
+  --num-rest-0: var(--num-shade-1); --num-rest-1: var(--num-shade-2); --num-rest-2: var(--num-shade-1); --num-rest-3: var(--num-shade-2);
+  --den-shade-0: var(--den-default); --den-shade-1: var(--den-default-1); --den-shade-2: var(--den-default-2);
+  --den-lead: var(--den-shade-0); --den-after-0: var(--den-shade-1); --den-after-1: var(--den-shade-2); --den-after-2: var(--den-default-3); --den-after-3: var(--den-shade-2);
+  --den-rest-0: var(--den-after-0); --den-rest-1: var(--den-after-1); --den-rest-2: var(--den-after-2); --den-rest-3: var(--den-after-3);
 }
 :root[data-bar-num] {
   --num-shade-0: var(--bar-num); --num-shade-1: var(--bar-num-1); --num-shade-2: var(--bar-num-2);
-  --num-lead: var(--num-shade-0); --num-after-0: var(--num-shade-1); --num-after-1: var(--num-shade-2); --num-after-2: var(--num-shade-2);
+  --num-lead: var(--num-shade-0); --num-after-0: var(--num-shade-1); --num-after-1: var(--num-shade-2); --num-after-2: var(--num-shade-1); --num-after-3: var(--num-shade-2);
+  --num-rest-0: var(--num-after-0); --num-rest-1: var(--num-after-1); --num-rest-2: var(--num-after-2); --num-rest-3: var(--num-after-3);
 }
 :root[data-bar-den] {
   --den-shade-0: var(--bar-den); --den-shade-1: var(--bar-den-1); --den-shade-2: var(--bar-den-2);
-  --den-lead: var(--den-shade-0); --den-after-0: var(--den-shade-1); --den-after-1: var(--den-shade-2); --den-after-2: var(--den-shade-2);
+  --den-lead: var(--den-shade-0); --den-after-0: var(--den-shade-1); --den-after-1: var(--den-shade-2); --den-after-2: var(--den-shade-1); --den-after-3: var(--den-shade-2);
+  --den-rest-0: var(--den-after-0); --den-rest-1: var(--den-after-1); --den-rest-2: var(--den-after-2); --den-rest-3: var(--den-after-3);
 }
 .dist-row .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .dist-row.not-recorded .lbl, .dist-row.more .lbl { font-style: italic; }
