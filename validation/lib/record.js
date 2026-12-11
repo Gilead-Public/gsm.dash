@@ -42,6 +42,8 @@ export const REQUIRED_STEPS = /** @type {const} */ (['environment', 'scope', 'ge
  * @property {Validation} validation
  * @property {string[]} failures
  * @property {string[]} warnings
+ * @property {import('./shards.js').ShardRecord[]} [shards] The shards whose browser tests the run merged, each with its
+ *   environment and steps; absent from a run that ran them itself.
  */
 
 /**

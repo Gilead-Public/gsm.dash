@@ -19,7 +19,37 @@ permissions:
   pull-requests: read
 
 jobs:
+  # The browser tests, a third each, every shard on its own build of the reports.
+  shard:
+    name: browser tests ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node validation/run.js --shard ${{ matrix.shard }}/3
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-shard-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/shard-${{ matrix.shard }}.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/playwright-shard-${{ matrix.shard }}.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/playwright-artifacts/
+          if-no-files-found: warn
+
+  # The run as a whole: the shards checked against its own build and merged, the unit tests, and the gate.
   validate:
+    needs: shard
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -37,7 +67,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
-      - run: node validation/run.js
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: validation-shard-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/
+          merge-multiple: true
+      - run: node validation/run.js --merge 3
       - if: always()
         uses: actions/upload-artifact@v4
         with:

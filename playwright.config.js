@@ -33,7 +33,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // CI's runner has four CPUs.
   workers: process.env.CI ? 4 : undefined,
-  use: { trace: 'retain-on-failure' },
+  // A failed test keeps its trace of actions, console and network; DOM snapshots and the screencast cost a third of
+  // the run and are left out.
+  use: { trace: { mode: 'retain-on-failure', snapshots: false, screenshots: false, sources: true } },
   projects: projects.map(({ artifact, mode }) => ({
     name: projectName(artifact, mode),
     testMatch: specsFor(artifact),
