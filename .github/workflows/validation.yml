@@ -7,18 +7,49 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer run for the same pull request, from a push or an edit, replaces the one still running. Runs on main and
+# by hand each get a group of their own, so none is cancelled or held back: a release may rest on them.
+concurrency:
+  group: validation-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   issues: read
   pull-requests: read
 
 jobs:
-  validate:
+  # The browser tests, a third each, every shard on its own build of the reports.
+  shard:
+    name: browser tests ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VALIDATION_REPO: ${{ github.repository }}
-      VALIDATION_PR: ${{ github.event.pull_request.number }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node validation/run.js --shard ${{ matrix.shard }}/3
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-shard-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/shard-${{ matrix.shard }}.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/playwright-shard-${{ matrix.shard }}.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/playwright-artifacts/
+          if-no-files-found: warn
+
+  # Alongside the shards: the typecheck, every test listed, and the unit tests, with the environment the run records.
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +62,42 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
-      - run: node validation/run.js
+      - run: node validation/run.js --unit
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-unit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/unit.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/vitest.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/inventory-vitest.json
+            validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/inventory-playwright.json
+          if-no-files-found: warn
+
+  # The run as a whole: the other jobs checked and merged against its own build, and the gate. It needs no browser or
+  # R, so it starts as soon as they finish.
+  validate:
+    name: consolidate results
+    needs: [shard, unit]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VALIDATION_REPO: ${{ github.repository }}
+      VALIDATION_PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: validation-*-${{ github.run_id }}-${{ github.run_attempt }}*
+          path: validation-runs/gh-${{ github.run_id }}-${{ github.run_attempt }}/
+          merge-multiple: true
+      - run: node validation/run.js --merge 3
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -246,7 +246,13 @@ test('10.13: Side by side is two columns wide, a summary table across it and its
   expect(stacked((await panelShown(page, 'eligibility')).boxes), 'its parts stacked in one column').toBe(true);
 });
 
-test('10.13: a Bars layout\'s split bar leads with its largest category overall wherever it shows, a named blank showing last however large: neutral in a status bar, its source\'s colour or a reader\'s pick in a reason bar; the rest take their source\'s shades in the order the bar draws them, so no two neighbouring drawn categories without a configured colour share one, a category with no count keeping its place in the key; four status parts take four colours, in both themes (#10)', async ({ app, page }) => {
+/**
+ * 10.13's split-bar cases, in both themes: with the default colours (`pick` null) or with a reader's Denominator pick,
+ * whose colour as `rgb()` is `pick`.
+ * @param {{ app: any, page: import('@playwright/test').Page }} fixtures
+ * @param {string | null} pick
+ */
+async function splitBarCases({ app, page }, pick) {
   /**
    * Eligibility's status as the given categories, each a weight of every site's total; a weight under `blank` is the
    * blank, which the section then names, so it shows last as a category. Optionally a reason section.
@@ -327,9 +333,15 @@ test('10.13: a Bars layout\'s split bar leads with its largest category overall 
     // A pick has two shades, which alternate; the default grey has three.
     if (c.distinct && !lead) expect(new Set(bgs).size, `${what}: ${c.distinct} colours`).toBe(c.distinct);
   };
-  for (const theme of ['light', 'dark']) for (const c of CASES) await check(c, theme, null);
-  // A reader's Denominator pick: a bar's largest part takes it, wherever it shows, and the rest its two shades in turn.
-  for (const theme of ['light', 'dark']) for (const c of CASES) await check(c, theme, 'rgb(32, 64, 96)');
+  for (const theme of ['light', 'dark']) for (const c of CASES) await check(c, theme, pick);
+}
+
+test('10.13: a Bars layout\'s split bar leads with its largest category overall wherever it shows, a named blank showing last however large: neutral in a status bar, its source\'s colour in a reason bar; the rest take their source\'s shades in the order the bar draws them, so no two neighbouring drawn categories without a configured colour share one, a category with no count keeping its place in the key; four status parts take four colours, in both themes (#10)', async ({ app, page }) => {
+  await splitBarCases({ app, page }, null);
+});
+
+test('10.13: with a reader\'s Denominator pick, a Bars layout\'s split bar gives the pick to its largest category overall wherever it shows and alternates the pick\'s two shades in the rest, so no two neighbouring drawn categories without a configured colour share one, in both themes (#10)', async ({ app, page }) => {
+  await splitBarCases({ app, page }, 'rgb(32, 64, 96)');
 });
 
 test('10.13: Bars draws each premature-death breakdown, and eligibility\'s status, as one bar, segments as wide as their counts, values beneath as on the separate cards, coloured by section type, configured colours winning (#10)', async ({ app, page }) => {

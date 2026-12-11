@@ -127,7 +127,10 @@ Changes to tests, documentation or tooling alone don't need a reassessment, unle
 ## What tooling enforces today
 
 - **Validation gate** (`validation/run.js`, in CI on every pull request): each in-scope criterion is approved, traced
-  and passing in every delivery mode it requires, and the issues' text matches the approved baseline.
+  and passing in every delivery mode it requires, and the issues' text matches the approved baseline. CI runs the
+  browser tests in three parallel jobs, each on its own build, and the unit tests in a fourth beside them, whose
+  environment the run records; the job that gates the run checks that they all tested its commit, and the browser
+  jobs its data and build, records each job's environment, and merges their results into the one run.
 - **Release gate** (`validation/release.js`): the release run's provenance, its files' hashes, and acceptance of its
   visual criteria against that run's own screenshots.
 
