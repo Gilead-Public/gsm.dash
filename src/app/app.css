@@ -6,84 +6,128 @@
   --bg: #f6f7f6;
   --panel: #ffffff;
   --panel-2: #edf0ee;
+  --card-head: #f7f9f8;
   --ink: #1b2320;
   --ink-2: #55605b;
-  --ink-3: #7d8883;
+  --ink-3: #5f6a65;
   --line: #dde3e0;
   --line-2: #c9d1cd;
-  --accent: #0e6e64;
-  --accent-soft: #e0eeec;
+  --accent: #1f63b0;
+  --accent-soft: #e3ecf7;
+  --logo-backing: transparent;
+  /* Header and row colours (#46): the defaults until a reader picks their own in Admin, which the page then sets. */
+  --hdr: #012e57;
+  --on-hdr: #ffffff;
+  --hdr-shade: #000000;
+  --row: #d6e9ea;
+  --on-row: #101418;
+  /* Group tint's wash of the row colour, which a reader's pick replaces with one their theme's inks still read on. */
+  --row-wash: var(--row-wash-light, #f8fbfc);
+  /* A reader's bar picks' split-bar shades for this theme (#46). */
+  --bar-num-1: var(--bar-num-1-light); --bar-num-2: var(--bar-num-2-light); --bar-den-1: var(--bar-den-1-light); --bar-den-2: var(--bar-den-2-light);
+  --row-shared: var(--row-shared-light, #e9f0ef);
+  /* Numerator bars' default colour and its split-bar shades (#46), the header's navy, shaded as a reader's pick is. */
+  --num-default: #012e57; --num-default-1: #5a7792; --num-default-2: #a6b6c4;
+  /* Denominator bars' default: the neutral grey, with its split-bar shades. */
+  --den-default: var(--na); --den-default-1: #bcc2bf; --den-default-2: #606865; --den-default-3: #3f4643;
   --good: #2e7d46;
   --warn: #c88c0a;
   --crit: #b0362b;
   --na: #98a19d;
-  --ramp1: #eef4fb;
-  --ramp2: #d6e4f5;
-  --ramp3: #b3cbe9;
-  --ramp4: #86a9d8;
+  --on-accent: #ffffff;
+  --shadow: none;
+  --muted-bar: 0.5;
+  --rule-strong: #6f7d77;
+  --quiet: #5f6a65;
+  --zebra: #eef2f0;
+  /* The Distribution row (#62): outliers in the colour-blind-safe Okabe–Ito pair, orange above and blue below, with
+     their cells' tints and inks; the plots' marks and shapes; and the gold of a hovered study. */
+  --out-hi: #d55e00; --out-hi-bg: #fde4d2; --out-hi-ink: #8a3200;
+  --out-lo: #0072b2; --out-lo-bg: #d9e9f6; --out-lo-ink: #00568a;
+  --dist-bg: #f8faf9; --dist-mark: #627880; --dist-strong: #2b3a40; --dist-box: #e6ecea; --dist-iqr: #cfdad6; --dist-med: #7b8884; --dist-axis: #e2e7e5;
+  --hl: #d4a017; --hl-row: #fbf6e6;
   color-scheme: light;
 }
-/* Heatmap palettes (D3 flag-share bins): single-hue sequential ramps, light
-   theme. Blue is the default so the heatmap never competes with the red
-   *flag* meaning. Dark-theme steps are defined in the dark blocks below. */
-[data-ramp="blue"]   { --ramp1: #eef4fb; --ramp2: #d6e4f5; --ramp3: #b3cbe9; --ramp4: #86a9d8; }
-[data-ramp="teal"]   { --ramp1: #e7f2f0; --ramp2: #cbe3df; --ramp3: #a3ccc5; --ramp4: #74b0a6; }
-[data-ramp="purple"] { --ramp1: #f1eef8; --ramp2: #ded6ef; --ramp3: #c3b4e0; --ramp4: #a38ccd; }
-[data-ramp="grey"]   { --ramp1: #f0f1f1; --ramp2: #dee1e0; --ramp3: #c4c9c7; --ramp4: #a6adaa; }
-/* Three theme states: explicit data-theme wins; otherwise follow the OS. */
+/* Dark (Slate, #46): every text at least 4.5:1 on its surface, borders and bars at least 3:1. It follows the OS
+   setting unless the Admin panel's theme sets one, as data-theme on <html>. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #101514;
-    --panel: #181e1c;
-    --panel-2: #202826;
-    --ink: #e4e9e6;
-    --ink-2: #9aa5a0;
-    --ink-3: #707b76;
-    --line: #2a322f;
-    --line-2: #39433f;
-    --accent: #45a89b;
-    --accent-soft: #1b302d;
-    --good: #4aa06a;
-    --warn: #c79a21;
-    --crit: #db4f41;
-    --na: #6e7975;
-    --ramp1: #1a2230;
-    --ramp2: #22304a;
-    --ramp3: #2d4468;
-    --ramp4: #3b5c8c;
+    --bg: #0c1015;
+    --panel: #1b222c;
+    --panel-2: #28313d;
+    --card-head: #212934;
+    --ink: #eef2f6;
+    --ink-2: #c8d0da;
+    --ink-3: #9aa6b3;
+    --line: #343f4c;
+    --line-2: #66768a;
+    --accent: #6aaee8;
+    --accent-soft: #172c40;
+    --logo-backing: #fff;
+    --hdr: #2a5a8c;
+    --on-hdr: #ffffff;
+    --hdr-shade: #000000;
+    --row: #39505f;
+    --on-row: #eef2f6;
+    --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
+    --num-default: #7fb2e5; --num-default-1: #5c80a4; --num-default-2: #b1cfed;
+    --den-default: var(--na); --den-default-1: #727f8e; --den-default-2: #b5bec8; --den-default-3: #dfe4ea;
+    --bar-num-1: var(--bar-num-1-dark); --bar-num-2: var(--bar-num-2-dark); --bar-den-1: var(--bar-den-1-dark); --bar-den-2: var(--bar-den-2-dark);
+    --on-accent: #0b1414;
+    --good: #4fbf78;
+    --warn: #e3b341;
+    --crit: #f06b5d;
+    --na: #8794a3;
+    --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+    --muted-bar: 0.85;
+    --rule-strong: #7c8da1;
+    --quiet: #9aa6b3;
+    --zebra: #232c37;
+    --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, #1b222c); --out-hi-ink: #ffd2b0;
+    --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, #1b222c); --out-lo-ink: #c4e2f8;
+    --dist-bg: #28313d; --dist-mark: #9fb3ba; --dist-strong: #eef2f6; --dist-box: #39434f; --dist-iqr: #39434f; --dist-med: #9aa6b3; --dist-axis: #3d4856;
+    --hl-row: color-mix(in srgb, #d4a017 18%, #1b222c);
     color-scheme: dark;
   }
-  :root:not([data-theme="light"]) [data-ramp="blue"]   { --ramp1: #1a2230; --ramp2: #22304a; --ramp3: #2d4468; --ramp4: #3b5c8c; }
-  :root:not([data-theme="light"]) [data-ramp="teal"]   { --ramp1: #172622; --ramp2: #1e3530; --ramp3: #244a43; --ramp4: #2f6459; }
-  :root:not([data-theme="light"]) [data-ramp="purple"] { --ramp1: #221d30; --ramp2: #302747; --ramp3: #453766; --ramp4: #5e4c8c; }
-  :root:not([data-theme="light"]) [data-ramp="grey"]   { --ramp1: #1f2423; --ramp2: #2b3230; --ramp3: #3b4441; --ramp4: #4f5a56; }
 }
-:root[data-theme="dark"] [data-ramp="blue"]   { --ramp1: #1a2230; --ramp2: #22304a; --ramp3: #2d4468; --ramp4: #3b5c8c; }
-:root[data-theme="dark"] [data-ramp="teal"]   { --ramp1: #172622; --ramp2: #1e3530; --ramp3: #244a43; --ramp4: #2f6459; }
-:root[data-theme="dark"] [data-ramp="purple"] { --ramp1: #221d30; --ramp2: #302747; --ramp3: #453766; --ramp4: #5e4c8c; }
-:root[data-theme="dark"] [data-ramp="grey"]   { --ramp1: #1f2423; --ramp2: #2b3230; --ramp3: #3b4441; --ramp4: #4f5a56; }
 :root[data-theme="dark"] {
-  --bg: #101514;
-  --panel: #181e1c;
-  --panel-2: #202826;
-  --ink: #e4e9e6;
-  --ink-2: #9aa5a0;
-  --ink-3: #707b76;
-  --line: #2a322f;
-  --line-2: #39433f;
-  --accent: #45a89b;
-  --accent-soft: #1b302d;
-  --good: #4aa06a;
-  --warn: #c79a21;
-  --crit: #db4f41;
-  --na: #6e7975;
-  --ramp1: #1a2230;
-  --ramp2: #22304a;
-  --ramp3: #2d4468;
-  --ramp4: #3b5c8c;
+  --bg: #0c1015;
+  --panel: #1b222c;
+  --panel-2: #28313d;
+  --card-head: #212934;
+  --ink: #eef2f6;
+  --ink-2: #c8d0da;
+  --ink-3: #9aa6b3;
+  --line: #343f4c;
+  --line-2: #66768a;
+  --accent: #6aaee8;
+  --accent-soft: #172c40;
+  --logo-backing: #fff;
+  --hdr: #2a5a8c;
+  --on-hdr: #ffffff;
+  --hdr-shade: #000000;
+  --row: #39505f;
+  --on-row: #eef2f6;
+  --row-wash: var(--row-wash-dark, #202934); --row-shared: var(--row-shared-dark, #283440);
+  --num-default: #7fb2e5; --num-default-1: #5c80a4; --num-default-2: #b1cfed;
+  --den-default: var(--na); --den-default-1: #727f8e; --den-default-2: #b5bec8; --den-default-3: #dfe4ea;
+  --bar-num-1: var(--bar-num-1-dark); --bar-num-2: var(--bar-num-2-dark); --bar-den-1: var(--bar-den-1-dark); --bar-den-2: var(--bar-den-2-dark);
+  --on-accent: #0b1414;
+  --good: #4fbf78;
+  --warn: #e3b341;
+  --crit: #f06b5d;
+  --na: #8794a3;
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+  --muted-bar: 0.85;
+  --rule-strong: #7c8da1;
+  --quiet: #9aa6b3;
+  --zebra: #232c37;
+  --out-hi: #f08a3c; --out-hi-bg: color-mix(in srgb, #d55e00 30%, #1b222c); --out-hi-ink: #ffd2b0;
+  --out-lo: #4ea8e6; --out-lo-bg: color-mix(in srgb, #0072b2 32%, #1b222c); --out-lo-ink: #c4e2f8;
+  --dist-bg: #28313d; --dist-mark: #9fb3ba; --dist-strong: #eef2f6; --dist-box: #39434f; --dist-iqr: #39434f; --dist-med: #9aa6b3; --dist-axis: #3d4856;
+  --hl-row: color-mix(in srgb, #d4a017 18%, #1b222c);
   color-scheme: dark;
 }
-
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -94,56 +138,122 @@ body {
   line-height: 1.5;
 }
 .wrap { max-width: 1480px; margin: 0 auto; padding: 0 20px 64px; }
+/* The study page is wider than the portfolio's, so a wide screen fits 5 cards of at least 320px in a row (#48). */
+body[data-page="study"] .wrap { max-width: 1720px; }
 
-/* program page layout: collapsible sidebar + content */
-.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
-.layout.collapsed { grid-template-columns: 40px minmax(0, 1fr); }
-gsm-sidebar { display: block; position: sticky; top: 14px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 9px; padding: 10px 12px 12px; box-shadow: var(--shadow); }
-gsm-sidebar.collapsed { padding: 6px; display: flex; justify-content: center; }
-.sb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.sb-title { font-family: "Archivo", sans-serif; font-weight: 700; font-size: 13px; }
-.sb-toggle { font: inherit; font-size: 15px; line-height: 1; padding: 2px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
-.sb-toggle:hover { color: var(--accent); border-color: var(--accent); }
-.sb-sec { border-top: 1px solid var(--line); padding: 8px 0 4px; }
-.sb-sec summary { font-family: "Archivo", sans-serif; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-2); cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
-.sb-sec summary::-webkit-details-marker { display: none; }
-.sb-sec summary::before { content: "▸"; font-size: 10px; color: var(--ink-3); transition: transform 0.12s; }
-.sb-sec[open] summary::before { transform: rotate(90deg); }
-.sb-sec .badge { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; }
-.sb-body { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 6px; }
-.sb-actions { display: flex; gap: 12px; }
+/* portfolio: the table, with its controls in the header */
+.layout { display: block; }
 .linkbtn { font: inherit; font-size: 12.5px; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 .metric-list { display: flex; flex-direction: column; gap: 3px; }
 .metric-opt { display: grid; grid-template-columns: auto 44px 1fr; gap: 7px; align-items: center; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
 .metric-opt input { margin: 0; accent-color: var(--accent); }
-.metric-opt .mono { color: var(--ink); font-size: 11.5px; }
+.metric-opt .mono { color: var(--ink); font-size: 12px; }
 .metric-opt .mname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-note { font-size: 12px; color: var(--ink-3); line-height: 1.4; margin: 4px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
+/* A name as the label (#46): it takes the room an abbreviation's column had, and more. */
+.metric-opt:has(.mlabel) { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr); }
+.metric-opt .mlabel { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-opts { display: grid; gap: 3px; max-height: 220px; overflow-y: auto; }
+.study-opt { display: grid; grid-template-columns: auto auto 1fr; gap: 7px; align-items: center; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.study-opt input { margin: 0; accent-color: var(--accent); }
+.study-opt .mono { color: var(--ink); font-size: 12px; }
+.study-opt .mname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .content { min-width: 0; }
 header.app {
   display: flex;
-  align-items: baseline;
+  /* Top-aligned, so the title stays level with the buttons when the filter bar drops to a row beneath them. */
+  align-items: flex-start;
   gap: 14px;
   flex-wrap: wrap;
   padding: 18px 0 14px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 18px;
 }
-header.app h1 { font-family: "Archivo", "Segoe UI", system-ui, sans-serif; font-size: 22px; font-weight: 700; margin: 0; }
-header.app .tag {
-  font-family: "Archivo", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: 5px;
-  padding: 2px 8px;
+/* The Admin panel's Header (#46) shows one of three logos: the COD wordmark, its default, the fish mark or the full
+   logo. In the dark theme their dark blues sit on white, the mark's on a circle and the others' on a card, drawn outside
+   the logo's box; the box keeps room for it in both themes, so the header's layout doesn't change with the theme. */
+header.app .logo { display: none; flex: none; background: var(--logo-backing); }
+:root:not([data-header]) header.app .logo[data-logo="word"],
+:root[data-header="mark"] header.app .logo[data-logo="mark"],
+:root[data-header="full"] header.app .logo[data-logo="full"] { display: block; }
+header.app .logo[data-logo="mark"] { height: 32px; width: 32px; margin-left: 4px; border-radius: 50%; box-shadow: 0 0 0 4px var(--logo-backing); }
+/* The wordmark overhangs the header's 32px row by 4px above and below, so it stays level with the title and buttons. */
+header.app .logo[data-logo="word"] { height: 40px; width: auto; margin: -4px 0 -4px 5px; border-radius: 6px; box-shadow: 0 0 0 5px var(--logo-backing); }
+header.app .logo[data-logo="full"] { height: 80px; width: auto; margin-left: 5px; border-radius: 8px; box-shadow: 0 0 0 5px var(--logo-backing); }
+/* The full logo carries the dashboard's name, so the title is left for screen readers. */
+:root[data-header="full"] header.app h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Beside the full logo, the note and the buttons are centred on it, and the note's rule runs the logo's height. */
+@media (min-width: 1041px) {
+  :root[data-header="full"] header.app .header-note { align-self: stretch; display: flex; align-items: center; margin-top: 0; }
+  :root[data-header="full"] #header-controls { align-self: center; }
 }
-#meta { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
-.seg.theme button { font-size: 12px; padding: 3px 9px; }
+header.app h1 { font-family: "Archivo", "Segoe UI", system-ui, sans-serif; font-size: 22px; font-weight: 700; margin: 0; }
+header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-left: 2px solid var(--line-2); flex: 1 1 0; min-width: 160px; max-width: 40%; font-size: 13px; font-style: italic; line-height: 1.3; color: var(--ink-2); }
+/* With too little room beside the title for the note and the buttons, the note takes a row of its own beneath them. */
+@media (max-width: 1040px) { header.app .header-note { order: 1; flex-basis: 100%; max-width: none; margin: 2px 0 0; padding: 0; border-left: 0; } }
+
+/* header controls: Filters (a chip bar, collapsed on load), Config and Reset, pulled right */
+/* The controls take the room beside the title, never less than the buttons need, and wrap inside it. */
+#header-controls { flex: 1 1 0; margin-left: auto; min-height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* The bar comes first, so it wraps first: with too little room, it moves to a line beneath the buttons (wrap-reverse). */
+.hctl { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap-reverse; gap: 8px; }
+.hbtns { display: flex; align-items: center; gap: 8px; flex: none; min-height: 32px; }
+/* Config opens from the header controls' right edge, not its button's, so it stays inside the window at any width or
+   zoom. */
+#header-controls { position: relative; }
+/* With every button hidden by the report's configuration, the slot takes no room, so it leaves no row blank. */
+#header-controls:empty { display: none; }
+.popwrap.cfgwrap { position: static; }
+.hbtn { font: 600 13px "Archivo", sans-serif; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.hbtn:hover, .hbtn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.hbtn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.hbtn .badge { font: 600 12px "IBM Plex Mono", monospace; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; }
+.fchip::after, .hbtn[data-open="config"]::after { content: "▾"; font-size: 10px; opacity: 0.7; }
+.filter-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.filter-bar[hidden] { display: none; }
+/* Group rows by arranges the rows the filters choose; it sits after them, apart, and isn't a filter (#22). */
+.fbar-group { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding-left: 10px; border-left: 1px solid var(--line-2); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.fchip { display: inline-flex; align-items: center; gap: 5px; }
+.fchip[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.popwrap { position: relative; }
+.hpop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.14); padding: 12px 14px; }
+.hpop[hidden] { display: none; }
+.filter-pop { left: 0; right: auto; min-width: 220px; max-width: 360px; }
+.config-pop { width: min(720px, calc(100vw - 32px)); max-height: 72vh; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; }
+/* Config's Custom choices sit under the Cell display they belong to (#47). */
+.ctl.sub { margin-left: 4px; padding-left: 10px; border-left: 2px solid var(--line-2); }
+/* Config as a side panel, an Admin setting (#46). */
+/* The side panel is modal: its scrim covers the page, header included, and takes its clicks. */
+.drawer-scrim { position: fixed; inset: 0; z-index: 49; background: rgb(0 0 0 / 0.35); }
+.config-pop.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; width: min(760px, 92vw); max-height: none; border-radius: 0; border-width: 0 0 0 1px; padding: 48px 18px 18px; box-shadow: -12px 0 32px rgb(0 0 0 / 0.3); align-content: start; animation: drawer-in 0.18s ease-out; }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+.drawer-close { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 18px; line-height: 1; padding: 4px 9px; background: none; border: 1px solid var(--line-2); border-radius: 6px; color: var(--ink-2); cursor: pointer; }
+.drawer-close:hover { color: var(--accent); border-color: var(--accent); }
+/* The study page's Config (#59): one list of its panels, each its title, then its metrics' abbreviations. */
+.config-pop.cards-pop { width: min(360px, calc(100vw - 32px)); grid-template-columns: minmax(0, 1fr); }
+.config-pop.cards-pop.drawer { width: min(360px, 92vw); }
+.metric-opt.card-opt { grid-template-columns: auto minmax(0, 1fr) auto; }
+.card-opt .mname { white-space: normal; overflow: visible; color: var(--ink); }
+.card-opt .mono { font-size: 11px; color: var(--ink-3); }
+.fill-opt { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.fill-opt input { margin: 0; accent-color: var(--accent); }
+.fill-opt .mname { color: var(--ink-3); }
+/* The Admin panel (#46), a demo tool. */
+.hbtn[data-open="admin"]::after { content: "▾"; font-size: 10px; opacity: 0.7; }
+.admin-pop { width: 300px; display: flex; flex-direction: column; gap: 12px; }
+.colour-picks { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 12.5px; color: var(--ink-2); }
+.colour-pick { display: inline-flex; align-items: center; gap: 6px; }
+.colour-pick input { width: 32px; height: 24px; padding: 0; border: 1px solid var(--line-2); border-radius: 4px; background: none; cursor: pointer; }
+.colour-picks .linkbtn { margin-left: auto; }
+.colour-picks .linkbtn:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
+.cfg-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cfg-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cfg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+/* Config's two sections, named for what they change (#47). */
+.cfg-sec { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 700 15px "Archivo", sans-serif; color: var(--ink); }
+.cfg-col .seg { display: flex; }
+.cfg-col .seg button { flex: 1; padding-left: 5px; padding-right: 5px; font-size: 12px; white-space: nowrap; }
+.view-toggle { align-self: flex-start; }
 .muted { color: var(--ink-2); }
 .mono, code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.9em; }
 
@@ -151,15 +261,13 @@ header.app .tag {
 .ctl { display: flex; flex-direction: column; gap: 5px; }
 .ctl label {
   font-family: "Archivo", sans-serif;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--ink-3);
 }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 7px; overflow: hidden; }
-.sb-body .seg { display: flex; }
-.sb-body .seg button { flex: 1; padding-left: 5px; padding-right: 5px; font-size: 12px; white-space: nowrap; }
 .seg button {
   font: inherit;
   font-size: 13px;
@@ -171,7 +279,7 @@ header.app .tag {
   cursor: pointer;
 }
 .seg button:last-child { border-right: none; }
-.seg button.on { background: var(--accent); color: #fff; }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   font: inherit;
@@ -195,14 +303,36 @@ select {
 }
 button:focus-visible, .chip:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* The overview strip above the table (#61): one line of 52px tiles, which scrolls sideways rather than wrap. Its
+   scrollbar is hidden, since one that takes space would add to its height; the wheel, a trackpad and the keyboard
+   scroll it. */
+.overview-strip { display: flex; gap: 4px; margin: 0 0 6px; overflow-x: auto; scrollbar-width: none; }
+.overview-strip::-webkit-scrollbar { display: none; }
+.ov-tile { display: flex; flex-direction: column; flex: 1 0 auto; box-sizing: border-box; height: 52px; margin: 0; padding: 2px 8px 3px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--panel); box-shadow: var(--shadow); color: var(--ink); font: inherit; text-align: left; }
+button.ov-tile { cursor: pointer; }
+button.ov-tile:hover { border-color: var(--accent); }
+button.ov-tile:focus-visible { outline-offset: -2px; }
+.ov-head { display: flex; align-items: center; gap: 4px; color: var(--ink-2); white-space: nowrap; font: 700 12px/16px "Archivo", sans-serif; }
+.ov-ico { flex: none; color: var(--accent); }
+.ov-ms { display: flex; justify-content: space-between; gap: 10px; }
+.ov-m { display: flex; flex-direction: column; cursor: help; }
+.ov-ab { color: var(--ink-3); font: 500 12px/12px "IBM Plex Mono", monospace; }
+.ov-v { font: 600 15px/17px "Source Sans 3", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-pop { cursor: help; }
+.ov-popv { display: flex; align-items: center; gap: 6px; height: 29px; }
+.ov-big { font: 700 21px/1 "Archivo", sans-serif; font-variant-numeric: tabular-nums; }
+.ov-sub { color: var(--ink-3); font-size: 12px; line-height: 13px; white-space: nowrap; }
+
 /* table */
-.showing { font-size: 13px; color: var(--ink-2); margin: 2px 0 8px; }
+.showing { font-size: 13px; color: var(--ink-2); margin: 8px 0 2px; }
 .tblwrap { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); }
-table.po { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; color: var(--ink); }
-table.po th, table.po td { padding: 7px 8px; text-align: right; font-size: 13px; white-space: nowrap; }
+/* As wide as its columns, so a few metrics don't stretch across the page (#21). */
+table.po { border-collapse: separate; border-spacing: 0; width: max-content; font-variant-numeric: tabular-nums; color: var(--ink); }
+table.po th, table.po td { padding: 7px 8px; text-align: right; font-size: 14px; white-space: nowrap; }
+table.po th.status-col, table.po td.status-col { text-align: left; }
 table.po thead th {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink-2);
   border-bottom: 2px solid var(--line-2);
@@ -211,13 +341,21 @@ table.po thead th {
   top: 0;
   background: var(--panel);
 }
-table.po th.grp, table.po td.grp { text-align: left; position: sticky; left: 0; background: var(--panel); min-width: 160px; }
+table.po th.grp, table.po td.grp { text-align: left; position: sticky; left: 0; background: var(--panel); max-width: 220px; white-space: normal; overflow-wrap: anywhere; padding-left: 12px; padding-right: 14px; }
 table.po th.sortable { cursor: pointer; user-select: none; }
 table.po th.sortable:hover, table.po th.active { color: var(--accent); }
 table.po th .si { font-size: 8px; margin-left: 3px; vertical-align: 1px; }
 table.po td .cell { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.25; }
 table.po td .cell-nums { font-variant-numeric: tabular-nums; }
-table.po td .cell-rate.secondary { font-size: 11.5px; color: var(--ink-2); }
+table.po td .cell-rate.secondary { font-size: 12px; color: var(--ink-2); }
+/* A grid, not a wrapping row, so the trend's line doesn't add to the column's width (#47). */
+table.po td .cell.beside { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: 1px 5px; }
+table.po td .cell.beside .spark { grid-column: 1 / -1; justify-self: end; }
+table.po[data-cells="detailed"][data-pct="below"] td .cell-main .pc { display: block; margin-left: 0; }
+/* Side by side, a count and its percentage share a line only when both fit; a count too long for its column takes
+   whole lines of its own, so its percentage starts a new one beneath it (#21, #47). The gap is the space the
+   percentage's own leading space gave, which a flex item drops. */
+table.po[data-cells="detailed"]:not([data-pct="below"]) td.metric .cell-main { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 3.38px; }
 table.po td .cell .spark { margin-top: 2px; }
 table.po td { border-bottom: 1px solid var(--line); }
 tr.total td { font-weight: 600; background: var(--panel-2); }
@@ -227,40 +365,25 @@ tr.bucket .tri { display: inline-block; width: 14px; color: var(--ink-3); font-s
 tr.bucket.open .tri { transform: rotate(90deg); }
 tr.study a { color: var(--accent); text-decoration: none; }
 tr.study a:hover { text-decoration: underline; }
-.nick { margin-left: 7px; color: var(--ink-2); font-size: 12.5px; }
-.info {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 14px; height: 14px; margin-left: 6px; vertical-align: 1px;
-  border: 1px solid var(--line-2); border-radius: 50%;
-  font-family: Georgia, serif; font-style: italic; font-size: 10px; line-height: 1;
-  color: var(--ink-3); cursor: help;
-}
-.info:hover { color: var(--accent); border-color: var(--accent); }
+table.po a.cell { color: inherit; }
+table.po a.otile { cursor: pointer; }
+.nick { margin-left: 7px; color: var(--ink-2); font-size: 13.5px; }
 .dd-head .study.nick { font-weight: 500; color: var(--ink-2); font-family: "Archivo", sans-serif; }
-tr.study.child td { color: var(--ink-2); font-size: 12px; background: var(--bg); }
+tr.study.child td { color: var(--ink-2); background: var(--bg); }
 tr.study.child td.grp { padding-left: 32px; background: var(--bg); }
 td .spark { display: inline-block; line-height: 0; vertical-align: middle; }
-td.hot1 { background: var(--ramp1); }
-td.hot2 { background: var(--ramp2); }
-td.hot3 { background: var(--ramp3); }
-td.hot4 { background: var(--ramp4); }
 .nstud { color: var(--ink-3); font-size: 12px; }
-table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; border-right: 1px solid var(--line-2); }
-table.po th .info { cursor: help; }
+table.po td.enroll, table.po th.enroll { font-variant-numeric: tabular-nums; }
 .cellbar { display: flex; gap: 2px; height: 5px; margin-top: 3px; border-radius: 3px; overflow: hidden; width: 56px; }
 .cellbar i { display: block; height: 100%; border-radius: 2px; }
-.cell-flags { display: flex; gap: 7px; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cell-flags { display: flex; gap: 7px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cell-flags .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
 .cell-flags .dot.pair { margin-left: -5px; box-shadow: 0 0 0 1px var(--panel); }
-.flag-red { background: var(--crit); }
-.flag-amber { background: var(--warn); }
-.flag-green { background: var(--good); }
-.flag-na { background: var(--na); }
 
 /* sparkline */
 .spark-area { fill: var(--accent); opacity: 0.13; }
 .spark-line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
-.spark-dot { fill: var(--accent); }
+.spark-dot, .spark-point { fill: var(--accent); }
 
 /* tooltip */
 #gsm-tooltip {
@@ -273,61 +396,44 @@ table.po th .info { cursor: help; }
   padding: 8px 11px;
   font-size: 12.5px;
   line-height: 1.45;
-  max-width: 260px;
+  max-width: 340px;
+  /* A long unbroken name, as a clipped band title's, wraps within the tooltip's width. */
+  overflow-wrap: anywhere;
 }
 
 /* study page + widget tiles */
-gsm-study-page { display: block; }
-gsm-study-page .back { color: var(--accent); text-decoration: none; font-size: 13px; }
+div:where(.study-page) .back { color: var(--accent); text-decoration: none; font-size: 13px; }
 .dd-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+/* The study bar (#48): the back link, the study line and the report's buttons (#24) in one bar that stays at the top as
+   the page scrolls, the logo header above it scrolling away. Its popovers and Config's side panel open over the cards. */
+.study-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0 -20px 14px; padding: 8px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.study-bar > .back { flex: none; padding-right: 18px; border-right: 1px solid var(--line-2); }
+.study-bar > .dd-head { flex: 1 1 auto; padding: 0; margin: 0; border-bottom: 0; }
+.study-bar > #header-controls { flex: none; }
+/* Its popovers open beneath the whole bar, their right edge level with its buttons', whichever row the buttons are on,
+   and fit the window beneath it wherever the bar is (--pop-top, kept by the page), 6px below it with 12px to spare,
+   scrolling inside. */
+.study-bar > #header-controls, .study-bar .popwrap { position: static; }
+.study-bar .hpop:not(.drawer) { right: 20px; max-height: calc(100vh - var(--pop-top, 130px) - 18px); overflow-y: auto; }
+/* Where one row can't hold it all, two: the back link and the buttons, then the study line beneath. */
+@media (max-width: 1200px) {
+  .study-bar { row-gap: 4px; }
+  .study-bar > .back { border-right: 0; padding-right: 0; }
+  .study-bar > .dd-head { order: 1; flex-basis: 100%; row-gap: 2px; column-gap: 14px; }
+  .study-bar > .dd-head .study { font-size: 18px; }
+  .study-bar > .dd-head .meta { font-size: 12.5px; }
+}
 .dd-head .study { font-family: "Archivo", sans-serif; font-size: 21px; font-weight: 700; }
 .dd-head .meta { font-size: 13.5px; color: var(--ink-2); }
 .dd-head .meta b { color: var(--ink); font-weight: 600; }
-.dd-controls { margin-left: auto; display: inline-flex; align-items: center; gap: 18px; }
-.dd-head .all-views, .dd-head .toggle { display: inline-flex; align-items: center; gap: 8px; font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-3); cursor: pointer; }
-.dd-head .toggle input { margin: 0; accent-color: var(--accent); width: 14px; height: 14px; }
-.dd-head .all-views select { font-family: "Source Sans 3", sans-serif; text-transform: none; letter-spacing: 0; font-weight: 400; }
-.dd-head .randomize {
-  font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-3);
-  background: none; border: 1px solid var(--line-2); border-radius: 5px;
-  padding: 4px 9px; cursor: pointer;
-}
-.dd-head .randomize:hover { color: var(--accent); border-color: var(--accent); }
 
-/* --- visit scrubber + cross-chart site highlight --- */
+/* --- visit scrubber --- */
 .dd-head .visits { display: inline-flex; align-items: center; gap: 9px; }
-.dd-head .visits .play {
-  font: inherit; font-size: 11px; line-height: 1; width: 24px; height: 24px; flex: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: none; border: 1px solid var(--line-2); border-radius: 50%;
-  color: var(--ink-2); cursor: pointer; padding: 0;
-}
-.dd-head .visits .play:hover { color: var(--accent); border-color: var(--accent); }
-.dd-head .visits .play.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .dd-head .visits input[type="range"] { width: 116px; accent-color: var(--accent); margin: 0; cursor: pointer; }
-.sitechip {
-  display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px;
-  background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 3px 5px 3px 10px;
-}
-.sitechip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
-.sitechip .nm { color: var(--ink-2); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sitechip button {
-  font: inherit; font-size: 11px; line-height: 1; background: none; border: 0; cursor: pointer;
-  color: var(--accent); padding: 3px 5px; border-radius: 50%;
-}
-.sitechip button:hover { background: var(--panel); }
 
-/* Marks opt into the highlight only while a site is selected. */
-svg.mini .pt, svg.mini .bar { cursor: pointer; }
-svg.mini .is-dim { opacity: 0.22; }
-svg.mini .is-sel { stroke: var(--ink); stroke-width: 1.5; paint-order: stroke; }
-.hbar .r { cursor: pointer; border-radius: 4px; }
-.hbar .r.is-dim { opacity: 0.3; }
-.hbar .r.is-sel { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .dd-row { padding: 14px 0 4px; }
 .rowlab { font-family: "Archivo", sans-serif; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3); margin-bottom: 10px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; margin-bottom: 10px; }
+.tiles { display: grid; grid-auto-flow: row dense; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; margin-bottom: 10px; }
 .tile { border: 1px solid var(--line-2); border-radius: 9px; padding: 12px 14px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
 .tile .trow { display: flex; align-items: center; gap: 8px; }
 .tile .abbr { font-family: "IBM Plex Mono", monospace; font-size: 11px; background: var(--panel-2); border-radius: 4px; padding: 1px 6px; color: var(--ink-2); flex: none; }
@@ -335,44 +441,130 @@ svg.mini .is-sel { stroke: var(--ink); stroke-width: 1.5; paint-order: stroke; }
 .tile .big { font-family: "Archivo", sans-serif; font-size: 25px; font-weight: 700; line-height: 1; }
 .tile .nd { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-3); }
 .tile .flags { display: flex; align-items: center; gap: 8px; }
+.kri-group .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.tile.kri { gap: 6px; padding: 10px 12px; }
+/* #32: every card the same size; its header gives the value at the visit shown, n / N and a sparkline. */
+/* As many columns as fit at 320px or more, up to the Admin panel's cards per row (#46, #48), filling the row. */
+.tiles.cards { grid-auto-flow: row; container-type: inline-size; --card-h: 400px; grid-template-columns: repeat(auto-fill, minmax(max(320px, calc((100% - (var(--per-row, 4) - 1) * 12px) / var(--per-row, 4))), 1fr)); }
+.tile.card { --pad-x: 14px; height: max(var(--card-h), var(--card-min, 0px)); padding: 0 var(--pad-x) 12px; }
+.tile.card.kri { --pad-x: 12px; padding-bottom: 10px; }
+/* A panel with several metrics (#32): a block per metric, each its name and value above its widgets. Stacked blocks
+   are ruled apart. */
+.panel-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.panel:not(.wide) > .panel-parts > .panel-block + .panel-block { border-top: 1px solid var(--line); padding-top: 10px; }
+/* Values share a column at least 8.5rem wide, so their rules line up down a panel. */
+.part-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.5rem, max-content); align-items: center; }
+.part-head .name { padding-right: 10px; font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
+.part-head .card-value { gap: 1px; padding-left: 10px; }
+.part-head .card-value .big { font-size: 15px; font-weight: 600; }
+.stack-bar { display: flex; gap: 2px; height: 12px; border-radius: 3px; overflow: hidden; background: var(--panel-2); }
+.stack-bar i { display: block; flex: 0 1 0; cursor: help; }
+.stack-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: 12px; color: var(--ink-2); }
+.stack-key li { display: flex; align-items: baseline; gap: 4px; }
+.stack-key i { flex: none; width: 9px; height: 9px; border-radius: 2px; }
+.stack-key .lbl { overflow-wrap: anywhere; }
+.stack-key .v { flex: none; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tile-foot .foot-lab { font-size: 11.5px; color: var(--ink-2); margin-right: 2px; }
+.card-value { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding-left: 12px; border-left: 1px solid var(--line-2); text-align: right; cursor: help; }
+.card-rate { display: flex; align-items: baseline; justify-content: flex-end; column-gap: 5px; white-space: nowrap; }
+.card-value .big { font-size: 20px; line-height: 1.15; }
+.card-rate .unit, .card-nd { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.dist-sec.stack, .stack-summary { display: flex; flex-direction: column; gap: 6px; }
+.panel > .tile-body.panel-parts { gap: 10px; }
+.panel-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.panel-part[hidden] { display: none; }
+.panel-part > .part-title { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+/* Side by side: a metric's breakdowns in columns; several metrics, two to a row. */
+.panel.wide > .tile-body.panel-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; align-content: start; }
+.panel.wide[data-columns="1"] > .tile-body.panel-parts { grid-template-columns: minmax(0, 1fr); }
+.panel.wide[data-columns="3"] > .tile-body.panel-parts { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
+.panel.wide:not(.category) > .panel-parts > :is(.panel-part.kri, .panel-part.summary) { grid-column: 1 / -1; }
+/* A time series spans the panel (#17); when the parts shown are breakdown, series, breakdown, as Eligibility has them,
+   it sits under the first and the other runs beside both. */
+.panel.wide:not(.category) > .panel-parts > .panel-part.series { grid-column: 1 / -1; }
+.panel.wide:not(.category) > .panel-parts.series-between > .panel-part.series { grid-column: 1; grid-row: 2; }
+.panel.wide:not(.category) > .panel-parts.series-between > .panel-part.series ~ .panel-part.breakdown { grid-column: 2; grid-row: 1 / span 2; }
+@container (width < 652px) {
+  .tile.card.panel.wide { grid-column: auto; }
+  .panel.wide > .tile-body.panel-parts { display: flex; flex-direction: column; }
+}
+.kri-more { align-self: center; justify-self: start; font: inherit; font-size: 12px; padding: 6px 10px; border: 1px dashed var(--line-2); border-radius: 7px; background: none; color: var(--ink-2); cursor: pointer; }
 .tile .fbar { display: flex; gap: 2px; height: 7px; flex: 1; border-radius: 4px; overflow: hidden; }
 .tile .fbar i { display: block; height: 100%; border-radius: 2px; }
-.tile .cmp { font-size: 12px; color: var(--ink-2); border-top: 1px dashed var(--line); padding-top: 7px; margin-top: auto; }
 .tile .more { color: var(--accent); font-size: 13px; text-decoration: none; }
 .tile .more:hover { text-decoration: underline; }
-.hbar { display: flex; flex-direction: column; gap: 5px; }
-.hbar .r { display: grid; grid-template-columns: minmax(90px, 118px) 1fr 30px; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); }
-.hbar .r > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hbar .btrack { background: var(--panel-2); border-radius: 3px; }
-.hbar .b { height: 9px; border-radius: 3px; background: var(--accent); opacity: 0.85; }
-.hbar .b.flag-red { background: var(--crit); } .hbar .b.flag-amber { background: var(--warn); }
-.hbar .b.flag-green { background: var(--good); } .hbar .b.flag-na { background: var(--na); }
-.hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* Layout A distribution bars (distribution-bar widget): numbers on one line, the bar full width beneath */
+.dist { display: flex; flex-direction: column; gap: 10px; }
+/* A section's title and its unit share a row, a long title wrapping in its own column; the rest is in its hover (#48). */
+.sec-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; cursor: help; }
+.dist-cols { font-size: 11px; line-height: 1.15; color: var(--ink-3); text-align: right; white-space: nowrap; }
+.dist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; }
+.dist-row .vn { color: var(--ink-3); }
+.dist-bars { display: flex; flex-direction: column; gap: 5px; margin-top: 3px; }
+.dist-row { font-size: 12px; color: var(--ink-2); row-gap: 2px; }
+.dist-row .lbl { grid-row: 1; grid-column: 1; overflow-wrap: anywhere; }
+.dist-row .v { grid-row: 1; grid-column: 2; }
+.dist-row .btrack { grid-row: 2; grid-column: 1 / -1; background: var(--panel-2); border-radius: 3px; }
+.dist-row .b { height: 7px; border-radius: 3px; background: var(--accent); opacity: 0.85; }
+.dist-row.more .b, .dist-row.not-recorded .b { background: var(--ink-3); opacity: var(--muted-bar); }
+/* A reader's bar colours (#46): a breakdown's bars by its source, "+ more" and Not recorded aside, drawn solid so they
+   show as picked. */
+.dist-sec[data-source="Numerator"] .dist-row.category .b { background: var(--bar-num, var(--num-default)); }
+.dist-sec[data-source="Denominator"] .dist-row.category .b { background: var(--bar-den, var(--den-default)); }
+:root[data-bar-num] .dist-sec[data-source="Numerator"] .dist-row.category .b:is(:not(.status), [style*="--bar-num"]),
+:root[data-bar-den] .dist-sec[data-source="Denominator"] .dist-row.category .b:is(:not(.status), [style*="--bar-den"]) { opacity: 1; }
+/* A Bars layout's split bar (#10): its largest part leads, neutral in a status bar (Denominator bars' grey being that
+   neutral) and its source's colour in a reason bar; the other parts take four slots in turn, in the order the bar draws
+   them, so no two neighbours match: after a status bar's lead, Numerator's navy and its shades, or the grey's shades;
+   after a reason bar's, its shades alone. A reader's pick for its source (#46) is its largest part's colour, and its
+   two shades, kept apart from it and each other, alternate in the rest. */
+:root {
+  --num-shade-0: var(--num-default); --num-shade-1: var(--num-default-1); --num-shade-2: var(--num-default-2);
+  --num-lead: var(--na); --num-after-0: var(--num-shade-0); --num-after-1: var(--num-shade-1); --num-after-2: var(--num-shade-2); --num-after-3: var(--num-shade-1);
+  --num-rest-0: var(--num-shade-1); --num-rest-1: var(--num-shade-2); --num-rest-2: var(--num-shade-1); --num-rest-3: var(--num-shade-2);
+  --den-shade-0: var(--den-default); --den-shade-1: var(--den-default-1); --den-shade-2: var(--den-default-2);
+  --den-lead: var(--den-shade-0); --den-after-0: var(--den-shade-1); --den-after-1: var(--den-shade-2); --den-after-2: var(--den-default-3); --den-after-3: var(--den-shade-2);
+  --den-rest-0: var(--den-after-0); --den-rest-1: var(--den-after-1); --den-rest-2: var(--den-after-2); --den-rest-3: var(--den-after-3);
+}
+:root[data-bar-num] {
+  --num-shade-0: var(--bar-num); --num-shade-1: var(--bar-num-1); --num-shade-2: var(--bar-num-2);
+  --num-lead: var(--num-shade-0); --num-after-0: var(--num-shade-1); --num-after-1: var(--num-shade-2); --num-after-2: var(--num-shade-1); --num-after-3: var(--num-shade-2);
+  --num-rest-0: var(--num-after-0); --num-rest-1: var(--num-after-1); --num-rest-2: var(--num-after-2); --num-rest-3: var(--num-after-3);
+}
+:root[data-bar-den] {
+  --den-shade-0: var(--bar-den); --den-shade-1: var(--bar-den-1); --den-shade-2: var(--bar-den-2);
+  --den-lead: var(--den-shade-0); --den-after-0: var(--den-shade-1); --den-after-1: var(--den-shade-2); --den-after-2: var(--den-shade-1); --den-after-3: var(--den-shade-2);
+  --den-rest-0: var(--den-after-0); --den-rest-1: var(--den-after-1); --den-rest-2: var(--den-after-2); --den-rest-3: var(--den-after-3);
+}
+.dist-row .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.dist-row.not-recorded .lbl, .dist-row.more .lbl { font-style: italic; }
 .tile { position: relative; }
 .tile.wide { grid-column: span 2; }
-.tile .tile-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 150px; }
+.tile .tile-body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-height: 0; }
 
 /* tile header: metric identity (always shown) + Standard/Custom badge */
-.tile-head { display: flex; align-items: center; gap: 8px; }
-.tile-head .abbr { font-family: "IBM Plex Mono", monospace; font-size: 11px; background: var(--panel-2); border-radius: 4px; padding: 1px 6px; color: var(--ink-2); flex: none; }
-.tile-head .name { font-size: 12.5px; color: var(--ink); font-weight: 600; line-height: 1.25; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile-head .kind { flex: none; }
-/* The ⓘ is a flex item here, so the shared margin-left would double the gap. */
-.tile-head .info, .detail-head .info { flex: none; margin-left: 0; }
+/* The card header (#48), as the 23 Nov mockup: a tinted band across the card, ruled off from the body, with the title on
+   the left and the value and n / N on the right, behind a thin rule. */
+.tile-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.tile.card .tile-head { margin: 0 calc(-1 * var(--pad-x)); padding: 7px var(--pad-x); background: var(--card-head); border-bottom: 1px solid var(--line); min-height: var(--head-min, 0px); }
+.tile.card > .tile-head { border-radius: 8px 8px 0 0; }
+.tile-head .name { font-size: 15px; color: var(--ink); font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; cursor: help; }
 .sub-h { font-family: "Archivo", sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
 
-/* Standard vs Custom — derived from the data layers the view declares */
-.kind { font-family: "Archivo", sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; border-radius: 4px; padding: 2px 7px; border: 1px solid; cursor: help; }
-.kind-standard { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-.kind-custom { color: var(--warn-ink); background: transparent; border-color: var(--warn); }
-.detail-head .kind { margin-left: 2px; }
+/* a summary table of a metric's breakdowns (#10, widget 4) */
+.sum-table table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+.sum-table thead th:first-child { width: 28%; }
+.sum-table th, .sum-table td { padding: 5px 2px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.sum-table thead th { font-weight: 600; color: var(--ink-2); font-size: 11px; vertical-align: bottom; line-height: 1.25; white-space: normal; }
+.sum-table th[scope="row"], .sum-table thead th:first-child { text-align: left; }
+.sum-table th[scope="row"] { font-weight: 600; color: var(--ink); }
+.sum-table tr.total th, .sum-table tr.total td { font-weight: 600; color: var(--ink); }
+.sum-table td .vn { color: var(--ink-3); font-weight: 400; }
+.sum-table td.na { color: var(--ink-3); cursor: help; }
 
-/* view paging footer */
-.tile-foot { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); padding-top: 7px; margin-top: 2px; }
-.vbtn { font: inherit; font-size: 15px; line-height: 1; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink-2); cursor: pointer; padding: 0; }
-.vbtn:hover { color: var(--accent); border-color: var(--accent); }
-.view-name { font-size: 11.5px; color: var(--ink-2); flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.view-name .muted { font-size: 10.5px; }
+/* card footer */
+.tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-top: 1px solid var(--line); padding-top: 7px; margin-top: 2px; }
 .tile-more { font: inherit; font-size: 11.5px; color: var(--accent); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; white-space: nowrap; }
 .tile-more:hover, .tile-more.on { border-color: var(--accent); background: var(--accent-soft); }
 
@@ -383,13 +575,7 @@ svg.mini .is-sel { stroke: var(--ink); stroke-width: 1.5; paint-order: stroke; }
 .mini .axis-title { font-family: "Source Sans 3", sans-serif; font-size: 9px; }
 .mini .trend-line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mini .trend-dot { fill: var(--accent); }
-.svg-flag-red { fill: var(--crit); } .svg-flag-amber { fill: var(--warn); } .svg-flag-green { fill: var(--good); } .svg-flag-na { fill: var(--na); }
 .mini circle, .mini rect { stroke: var(--panel); stroke-width: 0.8; }
-.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 2px 0 0; font-size: 13px; }
-.kv dt { color: var(--ink-3); }
-.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
-.kv dd .muted { font-size: 11.5px; }
-.hbar-tight .r { grid-template-columns: 28px 1fr 26px; }
 
 /* drill-in panel: the standard KRI-report charts for one metric (W4) */
 .detail { grid-column: 1 / -1; margin: 2px 0 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
@@ -399,16 +585,28 @@ svg.mini .is-sel { stroke: var(--ink); stroke-width: 1.5; paint-order: stroke; }
 .tabs { display: inline-flex; margin-left: auto; border: 1px solid var(--line-2); border-radius: 7px; overflow: hidden; }
 .tabs button { font: inherit; font-size: 12.5px; padding: 4px 11px; background: var(--panel); color: var(--ink-2); border: none; border-right: 1px solid var(--line); cursor: pointer; }
 .tabs button:last-child { border-right: none; }
-.tabs button.on { background: var(--accent); color: #fff; }
+.tabs button.on { background: var(--accent); color: var(--on-accent); }
 .detail-close { font: inherit; font-size: 13px; line-height: 1; padding: 4px 8px; background: none; border: 1px solid var(--line-2); border-radius: 6px; color: var(--ink-2); cursor: pointer; }
 .detail-close:hover { color: var(--accent); border-color: var(--accent); }
 .detail-body { padding: 14px 16px 10px; }
-/* gsm.viz 2.3.0 charts are not theme-aware (Chart.js default inks), so they
-   always sit on a light card — a known widget-mode gap to raise upstream. */
+/* The drill-in's gsm.viz charts are not theme-aware (Chart.js default inks), so they always sit on a light card. The
+   time series takes the dashboard's theme through gsm.viz's `theme` option (#17). */
 .viz { background: #ffffff; border-radius: 6px; position: relative; }
+.ts-chart .viz:not(.viz-placeholder) { background: transparent; }
 .viz-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 20px; color: #1b2320; border: 1px dashed var(--line-2); font-size: 14px; }
 .viz-placeholder .mono { font-size: 12px; color: #55605b; max-width: 60ch; }
-.viz-placeholder .muted { font-size: 12.5px; color: #7d8883; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ts-note { margin: 4px 0; font-size: 13px; color: var(--ink-2); }
+.ts-head { margin-bottom: 4px; }
+.ts-expand { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.chart-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.38); }
+.chart-dialog { width: min(1000px, 92vw); max-height: calc(100vh - 32px); overflow: auto; background: var(--panel); color: var(--ink); border-radius: 10px; padding: 16px 20px 14px; box-shadow: 0 12px 36px rgb(0 0 0 / 0.3); }
+.chart-dialog-body:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 10px; }
+.chart-dialog-title { font-weight: 600; }
+.chart-dialog-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.chart-dialog-close { font-size: 20px; line-height: 1; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.viz-placeholder .muted { font-size: 12.5px; color: #55605b; }
 .viz-cap { font-size: 11px; color: var(--ink-3); margin-top: 6px; font-family: "IBM Plex Mono", monospace; }
 .small { font-size: 13px; }
 
@@ -419,3 +617,331 @@ svg.mini .is-sel { stroke: var(--ink); stroke-width: 1.5; paint-order: stroke; }
 @media (prefers-reduced-motion: reduce) {
   tr.bucket .tri { transition: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   CTQ glossary iteration (P1–P7): banded columns, units, population columns,
+   folded categories.
+   --------------------------------------------------------------------------- */
+/* banded header */
+table.po thead tr.band th.bandh { font: 700 12px "Archivo", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); text-align: center; border-bottom: 1px solid var(--line-2); padding: 6px 6px 4px; cursor: default; }
+table.po thead tr.band th.bandh .tw { color: var(--ink-3); font-weight: 400; margin-left: 5px; letter-spacing: 0; }
+table.po thead tr.band th[rowspan] { vertical-align: bottom; }
+table.po thead tr.cols th { top: 26px; vertical-align: bottom; text-align: center; }
+table.po th .u { display: block; font: 400 12px "Source Sans 3", sans-serif; color: var(--ink-3); margin-top: 1px; letter-spacing: 0; }
+table.po th.gs, table.po td.gs { border-left: 1px solid var(--line-2); }
+table.po td.pop, table.po th.pop { color: var(--ink-2); }
+table.po td.pop, table.po tr.cols th.pop { max-width: 160px; white-space: normal; overflow-wrap: anywhere; padding-left: 12px; padding-right: 12px; }
+table.po thead tr.band th.bandh.pop { padding-left: 12px; padding-right: 12px; }
+table.po td.pop { background: color-mix(in srgb, var(--panel-2) 45%, var(--panel)); }
+tr.total td.pop { background: var(--panel-2); }
+table.po td .cell-main { white-space: nowrap; }
+table.po td .pc { color: var(--ink-2); font-size: 12px; margin-left: 1px; }
+tr.total td .pc { font-weight: 600; }
+
+/* ---------------------------------------------------------------------------
+   Program views: Overview | Details (one table, folded vs open bands, set by View).
+   No flag colouring anywhere.
+   --------------------------------------------------------------------------- */
+div:where(.portfolio-table) { display: block; }
+.showing b { color: var(--ink); font-weight: 600; }
+.showing a { color: var(--accent); text-decoration: none; }
+
+/* bands: a category's header, folded to headline tiles in Overview */
+table.po thead tr.band th.open { box-shadow: inset 0 3px 0 var(--accent); }
+/* The label sits at the top, level with POPULATION, and the abbreviations at the bottom, level with the columns' heads. */
+table.po thead tr.band th.closed { text-align: left; vertical-align: top; padding: 6px 9px 30px; border-bottom: 2px solid var(--line-2); }
+table.po thead tr.band th.closed .u { text-transform: none; font-weight: 400; margin-top: 3px; }
+table.po thead tr.band th.closed .otiles { display: flex; position: absolute; left: 9px; bottom: 7px; }
+
+/* Overview tiles: one headline value per metric */
+table.po .otiles { display: inline-flex; gap: 2px; vertical-align: middle; }
+table.po .otile, table.po .tlab { width: var(--tile, 46px); flex: none; text-align: center; }
+/* Each metric column of Detailed and Custom is as wide as it needs, up to 104px: its heading, and a band's title over
+   fewer columns, wrap rather than widen it, breaking a word too long for it (#21). */
+table.po th.metric { white-space: normal; overflow-wrap: anywhere; max-width: 104px; line-height: 1.2; }
+/* A Detailed value too long for its column wraps between its count and its percentage, and a part too long for it
+   breaks, so the column keeps its width; Custom's cells may widen it. */
+table.po[data-cells="detailed"] td.metric { max-width: 104px; }
+table.po[data-cells="detailed"] td.metric, table.po[data-cells="detailed"] td.metric .cell-main { white-space: normal; overflow-wrap: anywhere; }
+/* A band's title wraps between its words to the width its columns' headings and values give them, widening them only
+   to fit its longest word, and no further than a 104px column, its 6px sides included. A longer word never breaks: the
+   page tightens its letter-spacing, and if that isn't enough, keeps the title to one line ending in "…" (#21). */
+table.po thead tr.band th.bandh.open { white-space: normal; }
+table.po thead tr.band th.bandh.open .btitle { display: inline-block; width: min-content; min-width: 100%; max-width: calc(104px - 12px); overflow-wrap: normal; }
+/* In Compact, a band's title wraps within its tiles' width, as a column's does. */
+table.po thead tr.band th.closed .btitle { display: block; max-width: var(--tiles-w); white-space: normal; overflow-wrap: normal; }
+table.po thead tr.band th.bandh .btitle[data-fit] { letter-spacing: 0; }
+table.po thead tr.band th.bandh .btitle[data-fit="clip"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Names, not abbreviations (#46): the page's text face; in Compact, wider tiles with the names on two or more lines
+   beneath the band's title, the row as tall as its longest name. */
+table.po:is([data-labels="short"], [data-labels="full"]) th.metric { font: 600 12px "Source Sans 3", sans-serif; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }
+table.po:is([data-labels="short"], [data-labels="full"]) .tlab { display: flex; align-items: flex-end; justify-content: center; min-height: var(--tlab-h); white-space: normal; overflow-wrap: anywhere; overflow: visible; line-height: 1.15; font: 600 12px "Source Sans 3", sans-serif; text-transform: none; letter-spacing: 0; }
+table.po[data-labels="short"] { --tlab-h: 28px; }
+table.po[data-labels="full"] { --tlab-h: 56px; }
+table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed { vertical-align: bottom; padding-bottom: 7px; white-space: normal; overflow-wrap: anywhere; }
+table.po:is([data-labels="short"], [data-labels="full"]) thead tr.band th.closed .otiles { position: static; margin-top: 6px; align-items: flex-end; }
+table.po .otile { height: 26px; border-radius: 4px; font: 500 12px/26px "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--panel-2); cursor: help; }
+tr.total .otile { font-weight: 700; background: var(--panel); }
+table.po .tlab { font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0; color: var(--ink-2); cursor: help; overflow: hidden; text-overflow: ellipsis; }
+table.po td.cat { text-align: left; padding: 6px 9px; }
+
+
+
+/* glossary-first tooltip */
+#gsm-tooltip .tip-muted { opacity: 0.7; }
+#gsm-tooltip .tip-dl { display: grid; grid-template-columns: 82px 1fr; gap: 1px 8px; margin: 6px 0 0; }
+#gsm-tooltip .tip-dl dt { opacity: 0.65; }
+#gsm-tooltip .tip-dl dd { margin: 0; }
+
+.sb-hint { font-size: 12px; color: var(--ink-3); margin: 5px 0 0; line-height: 1.35; }
+.chip .cnt { margin-left: 5px; font-size: 12px; opacity: 0.7; }
+.mgroup { margin-bottom: 6px; }
+.mgroup-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ink); margin: 6px 0 2px; }
+.mgroup-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.mgroup-toggle input { flex: none; margin: 0; accent-color: var(--accent); }
+/* A configured group's metrics sit behind its caret (#47). */
+/* At least 24px square, the minimum comfortable target; the checkbox beside it is a separate action. */
+.mgroup-caret { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 14px; line-height: 1; color: var(--ink-2); cursor: pointer; }
+.mgroup-caret::before { content: "▸"; }
+.mgroup-caret[aria-expanded="true"]::before { content: "▾"; }
+.mgroup-caret:hover { color: var(--accent); background: var(--accent-soft); }
+.mgroup-body.nested { padding-left: 32px; }
+/* A grip moves its metric within its group, or its group among the groups (#56); 24px square, like the caret. */
+.grip { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--ink-2); cursor: grab; }
+.grip svg { fill: currentColor; }
+.grip:hover, .grip:focus-visible { color: var(--accent); background: var(--accent-soft); }
+.mrow { display: flex; align-items: center; gap: 8px; }
+.mrow > .metric-opt { flex: 1; min-width: 0; }
+.metric-list [data-drop="before"] { box-shadow: 0 -2px 0 0 var(--accent); }
+.metric-list [data-drop="after"] { box-shadow: 0 2px 0 0 var(--accent); }
+.metric-list [data-dragging] { opacity: 0.45; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* In a narrow window or at high zoom, Config's two sections stack. */
+@media (max-width: 640px) { .config-pop { grid-template-columns: minmax(0, 1fr); } }
+/* The table has no studies or no metrics: say which, with the action that brings them back (#21, #22). */
+.empty-notes p { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); font-size: 14px; color: var(--ink); }
+/* A long group name wraps; the caret, checkbox and count keep their size. */
+.mgroup-toggle > span { overflow-wrap: anywhere; }
+.mgroup-head .cnt { white-space: nowrap; flex: none; margin-left: auto; font: 400 12px "IBM Plex Mono", monospace; color: var(--ink-3); }
+.metric-opt { grid-template-columns: auto 44px 1fr; }
+
+/* tiles */
+.tile .big .pc { font-size: 0.6em; color: var(--ink-2); font-weight: 500; margin-left: 2px; }
+
+/* #12: a reference that can't render says so, in its tile or in a notice above the study page. */
+.ref-problem { padding: 10px; border: 1px dashed var(--crit); border-radius: 6px; color: var(--ink-2); font-size: 12px; line-height: 1.4; }
+.ref-problem b { display: block; color: var(--crit); }
+.config-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--crit); border-radius: 6px; background: color-mix(in srgb, var(--crit) 6%, var(--panel)); font-size: 13px; }
+.config-notice ul, .cycle-notice ul { margin: 6px 0 0; padding-left: 18px; }
+.cycle-notice { margin: 6px 0 0; padding: 8px 14px; border: 1px solid var(--warn); border-radius: 6px; background: color-mix(in srgb, var(--warn) 8%, var(--panel)); font-size: 13px; }
+.cycle-notice summary { cursor: pointer; font-weight: 600; }
+.cycle-notice ul { max-height: 9em; overflow-y: auto; }
+.cycle-notice ul:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* #13: a metric's detailed-report link, in its tile footer. */
+.tile-foot .notes { font: inherit; font-size: 12px; color: var(--ink-2); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: help; white-space: nowrap; }
+.tile-foot .notes:hover, .tile-foot .notes:focus-visible { border-color: var(--line-2); color: var(--ink); }
+.tile-foot .report-link { margin-left: auto; font-size: 12px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+.tile-foot .report-link:hover { text-decoration: underline; }
+.tile-foot .foot-links { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.tile-foot .foot-links .report-link { margin-left: 0; }
+
+/* #58: a clearer look for the portfolio's table and the study page's cards. */
+/* Headings and card headers take the header colour, and their text the colour that reads on it (#46). */
+table.po thead th, table.po thead th:is(.grp, .pop, .status-col) { background: var(--hdr); color: var(--on-hdr); font-weight: 600; border-bottom-color: var(--hdr); }
+table.po thead th *, table.po thead .tlab { color: var(--on-hdr); }
+/* A heading hovered or sorted by keeps the text that reads on the header colour; hover underlines it, and the sort
+   shows its arrow. */
+table.po thead th.sortable:hover, table.po thead th.active { color: var(--on-hdr); }
+table.po thead th.sortable:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* The group line's extra width comes off a band title's maximum, so its column stays within 104px (#21). */
+table.po thead tr.band th.bandh.open .btitle { max-width: calc(104px - 14px); }
+table.po thead tr.band th.bandh { color: var(--on-hdr); border-bottom-color: color-mix(in srgb, var(--on-hdr) 35%, var(--hdr)); }
+table.po th.gs, table.po td.gs { border-left: 2px solid var(--rule-strong); }
+/* On the header and row colours, a group's line is a strong mix of their text colour, so it keeps 3:1 on any pick. */
+table.po thead th.gs { border-left-color: color-mix(in srgb, var(--on-hdr) 80%, var(--hdr)); }
+table.po tr:is(.total, .bucket) td.gs { border-left-color: color-mix(in srgb, var(--on-row) 80%, var(--row)); }
+table.po td.metric .cell-main { font-weight: 600; }
+table.po td .pc, table.po td .cell-rate.secondary { color: var(--quiet); font-weight: 400; }
+table.po td :is(.cell-nums, .cell-rate:not(.secondary)) { font-weight: 600; }
+table.po tr:not(.total) .otile { font-weight: 600; }
+/* The total and group rows take the row colour, and their text, the quieter figures' too, the colour that reads on it (#46). */
+table.po tr:is(.total, .bucket) td { background: var(--row); }
+table.po tr:is(.total, .bucket) td, table.po tr:is(.total, .bucket) td *, table.po tr:is(.total, .bucket) td :is(.pc, .cell-rate.secondary) { color: var(--on-row); }
+/* Their trends take the same colour, so a row colour like the accent can't hide them. */
+table.po tr:is(.total, .bucket) td .spark-line { stroke: var(--on-row); }
+table.po tr:is(.total, .bucket) td :is(.spark-dot, .spark-point, .spark-area) { fill: var(--on-row); }
+table.po tr.total td { font-weight: 700; border-bottom: 2px solid var(--accent); }
+table.po tr.bucket td { font-weight: 700; border-top: 2px solid var(--rule-strong); }
+/* Group tint: every other group's headings a shade further from their text, its cells a wash of the row colour. */
+table.po[data-grouptint="on"] thead th.alt { background: color-mix(in srgb, var(--hdr) 84%, var(--hdr-shade)); }
+table.po[data-grouptint="on"] tr.study:not(.hl, .sel) td.alt:not(.oh, .ol) { background: var(--row-wash); }
+table.po[data-stripes="on"] tr.study.stripe:not(.hl, .sel) td:not(.oh, .ol) { background: var(--zebra); }
+/* Cells both tint take a stronger wash of the row colour over the stripe's, a shade further from the card (#58). */
+table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) td.alt:not(.oh, .ol) { background: var(--row-shared); }
+.tile.card { gap: 13px; }
+/* Fill gaps (#59): a later, narrower card moves up into a gap a wider one leaves, so the gaps collect at the bottom.
+   Show more takes a row of its own, which only the grid's end has, so it stays after the cards (#32). */
+.tiles.cards[data-fill] { grid-auto-flow: row dense; }
+.tiles.cards[data-fill] > .kri-more { grid-column: 1 / -1; }
+/* An open Charts panel follows its card directly (#32), which only the strict order guarantees. */
+.tiles.cards[data-fill]:has(> .detail) { grid-auto-flow: row; }
+.tile.card .tile-head { background: var(--hdr); border-bottom-color: var(--hdr); }
+.tile.card > .tile-head, .tile.card > .tile-head * { color: var(--on-hdr); }
+.tile.card > .tile-head .card-value { border-left-color: color-mix(in srgb, var(--on-hdr) 35%, transparent); }
+.tile.card > .tile-head .name { font-size: 16px; }
+.panel-block { gap: 12px; }
+.panel-block > .part-head { margin-bottom: 8px; min-height: var(--part-head-min, 0px); }
+.panel-block > .part-head .name { font-size: 15px; font-weight: 700; }
+/* A combined card's header (#58): its title a small capitalised eyebrow, then the heads of its first metrics, one in a
+   stacked card and the first row side by side, each over its column; --lead marks them for the page's header fitting.
+   A later metric's head is a block of the header colour. A card of KRIs alone joins none, so every KRI's head is such a
+   block. With Every card (#46), a one-metric card's eyebrow sits above its title; with Above the card, every eyebrow
+   sits above the card's top edge in the page's quieter ink. */
+.tile.card > .tile-head { align-content: center; }
+.tile.card > .tile-head .eyebrow, .tile.card.category > .tile-head .name { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; font: 700 10.5px/1.3 "Archivo", sans-serif; letter-spacing: 0.09em; text-transform: uppercase; }
+.tile.card.category:not(.kri-only) > .tile-head { min-height: 0; padding-top: 6px; padding-bottom: 2px; border-bottom: 0; }
+/* Its padding reaches past the content's edges, so its name and value line up with the header's and the sections'. */
+.panel-block > .part-head { margin-left: -8px; margin-right: -8px; padding: 6px 8px; border-radius: 6px; background: var(--hdr); }
+.panel-block > .part-head, .panel-block > .part-head * { color: var(--on-hdr); }
+.panel-block > .part-head .card-value { border-left-color: color-mix(in srgb, var(--on-hdr) 35%, transparent); }
+.tile.card.category:not(.kri-only) > .tile-body { margin-top: -13px; }
+.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { --lead: 1; position: relative; margin: 0 calc(-1 * var(--pad-x)) 1px; padding: 2px var(--pad-x) 7px; min-height: var(--lead-min, 0px); border-radius: 0; }
+.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head .name { font-size: 16px; }
+.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head .card-value { padding-left: 12px; }
+.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head .card-value .big { font-size: 20px; font-weight: 700; }
+@container (width >= 652px) {
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { margin-right: -20px; padding-right: 20px; }
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head { --lead: 1; position: relative; margin: 0 calc(-1 * var(--pad-x)) 1px -20px; padding: 2px var(--pad-x) 7px 20px; min-height: var(--lead-min, 0px); border-radius: 0; }
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head .name { font-size: 16px; }
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head .card-value { padding-left: 12px; }
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head .card-value .big { font-size: 20px; font-weight: 700; }
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 9px; border-left: 1px solid color-mix(in srgb, var(--on-hdr) 35%, transparent); }
+  :root[data-eyebrow="above"] .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { border-radius: 8px 0 0 0; }
+  :root[data-eyebrow="above"] .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head { padding-top: 7px; border-radius: 0 8px 0 0; }
+}
+:root[data-eyebrow="above"] .tiles.cards > .card { margin-top: var(--brow-room, 0px); }
+:root[data-eyebrow="above"] .tile.card.category > .tile-head { position: absolute; bottom: 100%; left: 0; right: 0; min-height: 0; margin: 0 0 5px; padding: 0 2px; background: none; border: 0; border-radius: 0; }
+:root[data-eyebrow="above"] .tile.card > .tile-head .eyebrow { position: absolute; bottom: 100%; left: 2px; margin-bottom: 5px; }
+:root[data-eyebrow="above"] .tile.card.category > .tile-head .name, :root[data-eyebrow="above"] .tile.card > .tile-head .eyebrow { color: var(--ink-2); }
+:root[data-eyebrow="above"] .tile.card.category > .tile-body { margin-top: 0; }
+:root[data-eyebrow="above"] .panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { padding-top: 7px; border-radius: 8px 8px 0 0; }
+.panel > .tile-body.panel-parts { gap: 22px; }
+.dist { gap: 18px; }
+.dist-bars { gap: 6px; }
+.dist-row { row-gap: 3px; }
+.sec-head { border-bottom: 1px solid var(--line-2); padding-bottom: 4px; margin-bottom: 8px; }
+.sec-head .sub-h, .sec-head .dist-cols { color: var(--ink); font-weight: 700; }
+:is(.panel-part:not([hidden]) ~ .panel-part, .dist-sec + .dist-sec) .sec-head { margin-top: 14px; }
+.panel:not(.wide) > .panel-parts > .panel-block + .panel-block { border-top-color: var(--rule-strong); padding-top: 16px; margin-top: 6px; }
+.panel.wide > .tile-body.panel-parts { row-gap: 22px; }
+.panel.wide.category > .tile-body.panel-parts { column-gap: 40px; }
+/* A Side by side panel a narrow grid stacks parts its metrics as stacked metrics. */
+@container (width < 652px) {
+  .panel.wide > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 1px solid var(--rule-strong); padding-top: 16px; margin-top: 6px; }
+}
+/* A card of KRIs alone is its metrics' heads, 8px apart, with no rule between them. */
+.panel.category.kri-only > .tile-body.panel-parts { row-gap: 8px; margin-top: -5px; }
+:root[data-eyebrow="above"] .panel.category.kri-only > .tile-body.panel-parts { margin-top: 0; padding-top: 8px; }
+.panel.category.kri-only > .tile-body.panel-parts > .panel-block { gap: 0; }
+.panel.category.kri-only > .tile-body.panel-parts > .panel-block + .panel-block { border-top: 0; padding-top: 0; margin-top: 0; }
+.kri-only > .panel-parts > .panel-block > .part-head { margin-bottom: 0; }
+
+/* The Distribution row under the Portfolio total (#62): a 12px plot per metric, or per tile in Compact. */
+table.po tr.distrow td { padding-top: 4px; padding-bottom: 4px; background: var(--dist-bg); vertical-align: middle; border-bottom: 1px solid var(--line-2); }
+table.po tr.distrow td.grp { font: 700 12px/12px "Archivo", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+table.po tr.distrow .otiles { display: flex; gap: 2px; }
+table.po tr.distrow .dtile { display: block; width: var(--tile); line-height: 0; }
+svg.dist { display: block; margin-left: auto; overflow: visible; }
+svg.dist .hit { fill: transparent; }
+/* Every hover and click lands on the plot's background, which the table points at the nearest study (#62). */
+svg.dist :is(.axis, .pl, .iqr, .med, .box, .wh, .mk) { pointer-events: none; }
+svg.dist .axis { stroke: var(--dist-axis); }
+svg.dist .pl { stroke: var(--ink); stroke-width: 1.2; }
+svg.dist .mk { fill: var(--dist-mark); fill-opacity: 0.65; }
+svg.dist .mk.em { fill: var(--dist-strong); fill-opacity: 1; }
+svg.dist .mk.oh { fill: var(--out-hi); fill-opacity: 1; }
+svg.dist .mk.ol { fill: var(--out-lo); fill-opacity: 1; }
+svg.dist .mk.on { fill: var(--hl); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+/* The highlighted study (#62): an accent diamond with a halo, filled with its outlier colour and edged in the accent
+   when it is one, and gold while hovered, as every mark is. */
+svg.dist .mk.sel { fill: var(--accent); fill-opacity: 1; stroke: var(--panel); stroke-width: 1.3; paint-order: stroke; }
+svg.dist .mk.sel.oh { fill: var(--out-hi); stroke: var(--accent); }
+svg.dist .mk.sel.ol { fill: var(--out-lo); stroke: var(--accent); }
+svg.dist .mk.sel.on { fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; }
+svg.dist, table.po tr.study { cursor: pointer; }
+svg.dist .gh { visibility: hidden; fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
+svg.dist .gh.on { visibility: visible; }
+svg.dist .iqr { fill: var(--dist-iqr); }
+svg.dist .med { stroke: var(--dist-med); stroke-width: calc(1.5px * var(--dk, 1)); }
+svg.dist .box { fill: var(--dist-box); stroke: var(--dist-mark); stroke-width: calc(1px * var(--dk, 1)); }
+svg.dist .wh { stroke: var(--dist-mark); stroke-width: calc(1px * var(--dk, 1)); }
+/* The highlighted study's row (#62): the accent tint, with accent bands top and bottom and a bar at its start. */
+table.po tr.study.sel td { background-color: var(--accent-soft); box-shadow: inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
+table.po tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
+/* A hovered study's row, over Row stripes, Group tint and the highlight (#58); an outlier's cell keeps its tint, and
+   the hover adds bands to it. */
+table.po tr.study.hl td { background-color: var(--hl-row); }
+table.po tr.study td.oh, table.po tr.study .otile.oh { background: var(--out-hi-bg); color: var(--out-hi-ink); }
+table.po tr.study td.ol, table.po tr.study .otile.ol { background: var(--out-lo-bg); color: var(--out-lo-ink); }
+table.po tr.study td:is(.oh, .ol) :is(.pc, .cell-rate, .cell-nums) { color: inherit; }
+table.po tr.study.hl td:is(.oh, .ol) { box-shadow: inset 0 2px 0 var(--hl), inset 0 -2px 0 var(--hl); }
+table.po td :is(.cell-main, .cell-rate, .otile).em, table.po td :is(.cell-main, .cell-rate, .otile).em * { font-weight: 700; }
+table.po .glyph { display: inline-block; vertical-align: -1px; margin-right: 3px; fill: currentColor; }
+/* In a tile, a smaller ▲▼ with a 1px gap, so it fits beside a six-character value. */
+table.po .otile .glyph { width: 6px; height: 6px; margin-right: 1px; vertical-align: 1px; }
+/* A marked value too long to share its tile, such as 1000.00 per 28 days: the ▲▼ moves to the tile's top-left corner,
+   above the digits, and the tile keeps the width its heading and plot have. */
+table.po .otile.cramped { position: relative; }
+table.po .otile.cramped .glyph { position: absolute; left: 2px; top: 2px; margin: 0; }
+/* The outlier colours' key, at the end of the status line. */
+.showing .oleg { white-space: nowrap; cursor: help; }
+.showing .oleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
+.showing .oleg i.hi { background: var(--out-hi); }
+.showing .oleg i.lo { background: var(--out-lo); margin-left: 6px; }
+
+/* The one-screen portfolio page (#62): the page is the window's height, and the table's frame takes what the header,
+   notices and strip leave, as tall as its table at most; at least 240px, and room for 120px, about three study rows,
+   below its stuck rows, its borders and any scrollbar, unless the table needs less; below that the page scrolls. Only
+   the frame scrolls otherwise, its column headings, Portfolio total and Distribution row stuck at its top, each below
+   the last, and its first column at its left, above the cells passing under them. */
+body[data-page="portfolio"] .wrap { display: flex; flex-direction: column; height: 100vh; padding-bottom: 12px; }
+body[data-page="portfolio"] :is(#app, .layout, .content, .portfolio-table) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+body[data-page="portfolio"] :is(header.app, .content > :not(.portfolio-table), .showing, .cycle-notice) { flex: none; }
+body[data-page="portfolio"] .tblwrap {
+  flex: 0 1 auto;
+  min-height: min(var(--frame-fit, 240px), max(240px, calc(var(--stuck-h, 0px) + var(--frame-chrome, 2px) + 120px)));
+  overflow: auto;
+  /* Whatever is scrolled into view, by a plot click or by focus, clears the stuck rows and the first column. Focus
+     reaching a study's name scrolls back to the row's start, as in any table. */
+  scroll-padding: var(--stuck-h, 0px) 0 0 var(--first-w, 0px);
+}
+table.po thead tr.cols th { top: var(--band-h, 0px); }
+table.po tr:is(.total, .distrow) td { position: sticky; z-index: 2; }
+table.po tr.total td { top: var(--head-h, 0px); }
+table.po tr.distrow td { top: calc(var(--head-h, 0px) + var(--total-h, 0px)); }
+table.po tbody td.grp { z-index: 1; }
+table.po tr:is(.total, .distrow) td.grp { z-index: 3; }
+table.po thead th { z-index: 4; }
+table.po thead th.grp { z-index: 5; }
+/* The table's borders are its cells' own, so a stuck row keeps its rules. Where two met, the collapsed table drew the
+   wider: a group row's rule over the line above it, the Portfolio total's accent under it. */
+table.po tr:not(.total):has(+ tr.bucket) > td { border-bottom-width: 0; }
+table.po tr.total + tr.bucket > td { border-top-width: 0; }
+
+/* The ring a strip tile's click draws round its group (#61): an accent outline over the group's columns, from its band
+   header to the frame's foot, that moves with the frame's scroll and fades out; with reduced motion, without its zoom. */
+.portfolio-table .tblwrap { position: relative; }
+.group-ring {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: group-ring 1.5s ease-out forwards;
+}
+@keyframes group-ring { 0% { opacity: 0; transform: scale(1.02); } 12% { opacity: 1; transform: scale(1); } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes group-ring-still { 0% { opacity: 0; } 12%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .group-ring { animation-name: group-ring-still; } }

@@ -1,0 +1,259 @@
+# The study page's configuration: the `panels` and `breakdowns` a study document carries
+# (schemas/study-document.schema.json). gsm.dash's example data and tests render from it, and gsm.dashr's
+# inst/defaults/config.yaml starts as a copy. Quote any string YAML 1.1 reads as a boolean (Y, N, yes, no, on, off):
+# R's yaml package reads YAML 1.1.
+
+panels:
+  - id: eligibility
+    title: Eligibility
+    layout: wide
+    metrics:
+      - metric: kri0014
+        widgets:
+          - type: distribution
+            id: eligibility-status
+            title: Eligibility Status
+            section: Denominator:drv_eligibility_status
+            bar: true
+          - type: time-series
+            id: ineligibility-over-time
+            title: Ineligibility Over Time
+          - type: distribution
+            id: ie-criteria
+            title: Eligibility I/E Criteria
+            section: Numerator:ietestcd
+  - id: premature-deaths
+    title: Premature Deaths
+    layout: stacked
+    metrics:
+      - metric: kri0015
+        widgets:
+          - type: table
+            id: premature-deaths-summary
+            title: Premature deaths summary
+            about: All deaths counts each death by its time window from enrolment. The panel's n counts deaths by days since randomisation, so the two can differ.
+            rows:
+              section: Numerator:drv_premature_death_status
+              title: Window
+              unavailable: Not available by time window yet.
+              categories:
+                - Premature Death (1-30 days)
+                - Premature Death (31-90 days)
+              labels:
+                - 1–30 days
+                - 31–90 days
+            columns:
+              - label: All deaths
+              - label: Ineligible participants
+                total:
+                  section: Numerator:drv_eligibility_status
+                  category: Ineligible
+              - label: Treatment related
+                total:
+                  section: Numerator:drv_treatment_related_death
+                  category: "Y"
+          - type: distribution
+            id: premature-deaths-window
+            title: Premature Deaths – Time Window
+            section: Numerator:drv_premature_death_status
+            bar: true
+            hidden: true
+          - type: distribution
+            id: premature-deaths-eligibility
+            title: Premature Deaths – Eligibility
+            section: Numerator:drv_eligibility_status
+            bar: true
+            hidden: true
+          - type: distribution
+            id: premature-deaths-related
+            title: Premature Deaths – Relatedness
+            section: Numerator:drv_treatment_related_death
+            bar: true
+            hidden: true
+  - id: ip-treatment
+    title: IP and treatment
+    layout: wide
+    metrics:
+      - metric: kri0019
+        label: IP status
+        widgets:
+          - type: distribution
+            id: ip-status
+            title: IP Status
+            section: Denominator:ip_treatment_status
+      - metric: kri0007-2
+        label: Treatment
+        widgets:
+          - type: distribution
+            id: treatment-disposition
+            title: Treatment Disposition
+            section: Denominator:drv_drg_completion
+          - type: distribution
+            id: treatment-discontinuation-reasons
+            title: Premature Treatment Discontinuation Reasons
+            section: Numerator:drv_premature_discontinuation_reason
+  - id: study-disposition
+    title: Study disposition
+    layout: stacked
+    metrics:
+      - metric: kri0006
+        widgets:
+          - type: distribution
+            id: study-disposition
+            title: Study Disposition – Enrolled
+            section: Denominator:drv_study_disposition
+  - id: screening
+    title: Screening
+    layout: stacked
+    metrics:
+      - metric: kri0012
+        widgets:
+          - type: distribution
+            id: screening-disposition
+            title: Study Disposition – Screening
+            section: Denominator:drv_study_disposition
+          - type: distribution
+            id: screen-failure-reasons
+            title: Screen Failure Reasons
+            section: Numerator:sf_reason
+  - id: protocol-deviations
+    title: Protocol deviations
+    layout: wide
+    metrics:
+      - metric: kri0004
+        label: Important PD
+        widgets:
+          - type: flag-status
+          - type: distribution
+            id: important-pd-categories
+            title: Important Protocol Deviation Categories
+            section: Numerator:dvdecod
+      - metric: kri0003
+        label: Non-important PD
+        widgets:
+          - type: flag-status
+          - type: distribution
+            id: non-important-pd-categories
+            title: Non-Important Protocol Deviation Categories
+            section: Numerator:dvdecod
+  - id: safety
+    title: Safety
+    layout: stacked
+    metrics:
+      - metric: kri0001
+        label: AE
+        widgets:
+          - type: flag-status
+      - metric: kri0002
+        label: SAE
+        widgets:
+          - type: flag-status
+      - metric: kri0005
+        label: Lab abnormalities
+        widgets:
+          - type: flag-status
+  - id: edc-queries
+    title: EDC and queries
+    layout: stacked
+    metrics:
+      - metric: kri0008
+        label: Queries
+        widgets:
+          - type: flag-status
+      - metric: kri0009
+        label: Delayed queries
+        widgets:
+          - type: flag-status
+      - metric: kri0010
+        label: Data entry
+        widgets:
+          - type: flag-status
+      - metric: kri0011
+        label: Data change
+        widgets:
+          - type: flag-status
+breakdowns:
+  kri0006:
+    statusVariables:
+      - drv_study_disposition
+    sections:
+      Denominator:drv_study_disposition:
+        title: Study disposition
+        of: enrolled
+  kri0007-2:
+    statusVariables:
+      - drv_drg_completion
+    sections:
+      Numerator:drv_premature_discontinuation_reason:
+        title: Reasons for treatment discontinuation
+        of: discontinued
+      Denominator:drv_drg_completion:
+        title: Treatment disposition
+        of: dosed
+        labels:
+          "Y": Treatment complete per protocol
+          "N": Premature treatment discontinuation
+          Potential No: Potential premature treatment discontinuation
+        blank: Treatment ongoing
+  kri0019:
+    statusVariables:
+      - ip_treatment_status
+    sections:
+      Denominator:ip_treatment_status:
+        title: IP status
+        of: enrolled
+  kri0014:
+    statusVariables:
+      - drv_eligibility_status
+    sections:
+      Numerator:ietestcd:
+        title: Top I/E criteria not met
+        of: criteria not met
+        topN: 5
+      Denominator:drv_eligibility_status:
+        title: Eligibility status
+        of: enrolled
+  kri0015:
+    statusVariables: []
+    sections:
+      Numerator:drv_premature_death_status:
+        title: Deaths by time from enrolment
+        of: deaths
+        labels:
+          Premature Death (1-30 days): 1–30 days
+          Premature Death (31-90 days): 31–90 days
+      Numerator:drv_eligibility_status:
+        title: Deaths by eligibility
+        of: deaths
+      Numerator:drv_treatment_related_death:
+        title: Deaths by relatedness to treatment
+        of: deaths
+        labels:
+          "Y": Treatment related
+  kri0004:
+    statusVariables: []
+    sections:
+      Numerator:dvdecod:
+        title: Top 5 categories
+        of: deviations
+        topN: 5
+        ties: alphabetical
+  kri0003:
+    statusVariables: []
+    sections:
+      Numerator:dvdecod:
+        title: Top 5 categories
+        of: deviations
+        topN: 5
+        ties: alphabetical
+  kri0012:
+    statusVariables:
+      - drv_study_disposition
+    sections:
+      Numerator:sf_reason:
+        title: Screen failure reasons
+        of: screen failures
+        topN: 5
+      Denominator:drv_study_disposition:
+        title: Screening status
+        of: screened

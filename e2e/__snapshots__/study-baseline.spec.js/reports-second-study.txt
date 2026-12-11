@@ -1,0 +1,225 @@
+state: second-study (reports)
+dom: sha256 ee894fa9b3d6895aca9c6ab49cbeb4d66a91e413280f155a14adcba3be6f6241 (56673 characters)
+tooltip: none
+drill-in: closed
+cards:
+  eligibility-status · Analysis_kri0014: breakdowns 2
+  ineligibility-over-time · Analysis_kri0014: charts 1
+  ie-criteria · Analysis_kri0014: breakdowns 7
+  premature-deaths-summary · Analysis_kri0015: cells 9
+  premature-deaths-window · Analysis_kri0015: breakdowns 2
+  premature-deaths-eligibility · Analysis_kri0015: breakdowns 2
+  premature-deaths-related · Analysis_kri0015: breakdowns 2
+  ip-status · Analysis_kri0019: breakdowns 7
+  treatment-disposition · Analysis_kri0007-2: breakdowns 4
+  treatment-discontinuation-reasons · Analysis_kri0007-2: breakdowns 6
+  study-disposition · Analysis_kri0006: breakdowns 7
+  screening-disposition · Analysis_kri0012: breakdowns 2
+  screen-failure-reasons · Analysis_kri0012: breakdowns 5
+  kri0004 · Analysis_kri0004: no marks
+  important-pd-categories · Analysis_kri0004: breakdowns 7
+  kri0003 · Analysis_kri0003: no marks
+  non-important-pd-categories · Analysis_kri0003: breakdowns 7
+  kri0001 · Analysis_kri0001: no marks
+  kri0002 · Analysis_kri0002: no marks
+  kri0005 · Analysis_kri0005: no marks
+  kri0008 · Analysis_kri0008: no marks
+  kri0009 · Analysis_kri0009: no marks
+  kri0010 · Analysis_kri0010: no marks
+  kri0011 · Analysis_kri0011: no marks
+accessibility:
+- link "← Portfolio":
+  - /url: ./portfolio.html
+- text: "STUDY006 FALCON-2 Immunology · Respiratory · P1 · Enrolling · Product F Latest snapshot: 2026-06-30 Eligibility 3.5% 31 / 879"
+- group "Eligibility breakdowns":
+  - region "Eligibility status, % of 879 enrolled":
+    - text: Eligibility status %
+    - list:
+      - 'listitem "Eligible: 96.5%, 848 of 879"': Eligible 96.5% (848)
+      - 'listitem "Ineligible: 3.5%, 31 of 879"': Ineligible 3.5% (31)
+- text: Ineligibility Over Time
+- button "Full chart ↗"
+- table "Eligibility at each snapshot":
+  - caption: Eligibility at each snapshot
+  - rowgroup:
+    - row "Snapshot Number of ineligible participants All enrolled Eligibility":
+      - columnheader "Snapshot"
+      - columnheader "Number of ineligible participants"
+      - columnheader "All enrolled"
+      - columnheader "Eligibility"
+  - rowgroup:
+    - row "2026-01-31 18 477 3.8%":
+      - rowheader "2026-01-31"
+      - cell "18"
+      - cell "477"
+      - cell "3.8%"
+    - row "2026-02-28 23 556 4.1%":
+      - rowheader "2026-02-28"
+      - cell "23"
+      - cell "556"
+      - cell "4.1%"
+    - row "2026-03-31 21 637 3.3%":
+      - rowheader "2026-03-31"
+      - cell "21"
+      - cell "637"
+      - cell "3.3%"
+    - row "2026-04-30 34 719 4.7%":
+      - rowheader "2026-04-30"
+      - cell "34"
+      - cell "719"
+      - cell "4.7%"
+    - row "2026-05-31 27 798 3.4%":
+      - rowheader "2026-05-31"
+      - cell "27"
+      - cell "798"
+      - cell "3.4%"
+    - row "2026-06-30 31 879 3.5%":
+      - rowheader "2026-06-30"
+      - cell "31"
+      - cell "879"
+      - cell "3.5%"
+- group "Eligibility breakdowns":
+  - region "Top I/E criteria not met, n of 43 criteria not met":
+    - text: Top I/E criteria not met n
+    - list:
+      - 'listitem "IN01: 8 of 43"': IN01 8
+      - 'listitem "EX01: 6 of 43"': EX01 6
+      - 'listitem "EX06: 6 of 43"': EX06 6
+      - 'listitem "IN07: 5 of 43"': IN07 5
+      - 'listitem "EX03: 5 of 43"': EX03 5
+      - 'listitem "+ 3 more: 11 of 43"': + 3 more 11
+      - 'listitem "Not recorded: 2 of 43"': Not recorded 2
+- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
+- text: Premature Deaths 2.6% 23 / 879
+- region "Premature deaths summary":
+  - text: Premature deaths summary n (% of 879 enrolled)
+  - table "Premature deaths summary":
+    - rowgroup:
+      - row "Window All deaths Ineligible participants Treatment related":
+        - columnheader "Window"
+        - columnheader "All deaths"
+        - columnheader "Ineligible participants"
+        - columnheader "Treatment related"
+    - rowgroup:
+      - row "Total 23 (2.6%) 4 (0.5%) 10 (1.1%)":
+        - rowheader "Total"
+        - cell "23 (2.6%)"
+        - cell "4 (0.5%)"
+        - cell "10 (1.1%)"
+      - row "1–30 days 10 (1.1%) Not available by time window yet. Not available by time window yet.":
+        - rowheader "1–30 days"
+        - cell "10 (1.1%)"
+        - cell "Not available by time window yet.": —
+        - cell "Not available by time window yet.": —
+      - row "31–90 days 13 (1.5%) Not available by time window yet. Not available by time window yet.":
+        - rowheader "31–90 days"
+        - cell "13 (1.5%)"
+        - cell "Not available by time window yet.": —
+        - cell "Not available by time window yet.": —
+- group "Early Deaths (90 days) breakdowns":
+  - region "Deaths by time from enrolment, n of 23 deaths":
+    - text: Deaths by time from enrolment n
+    - list:
+      - 'listitem "31–90 days: 13 of 23"': 31–90 days 13
+      - 'listitem "1–30 days: 10 of 23"': 1–30 days 10
+- group "Early Deaths (90 days) breakdowns":
+  - region "Deaths by eligibility, n of 23 deaths":
+    - text: Deaths by eligibility n
+    - list:
+      - 'listitem "Eligible: 19 of 23"': Eligible 19
+      - 'listitem "Ineligible: 4 of 23"': Ineligible 4
+- group "Early Deaths (90 days) breakdowns":
+  - region "Deaths by relatedness to treatment, n of 23 deaths":
+    - text: Deaths by relatedness to treatment n
+    - list:
+      - 'listitem "Treatment related: 10 of 23"': Treatment related 10
+      - 'listitem "Not recorded: 13 of 23"': Not recorded 13
+- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
+- text: IP and treatment IP Non-starters 2.7% 24 / 879
+- group "IP Non-starters breakdowns":
+  - region "IP status, % of 879 enrolled":
+    - text: IP status %
+    - list:
+      - 'listitem "Treatment complete per protocol: 49.8%, 438 of 879"': Treatment complete per protocol 49.8% (438)
+      - 'listitem "Treatment ongoing: 36.9%, 324 of 879"': Treatment ongoing 36.9% (324)
+      - 'listitem "Premature treatment discontinuation: 4.6%, 40 of 879"': Premature treatment discontinuation 4.6% (40)
+      - 'listitem "Potential premature treatment discontinuation: 3.6%, 32 of 879"': Potential premature treatment discontinuation 3.6% (32)
+      - 'listitem "Potential IP non-starter - within window: 2.4%, 21 of 879"': Potential IP non-starter - within window 2.4% (21)
+      - 'listitem "Confirmed IP non-starter: 1.6%, 14 of 879"': Confirmed IP non-starter 1.6% (14)
+      - 'listitem "Potential IP non-starter - outside window: 1.1%, 10 of 879"': Potential IP non-starter - outside window 1.1% (10)
+- text: Premature Treatment Discontinuation Rate 4.8% 40 / 834
+- group "Premature Treatment Discontinuation Rate breakdowns":
+  - region "Treatment disposition, % of 834 dosed":
+    - text: Treatment disposition %
+    - list:
+      - 'listitem "Treatment complete per protocol: 52.5%, 438 of 834"': Treatment complete per protocol 52.5% (438)
+      - 'listitem "Premature treatment discontinuation: 4.8%, 40 of 834"': Premature treatment discontinuation 4.8% (40)
+      - 'listitem "Potential premature treatment discontinuation: 3.8%, 32 of 834"': Potential premature treatment discontinuation 3.8% (32)
+      - 'listitem "Treatment ongoing: 38.8%, 324 of 834"': Treatment ongoing 38.8% (324)
+- group "Premature Treatment Discontinuation Rate breakdowns":
+  - region "Reasons for treatment discontinuation, n of 40 discontinued":
+    - text: Reasons for treatment discontinuation n
+    - list:
+      - 'listitem "Progressive Disease: 19 of 40"': Progressive Disease 19
+      - 'listitem "Other: 10 of 40"': Other 10
+      - 'listitem "Physician Decision: 8 of 40"': Physician Decision 8
+      - 'listitem "Withdrawal by Participant: 8 of 40"': Withdrawal by Participant 8
+      - 'listitem "Adverse Event: 7 of 40"': Adverse Event 7
+      - 'listitem "Not recorded: 2 of 40"': Not recorded 2
+- 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 40. Not recorded: the source value was blank."': "* Notes"
+- text: Study disposition 6.9% 61 / 879
+- group "Study Discontinuation Rate breakdowns":
+  - region "Study disposition, % of 879 enrolled":
+    - text: Study disposition %
+    - list:
+      - 'listitem "Study Completion: 53.4%, 469 of 879"': Study Completion 53.4% (469)
+      - 'listitem "Ongoing: 39.7%, 349 of 879"': Ongoing 39.7% (349)
+      - 'listitem "Withdrawal by Participant: 2.4%, 21 of 879"': Withdrawal by Participant 2.4% (21)
+      - 'listitem "Lost to Follow-Up: 1.8%, 16 of 879"': Lost to Follow-Up 1.8% (16)
+      - 'listitem "Study Discontinuation: Other: 1.0%, 9 of 879"': "Study Discontinuation: Other 1.0% (9)"
+      - 'listitem "Death: 1.0%, 9 of 879"': Death 1.0% (9)
+      - 'listitem "Not recorded: 0.7%, 6 of 879"': Not recorded 0.7% (6)
+- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
+- text: Screening 14.1% 144 / 1,023
+- group "Screen Failure Rate breakdowns":
+  - region "Screening status, % of 1,023 screened":
+    - text: Screening status %
+    - list:
+      - 'listitem "Enrolled: 85.9%, 879 of 1,023"': Enrolled 85.9% (879)
+      - 'listitem "Screen Failure: 14.1%, 144 of 1,023"': Screen Failure 14.1% (144)
+- group "Screen Failure Rate breakdowns":
+  - region "Screen failure reasons, n of 144 screen failures":
+    - text: Screen failure reasons n
+    - list:
+      - 'listitem "Inclusion Criteria Not Met: 63 of 144"': Inclusion Criteria Not Met 63
+      - 'listitem "Exclusion Criteria Met: 40 of 144"': Exclusion Criteria Met 40
+      - 'listitem "Withdrawal by Participant: 22 of 144"': Withdrawal by Participant 22
+      - 'listitem "Other: 12 of 144"': Other 12
+      - 'listitem "Not recorded: 7 of 144"': Not recorded 7
+- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
+- text: Protocol deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
+- group "Important Protocol Deviation Rate breakdowns":
+  - region "Top 5 categories, n of 367 deviations":
+    - text: Top 5 categories n
+    - list:
+      - 'listitem "Eligibility Criteria: 80 of 367"': Eligibility Criteria 80
+      - 'listitem "Informed Consent: 77 of 367"': Informed Consent 77
+      - 'listitem "Investigational Product: 65 of 367"': Investigational Product 65
+      - 'listitem "Study Procedures: 52 of 367"': Study Procedures 52
+      - 'listitem "Safety Reporting: 36 of 367"': Safety Reporting 36
+      - 'listitem "+ 2 more: 48 of 367"': + 2 more 48
+      - 'listitem "Not recorded: 9 of 367"': Not recorded 9
+- text: Non-Important Protocol Deviation Rate 0.52 per 28 days 2,945 / 5,714.8
+- group "Non-Important Protocol Deviation Rate breakdowns":
+  - region "Top 5 categories, n of 2,945 deviations":
+    - text: Top 5 categories n
+    - list:
+      - 'listitem "Visit Schedule: 1,042 of 2,945"': Visit Schedule 1,042
+      - 'listitem "Study Procedures: 868 of 2,945"': Study Procedures 868
+      - 'listitem "Investigational Product: 280 of 2,945"': Investigational Product 280
+      - 'listitem "Safety Reporting: 228 of 2,945"': Safety Reporting 228
+      - 'listitem "Other: 181 of 2,945"': Other 181
+      - 'listitem "+ 2 more: 262 of 2,945"': + 2 more 262
+      - 'listitem "Not recorded: 84 of 2,945"': Not recorded 84
+- 'button "Notes: Not recorded: the source value was blank."': "* Notes"
+- text: Safety AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8 SAE Reporting Rate 0.09 per 28 days 530 / 5,714.8 G3+ Lab Abnormality Rate 3.7% 692 / 18,634 EDC and queries Query Rate 6.5% 17,103 / 261,148 Delayed Query Resolution Rate 7.3% 1,256 / 17,103 Delayed Data Entry Rate 10.8% 3,655 / 33,992 Data Change Rate 4.4% 11,605 / 261,148
