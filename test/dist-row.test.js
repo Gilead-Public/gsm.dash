@@ -158,23 +158,37 @@ describe('the Distribution row\'s settings (#62)', () => {
   const portfolio = { ...generatePortfolio(), config: EXAMPLE_CONFIG };
   const p = (/** @type {string} */ s) => new URLSearchParams(s);
 
-  it('62.11: Row, Type, Size, Outlier colors and ▲▼ marks start Shown, Boxplot, Small, On and Off; the address carries each only away from its default; Reset restores them (#62)', () => {
+  it('62.11: Row, Type, Size, Outlier colors and ▲▼ marks start Shown, Boxplot, Medium, On and Off; the address carries each only away from its default; Reset restores them (#62)', () => {
     const store = new PortfolioStore(portfolio);
-    expect([store.state.dist, store.state.dtype, store.state.dsize, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'small', 'on', 'off']);
+    expect([store.state.dist, store.state.dtype, store.state.dsize, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'medium', 'on', 'off']);
     expect(store.programParams().toString()).not.toMatch(/dist|dtype|dsize|dout|demph/);
     store.set('dist', 'hidden');
     store.set('dtype', 'beeswarm');
-    store.set('dsize', 'medium');
+    store.set('dsize', 'small');
     store.set('dout', 'off');
     store.set('demph', 'on');
     const params = store.programParams();
-    expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].map((k) => params.get(k))).toEqual(['hidden', 'beeswarm', 'medium', 'off', 'on']);
+    expect(['dist', 'dtype', 'dsize', 'dout', 'demph'].map((k) => params.get(k))).toEqual(['hidden', 'beeswarm', 'small', 'off', 'on']);
     store.reset();
-    expect([store.state.dist, store.state.dtype, store.state.dsize, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'small', 'on', 'off']);
+    expect([store.state.dist, store.state.dtype, store.state.dsize, store.state.dout, store.state.demph]).toEqual(['shown', 'box', 'medium', 'on', 'off']);
     store.applyProgramParams(p('dtype=strip&dist=bogus&dout=nope&dsize=huge'));
-    expect([store.state.dist, store.state.dtype, store.state.dout, store.state.dsize]).toEqual(['shown', 'strip', 'on', 'small']);
+    expect([store.state.dist, store.state.dtype, store.state.dout, store.state.dsize]).toEqual(['shown', 'strip', 'on', 'medium']);
     store.applyProgramParams(p('dsize=large'));
     expect(store.state.dsize).toBe('large');
+  });
+
+  it('62.15: the box plot scales with its Size, its box less than the row: 8, 12 and 16px tall in rows of 12, 24 and 36px, its dots and strokes by 1, 1.5 and 2; Beeswarm and Strip keep their dots (#62)', () => {
+    const model = /** @type {any} */ ({ lo: 0, hi: 10, pv: 5, q1: 3, med: 5, q3: 7, wlo: 1, whi: 9, metric: { MetricID: 'M' }, studies: [{ id: 'a', v: 1, out: 0 }, { id: 'b', v: 5, out: 0 }, { id: 'c', v: 10, out: 1 }] });
+    for (const [H, k] of [[12, 1], [24, 1.5], [36, 2]]) {
+      const box = distLayout(model, 'box', { height: H });
+      const rect = box.shapes.find((sh) => sh.kind === 'rect' && sh.cls === 'box');
+      expect([box.k, rect && rect.h, rect && rect.y], `${H}px`).toEqual([k, 8 * k, H / 2 - 4 * k]);
+      expect(box.marks.find((m) => m.s.id === 'c')?.r, `${H}px: an outlier's dot`).toBeCloseTo(2.2 * k, 6);
+      for (const type of ['beeswarm', 'strip']) expect(distLayout(model, type, { height: H }).k, `${H}px: ${type}`).toBe(1);
+      const xs = box.marks.map((m) => [m.x - m.r, m.x + m.r]);
+      if (k === 1) expect(box.marks.find((m) => m.s.id === 'a')?.x, 'Small: the scale 2px in from each edge, as always').toBeCloseTo(2 + 0.1 * 56, 6);
+      else expect(xs.every(([l, r]) => l >= 0.65 && r <= 60 - 0.65), `${H}px: every dot, stroke included, inside the plot`).toBe(true);
+    }
   });
 
   it('62.11: an unknown Distribution setting in the address carries no view, so the saved view opens; a known one does (#62)', () => {

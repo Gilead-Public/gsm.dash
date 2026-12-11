@@ -13,11 +13,11 @@ const f1 = (/** @type {number} */ v) => +v.toFixed(1);
  * @param {{ model: import('../app/dist-row.js').DistModel, type: string, out: boolean, emph: boolean, sel: string | null, width: number, height: number }} props
  */
 export function DistPlot({ model, type, out, emph, sel, width: W, height: H }) {
-  const { shapes, line, marks } = distLayout(model, type, { width: W, height: H, out, emph, sel });
+  const { shapes, line, marks, k } = distLayout(model, type, { width: W, height: H, out, emph, sel });
   const d = DIST.diamond;
   const label = distLabel(model);
   return (
-    <svg className="dist" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} data-metric={model.metric.MetricID}>
+    <svg className="dist" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} data-metric={model.metric.MetricID} style={k === 1 ? undefined : /** @type {any} */ ({ '--dk': k })}>
       <rect className="hit" width={W} height={H} data-tip={esc(label)} data-sum={esc(label)} />
       {shapes.map((sh, i) =>
         sh.kind === 'line' ? (

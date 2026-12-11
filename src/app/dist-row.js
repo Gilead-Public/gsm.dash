@@ -126,6 +126,12 @@ export const DIST_TYPES = [
   ['strip', 'Strip + IQR', 'a dot per study on one line; shaded = middle half (Q1–Q3), grey tick = median; line = portfolio'],
 ];
 
+/** The Distribution row title's hover: what the row shows, in the chosen Type's words, and the outlier rule. */
+export const distAbout = (/** @type {string} */ type) => {
+  const [, label, encoding] = DIST_TYPES.find(([t]) => t === type) ?? DIST_TYPES[0];
+  return `Each metric's spread across the studies the table shows, as ${label}: ${encoding}. ${OUTLIER_RULE}`;
+};
+
 /**
  * @typedef {{ kind: 'line', cls: string, x1: number, x2: number, y1: number, y2: number, value?: number }
  *   | { kind: 'rect', cls: string, x: number, y: number, w: number, h: number, rx?: number, from?: number, to?: number }} Shape
@@ -140,14 +146,18 @@ export const DIST_TYPES = [
  * @param {DistModel} model
  * @param {string} type One of DIST_TYPES.
  * @param {{ width?: number, height?: number, out?: boolean, emph?: boolean, sel?: string | null }} [options]
- * @returns {{ shapes: Shape[], line: number | null, marks: Mark[] }}
+ * @returns {{ shapes: Shape[], line: number | null, marks: Mark[], k: number }} `k` scales a box plot's strokes.
  */
 export function distLayout(model, type, { width: W = DIST.width, height: H = DIST.height, out = true, emph = false, sel = null } = {}) {
-  const x = (/** @type {number} */ v) => 2 + Math.max(0, Math.min(1, (v - model.lo) / (model.hi - model.lo))) * (W - 4);
+  // A taller row scales the box plot by k (1, 1.5 and 2 for Small, Medium and Large); its scale inset by its largest
+  // dot and stroke keeps every dot inside its own plot, Small's inset as it always was.
+  const k = type === 'box' ? 1 + (H / DIST.height - 1) / 2 : 1;
+  const inset = k === 1 ? 2 : Math.ceil(2.7 * k + 0.7);
+  const x = (/** @type {number} */ v) => inset + Math.max(0, Math.min(1, (v - model.lo) / (model.hi - model.lo))) * (W - 2 * inset);
   const line = model.pv == null ? null : x(model.pv);
   /** @type {Shape[]} */
   const shapes = [];
-  if (!model.studies.length) return { shapes, line, marks: [] };
+  if (!model.studies.length) return { shapes, line, marks: [], k };
   const cy = H / 2;
   const side = (/** @type {DistStudy} */ s) => (out ? s.out : 0);
   const em = (/** @type {DistStudy} */ s) => emph && s.out !== 0;
@@ -184,10 +194,11 @@ export function distLayout(model, type, { width: W = DIST.width, height: H = DIS
     shapes.push({ kind: 'line', cls: 'med', x1: x(model.med), x2: x(model.med), y1: 1.5, y2: H - 1.5, value: model.med });
     marks = ordered.map((s) => mark(s, cy, r));
   } else {
-    const bh = Math.max(4, H - 4);
+    // The box grows less than the row; its strokes (through the plot's --dk) and its dots grow by k.
+    const bh = Math.max(4, 8 * k);
     const y1 = cy - bh / 2;
     const cap = bh * 0.6;
-    const r = Math.min(2.2, H / 2 - 0.3);
+    const r = Math.min(2.2 * k, H / 2 - 0.3);
     const [wlo, whi] = [/** @type {number} */ (model.wlo), /** @type {number} */ (model.whi)];
     shapes.push({ kind: 'line', cls: 'wh', x1: x(wlo), x2: x(model.q1), y1: cy, y2: cy });
     shapes.push({ kind: 'line', cls: 'wh', x1: x(model.q3), x2: x(whi), y1: cy, y2: cy });
@@ -195,9 +206,9 @@ export function distLayout(model, type, { width: W = DIST.width, height: H = DIS
     shapes.push({ kind: 'line', cls: 'wh cap', x1: x(whi), x2: x(whi), y1: cy - cap / 2, y2: cy + cap / 2, value: whi });
     shapes.push({ kind: 'rect', cls: 'box', x: x(model.q1), y: y1, w: Math.max(1, x(model.q3) - x(model.q1)), h: bh, from: model.q1, to: model.q3 });
     shapes.push({ kind: 'line', cls: 'med', x1: x(model.med), x2: x(model.med), y1, y2: y1 + bh, value: model.med });
-    marks = ordered.map((s) => (s.out || s.id === sel ? mark(s, cy, r) : mark(s, cy, 2.7, true)));
+    marks = ordered.map((s) => (s.out || s.id === sel ? mark(s, cy, r) : mark(s, cy, 2.7 * k, true)));
   }
-  return { shapes, line, marks };
+  return { shapes, line, marks, k };
 }
 
 /**

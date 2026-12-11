@@ -854,9 +854,9 @@ svg.dist, table.po tr.study { cursor: pointer; }
 svg.dist .gh { visibility: hidden; fill: var(--hl); stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
 svg.dist .gh.on { visibility: visible; }
 svg.dist .iqr { fill: var(--dist-iqr); }
-svg.dist .med { stroke: var(--dist-med); stroke-width: 1.5; }
-svg.dist .box { fill: var(--dist-box); stroke: var(--dist-mark); }
-svg.dist .wh { stroke: var(--dist-mark); }
+svg.dist .med { stroke: var(--dist-med); stroke-width: calc(1.5px * var(--dk, 1)); }
+svg.dist .box { fill: var(--dist-box); stroke: var(--dist-mark); stroke-width: calc(1px * var(--dk, 1)); }
+svg.dist .wh { stroke: var(--dist-mark); stroke-width: calc(1px * var(--dk, 1)); }
 /* The highlighted study's row (#62): the accent tint, with accent bands top and bottom and a bar at its start. */
 table.po tr.study.sel td { background-color: var(--accent-soft); box-shadow: inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }
 table.po tr.study.sel td.grp { box-shadow: inset 4px 0 0 var(--accent), inset 0 1.5px 0 var(--accent), inset 0 -1.5px 0 var(--accent); }

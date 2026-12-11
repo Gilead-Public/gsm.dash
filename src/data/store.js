@@ -22,7 +22,7 @@ const SCALARS = [
   ['demph', 'demph', ON_OFF],
 ];
 /** Settings with no configuration key: their built-in defaults (#47's Value and percentage, #62's Distribution row). */
-const FIXED_DEFAULTS = { pct: 'beside', dist: 'shown', dtype: 'box', dsize: 'small', dout: 'on', demph: 'off' };
+const FIXED_DEFAULTS = { pct: 'beside', dist: 'shown', dtype: 'box', dsize: 'medium', dout: 'on', demph: 'off' };
 const SHOW_PARTS = SHOW_OPTIONS.map(([part]) => part);
 const COLUMN_PARTS = COLUMN_OPTIONS.map(([part]) => part);
 

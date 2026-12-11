@@ -1,9 +1,9 @@
 // @ts-check
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { reportLink } from '../app/report-links.js';
-import { DIST, DIST_SIZES, OUTLIER_RULE, distModels, standingOf } from '../app/dist-row.js';
+import { DIST, DIST_SIZES, OUTLIER_RULE, distAbout, distModels, standingOf } from '../app/dist-row.js';
 import { metricTip } from '../app/tooltip.js';
-import { fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
+import { esc, fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
 import {
   POP_COLUMNS, cellTip, enrollTarget, metricHeadTip, popHeadTip, popTip, popValue, studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
@@ -397,7 +397,7 @@ export function PortfolioTable({ store, rows, children }) {
     const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} height={plotHeight} />;
     body.push(
       <tr key="dist" className="distrow">
-        <td className="grp">Distribution</td>
+        <td className="grp" tabIndex={0} data-tip={esc(distAbout(state.dtype))} aria-describedby="dist-about">Distribution</td>
         {!flat && <td className="nstud"></td>}
         {statusCell(null)}
         {popColumns.map(({ key, cls }, i) => (
@@ -519,6 +519,7 @@ export function PortfolioTable({ store, rows, children }) {
           <tbody>{body}</tbody>
         </table>
       </div>
+      {state.dist === 'shown' && <span id="dist-about" hidden>{distAbout(state.dtype)}</span>}
       <div className="showing">
         {showing.lead}
         {showing.highlight && (
