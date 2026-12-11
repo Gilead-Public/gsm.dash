@@ -223,7 +223,8 @@ column and no checkbox in Config, whatever an address or saved view says; study 
 them), optional table columns (`columns`: `name`, `enroll`,
 `status`; #21), Cell display (`view`: `compact`, `detailed` or `custom`; #47), a line of text beside the page title
 (`note`, one paragraph of plain text), whether the overview strip above the table starts shown
-(`strip`: `true`, the default, or `false`; #61) and metric groups (`groups`: an
+(`strip`: `true`, the default, or `false`; #61), which of the header's buttons it shows (`controls`: any of
+`filters`, `config`, `reset` and `admin`, each `true`, the default, or `false`; #66) and metric groups (`groups`: an
 ordered list of `{ "name", "metrics", "hidden", "icon" }`, each metric in one group, `hidden` starting
 its metrics off, and `icon` the group's icon in the overview strip: `disposition`, `ip`, `events`,
 `eligibility`, `endpoints`, `deviations`, `safety`, `data` or `group`, the generic one a group
@@ -235,6 +236,9 @@ metrics switched off); every key is optional. `groups` sets the order the portfo
 in Config a reader can move a metric within its group, or a group among the groups, by its
 grip, dragged or moved with ↑ and ↓ (#56); the address's `order` and the saved view keep the
 reader's order, and Reset returns the configured one.
+A hidden button isn't drawn, and without Filters & grouping neither is its bar; its settings still come from the
+address, a saved view or the defaults. A configuration that hides both Config and Reset leaves readers no way to undo a
+view saved in their browser.
 Metrics carry no group of their own: the wrapper supplies the default groups, and the example
 data writes its own `config.json`: its groups and their icons, Detailed as the Cell display it opens on, the
 legacy treatment discontinuation metric excluded, and a note on which studies it covers.
@@ -245,7 +249,8 @@ controls' choices and the catalog when the document is built and when the report
 loads. A setting in the address's hash overrides its configured default.
 
 Study view (#52): every study document carries the study page's `panels` and
-`breakdowns`; `docs/specs/study-view-configuration.md` describes both. The R
+`breakdowns`, and `controls`, the header buttons it hides, when the file has them (#66);
+`docs/specs/study-view-configuration.md` describes all three. The R
 wrapper writes them from its own file. For gsm.dash's own reports, the example
 data writes `examples/study-view.yaml` to `study-view.json` in the data folder,
 and packaging puts it into each study document; it refuses to write study reports

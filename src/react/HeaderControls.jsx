@@ -246,7 +246,8 @@ function ConfigPanel({ store }) {
  * opens, then one group of buttons that never splits: Filters & grouping, Config, Reset and Admin (#46). The bar sits
  * beside the buttons when there's room and drops to its own row beneath them when there isn't. Opened, it shows a chip
  * per filter that has choices, each opening them, then Group rows by. One popover is open at a time; a click elsewhere
- * or Escape closes it. Every control stays in the page while hidden, so the view's state is all there.
+ * or Escape closes it. Every control stays in the page while hidden, so the view's state is all there. A button the
+ * configuration hides isn't drawn, and without Filters & grouping neither is its bar.
  * @param {{ store: any }} props
  */
 function Controls({ store }) {
@@ -259,9 +260,11 @@ function Controls({ store }) {
   const options = store.filterOptions();
   const active = store.activeFilterCount();
   const side = state.admin.cfgpanel === 'side';
+  const shown = store.buttons;
+  if (!Object.values(shown).some(Boolean)) return null;
   return (
     <div className="hctl" ref={ref}>
-      <div className="filter-bar" role="group" aria-label="Filters and grouping" hidden={!filtersShown}>
+      {shown.filters && <div className="filter-bar" role="group" aria-label="Filters and grouping" hidden={!filtersShown}>
         {FILTER_ORDER.filter((param) => options[param].length > 0).map((param) => {
           const n = state.filters[param].size;
           const name = `filter:${param}`;
@@ -292,9 +295,9 @@ function Controls({ store }) {
             ))}
           </select>
         </label>
-      </div>
+      </div>}
       <div className="hbtns">
-        <button
+        {shown.filters && <button
           type="button"
           className={`hbtn ${active ? 'on' : ''}`}
           data-open="filters"
@@ -306,14 +309,14 @@ function Controls({ store }) {
         >
           Filters &amp; grouping
           {active > 0 && <span className="badge">{active}</span>}
-        </button>
-        <ConfigPop side={side} open={open === 'config'} onToggle={() => toggle('config')} onClose={() => setOpen(null)}>
+        </button>}
+        {shown.config && <ConfigPop side={side} open={open === 'config'} onToggle={() => toggle('config')} onClose={() => setOpen(null)}>
           <ConfigPanel store={store} />
-        </ConfigPop>
-        <button type="button" className="hbtn" data-reset="" data-tip="Return the portfolio's view to its defaults." onClick={() => store.reset()}>
+        </ConfigPop>}
+        {shown.reset && <button type="button" className="hbtn" data-reset="" data-tip="Return the portfolio's view to its defaults." onClick={() => store.reset()}>
           Reset
-        </button>
-        <AdminMenu admin={state.admin} onChange={(key, value) => store.setAdmin(key, value)} onOpen={() => setOpen(null)} />
+        </button>}
+        {shown.admin && <AdminMenu admin={state.admin} onChange={(key, value) => store.setAdmin(key, value)} onOpen={() => setOpen(null)} />}
       </div>
     </div>
   );

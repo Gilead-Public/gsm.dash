@@ -7,7 +7,7 @@ import { COLUMN_OPTIONS, DIST_ROW_CHOICES, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS
 import { DIST_SIZES, DIST_TYPES } from '../app/dist-row.js';
 import { readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { POP_COLUMNS } from '../app/portfolio-table.js';
-import { portfolioDefaults } from './portfolio-config.js';
+import { PORTFOLIO_BUTTONS, portfolioDefaults, shownButtons } from './portfolio-config.js';
 
 // The portfolio's single-valued settings in its URL: [param, state field, the controls' choices].
 const SCALARS = [
@@ -41,16 +41,19 @@ function legacyView(params) {
 /** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting,
  * #47's open groups and cell mode, and #62's heatmap and Heatmap legend. */
 const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels', 'heatmap', 'legend'];
+/** Settings only a report's configuration makes: an address naming one carries no view, so it can't stand in for the saved one. */
+const CONFIG_ONLY_PARAMS = ['controls'];
 
 /**
  * An address in its current form, for a report that only carries the portfolio's (a study report): retired params
- * removed, and an old View and cell mode rewritten as the Cell display (#47). Every other param is kept as it is.
+ * and configuration-only params removed, and an old View and cell mode rewritten as the Cell display (#47). Every other
+ * param is kept as it is.
  * @param {URLSearchParams} params
  */
 export function currentParams(params) {
   const out = new URLSearchParams(params);
   const view = legacyView(params);
-  for (const key of RETIRED_PARAMS) out.delete(key);
+  for (const key of [...RETIRED_PARAMS, ...CONFIG_ONLY_PARAMS]) out.delete(key);
   if (view != null && !VIEWS.some(([choice]) => choice === view)) out.delete('view');
   else if (view != null && view !== params.get('view')) out.set('view', view);
   // An unknown Value and percentage, Overview strip or Distribution setting carries no view, so it can't stand in for
@@ -408,6 +411,11 @@ export class PortfolioStore extends EventTarget {
       out.delete('dir');
     }
     return out;
+  }
+
+  /** Which of the portfolio's header buttons its configuration shows. */
+  get buttons() {
+    return shownButtons(this.#defaults.controls, PORTFOLIO_BUTTONS);
   }
 
   /** The configured note beside the portfolio's title (#16), or null when it is empty or blank. */

@@ -197,6 +197,8 @@ header.app .header-note { margin: 7px 0 0 10px; padding: 1px 0 1px 18px; border-
 /* Config opens from the header controls' right edge, not its button's, so it stays inside the window at any width or
    zoom. */
 #header-controls { position: relative; }
+/* With every button hidden by the report's configuration, the slot takes no room, so it leaves no row blank. */
+#header-controls:empty { display: none; }
 .popwrap.cfgwrap { position: static; }
 .hbtn { font: 600 13px "Archivo", sans-serif; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); color: var(--ink-2); cursor: pointer; }
 .hbtn:hover, .hbtn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }

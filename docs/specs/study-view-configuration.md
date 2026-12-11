@@ -15,8 +15,9 @@ breakdown reads. A change to the study page is a change to this file, not to the
 - **gsm.dash** has no default of its own. Its example data, tests and demo builds use `examples/study-view.yaml`, which
   is also the first version of gsm.dashr's file. The two can differ from then on.
 
-The file has two top-level keys, `panels` and `breakdowns`, and nothing else. A study document carries both, with the
-same names and shapes (`schemas/study-document.schema.json`, from schema 3.0.0; `hidden` from 3.1.0).
+The file has two top-level keys, `panels` and `breakdowns`, an optional third, `controls`, and nothing else. A study
+document carries them, with the same names and shapes (`schemas/study-document.schema.json`, from schema 3.0.0;
+`hidden` from 3.1.0; `controls` from 3.3.0).
 
 YAML notes: R's yaml package reads YAML 1.1, where an unquoted `Y`, `N`, `yes`, `no`, `on` or `off` is a boolean. Quote
 such values, as the example does with `"Y"` and `"N"`. A writer must keep every sequence a JSON array and every mapping
@@ -90,6 +91,18 @@ A section:
 
 A `Denominator` section shows each category's percentage and count; a `Numerator` section shows counts (#10).
 
+## `controls`
+
+Which of the study report's header buttons it shows (#66): `config` (Config, the study's cards), `reset` (Reset cards)
+and `admin` (Admin), each `true`, the default, or `false`. A file without `controls`, as the example is, shows all
+three. A hidden button isn't drawn; its settings still come from the address, a view saved in the browser or the
+defaults, so with both Config and Reset hidden a reader can't undo an arrangement saved in their browser.
+
+```yaml
+controls:
+  admin: false
+```
+
 ## How the page reads it
 
 - **Metrics.** A `breakdowns` key names the first catalog metric whose ID or MetricID it is, as `panels` name metrics,
@@ -114,10 +127,12 @@ A `Denominator` section shows each category's percentage and count; a `Numerator
 - either block not in the shapes above: an unknown field, a section key without its source, a non-integer or zero top
   N, an unknown tie order, a `hidden` that isn't `true` or `false`, a blank id or title, or an empty list where one is
   required (`panels`, a panel's `metrics`, a metric's `widgets`, a table's `rows.categories` and `columns`).
-  `statusVariables`, `exclude`, a table's `labels` and a metric's `sections` may be empty.
+  `statusVariables`, `exclude`, a table's `labels` and a metric's `sections` may be empty;
+- a `controls` that isn't a map, or that has a key other than `config`, `reset` and `admin`, or a value that isn't
+  `true` or `false`.
 
-gsm.dash's packaging also refuses a data folder without `study-view.json`, or with one that lacks either block, before
-it replaces any report.
+gsm.dash's packaging also refuses a data folder without `study-view.json`, or with one that lacks either block or whose
+`controls` is wrong, before it replaces any report.
 
 **Opens, with a placeholder and a line in the notice above the page** (#12):
 - a metric the catalog doesn't have (in `breakdowns`, a notice line only);

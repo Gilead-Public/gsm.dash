@@ -13,6 +13,7 @@ import { configProblems } from '../data/portfolio-config.js';
  * @property {boolean} [portfolio]
  * @property {import('../config/panels.js').PanelSpec[]} [panels]
  * @property {Record<string, import('../config/distributions.js').BreakdownConfig>} [breakdowns]
+ * @property {Partial<Record<string, boolean>>} [controls]
  * @property {any[]} metrics
  * @property {{ StudyID: string, params: Record<string, string | number>, snapshots: string[] }} study
  * @property {any[]} snapshots

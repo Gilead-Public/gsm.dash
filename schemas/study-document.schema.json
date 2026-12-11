@@ -73,6 +73,12 @@
         }
       }
     },
+    "controls": {
+      "description": "Which of the study report's header buttons it shows: config (Config), reset (Reset cards) and admin (Admin), each true or false, true when absent. A hidden button's settings still come from the address, a saved view or the defaults (from schema 3.3.0).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "config": { "type": "boolean" }, "reset": { "type": "boolean" }, "admin": { "type": "boolean" } }
+    },
     "study": {
       "type": "object",
       "required": ["StudyID", "params", "snapshots"],

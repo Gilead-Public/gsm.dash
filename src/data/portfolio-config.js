@@ -14,13 +14,44 @@ import { OTHER_CATEGORY } from './catalog.js';
  * @property {string} [view] The table's Cell display: compact, detailed or custom.
  * @property {string} [note] Text shown beside the page title as one paragraph of plain text; empty shows none.
  * @property {boolean} [strip] Whether the overview strip above the table starts shown (#61).
+ * @property {Partial<Record<string, boolean>>} [controls] Which of the header's buttons the report shows, each true when
+ *   absent. A hidden button's settings still come from the address, a saved view or the defaults.
  * @property {Array<{ name: string, metrics: string[], hidden?: boolean, icon?: string }> | null} [groups] The metric
  *   groups, in order, each with its MetricIDs, whether it starts hidden and its icon in the overview strip (#61); null or
  *   empty puts every metric in one group.
  */
 
 /** @type {Required<PortfolioConfig>} */
-const BUILT_IN = { groupBy: 'none', show: ['num', 'rate'], metrics: [], exclude: [], columns: ['name', 'enroll'], view: 'compact', note: '', strip: true, groups: null };
+const BUILT_IN = { groupBy: 'none', show: ['num', 'rate'], metrics: [], exclude: [], columns: ['name', 'enroll'], view: 'compact', note: '', strip: true, controls: {}, groups: null };
+
+/** The header buttons a portfolio's configuration can hide. */
+export const PORTFOLIO_BUTTONS = ['filters', 'config', 'reset', 'admin'];
+/** The header buttons a study view can hide. */
+export const STUDY_BUTTONS = ['config', 'reset', 'admin'];
+
+/**
+ * Why a `controls` setting can't be used: it must be an object whose keys are header buttons, each true or false.
+ * @param {unknown} controls
+ * @param {string[]} buttons
+ * @param {string} at The setting's name in the messages.
+ * @returns {string[]}
+ */
+export function controlsProblems(controls, buttons, at) {
+  const allowed = `allowed: ${buttons.join(', ')}`;
+  if (typeof controls !== 'object' || controls === null || Array.isArray(controls)) return [`${at}: ${JSON.stringify(controls)} is not an object of header buttons; ${allowed}`];
+  return Object.entries(controls).flatMap(([k, v]) => {
+    if (!buttons.includes(k)) return [`${at}.${k}: ${JSON.stringify(v)} is under a key that is not a header button; ${allowed}`];
+    return typeof v === 'boolean' ? [] : [`${at}.${k}: ${JSON.stringify(v)} is not true or false; allowed: true, false`];
+  });
+}
+
+/**
+ * Each of `buttons` shown unless `controls` hides it.
+ * @param {Partial<Record<string, boolean>> | undefined} controls
+ * @param {string[]} buttons
+ * @returns {Record<string, boolean>}
+ */
+export const shownButtons = (controls, buttons) => Object.fromEntries(buttons.map((b) => [b, controls?.[b] !== false]));
 
 /**
  * The MetricIDs a portfolio column can show: active, site-level metrics in the catalog.
@@ -76,7 +107,7 @@ function groupProblems(groups, allowed) {
  * @returns {string[]}
  */
 export function configProblems(config, catalog) {
-  /** @type {Record<Exclude<keyof PortfolioConfig, 'groups' | 'note' | 'strip'>, { allowed: string[], what: string }>} */
+  /** @type {Record<Exclude<keyof PortfolioConfig, 'groups' | 'note' | 'strip' | 'controls'>, { allowed: string[], what: string }>} */
   const settings = {
     groupBy: { allowed: GROUP_BY_OPTIONS.map(([v]) => v), what: 'a Group rows by choice' },
     show: { allowed: SHOW_OPTIONS.map(([v]) => v), what: 'a Show in each cell choice' },
@@ -85,14 +116,15 @@ export function configProblems(config, catalog) {
     columns: { allowed: COLUMN_OPTIONS.map(([v]) => v), what: 'an optional table column' },
     view: { allowed: VIEWS.map(([v]) => v), what: 'a Cell display choice' },
   };
-  const keys = [...Object.keys(settings), 'groups', 'note', 'strip'].join(', ');
+  const keys = [...Object.keys(settings), 'groups', 'note', 'strip', 'controls'].join(', ');
   if (typeof config !== 'object' || config === null || Array.isArray(config)) return [`config: ${JSON.stringify(config)} is not an object; allowed: ${keys}`];
   return Object.entries(config).flatMap(([key, value]) => {
     if (key === 'groups') return groupProblems(value, portfolioColumnIds(catalog));
     if (key === 'note') return typeof value === 'string' ? [] : [`config.note: ${JSON.stringify(value)} is not text; allowed: any text`];
     if (key === 'strip') return typeof value === 'boolean' ? [] : [`config.strip: ${JSON.stringify(value)} is not true or false; allowed: true, false`];
+    if (key === 'controls') return controlsProblems(value, PORTFOLIO_BUTTONS, 'config.controls');
     if (!Object.hasOwn(settings, key)) return [`config.${key}: ${JSON.stringify(value)} is under a key that is not a setting; allowed: ${keys}`];
-    const { allowed, what } = settings[/** @type {Exclude<keyof PortfolioConfig, 'groups' | 'note' | 'strip'>} */ (key)];
+    const { allowed, what } = settings[/** @type {Exclude<keyof PortfolioConfig, 'groups' | 'note' | 'strip' | 'controls'>} */ (key)];
     const list = Array.isArray(BUILT_IN[/** @type {keyof PortfolioConfig} */ (key)]);
     if (list && !Array.isArray(value)) return [`config.${key}: ${JSON.stringify(value)} is not a list; allowed: ${allowed.join(', ')}`];
     return (list ? value : [value])

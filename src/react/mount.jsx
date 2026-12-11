@@ -5,6 +5,7 @@ import { applyAdmin, readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { arrangementKey, arrangementParams, configured, readArrangement, withArrangement, withoutArrangement } from '../app/card-arrangement.js';
 import { panelKeys } from '../app/panel-widgets.js';
 import { PortfolioStore, currentParams } from '../data/store.js';
+import { STUDY_BUTTONS, shownButtons } from '../data/portfolio-config.js';
 import { browserStorage, openingParams, readView, viewKey, viewParams, writeView } from '../app/saved-view.js';
 import '../widgets/index.js';
 import { readPortfolioDocument, readStudyDocument } from './document.js';
@@ -71,9 +72,9 @@ const keepArrangement = (studyId, arrangement, keys) => writeView(browserStorage
  * A study report and its header controls (#24, #46, #59). An Admin change rewrites only the Admin settings in the
  * address, and an arrangement change only `cardorder` and `cardhide`, keeping the portfolio's view it arrived with, so
  * the back link, built from the current address without the arrangement, carries the view and the Admin settings.
- * @param {{ store: PortfolioStore, studyId: string, portfolio: boolean, keys: string[], opening: import('../app/card-arrangement.js').Arrangement }} props
+ * @param {{ store: PortfolioStore, studyId: string, portfolio: boolean, keys: string[], opening: import('../app/card-arrangement.js').Arrangement, buttons: Record<string, boolean> }} props
  */
-function StudyReport({ store, studyId, portfolio, keys, opening }) {
+function StudyReport({ store, studyId, portfolio, keys, opening, buttons }) {
   const [admin, setAdmin] = useState(() => readAdmin(hashParams()));
   const [arrangement, setArrangement] = useState(opening);
   const change = (/** @type {string} */ key, /** @type {string} */ value) => {
@@ -89,7 +90,7 @@ function StudyReport({ store, studyId, portfolio, keys, opening }) {
   };
   const view = withoutArrangement(hashParams()).toString();
   // The report's buttons sit in the study page's bar (#48), whose hovers the page's own handle.
-  const controls = <StudyControls admin={admin} onAdmin={change} panels={store.panels ?? []} keys={keys} catalog={[...store.metrics, ...store.inactiveMetrics]} arrangement={arrangement} onArrange={arrange} />;
+  const controls = <StudyControls admin={admin} onAdmin={change} panels={store.panels ?? []} keys={keys} catalog={[...store.metrics, ...store.inactiveMetrics]} arrangement={arrangement} onArrange={arrange} shown={buttons} />;
   return (
     <>
       <StudyPage store={store} studyId={studyId} back={portfolio ? `./portfolio.html${view ? `#${view}` : ''}` : null} combine={admin.combine === 'on'} charts={admin.charts === 'on'} layouts={{ deaths: admin.deaths, eligibility: admin.eligibility }} optional={admin.optional === 'shown'} eyebrow={admin.eyebrow} eyebrows={admin.eyebrows === 'every'} arrangement={arrangement} controls={controls} />
@@ -134,5 +135,5 @@ export function mount(el) {
   if (opening.toString() !== hashParams().toString()) writeHash(opening);
   keepArrangement(StudyID, arrangement, keys);
   store.applyMetricParams(current);
-  root.render(<StudyReport store={store} studyId={StudyID} portfolio={doc.portfolio !== false} keys={keys} opening={arrangement} />);
+  root.render(<StudyReport store={store} studyId={StudyID} portfolio={doc.portfolio !== false} keys={keys} opening={arrangement} buttons={shownButtons(doc.controls, STUDY_BUTTONS)} />);
 }
