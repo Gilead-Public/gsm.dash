@@ -1,6 +1,6 @@
 // @ts-check
 // #24: the reports' headers, and the portfolio's status line below its table.
-import { expect, offered, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { shownMetrics } from '../test/qual/pooling.js';
 import { chooseAdmin, chooseView, control } from './fixtures/controls.js';
@@ -177,7 +177,7 @@ test('24.02: the status line sits below the table and reads the studies and metr
   expect(below).toBe(true);
   expect(text).toMatch(
     new RegExp(
-      `^${kept.length} / ${studies.length} studies · ${metrics.length - 1} / ${metrics.length} metrics · sorted by ${sortBy.Abbreviation} \\S+ [↑↓]$`,
+      `^${kept.length} / ${studies.length} studies · ${metrics.length - 1} / ${metrics.length} metrics · sorted by ${shownLabel(sortBy)} \\S+ [↑↓]$`,
     ),
   );
 });
@@ -212,10 +212,10 @@ test('24.02: the status line names every active sort and its direction, marking 
   await control(page, 'button[data-column="enroll"]').click();
   expect(await named(), 'Enrolled hidden').toBe(`Enrolled (hidden) ${dir}`);
 
-  dir = await sortBy(shown.MetricID, `${shown.Abbreviation} rate`);
+  dir = await sortBy(shown.MetricID, `${shownLabel(shown)} rate`);
   await control(page, `input[data-metric="${shown.MetricID}"]`).uncheck();
-  expect(await named(), 'metric hidden').toBe(`${shown.Abbreviation} rate (hidden) ${dir}`);
-  await sortBy(other.MetricID, `${other.Abbreviation} rate`);
+  expect(await named(), 'metric hidden').toBe(`${shownLabel(shown)} rate (hidden) ${dir}`);
+  await sortBy(other.MetricID, `${shownLabel(other)} rate`);
 
   await control(page, 'select[data-groupby]').selectOption('phase');
   await sortBy('label', 'Group');

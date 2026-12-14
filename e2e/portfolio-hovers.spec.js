@@ -1,7 +1,7 @@
 // @ts-check
 // #20: on the portfolio report, details live in hovers rather than info icons and extra columns, tooltips carry no
 // technical fields, and each value's hover names its denominator with the metric's own catalog label.
-import { expect, offered, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { countText, latestSnapshot, pooled, shownMetrics } from '../test/qual/pooling.js';
 import { chooseView, control, openOnly } from './fixtures/controls.js';
@@ -241,10 +241,10 @@ test('20.06: in Overview and Details, every cell\'s and tile\'s hover gives the 
       await expect(values, `${view} ${label}`).toHaveCount(metrics.length);
       for (const [i, m] of metrics.entries()) {
         const metric = /** @type {any} */ (m);
-        const where = `${view} ${label} · ${metric.Abbreviation}`;
+        const where = `${view} ${label} · ${shownLabel(metric)}`;
         await values.nth(i).hover();
         await expectSeen(tooltip, `${where}: tooltip`);
-        await expect(tooltip.locator('b').first(), where).toHaveText(`${label} · ${metric.Abbreviation}`);
+        await expect(tooltip.locator('b').first(), where).toHaveText(`${label} · ${shownLabel(metric)}`);
         const lines = await visibleLines(tooltip);
         expect(lines.join(' '), where).not.toContain('Σ');
         const want = pooled(readData, members, metric.MetricID);

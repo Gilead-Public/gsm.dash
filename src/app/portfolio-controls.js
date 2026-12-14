@@ -1,5 +1,6 @@
 // @ts-check
 // The portfolio's controls: their options, and when each control applies.
+import { esc } from '../util/format.js';
 
 export const GROUP_BY_OPTIONS = [
   ['none', 'None — one row per study'],
@@ -35,6 +36,21 @@ export const ON_OFF = [['on', 'On'], ['off', 'Off']];
 export const GROUP_ICONS = ['disposition', 'ip', 'events', 'eligibility', 'endpoints', 'deviations', 'safety', 'data', 'group'];
 /** What a Custom cell can show. */
 export const SHOW_OPTIONS = [['num', 'Numerator'], ['den', 'Denominator'], ['rate', 'Rate'], ['trend', 'Trend']];
+
+/**
+ * A filter value's preview (#22): what clicking it does, and how many studies then pass the filters, as the status line
+ * will count them; as the hover's HTML and as plain text for the control's accessible description.
+ * @param {string} param
+ * @param {string} value
+ * @param {{ on: boolean, others: boolean, count: number, total: number }} next whether the value is selected, whether
+ *   other values of its filter are, and the studies passing once it is clicked, of all the portfolio's
+ */
+export function filterPreview(param, value, { on, others, count, total }) {
+  const them = param === 'study' ? value : `${value} studies`;
+  const action = on ? (others ? `Stop showing ${them}` : `Stop filtering on ${value}`) : others ? `Also show ${them}` : `Show only ${them}`;
+  const studies = `${count} of ${total} studies`;
+  return { tip: `<b>${esc(action)}</b><br>${studies}`, text: `${action}. ${studies}` };
+}
 
 /**
  * A study as its ID and nickname.

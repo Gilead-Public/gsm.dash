@@ -1,5 +1,5 @@
 // @ts-check
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, readData, shownLabel, test } from './fixtures/app.js';
 import { TRACKER_CARDS, valueOf } from './fixtures/tiles.js';
 import { countText, displayed, latestSnapshot, pooled, readRate, shownMetrics, tolerance } from '../test/qual/pooling.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -27,14 +27,14 @@ const delta = Math.round(own.denominator / 4);
 async function shownValue(page, row) {
   const table = page.locator('.portfolio-table table.po');
   const headings = await table.locator('thead th.bandh .tlab').allTextContents();
-  const index = headings.map((h) => h.trim()).indexOf(/** @type {string} */ (metric.Abbreviation));
-  expect(index, `a visible ${metric.Abbreviation} heading`).toBeGreaterThanOrEqual(0);
+  const index = headings.map((h) => h.trim()).indexOf(shownLabel(metric));
+  expect(index, `a visible ${shownLabel(metric)} heading`).toBeGreaterThanOrEqual(0);
   await expect(table.locator('thead th.bandh .tlab').nth(index)).toBeVisible();
   const value = table.locator(`tbody tr${row}`).locator('.otile').nth(index);
   const text = /** @type {string} */ (await value.textContent());
   await value.hover();
   const tooltip = page.locator('#gsm-tooltip');
-  await expect(tooltip.locator('b').first()).toHaveText(new RegExp(` · ${metric.Abbreviation}$`));
+  await expect(tooltip.locator('b').first()).toHaveText(new RegExp(` · ${shownLabel(metric).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
   const nd = /([\d,]+) \/ ([\d,]+) \(([^)]*)\)/.exec(await tooltip.innerText());
   expect(nd?.[3], 'the denominator named by its catalog label').toBe(metric.Denominator);
   return { rate: readRate(metric, text), nd: nd?.slice(1, 3) };

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PortfolioStore } from '../src/data/store.js';
 import { openingParams } from '../src/app/saved-view.js';
 import { generatePortfolio } from '../scripts/generate-example-data.mjs';
+import { filterStudies } from '../src/data/rollup.js';
 
 // Design decision (2026-09-02): site-level metrics are the dashboard's core
 // input. Study and portfolio rates are DERIVED by pooling site rows; the
@@ -252,6 +253,31 @@ describe("a reader's metric order", () => {
       const [band] = s.metricCategories(s.supportedMetrics());
       expect(band.metrics.map((m) => m.MetricID)).toEqual([last, ...ids.slice(0, -1)]);
       expect(s.groupNames()).toEqual([]);
+    }
+  });
+});
+
+describe('filter previews (#22)', () => {
+  it('count, for every value, the studies the filters pass with it switched, as filtering once per value does', () => {
+    const s = new PortfolioStore(generatePortfolio());
+    const options = s.filterOptions();
+    const ids = s.studies.map((x) => x.StudyID);
+    const states = [
+      {},
+      { product: options.product.slice(0, 1) },
+      { product: options.product.slice(0, 2), phase: options.phase.slice(0, 1) },
+      { study: ids.slice(0, 3), therapeutic_area: options.therapeutic_area.slice(1, 2) },
+    ];
+    for (const picks of states) {
+      for (const param of Object.keys(s.state.filters)) s.state.filters[param] = new Set(picks[param] ?? []);
+      for (const param of Object.keys(s.state.filters)) {
+        const countOf = s.countsIfToggled(param);
+        for (const value of param === 'study' ? ids : options[param]) {
+          const switched = new Set(s.state.filters[param]);
+          if (!switched.delete(value)) switched.add(value);
+          expect(countOf(value), `${JSON.stringify(picks)}: ${param} ${value}`).toBe(filterStudies(s.studies, { ...s.state.filters, [param]: switched }).length);
+        }
+      }
     }
   });
 });

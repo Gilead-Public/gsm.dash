@@ -2,7 +2,7 @@
 // #21: the portfolio table's optional columns (study name, Enrolled, Status), Enrolled against its target, and its View,
 // Overview or Details, which replaced the row density. Defaults come from the configuration (#16); choices travel in the
 // address and Reset restores them.
-import { BUILT_IN_VIEW, expect, readData, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, readData, shownLabel, test } from './fixtures/app.js';
 import { chooseView, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 import { cardMetrics, withCards } from './fixtures/tiles.js';
@@ -180,7 +180,7 @@ test('21.04: each group\'s checkbox is ticked when all its metrics are on, half-
     }
     return out;
   };
-  const abbr = (/** @type {string} */ id) => /** @type {any} */ (catalog.find((m) => m.MetricID === id)).Abbreviation;
+  const abbr = (/** @type {string} */ id) => shownLabel(/** @type {any} */ (catalog.find((m) => m.MetricID === id)));
   const band = (/** @type {string} */ name, /** @type {string[]} */ list) => [name, list.map(abbr)];
   const rest = ids.slice(12);
   const box = (/** @type {string} */ name) => control(page, `input[data-group="${name}"]`);
@@ -230,7 +230,7 @@ test('21.04: each group\'s checkbox is ticked when all its metrics are on, half-
 test('21.05: a group\'s heading counts its metrics selected, "n/total selected", closed or open; with every metric hidden, the page says so, not that no study matches, and Show all metrics switches every metric on (#21)', async ({ app, page }) => {
   /** @type {Array<{ name: string, metrics: string[] }>} */
   const groups = readData('config.json').groups;
-  const dq = /** @type {{ name: string, metrics: string[] }} */ (groups.find((g) => g.name === 'Data quality'));
+  const dq = /** @type {{ name: string, metrics: string[] }} */ (groups.find((g) => g.name === 'Data Quality'));
   const n = dq.metrics.length;
   const host = page.locator('#header-controls');
   const head = (/** @type {string} */ name) => host.locator('.mgroup').filter({ has: page.locator(`[data-expand="${name}"]`) }).locator('.mgroup-head');
@@ -238,17 +238,17 @@ test('21.05: a group\'s heading counts its metrics selected, "n/total selected",
 
   await control(page, `input[data-metric="${dq.metrics[0]}"]`).uncheck();
   await host.locator('[data-open="config"]').click();
-  expect(await visibleLines(head('Data quality')), 'one off').toEqual(['Data quality', `${n - 1}/${n} selected`]);
+  expect(await visibleLines(head('Data Quality')), 'one off').toEqual(['Data Quality', `${n - 1}/${n} selected`]);
   await page.keyboard.press('Escape');
-  await control(page, 'input[data-group="Data quality"]').click();
-  await control(page, 'input[data-group="Data quality"]').click();
+  await control(page, 'input[data-group="Data Quality"]').click();
+  await control(page, 'input[data-group="Data Quality"]').click();
   await host.locator('[data-open="config"]').click();
-  expect(await visibleLines(head('Data quality')), 'all off').toEqual(['Data quality', `0/${n} selected`]);
+  expect(await visibleLines(head('Data Quality')), 'all off').toEqual(['Data Quality', `0/${n} selected`]);
   await page.keyboard.press('Escape');
-  await expect(page.locator(`.portfolio-table th[data-band="Data quality"]`), 'no band').toHaveCount(0);
+  await expect(page.locator(`.portfolio-table th[data-band="Data Quality"]`), 'no band').toHaveCount(0);
 
   await expect(page.locator('[data-empty]')).toHaveCount(0);
-  for (const g of groups.filter((g) => g.name !== 'Data quality')) await control(page, `input[data-group="${g.name}"]`).click();
+  for (const g of groups.filter((g) => g.name !== 'Data Quality')) await control(page, `input[data-group="${g.name}"]`).click();
   await expect(page.locator('[data-empty="metrics"]')).toHaveText('All metrics are hidden. Show all metrics');
   await expect(page.locator('[data-empty="studies"]'), 'not mistaken for no studies').toHaveCount(0);
   await page.locator('[data-empty="metrics"] button').click();
@@ -358,7 +358,7 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   // A band with one of its metrics shown, its title over one column, and a name with a word longer than a column.
-  const band = groups.find((/** @type {{ name: string, metrics: string[] }} */ g) => g.name === 'Eligibility & integrity');
+  const band = groups.find((/** @type {{ name: string, metrics: string[] }} */ g) => g.name === 'Eligibility & Integrity');
   const [keep, ...drop] = band.metrics;
   const LONG = 'Supercalifragilisticexpialidocious';
   for (const labels of ['abbr', 'short']) {
@@ -374,7 +374,7 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 
-  // Eligibility & integrity over one narrow column, the Distribution row hidden: its title wraps between its words only,
+  // Eligibility & Integrity over one narrow column, the Distribution row hidden: its title wraps between its words only,
   // ELIGIBILITY's letter-spacing tightened rather than the word broken.
   await page.goto('about:blank');
   await app.open(`#view=detailed&dist=hidden&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`);
@@ -508,7 +508,7 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
 
 /**
  * The Study or Enrolled column's cells, headings included, each with its words' positions: a word split across lines
- * has more than one piece. `slack` is the width the cell has beyond its widest line and its padding.
+ * has a piece on each. `slack` is the width the cell has beyond its widest line and its padding.
  * @param {Page} page
  * @param {'grp' | 'pop'} column
  */
@@ -516,14 +516,23 @@ function columnCells(page, column) {
   return page.locator(`table.po thead th.${column}, table.po tbody td.${column}`).evaluateAll((cells) =>
     cells.flatMap((cell) => {
       const words = [];
+      /** @type {string[]} */
+      const all = [];
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        // A study's ID or name cut with "…" shows only the part its box holds.
+        const clip = n.parentElement?.closest('.sname > *')?.getBoundingClientRect();
         for (const m of (n.textContent ?? '').matchAll(/\S+/g)) {
           const range = document.createRange();
           range.setStart(n, /** @type {number} */ (m.index));
           range.setEnd(n, /** @type {number} */ (m.index) + m[0].length);
-          const rects = [...range.getClientRects()];
-          if (rects.length) words.push({ word: m[0], pieces: rects.length, line: 0, mid: (rects[0].top + rects[0].bottom) / 2, left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) });
+          const rects = [...range.getClientRects()].flatMap((r) => {
+            if (!clip) return [r];
+            const [left, right] = [Math.max(r.left, clip.left), Math.min(r.right, clip.right)];
+            return right > left ? [{ top: r.top, bottom: r.bottom, left, right }] : [];
+          });
+          all.push(m[0]);
+          if (rects.length) words.push({ word: m[0], pieces: new Set(rects.map((r) => Math.round(r.top))).size, line: 0, mid: (rects[0].top + rects[0].bottom) / 2, left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) });
         }
       }
       if (!words.length) return [];
@@ -538,7 +547,7 @@ function columnCells(page, column) {
       for (const w of words) w.line = mids.findIndex((m) => Math.abs(m - w.mid) < 6);
       const lineWidth = Math.max(...mids.map((_, i) => { const on = words.filter((w) => w.line === i); return Math.max(...on.map((w) => w.right)) - Math.min(...on.map((w) => w.left)); }));
       return [{
-        text: words.map((w) => w.word).join(' '),
+        text: all.join(' '),
         words,
         lines: mids.length,
         width: box.width,
@@ -551,13 +560,13 @@ function columnCells(page, column) {
   );
 }
 
-test('21.07: the population column is headed Enrolled in every Cell display, and the Study and Enrolled columns are as wide as their content needs with at least 10px either side, up to 220px and 160px, a longer study name or group label wrapping between words and a long n / expected after the slash, at 1440 and 1000px, grouped or not (#21)', async ({ app, page }) => {
+test('21.07: the population column is headed Enrolled in every Cell display, and the Study and Enrolled columns are as wide as their content needs with at least 10px either side, up to 220px and 160px, a longer study name staying on one line beside its ID, cut with … and given in full in its hover, so no name makes its row taller, and a study ID too long for the column on one line, cut with …, whole in its link\'s name and hover, grouped or not, a longer group label wrapping between words and a long n / expected after the slash, at 1440 and 1000px, grouped or not (#21)', async ({ app, page }) => {
   const LIMITS = /** @type {const} */ ([['grp', 'Study', 220], ['pop', 'Enrolled', 160]]);
   // A target too wide for Enrolled on its own: the one word allowed to break, inside its cell.
   const OVERSIZED = '100,000,000,000,000,000';
   /**
    * Every combination of window, grouping and Cell display, each with the columns' cells.
-   * @param {(what: string, cells: Record<'grp' | 'pop', Awaited<ReturnType<typeof columnCells>>>) => void} check
+   * @param {(what: string, cells: Record<'grp' | 'pop', Awaited<ReturnType<typeof columnCells>>>) => void | Promise<void>} check
    */
   const everyWay = async (check) => {
     for (const width of [1440, 1000]) {
@@ -577,7 +586,7 @@ test('21.07: the population column is headed Enrolled in every Cell display, and
               expect(c.words.every((w) => w.pieces === 1 || w.word === OVERSIZED), `${what}: ${label} "${c.text}" breaks no word`).toBe(true);
             }
           }
-          check(what, cells);
+          await check(what, cells);
         }
       }
     }
@@ -591,8 +600,12 @@ test('21.07: the population column is headed Enrolled in every Cell display, and
     }
   });
 
-  const [first, second, third] = studies;
+  const [first, second, third, fourth] = studies;
   const LONG_NAME = 'ATLAS LONG TERM EXTENSION FOLLOW UP COHORT ONE';
+  // A study ID longer than the Study column, which the schema allows: one word, so it can't wrap between words.
+  const LONG_ID = 'GS-US-412-5624-EXTENSION-COHORT-B-LONG-TERM-FOLLOW-UP';
+  /** Gives the fourth study the long ID wherever a document names it. @param {any} doc */
+  const renamed = (doc) => Object.assign(doc, JSON.parse(JSON.stringify(doc).replaceAll(JSON.stringify(fourth.StudyID), JSON.stringify(LONG_ID))));
   // One word that fits on a line of its own but not after the study's ID: it moves to the next line whole.
   const ONE_WORD = 'IMMUNOTHERAPEUTICS';
   const LONG_AREA = 'Inflammation and Immunology Respiratory Allergy Programme';
@@ -603,18 +616,30 @@ test('21.07: the population column is headed Enrolled in every Cell display, and
       Object.assign(params(first.StudyID), { nickname: LONG_NAME, therapeutic_area: LONG_AREA, ParticipantTarget: 10000000 });
       params(second.StudyID).nickname = ONE_WORD;
       params(third.StudyID).ParticipantTarget = Number(OVERSIZED.replaceAll(',', ''));
+      renamed(p);
     },
-    summary: (/** @type {any} */ s) => void (s.studies.find((/** @type {any} */ x) => x.StudyID === first.StudyID).ParticipantCount = 1234567),
+    summary: (/** @type {any} */ s) => {
+      s.studies.find((/** @type {any} */ x) => x.StudyID === first.StudyID).ParticipantCount = 1234567;
+      renamed(s);
+    },
   });
-  await everyWay((what, cells) => {
+  await everyWay(async (what, cells) => {
     expect(Math.max(...cells.grp.map((c) => c.width)), `${what}: Study at its 220px maximum`).toBeGreaterThanOrEqual(219.5);
     expect(Math.max(...cells.pop.map((c) => c.width)), `${what}: Enrolled at its 160px maximum`).toBeGreaterThanOrEqual(159.5);
     const name = cells.grp.find((c) => c.text.includes(LONG_NAME));
-    expect(name?.lines, `${what}: the long study name wraps`).toBeGreaterThan(1);
-    expect(cells.grp.find((c) => c.text.includes(ONE_WORD))?.lines, `${what}: ${ONE_WORD} moves to a line of its own`).toBe(2);
+    expect(name?.lines, `${what}: the long study name on one line`).toBe(1);
+    expect(cells.grp.find((c) => c.text.includes(ONE_WORD))?.lines, `${what}: ${ONE_WORD} on the ID's line`).toBe(1);
+    const nick = page.locator(`table.po tbody tr.study a[data-study="${first.StudyID}"] ~ .nick`);
+    expect(await nick.evaluate((e) => [e.scrollWidth > e.clientWidth + 1, getComputedStyle(e).textOverflow]), `${what}: the long name ends in …`).toEqual([true, 'ellipsis']);
+    const heights = await page.locator('table.po tbody tr.study .sname').evaluateAll((names) => names.map((n) => Math.round(n.getBoundingClientRect().height)));
+    expect(new Set(heights).size, `${what}: every study's ID and name one line tall`).toBe(1);
+    const id = page.locator(`table.po tbody tr.study a[data-study="${LONG_ID}"]`);
+    expect(await id.evaluate((e) => [e.scrollWidth > e.clientWidth + 1, getComputedStyle(e).textOverflow, e.textContent]), `${what}: the long ID cut with …, its text whole`).toEqual([true, 'ellipsis', LONG_ID]);
+    expect(cells.grp.find((c) => c.text.startsWith(LONG_ID))?.lines, `${what}: the long ID on one line`).toBe(1);
     if (what.includes('therapeutic_area')) {
       expect(cells.grp.find((c) => c.text.includes(LONG_AREA))?.lines, `${what}: the long group label wraps`).toBeGreaterThan(1);
       expect(name?.padL, `${what}: the grouped study keeps its indent`).toBeGreaterThanOrEqual(32);
+      expect(cells.grp.find((c) => c.text.startsWith(LONG_ID))?.padL, `${what}: the grouped long ID keeps its indent`).toBeGreaterThanOrEqual(32);
     }
     const pair = cells.pop.find((c) => c.text === '1,234,567 / 10,000,000');
     const line = (/** @type {string} */ w) => pair?.words.find((x) => x.word === w)?.line;
@@ -625,4 +650,9 @@ test('21.07: the population column is headed Enrolled in every Cell display, and
     expect(/** @type {any} */ (huge).words.find((/** @type {any} */ w) => w.word === OVERSIZED).pieces, `${what}: a target too wide on its own breaks inside its cell`).toBeGreaterThan(1);
     expect([count, '/'].map((w) => /** @type {any} */ (huge).words.find((/** @type {any} */ x) => x.word === w).line), `${what}: the count and the slash share the first line`).toEqual([0, 0]);
   });
+  await page.locator(`table.po tbody tr.study a[data-study="${first.StudyID}"] ~ .nick`).hover();
+  await expect(page.locator('#gsm-tooltip b').first(), 'the cut name in full in its hover').toHaveText(`${first.StudyID} · ${LONG_NAME}`);
+  await expect(page.getByRole('link', { name: LONG_ID, exact: true }), 'the cut ID in full as its link\'s name').toHaveCount(1);
+  await page.locator(`table.po tbody tr.study a[data-study="${LONG_ID}"]`).hover();
+  await expect(page.locator('#gsm-tooltip b').first(), 'the cut ID in full in its hover').toHaveText(`${LONG_ID} · ${fourth.params.nickname}`);
 });

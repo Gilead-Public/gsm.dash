@@ -1,5 +1,5 @@
 state: drill-in-scatter-plot (reports)
-dom: sha256 2c4b68e9ec2c4b581178671858e83331849dfca67e7a08beaa3fe6d3fcae1a70 (59770 characters)
+dom: sha256 bc072c321d776a772b1a2a29564712af2d9f5619fcfaeeed0d7241f0788bfa99 (59770 characters)
 tooltip: none
 drill-in: AE · Scatter plot · gsm.viz · scatterPlot · AE: charts 1
   type undefined; labels: 
@@ -159,7 +159,7 @@ accessibility:
       - 'listitem "Treatment related: 4 of 16"': Treatment related 4
       - 'listitem "Not recorded: 12 of 16"': Not recorded 12
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: IP and treatment IP Non-starters 3.0% 30 / 988
+- text: IP and Treatment IP Non-starters 3.0% 30 / 988
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 988 enrolled":
     - text: IP status %
@@ -191,7 +191,7 @@ accessibility:
       - 'listitem "Adverse Event: 16 of 80"': Adverse Event 16
       - 'listitem "Not recorded: 9 of 80"': Not recorded 9
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 80. Not recorded: the source value was blank."': "* Notes"
-- text: Study disposition 6.6% 65 / 988
+- text: Study Disposition 6.6% 65 / 988
 - group "Study Discontinuation Rate breakdowns":
   - region "Study disposition, % of 988 enrolled":
     - text: Study disposition %
@@ -221,7 +221,7 @@ accessibility:
       - 'listitem "Other: 30 of 353"': Other 30
       - 'listitem "Not recorded: 16 of 353"': Not recorded 16
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
+- text: Protocol Deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -259,7 +259,7 @@ accessibility:
   - tab "Scatter plot" [selected]
   - tab "Over time"
 - button "Close charts": ✕
-- text: gsm.viz · scatterPlot · AE EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
+- text: gsm.viz · scatterPlot · AE EDC and Queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
 - button "Queries ▾"
 - button "Delayed queries ▾"
 - button "Data entry ▾"

@@ -231,25 +231,30 @@ export function standingOf(model, studyId, { out, emph }) {
  * the study is an outlier.
  * @param {DistModel} model
  * @param {DistStudy} s
+ * @param {string} [label] the metric as the table's headings name it (#46)
  */
-export function markTip(model, s) {
+export function markTip(model, s, label = model.metric.Abbreviation) {
   const { metric, portfolio } = model;
   const diff = portfolio ? Math.round((s.r / portfolio - 1) * 100) : null;
   const standing = s.out > 0 ? 'Outlier above: beyond Q3 + 1.5 × IQR' : s.out < 0 ? 'Outlier below: beyond Q1 − 1.5 × IQR' : 'Not an outlier';
   return (
-    `<b>${esc(s.label)} · ${esc(metric.Abbreviation)}</b><br>` +
+    `<b>${esc(s.label)} · ${esc(label)}</b><br>` +
     `${fmtRate(metric, s.r)} <span class="tip-muted">${fmtInt(s.n)} / ${fmtInt(s.d)}</span><br>` +
     `Portfolio ${fmtRate(metric, portfolio)}${diff == null ? '' : ` · ${diff >= 0 ? '+' : '−'}${Math.abs(diff)}%`}<br>` +
     standing
   );
 }
 
-/** A plot's summary, its hover away from the marks and its accessible name. @param {DistModel} model */
-export function distLabel(model) {
+/**
+ * A plot's summary, its hover away from the marks and its accessible name.
+ * @param {DistModel} model
+ * @param {string} [label] the metric as the table's headings name it (#46)
+ */
+export function distLabel(model, label = model.metric.Abbreviation) {
   const { metric, studies, portfolio } = model;
-  if (!studies.length) return `${metric.Abbreviation}: no studies`;
+  if (!studies.length) return `${label}: no studies`;
   const rates = studies.map((s) => s.r);
-  return `${metric.Abbreviation} across ${studies.length} studies, ${fmtRate(metric, Math.min(...rates))} to ${fmtRate(metric, Math.max(...rates))}; portfolio ${fmtRate(metric, portfolio)}`;
+  return `${label} across ${studies.length} studies, ${fmtRate(metric, Math.min(...rates))} to ${fmtRate(metric, Math.max(...rates))}; portfolio ${fmtRate(metric, portfolio)}`;
 }
 
 /** The outlier colours' key's hover: the rule. */

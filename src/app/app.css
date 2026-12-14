@@ -368,6 +368,10 @@ tr.study a:hover { text-decoration: underline; }
 table.po a.cell { color: inherit; }
 table.po a.otile { cursor: pointer; }
 .nick { margin-left: 7px; color: var(--ink-2); font-size: 13.5px; }
+tr.study td.grp .sname { display: flex; align-items: baseline; }
+tr.study .sname > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr.study .sname > a { flex: none; max-width: 100%; }
+tr.study .sname .nick { min-width: 0; }
 .dd-head .study.nick { font-weight: 500; color: var(--ink-2); font-family: "Archivo", sans-serif; }
 tr.study.child td { color: var(--ink-2); background: var(--bg); }
 tr.study.child td.grp { padding-left: 32px; background: var(--bg); }
@@ -656,6 +660,7 @@ table.po thead tr.band th.closed .otiles { display: flex; position: absolute; le
 /* Overview tiles: one headline value per metric */
 table.po .otiles { display: inline-flex; gap: 2px; vertical-align: middle; }
 table.po .otile, table.po .tlab { width: var(--tile, 46px); flex: none; text-align: center; }
+table.po .metric-name .whole { display: inline-block; max-width: 100%; }
 /* Each metric column of Detailed and Custom is as wide as it needs, up to 104px: its heading, and a band's title over
    fewer columns, wrap rather than widen it, breaking a word too long for it (#21). */
 table.po th.metric { white-space: normal; overflow-wrap: anywhere; max-width: 104px; line-height: 1.2; }

@@ -1,7 +1,7 @@
 // @ts-check
 // #47: the portfolio's Config, with Group rows by first, one Cell display of three presets holding every display
 // change, and the columns beside the metrics; grouped rows open by default.
-import { BUILT_IN_VIEW, expect, readData, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, readData, shownLabel, test } from './fixtures/app.js';
 import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 /** @typedef {import('@playwright/test').Page} Page */
@@ -9,7 +9,7 @@ import { visibleLines } from './fixtures/visible.js';
 const portfolio = readData('portfolio.json');
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = portfolio.studies;
-/** @type {Array<{ MetricID: string, GroupLevel: string, Active?: boolean, Abbreviation: string }>} */
+/** @type {Array<{ MetricID: string, GroupLevel: string, Active?: boolean, Abbreviation: string, ShortName?: string }>} */
 const catalog = portfolio.metrics;
 const shown = catalog.filter((m) => m.Active !== false && m.GroupLevel === 'Site');
 const phases = [...new Set(studies.map((s) => s.params.phase))].sort();
@@ -128,13 +128,13 @@ test('47.02: Cell display has three buttons, one pressed, Compact by default: Co
   expect(await tableShows(page), 'Detailed: open cells as defined, no trend').toEqual({ tiles: 0, cells: rows * shown.length, trends: 0, stacked: 0 });
   const metric = shown[1];
   await page.locator(`th[data-sort="${metric.MetricID}"]`).click();
-  await expect(page.locator('.portfolio-table .showing'), 'Detailed sorts by rate').toContainText(`sorted by ${metric.Abbreviation} rate`);
+  await expect(page.locator('.portfolio-table .showing'), 'Detailed sorts by rate').toContainText(`sorted by ${shownLabel(metric)} rate`);
 
   await chooseView(page, 'custom');
   expect(await pressed(page)).toEqual(['custom']);
   const custom = await tableShows(page);
   expect([custom.cells, custom.stacked, custom.trends > 0], 'Custom: the configured cells and trend').toEqual([rows * shown.length, rows * shown.length, true]);
-  await expect(page.locator('.portfolio-table .showing'), 'Custom sorts by rate').toContainText(`sorted by ${metric.Abbreviation} rate`);
+  await expect(page.locator('.portfolio-table .showing'), 'Custom sorts by rate').toContainText(`sorted by ${shownLabel(metric)} rate`);
 });
 
 test('47.03: choosing a grouping opens every group; a click closes or reopens one; closed groups survive a reload, a study link and its back link; a new grouping or Reset opens them all (#47)', async ({ app, page }) => {

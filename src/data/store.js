@@ -516,6 +516,27 @@ export class PortfolioStore extends EventTarget {
     return filterStudies(this.studies, this.state.filters);
   }
 
+  /**
+   * The counts behind the previews of `param`'s values (#22): for a value, how many studies would pass the filters with
+   * it selected or cleared, the other way from now. One pass over the studies with the filters' own matching: a study
+   * has one value per field, so the studies passing the other fields, tallied by value, give every value's count.
+   * @param {string} param
+   * @returns {(value: string) => number}
+   */
+  countsIfToggled(param) {
+    const selected = this.state.filters[param];
+    const others = filterStudies(this.studies, { ...this.state.filters, [param]: new Set() });
+    /** @type {Map<string, number>} */
+    const byValue = new Map();
+    for (const s of others) {
+      const v = studyValue(s, param);
+      if (v !== null) byValue.set(v, (byValue.get(v) ?? 0) + 1);
+    }
+    const of = (/** @type {string} */ v) => byValue.get(v) ?? 0;
+    const now = [...selected].reduce((n, v) => n + of(v), 0);
+    return (value) => (selected.has(value) ? (selected.size === 1 ? others.length : now - of(value)) : (selected.size ? now : 0) + of(value));
+  }
+
   latestFor(studies = this.filteredStudies()) {
     return selectLatestSnapshots(studies, this.state.asOf);
   }

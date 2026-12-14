@@ -1,5 +1,5 @@
 state: drill-in-bar-chart (reports)
-dom: sha256 966f4d2c164b0a2355e3c5fdf8b2df1c9d8caf3c0798a91114350c949ccdb291 (59767 characters)
+dom: sha256 8e22f68250f8ac23d6f5d0b1e45ac97907194407348e032df45a80079072c9d5 (59767 characters)
 tooltip: none
 drill-in: AE · Bar chart · gsm.viz · barChart · AE: charts 1
   type undefined; labels: SITE0007 | SITE0006 | SITE0016 | SITE0004 | SITE0011 | SITE0013 | SITE0017 | SITE0008 | SITE0002 | SITE0015 | SITE0010 | SITE0012 | SITE0003 | SITE0001 | SITE0005 | SITE0009 | SITE0014
@@ -151,7 +151,7 @@ accessibility:
       - 'listitem "Treatment related: 4 of 16"': Treatment related 4
       - 'listitem "Not recorded: 12 of 16"': Not recorded 12
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: IP and treatment IP Non-starters 3.0% 30 / 988
+- text: IP and Treatment IP Non-starters 3.0% 30 / 988
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 988 enrolled":
     - text: IP status %
@@ -183,7 +183,7 @@ accessibility:
       - 'listitem "Adverse Event: 16 of 80"': Adverse Event 16
       - 'listitem "Not recorded: 9 of 80"': Not recorded 9
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 80. Not recorded: the source value was blank."': "* Notes"
-- text: Study disposition 6.6% 65 / 988
+- text: Study Disposition 6.6% 65 / 988
 - group "Study Discontinuation Rate breakdowns":
   - region "Study disposition, % of 988 enrolled":
     - text: Study disposition %
@@ -213,7 +213,7 @@ accessibility:
       - 'listitem "Other: 30 of 353"': Other 30
       - 'listitem "Not recorded: 16 of 353"': Not recorded 16
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
+- text: Protocol Deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -251,7 +251,7 @@ accessibility:
   - tab "Scatter plot"
   - tab "Over time"
 - button "Close charts": ✕
-- text: gsm.viz · barChart · AE EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
+- text: gsm.viz · barChart · AE EDC and Queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
 - button "Queries ▾"
 - button "Delayed queries ▾"
 - button "Data entry ▾"

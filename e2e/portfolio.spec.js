@@ -2,7 +2,7 @@
 // Characterization of the portfolio view's numbers as they ship today. Every visible value is read under its visible
 // column heading and row label and checked against the catalog and independent pooling of the per-study files, so a
 // change in data source (#15) or a study-view change (#11) that alters what the portfolio shows fails here.
-import { expect, offered, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { expectSeen } from './fixtures/visible.js';
 import { countText, displayed, pooled, population, readRate, shownMetrics, snapshotAsOf, studiesBy, tolerance } from '../test/qual/pooling.js';
 import { chooseView, control, openOnly } from './fixtures/controls.js';
@@ -75,7 +75,7 @@ async function expectEachVisible(locator, count, what) {
  */
 async function expectHeadings(page, table) {
   expect(table.bands, 'category headings and their metric labels, from the catalog').toEqual(
-    bands.map((b) => ({ category: b.category, abbrs: b.metrics.map((m) => m.Abbreviation) })),
+    bands.map((b) => ({ category: b.category, abbrs: b.metrics.map(shownLabel) })),
   );
   expect(table.populationHeadings).toEqual(['Enrolled']);
   const head = page.locator('.portfolio-table table.po thead');
@@ -106,7 +106,7 @@ async function expectRow(page, table, label, members) {
   const tooltip = page.locator('#gsm-tooltip');
   for (const [j, band] of bands.entries()) {
     for (const [k, metric] of band.metrics.entries()) {
-      const where = `${label} · ${metric.Abbreviation}`;
+      const where = `${label} · ${shownLabel(metric)}`;
       const want = pooled(readData, members, metric.MetricID);
       const shown = readRate(metric, row.tiles[j][k]);
       if (want.rate === null) expect(shown, where).toBeNull();
@@ -115,7 +115,7 @@ async function expectRow(page, table, label, members) {
       await expectSeen(tile, `${where}: value`);
       await tile.hover();
       await expectSeen(tooltip, `${where}: tooltip`);
-      await expect(tooltip.locator('b').first(), where).toHaveText(`${label} · ${metric.Abbreviation}`);
+      await expect(tooltip.locator('b').first(), where).toHaveText(`${label} · ${shownLabel(metric)}`);
       const nd = /([\d,]+) \/ ([\d,]+) \(([^)]*)\)/.exec(await tooltip.innerText());
       expect(nd?.slice(1, 4), `${where}: pooled n / d (denominator)`).toEqual([countText(want.numerator), countText(want.denominator), metric.Denominator]);
     }

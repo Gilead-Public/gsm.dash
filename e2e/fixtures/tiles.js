@@ -60,18 +60,18 @@ export const DEFAULT_PANELS = [
   { id: 'premature-deaths', title: 'Premature Deaths', layout: 'stacked', metrics: [{ metric: 'kri0015', widgets: ['premature-deaths-summary', 'premature-deaths-window', 'premature-deaths-eligibility', 'premature-deaths-related'] }] },
   {
     id: 'ip-treatment',
-    title: 'IP and treatment',
+    title: 'IP and Treatment',
     layout: 'wide',
     metrics: [
       { metric: 'kri0019', widgets: ['ip-status'] },
       { metric: 'kri0007-2', widgets: ['treatment-disposition', 'treatment-discontinuation-reasons'] },
     ],
   },
-  { id: 'study-disposition', title: 'Study disposition', layout: 'stacked', metrics: [{ metric: 'kri0006', widgets: ['study-disposition'] }] },
+  { id: 'study-disposition', title: 'Study Disposition', layout: 'stacked', metrics: [{ metric: 'kri0006', widgets: ['study-disposition'] }] },
   { id: 'screening', title: 'Screening', layout: 'stacked', metrics: [{ metric: 'kri0012', widgets: ['screening-disposition', 'screen-failure-reasons'] }] },
   {
     id: 'protocol-deviations',
-    title: 'Protocol deviations',
+    title: 'Protocol Deviations',
     layout: 'wide',
     metrics: [
       { metric: 'kri0004', widgets: ['kri0004', 'important-pd-categories'] },
@@ -79,7 +79,7 @@ export const DEFAULT_PANELS = [
     ],
   },
   { id: 'safety', title: 'Safety', layout: 'stacked', metrics: ['kri0001', 'kri0002', 'kri0005'].map((metric) => ({ metric, widgets: [metric] })) },
-  { id: 'edc-queries', title: 'EDC and queries', layout: 'stacked', metrics: ['kri0008', 'kri0009', 'kri0010', 'kri0011'].map((metric) => ({ metric, widgets: [metric] })) },
+  { id: 'edc-queries', title: 'EDC and Queries', layout: 'stacked', metrics: ['kri0008', 'kri0009', 'kri0010', 'kri0011'].map((metric) => ({ metric, widgets: [metric] })) },
 ];
 
 /** The summary tables of the default panels (#10), by id: the title shown above one that can't draw. */

@@ -2,7 +2,7 @@
 // A reader's metric order (#56): grips in Config's metric list move a metric within its group, or a group among the
 // groups, by mouse or by key; the table follows, and the address, the saved view and a study report's round trip keep
 // the order.
-import { expect, readData, test } from './fixtures/app.js';
+import { expect, readData, shownLabel, test } from './fixtures/app.js';
 import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -56,8 +56,10 @@ async function drag(page, grip, target, where = 'before') {
 const groups = () => readData('config.json').groups;
 /** @param {string} name */
 const groupOf = (name) => /** @type {{ name: string, metrics: string[] }} */ (groups().find((g) => g.name === name)).metrics;
-/** @type {(id: string) => string} */
-const abbr = (id) => readData('portfolio.json').metrics.find((/** @type {any} */ m) => m.MetricID === id).Abbreviation;
+/** @type {(id: string) => any} */
+const metric = (id) => readData('portfolio.json').metrics.find((/** @type {any} */ m) => m.MetricID === id);
+/** @param {string} id */
+const label = (id) => shownLabel(metric(id));
 
 test('56.01: each metric and each group in Config has a grip, a 24px button named for what it moves; dragging moves a metric within its group or a group among the groups, a metric dropped on another group stays, hidden ones move too, and the table follows in Compact and Detailed (#56)', async ({ app, page }) => {
   await app.open();
@@ -74,7 +76,7 @@ test('56.01: each metric and each group in Config has a grip, a 24px button name
   const metricGrips = grips.filter((g) => g.grip?.startsWith('m:'));
   expect(metricGrips.map((g) => g.grip), 'every metric\'s grip').toEqual(groups().flatMap((g) => g.metrics.map((id) => `m:${id}`)));
   const safety = /** @type {{ name: string, metrics: string[] }} */ (groups().find((g) => g.name === 'Safety')).metrics;
-  expect(metricGrips.filter((g) => safety.includes(String(g.grip).slice(2))).map((g) => g.label)).toEqual(safety.map((id, j) => `Move ${abbr(id)}, ${j + 1} of ${safety.length} in Safety`));
+  expect(metricGrips.filter((g) => safety.includes(String(g.grip).slice(2))).map((g) => g.label)).toEqual(safety.map((id, j) => `Move ${label(id)}, ${j + 1} of ${safety.length} in Safety`));
   expect(grips.every((g) => g.grip === g.row), 'each grip is on the row it moves').toBe(true);
   for (const g of grips.filter((x) => x.size)) expect(g.size, String(g.grip)).toEqual([24, 24]);
 
@@ -120,7 +122,7 @@ test('56.01: each metric and each group in Config has a grip, a 24px button name
   await chooseView(page, 'detailed');
   expect([await bands(page), await columns(page)]).toEqual([withEndpoints, expected]);
   await chooseView(page, 'compact');
-  expect([await bands(page), await tiles(page)]).toEqual([withEndpoints, expected.map(abbr)]);
+  expect([await bands(page), await tiles(page)]).toEqual([withEndpoints, expected.map((id) => metric(id).Abbreviation)]);
 });
 
 test('56.01: while a grip is dragged its row dims and a line shows where it will land; over a place it can\'t land no line shows, and a grip pressed and released without a drag leaves nothing draggable (#56)', async ({ app, page }) => {
@@ -220,7 +222,7 @@ test('56.02: a focused grip moves its metric or group one place with ↑ and ↓
   expect([await configMetrics(page, 'Protocol Deviations'), await said(page)], 'already first').toEqual([pds, '']);
   await page.keyboard.press('ArrowDown');
   expect(await configMetrics(page, 'Protocol Deviations')).toEqual([second, first]);
-  expect([await focused(page), await said(page)]).toEqual([`m:${first}`, `${abbr(first)} moved to 2 of 2 in Protocol Deviations`]);
+  expect([await focused(page), await said(page)]).toEqual([`m:${first}`, `${label(first)} moved to 2 of 2 in Protocol Deviations`]);
   await expect.poll(() => lighting(page, `m:${first}`), 'the moved row lights up').toBe(1);
   await page.keyboard.press('ArrowDown');
   expect(await configMetrics(page, 'Protocol Deviations'), 'already last').toEqual([second, first]);
@@ -347,7 +349,7 @@ for (const [setup, config] of /** @type {const} */ ([
     const band = setup === 'without groups' ? 'Metrics' : 'All';
     await pop(page).locator(`[data-grip="m:${ids[1]}"]`).focus();
     await page.keyboard.press('ArrowUp');
-    expect(await said(page)).toBe(`${abbr(ids[1])} moved to 1 of ${ids.length} in ${band}`);
+    expect(await said(page)).toBe(`${label(ids[1])} moved to 1 of ${ids.length} in ${band}`);
     await closeControls(page);
     await chooseView(page, 'detailed');
     expect((await columns(page)).slice(0, 2)).toEqual([ids[1], ids[0]]);
@@ -373,7 +375,7 @@ test('56.05: Config\'s metric list with its grips, in the light and dark themes,
       const hold = (/** @type {boolean} */ on) =>
         pop(page).locator(`[data-row="m:${first}"]`).evaluate((el, on) => el.getAnimations().forEach((a) => (on ? (a.pause(), (a.currentTime = 200)) : a.finish())), on);
       await hold(true);
-      await evidence.shot(page, `${where}: ${abbr(first)} moved down by key, its grip focused and its row lit up`);
+      await evidence.shot(page, `${where}: ${label(first)} moved down by key, its grip focused and its row lit up`);
       await hold(false);
       await page.keyboard.press('ArrowUp');
       await expect.poll(() => lighting(page, `m:${first}`)).toBe(1);
@@ -385,7 +387,7 @@ test('56.05: Config\'s metric list with its grips, in the light and dark themes,
       await page.mouse.down();
       await page.mouse.move(to.x + to.width / 2, to.y + 3, { steps: 10 });
       expect(await marks(page), where).toEqual([[`m:${first}`, 'line before'], [`m:${last}`, 'dimmed to 0.45']]);
-      await evidence.shot(page, `${where}: ${abbr(last)} dragged over the top of ${abbr(first)}: its row dims, and a line shows where it will land`);
+      await evidence.shot(page, `${where}: ${label(last)} dragged over the top of ${label(first)}: its row dims, and a line shows where it will land`);
       // Back over its own row, so the drop moves nothing.
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2, { steps: 10 });
       await page.mouse.up();

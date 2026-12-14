@@ -1,6 +1,6 @@
 // @ts-check
 // #62: the Distribution row under the Portfolio total, the outliers it finds and how their cells show them.
-import { expect, offered, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { chooseAdmin, chooseView, closeControls, control } from './fixtures/controls.js';
 import { contrastFailures } from './fixtures/contrast.js';
 import { capturePortfolio } from './fixtures/baseline.js';
@@ -896,19 +896,19 @@ test('62.10: hovering a study row lights its marks in every plot; hovering a mar
   const tip = page.locator('#gsm-tooltip');
   await expect(tip).toBeVisible();
   expect((await tip.innerText()).split('\n'), 'the mark\'s hover').toEqual([
-    `${id} ${study.params.nickname} · SDSC`,
+    `${id} ${study.params.nickname} · ${shownLabel(sdsc)}`,
     `${(s.value * 100).toFixed(1)}% ${countText(s.numerator)} / ${countText(s.denominator)}`,
     `Portfolio ${(/** @type {number} */ (total.rate) * 100).toFixed(1)}% · ${diff >= 0 ? '+' : '−'}${Math.abs(diff)}%`,
     f.above.includes(id) ? 'Outlier above: beyond Q3 + 1.5 × IQR' : 'Outlier below: beyond Q1 − 1.5 × IQR',
   ]);
 
-  // A point more than 9px from every mark, if the plot has one.
+  // A point out of every mark's 9px reach, with a pixel to spare for the pointer's rounding, if the plot has one.
   const plot = page.locator(`${TABLE} svg.dist`).filter({ has: page.locator('circle') });
   const spot = await plot.evaluateAll((svgs) => {
     for (const [i, svg] of svgs.entries()) {
       const xs = [...svg.querySelectorAll('[data-study]')].map((c) => Number(c.getAttribute('data-x')));
       const width = Number(svg.getAttribute('width'));
-      for (let x = 1; x < width; x++) if (xs.every((v) => Math.abs(v - x) > 9.5)) return { i, x, label: svg.getAttribute('aria-label') };
+      for (let x = 1; x < width; x++) if (xs.every((v) => Math.abs(v - x) > 10.5)) return { i, x, label: svg.getAttribute('aria-label') };
     }
     return null;
   });
@@ -916,19 +916,19 @@ test('62.10: hovering a study row lights its marks in every plot; hovering a mar
   const { i, x, label } = /** @type {{ i: number, x: number, label: string }} */ (spot);
   await plot.nth(i).hover({ position: { x, y: 6 }, force: true });
   await expect(tip, 'the plot\'s summary').toHaveText(label);
-  expect(label).toMatch(/^\S+ across \d+ studies, \S+ to \S+; portfolio \S+$/);
+  expect(label).toMatch(/^.+ across \d+ studies, \S+ to \S+; portfolio \S+$/);
   await expect(page.locator(`${TABLE} tr.study.hl`), 'away from the marks, no row lit').toHaveCount(0);
   expect(page.url(), 'the address is unchanged').toBe(before);
   expect(await highlightShown(page), 'marks and plots hovered: the highlight').toEqual(held);
 });
 
-test('62.10: a plot\'s hover shows its summary and its marks\' hovers as text, an abbreviation with <, </i> and & included (#62)', async ({ app, page }) => {
-  /** A point in some plot more than 9px from every mark: its metric and x. */
+test('62.10: a plot\'s hover shows its summary and its marks\' hovers as text, a metric name with <, </i> and & included (#62)', async ({ app, page }) => {
+  /** A point in some plot out of every mark's 9px reach, with a pixel to spare for the pointer's rounding: its metric and x. */
   const room = () =>
     page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => {
       for (const svg of svgs) {
         const xs = [...svg.querySelectorAll('[data-study]')].map((c) => Number(c.getAttribute('data-x')));
-        for (let x = 1; x < Number(svg.getAttribute('width')); x++) if (xs.length && xs.every((v) => Math.abs(v - x) > 9.5)) return { metric: svg.getAttribute('data-metric'), x };
+        for (let x = 1; x < Number(svg.getAttribute('width')); x++) if (xs.length && xs.every((v) => Math.abs(v - x) > 10.5)) return { metric: svg.getAttribute('data-metric'), x };
       }
       return null;
     });
@@ -938,7 +938,7 @@ test('62.10: a plot\'s hover shows its summary and its marks\' hovers as text, a
   const { metric, x } = /** @type {{ metric: string, x: number }} */ (spot);
   const odd = 'S<i>F</i> & <b>';
   await page.goto('about:blank');
-  await app.open('#view=detailed', { portfolio: (/** @type {any} */ manifest) => void (manifest.metrics.find((/** @type {any} */ m) => m.MetricID === metric).Abbreviation = odd) });
+  await app.open('#view=detailed', { portfolio: (/** @type {any} */ manifest) => void (manifest.metrics.find((/** @type {any} */ m) => m.MetricID === metric).ShortName = odd) });
   const plot = page.locator(`${TABLE} svg.dist[data-metric="${metric}"]`);
   const label = /** @type {string} */ (await plot.getAttribute('aria-label'));
   expect(label.startsWith(`${odd} across `), 'the accessible name, plain text').toBe(true);

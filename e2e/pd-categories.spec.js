@@ -143,7 +143,7 @@ test.describe('top protocol-deviation categories (#19)', () => {
       await expect(block.locator('> .part-head .name'), id).toBeVisible();
       await expect(card(page, id), id).toBeVisible();
     }
-    await expect(page.locator('.tiles.cards > .card.panel[data-panel="protocol-deviations"] > .tile-head .name')).toHaveText('Protocol deviations');
+    await expect(page.locator('.tiles.cards > .card.panel[data-panel="protocol-deviations"] > .tile-head .name')).toHaveText('Protocol Deviations');
     const inPanel = await page.locator('.tiles.cards > .card.panel[data-panel="protocol-deviations"] .panel-part').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')));
     expect(inPanel, 'each KRI, then its categories; important first').toEqual(['kri0004', 'important-pd-categories', 'kri0003', 'non-important-pd-categories']);
   });

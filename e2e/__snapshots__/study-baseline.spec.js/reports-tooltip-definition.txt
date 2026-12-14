@@ -1,5 +1,5 @@
 state: tooltip-definition (reports)
-dom: sha256 ee894fa9b3d6895aca9c6ab49cbeb4d66a91e413280f155a14adcba3be6f6241 (56673 characters)
+dom: sha256 88617f50537dc4684bd82d10e399f6e0e548a3398f881db0961e304df54d522d (56673 characters)
 tooltip: <b>Screen Failure Rate</b><br><span class="tip-muted mono">SF · kri0012</span><dl class="tip-dl"><dt>Definition</dt><dd><span class="tip-muted">not yet supplied (Q2)</span></dd><dt>Numerator</dt><dd>Number of screen failed participants</dd><dt>Denominator</dt><dd>Total screened participants</dd><dt>Displayed as</dt><dd>percent (n ÷ d)</dd><dt>Flagging</dt><dd>Adjusted Z-Score · thresholds -2, -1, 2, 3</dd><dt>Note</dt><dd>The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).</dd></dl>
 drill-in: closed
 cards:
@@ -135,7 +135,7 @@ accessibility:
       - 'listitem "Treatment related: 10 of 23"': Treatment related 10
       - 'listitem "Not recorded: 13 of 23"': Not recorded 13
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: IP and treatment IP Non-starters 2.7% 24 / 879
+- text: IP and Treatment IP Non-starters 2.7% 24 / 879
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 879 enrolled":
     - text: IP status %
@@ -167,7 +167,7 @@ accessibility:
       - 'listitem "Adverse Event: 7 of 40"': Adverse Event 7
       - 'listitem "Not recorded: 2 of 40"': Not recorded 2
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 40. Not recorded: the source value was blank."': "* Notes"
-- text: Study disposition 6.9% 61 / 879
+- text: Study Disposition 6.9% 61 / 879
 - group "Study Discontinuation Rate breakdowns":
   - region "Study disposition, % of 879 enrolled":
     - text: Study disposition %
@@ -197,7 +197,7 @@ accessibility:
       - 'listitem "Other: 12 of 144"': Other 12
       - 'listitem "Not recorded: 7 of 144"': Not recorded 7
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
+- text: Protocol Deviations Important Protocol Deviation Rate 0.06 per 28 days 367 / 5,714.8
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 367 deviations":
     - text: Top 5 categories n
@@ -222,4 +222,4 @@ accessibility:
       - 'listitem "+ 2 more: 262 of 2,945"': + 2 more 262
       - 'listitem "Not recorded: 84 of 2,945"': Not recorded 84
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Safety AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8 SAE Reporting Rate 0.09 per 28 days 530 / 5,714.8 G3+ Lab Abnormality Rate 3.7% 692 / 18,634 EDC and queries Query Rate 6.5% 17,103 / 261,148 Delayed Query Resolution Rate 7.3% 1,256 / 17,103 Delayed Data Entry Rate 10.8% 3,655 / 33,992 Data Change Rate 4.4% 11,605 / 261,148
+- text: Safety AE Reporting Rate 1.34 per 28 days 7,681 / 5,714.8 SAE Reporting Rate 0.09 per 28 days 530 / 5,714.8 G3+ Lab Abnormality Rate 3.7% 692 / 18,634 EDC and Queries Query Rate 6.5% 17,103 / 261,148 Delayed Query Resolution Rate 7.3% 1,256 / 17,103 Delayed Data Entry Rate 10.8% 3,655 / 33,992 Data Change Rate 4.4% 11,605 / 261,148

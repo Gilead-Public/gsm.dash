@@ -1,7 +1,7 @@
 // @ts-check
 // #16: the portfolio's defaults come from the configuration in its data document. The hash overrides them, and the
 // view survives a reload and the trip to a study report and back under any configuration.
-import { BUILT_IN_VIEW, expect, offered, readData, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { canonicalDom, capturePortfolio } from './fixtures/baseline.js';
 import { chooseView, closeControls, control } from './fixtures/controls.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
@@ -12,7 +12,7 @@ import { cardMetrics, withCards } from './fixtures/tiles.js';
 test.describe.configure({ timeout: 120_000 });
 
 const portfolio = readData('portfolio.json');
-/** @type {Array<{ MetricID: string, GroupLevel: string, Active?: boolean, Abbreviation: string }>} */
+/** @type {Array<{ MetricID: string, GroupLevel: string, Active?: boolean, Abbreviation: string, ShortName?: string }>} */
 const catalog = portfolio.metrics;
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = portfolio.studies;
@@ -106,9 +106,9 @@ test('16.01: with every setting configured away from its built-in default, the p
   expect(buckets, 'grouped by phase').toEqual(phases);
   await chooseView(page, 'compact');
   const columns = await table.locator('thead th.bandh .tlab').allTextContents();
-  const abbr = (/** @type {string} */ id) => catalog.find((m) => m.MetricID === id)?.Abbreviation;
+  const named = (/** @type {string} */ id) => shownLabel(/** @type {any} */ (catalog.find((m) => m.MetricID === id)));
   expect(columns.map((c) => c.trim()).sort(), 'every eligible metric but the hidden ones').toEqual(
-    eligible.filter((id) => !CONFIG.metrics.includes(id)).map(abbr).sort(),
+    eligible.filter((id) => !CONFIG.metrics.includes(id)).map(named).sort(),
   );
 });
 
@@ -230,7 +230,7 @@ test('16.06: an excluded metric has no column, no Config checkbox and no place i
   await page.goto('about:blank');
   await app.open('#view=compact', { config: (/** @type {any} */ c) => void c.groups[0].metrics.push(EXCLUDED) });
   const first = readData('config.json').groups[0];
-  expect((await bandsSeen(page))[0], 'a group that lists it').toEqual([first.name, first.metrics.map((/** @type {string} */ id) => catalog.find((m) => m.MetricID === id)?.Abbreviation)]);
+  expect((await bandsSeen(page))[0], 'a group that lists it').toEqual([first.name, first.metrics.map((/** @type {string} */ id) => shownLabel(/** @type {any} */ (catalog.find((m) => m.MetricID === id))))]);
   await control(page, '[data-reset]').click();
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 
@@ -502,7 +502,7 @@ async function groupsShown(page) {
 test('16.05: the table\'s bands and Config\'s group checkboxes and metric list follow the configured groups, a group configured hidden starts hidden, unlisted metrics trail in Other, and without groups, or with an empty list, every metric is in one band, Metrics, with no group checkboxes, and a single group holding every metric is one band under its name, shown even if configured hidden (#16)', async ({ app, page }) => {
   /** @type {any[]} */
   const shown = shownMetrics(portfolio.metrics);
-  const abbr = (/** @type {string} */ id) => /** @type {any} */ (catalog.find((m) => m.MetricID === id)).Abbreviation;
+  const abbr = (/** @type {string} */ id) => shownLabel(/** @type {any} */ (catalog.find((m) => m.MetricID === id)));
   const [a, b, c, d, e] = [shown[6].MetricID, shown[1].MetricID, shown[12].MetricID, shown[3].MetricID, shown[0].MetricID];
   const groups = [{ name: 'Safety first', metrics: [a, b] }, { name: 'Parked', metrics: [c, d], hidden: true }, { name: 'Lone', metrics: [e] }];
   const rest = shown.map((m) => m.MetricID).filter((id) => ![a, b, c, d, e].includes(id));

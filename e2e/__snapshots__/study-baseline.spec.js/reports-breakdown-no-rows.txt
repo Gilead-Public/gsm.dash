@@ -1,5 +1,5 @@
 state: breakdown-no-rows (reports)
-dom: sha256 2c575565eda8b7458958818c7d0ef389a0392d1a149547e8b7e2c396f3f9e73d (53113 characters)
+dom: sha256 84bd0ec2ca98730b2ec68a25a648c634a1e465584f1974a4f56d01c3d0849c31 (53113 characters)
 tooltip: none
 drill-in: closed
 cards:
@@ -130,7 +130,7 @@ accessibility:
       - 'listitem "Treatment related: 4 of 16"': Treatment related 4
       - 'listitem "Not recorded: 12 of 16"': Not recorded 12
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: IP and treatment IP Non-starters 3.0% 30 / 988
+- text: IP and Treatment IP Non-starters 3.0% 30 / 988
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 988 enrolled":
     - text: IP status %
@@ -162,7 +162,7 @@ accessibility:
       - 'listitem "Adverse Event: 16 of 80"': Adverse Event 16
       - 'listitem "Not recorded: 9 of 80"': Not recorded 9
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 80. Not recorded: the source value was blank."': "* Notes"
-- text: Study disposition 6.6% 65 / 988
+- text: Study Disposition 6.6% 65 / 988
 - group "Study Discontinuation Rate breakdowns":
   - region "Study disposition, % of 988 enrolled":
     - text: Study disposition %
@@ -179,7 +179,7 @@ accessibility:
 - group "Screen Failure Rate breakdowns": No breakdown rows for this metric in this snapshot.
 - text: Screen Failure Reasons
 - group "Screen Failure Rate breakdowns": No breakdown rows for this metric in this snapshot.
-- text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
+- text: Protocol Deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -204,4 +204,4 @@ accessibility:
       - 'listitem "+ 2 more: 243 of 2,244"': + 2 more 243
       - 'listitem "Not recorded: 61 of 2,244"': Not recorded 61
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2 SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2 G3+ Lab Abnormality Rate 5.0% 873 / 17,509 EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521
+- text: Safety AE Reporting Rate 0.86 per 28 days 4,693 / 5,467.2 SAE Reporting Rate 0.14 per 28 days 743 / 5,467.2 G3+ Lab Abnormality Rate 5.0% 873 / 17,509 EDC and Queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521

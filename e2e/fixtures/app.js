@@ -42,6 +42,13 @@ export const offered = (metrics) => {
 };
 
 /**
+ * A metric's label on the portfolio under the default Metric labels, Short name (#46): its short name, or its
+ * abbreviation where the catalog has none or a blank one.
+ * @param {{ Abbreviation: string, ShortName?: string }} metric
+ */
+export const shownLabel = (metric) => (metric.ShortName?.trim() ? metric.ShortName : metric.Abbreviation);
+
+/**
  * Opens the portfolio on the built-in Cell display, Compact: the example configuration without its `view` (#16).
  * @type {DataOverrides}
  */

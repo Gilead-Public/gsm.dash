@@ -18,7 +18,7 @@ export const ADMIN_SETTINGS = [
   ['perrow', '4', [['3', '3'], ['4', '4'], ['5', '5']]],
   ['cfgpanel', 'popover', [['popover', 'Popover'], ['side', 'Side panel']]],
   ['units', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
-  ['labels', 'abbr', [['abbr', 'Abbreviation'], ['short', 'Short name'], ['full', 'Full name']]],
+  ['labels', 'short', [['abbr', 'Abbreviation'], ['short', 'Short name'], ['full', 'Full name']]],
   ['grouptint', 'off', [['off', 'Off'], ['on', 'On']]],
   ['stripes', 'off', [['off', 'Off'], ['on', 'On']]],
   ['cycle', 'shown', [['shown', 'Shown'], ['hidden', 'Hidden']]],

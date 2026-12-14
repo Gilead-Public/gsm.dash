@@ -1,5 +1,5 @@
 state: drill-in-over-time (reports)
-dom: sha256 368894dee74a00ef564539dced04c1816b5fbfc27ea322a018317d6fa1f17f37 (59769 characters)
+dom: sha256 ad42aa48e5ad2eee97d55b966c40462d9fcb0037c9032c2ed20c84cc8f01a793 (59769 characters)
 tooltip: none
 drill-in: AE · Over time · gsm.viz · timeSeries · AE: charts 1
   type undefined; labels: 2026-02-28 | 2026-03-31 | 2026-04-30 | 2026-05-31 | 2026-06-30
@@ -160,7 +160,7 @@ accessibility:
       - 'listitem "Treatment related: 4 of 16"': Treatment related 4
       - 'listitem "Not recorded: 12 of 16"': Not recorded 12
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: IP and treatment IP Non-starters 3.0% 30 / 988
+- text: IP and Treatment IP Non-starters 3.0% 30 / 988
 - group "IP Non-starters breakdowns":
   - region "IP status, % of 988 enrolled":
     - text: IP status %
@@ -192,7 +192,7 @@ accessibility:
       - 'listitem "Adverse Event: 16 of 80"': Adverse Event 16
       - 'listitem "Not recorded: 9 of 80"': Not recorded 9
 - 'button "Notes: A participant can fall in more than one category, so the counts add up to more than 80. Not recorded: the source value was blank."': "* Notes"
-- text: Study disposition 6.6% 65 / 988
+- text: Study Disposition 6.6% 65 / 988
 - group "Study Discontinuation Rate breakdowns":
   - region "Study disposition, % of 988 enrolled":
     - text: Study disposition %
@@ -222,7 +222,7 @@ accessibility:
       - 'listitem "Other: 30 of 353"': Other 30
       - 'listitem "Not recorded: 16 of 353"': Not recorded 16
 - 'button "Notes: Not recorded: the source value was blank."': "* Notes"
-- text: Protocol deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
+- text: Protocol Deviations Important Protocol Deviation Rate 0.05 per 28 days 285 / 5,467.2
 - group "Important Protocol Deviation Rate breakdowns":
   - region "Top 5 categories, n of 285 deviations":
     - text: Top 5 categories n
@@ -260,7 +260,7 @@ accessibility:
   - tab "Scatter plot"
   - tab "Over time" [selected]
 - button "Close charts": ✕
-- text: gsm.viz · timeSeries · AE EDC and queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
+- text: gsm.viz · timeSeries · AE EDC and Queries Query Rate 5.2% 13,649 / 260,521 Delayed Query Resolution Rate 5.5% 753 / 13,649 Delayed Data Entry Rate 10.4% 3,297 / 31,612 Data Change Rate 2.1% 5,569 / 260,521 Charts
 - button "Queries ▾"
 - button "Delayed queries ▾"
 - button "Data entry ▾"
