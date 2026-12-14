@@ -1,7 +1,12 @@
 // @ts-check
 // Builds every artifact in both delivery modes, runs every test, and writes the traceability matrix and evidence for one run.
 // Usage: node validation/run.js [--issues 8,9] [--pr <number>] [--offline] [--repo owner/name]
+//   [--shard i/n | --unit | --merge n]
 // Exit code 0 only when validation passed. Every step runs and is recorded; nothing short-circuits the report.
+// In CI a run is split across jobs: each `--shard i/n` builds the reports and runs its share of the browser tests,
+// `--unit` lists every test and runs the unit tests, each into the run folder; one job then runs `--merge n` over their
+// downloaded folders, which checks they tested its commit (and the shards its data and build), takes the unit-test job's
+// environment as the run's, merges the shards' reports, and gates the run as a whole.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -10,6 +15,7 @@ import { resolveScope, walkStack } from './lib/scope.js';
 import { flag, option, parseIssueList } from './lib/cli.js';
 import { MODES, parseIssueBody } from './lib/criteria.js';
 import { EVIDENCE, evaluate } from './lib/gate.js';
+import { mergePlaywrightReports, parseShard, rebaseAttachments, shardProblems, unitProblems } from './lib/shards.js';
 import { SPEC_ARTIFACTS } from '../e2e/projects.js';
 /** @typedef {import('./lib/gate.js').GateResult} GateResult */
 import { closingIssues, containedIn, DEFAULT_REPO, defaultBranch, fetchIssue, fetchPull, pullsWithHead } from './lib/github.js';
@@ -34,6 +40,11 @@ const repo = option(args, '--repo') ?? process.env.VALIDATION_REPO ?? DEFAULT_RE
 const offline = flag(args, '--offline');
 const prArg = option(args, '--pr') ?? process.env.VALIDATION_PR;
 const cliIssues = option(args, '--issues') ? parseIssueList(/** @type {string} */ (option(args, '--issues'))) : [];
+const shard = option(args, '--shard') ? parseShard(/** @type {string} */ (option(args, '--shard'))) : null;
+const shards = option(args, '--merge') ? Number(option(args, '--merge')) : null;
+if (shards !== null && !(Number.isInteger(shards) && shards >= 1)) throw new Error(`--merge takes the number of shards, not "${option(args, '--merge')}"`);
+const unitOnly = flag(args, '--unit');
+if ([shard, shards !== null, unitOnly].filter(Boolean).length > 1) throw new Error('--shard, --unit and --merge are separate runs');
 
 /**
  * @param {...string} a
@@ -103,7 +114,7 @@ const runEnv = {
 };
 
 // 0. Environment: the versions that actually run, including the browser Playwright launches.
-step('environment', () => {
+function probeEnvironment() {
   /**
    * @param {string} pkg
    */
@@ -124,7 +135,49 @@ step('environment', () => {
   };
   record.environment = environment;
   return 0;
-});
+}
+
+/** The unit-test job's record taken as the run's: its environment and its failures, once it's shown to be this commit's. */
+function adoptUnit() {
+  /** @type {import('./lib/shards.js').UnitRecord | null} */
+  const unit = readJson(at('unit.json'));
+  if (unit) record.unit = unit;
+  record.environment = unit?.environment ?? null;
+  const problems = unitProblems(unit, { commit });
+  record.failures.push(...problems);
+  return problems.length ? 1 : 0;
+}
+
+// A merging job takes the unit-test job's environment; it has no browser or R of its own.
+if (shards) step('unit', adoptUnit);
+else step('environment', probeEnvironment);
+
+// A shard builds the reports and runs its share of the browser tests, then records what it tested for the merge.
+if (shard) {
+  const name = `${shard.index}/${shard.total}`;
+  if (buildReports()) {
+    step('playwright', () => sh('npx', ['playwright', 'test', `--shard=${name}`, '--reporter=list,json'], { ...runEnv, PLAYWRIGHT_JSON_OUTPUT_NAME: at(`playwright-shard-${shard.index}.json`) }));
+  } else skip('playwright');
+  /** @type {import('./lib/shards.js').ShardRecord} */
+  const own = { shard: name, commit, dataSha256: record.dataSha256, builds: record.builds, environment: record.environment, steps: record.steps, failures: record.failures };
+  writeFileSync(at(`shard-${shard.index}.json`), `${JSON.stringify(own, null, 2)}\n`);
+  console.log(`\nShard ${name} ${record.failures.length ? 'FAILED' : 'passed'} · run ${runId}`);
+  for (const f of record.failures.slice(0, 20)) console.log(`  ✗ ${f}`);
+  process.exit(record.failures.length ? 1 : 0);
+}
+
+// The unit-test job lists every test and runs the unit tests, then records what it ran for the merge.
+if (unitOnly) {
+  if (generateData()) step('inventory', listTests);
+  else skip('inventory');
+  step('vitest', unitTests);
+  /** @type {import('./lib/shards.js').UnitRecord} */
+  const own = { commit, environment: record.environment, steps: record.steps, failures: record.failures };
+  writeFileSync(at('unit.json'), `${JSON.stringify(own, null, 2)}\n`);
+  console.log(`\nUnit tests ${record.failures.length ? 'FAILED' : 'passed'} · run ${runId}`);
+  for (const f of record.failures.slice(0, 20)) console.log(`  ✗ ${f}`);
+  process.exit(record.failures.length ? 1 : 0);
+}
 
 // 1. Scope: completed issues, plus what the PR and the PRs it is stacked on close, plus --issues.
 const scope = new Set();
@@ -178,27 +231,68 @@ step('scope', () => {
 });
 record.scope.issues = [...scope].sort((a, b) => a - b);
 
-// 2–3. The example data, kept in the run folder as the tests' reference, and the reports built from it.
-const buildsOk =
-  step('generate-data', () => {
+// 2. The example data, kept in the run folder as the tests' reference; the browser tests read it as they load.
+function generateData() {
+  return step('generate-data', () => {
     const code = sh('npm', ['run', 'generate-data']);
     if (code) return code;
     record.dataSha256 = treeDigest(hashTree('examples/data', cwd));
     cpSync('examples/data', at('build/data'), { recursive: true });
     return 0;
-  }) &&
-  step('build-reports', () => sh('npx', ['astro', 'build']) || sh('node', ['scripts/package-reports.mjs', at('build/reports')]));
+  });
+}
 
-if (buildsOk) {
-  record.builds = hashTree(at('build'), runDir);
-  step('inventory', () =>
+// 3. The reports built from it.
+function buildReports() {
+  const built = generateData() && step('build-reports', () => sh('npx', ['astro', 'build']) || sh('node', ['scripts/package-reports.mjs', at('build/reports')]));
+  if (built) record.builds = hashTree(at('build'), runDir);
+  return built;
+}
+
+/**
+ * The shards' records checked against this run's own commit, data and build, and their reports merged into one, its
+ * attachments under this run folder.
+ * @param {number} total
+ */
+function mergeShards(total) {
+  /** @type {Array<import('./lib/shards.js').ShardRecord | null>} */
+  const own = Array.from({ length: total }, (_, i) => readJson(at(`shard-${i + 1}.json`)));
+  const reports = Array.from({ length: total }, (_, i) => readJson(at(`playwright-shard-${i + 1}.json`)));
+  record.shards = own.flatMap((s) => (s ? [s] : []));
+  const problems = [
+    ...shardProblems(own, { commit, dataSha256: record.dataSha256, builds: record.builds }),
+    ...reports.flatMap((r, i) => (r ? [] : [`shard ${i + 1}/${total}: no test report`])),
+  ];
+  record.failures.push(...problems);
+  writeFileSync(at('playwright.json'), JSON.stringify(mergePlaywrightReports(reports.flatMap((r) => (r ? [rebaseAttachments(r, runId, runDir)] : [])))));
+  return problems.length ? 1 : 0;
+}
+
+// 4. Every test listed, the gate's inventory.
+function listTests() {
+  return (
     // Vitest 5 lists by parsing source unless told otherwise, which leaves template-literal names unexpanded.
     sh('npx', ['vitest', 'list', '--staticParse=false', `--json=${at('inventory-vitest.json')}`]) ||
-    sh('npx', ['playwright', 'test', '--list', '--reporter=json'], { ...runEnv, PLAYWRIGHT_JSON_OUTPUT_NAME: at('inventory-playwright.json') }));
-  step('vitest', () => sh('npx', ['vitest', 'run', '--reporter=default', '--reporter=json', `--outputFile.json=${at('vitest.json')}`]));
-  step('playwright', () => sh('npx', ['playwright', 'test', '--reporter=list,json'], { ...runEnv, PLAYWRIGHT_JSON_OUTPUT_NAME: at('playwright.json') }));
+    sh('npx', ['playwright', 'test', '--list', '--reporter=json'], { ...runEnv, PLAYWRIGHT_JSON_OUTPUT_NAME: at('inventory-playwright.json') })
+  );
+}
+
+// 5. The unit tests.
+function unitTests() {
+  return sh('npx', ['vitest', 'run', '--reporter=default', '--reporter=json', `--outputFile.json=${at('vitest.json')}`]);
+}
+
+// A merging job's inventory and unit-test results come from the unit-test job, and its browser tests from the shards.
+const buildsOk = buildReports();
+if (buildsOk) {
+  if (!shards) {
+    step('inventory', listTests);
+    step('vitest', unitTests);
+  }
+  if (shards) step('shards', () => mergeShards(shards));
+  else step('playwright', () => sh('npx', ['playwright', 'test', '--reporter=list,json'], { ...runEnv, PLAYWRIGHT_JSON_OUTPUT_NAME: at('playwright.json') }));
 } else {
-  for (const name of ['build-reports', 'inventory', 'vitest', 'playwright']) {
+  for (const name of ['build-reports', ...(shards ? ['shards'] : ['inventory', 'vitest', 'playwright'])]) {
     if (!record.steps.some((s) => s.name === name)) skip(name);
   }
 }
