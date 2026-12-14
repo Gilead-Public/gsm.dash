@@ -2,7 +2,7 @@
 // #21: the portfolio table's optional columns (study name, Enrolled, Status), Enrolled against its target, and its View,
 // Overview or Details, which replaced the row density. Defaults come from the configuration (#16); choices travel in the
 // address and Reset restores them.
-import { BUILT_IN_VIEW, expect, readData, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, readData, shownLabel, test } from './fixtures/app.js';
 import { chooseView, control } from './fixtures/controls.js';
 import { visibleLines } from './fixtures/visible.js';
 import { cardMetrics, withCards } from './fixtures/tiles.js';
@@ -180,7 +180,7 @@ test('21.04: each group\'s checkbox is ticked when all its metrics are on, half-
     }
     return out;
   };
-  const abbr = (/** @type {string} */ id) => /** @type {any} */ (catalog.find((m) => m.MetricID === id)).Abbreviation;
+  const abbr = (/** @type {string} */ id) => shownLabel(/** @type {any} */ (catalog.find((m) => m.MetricID === id)));
   const band = (/** @type {string} */ name, /** @type {string[]} */ list) => [name, list.map(abbr)];
   const rest = ids.slice(12);
   const box = (/** @type {string} */ name) => control(page, `input[data-group="${name}"]`);
@@ -230,7 +230,7 @@ test('21.04: each group\'s checkbox is ticked when all its metrics are on, half-
 test('21.05: a group\'s heading counts its metrics selected, "n/total selected", closed or open; with every metric hidden, the page says so, not that no study matches, and Show all metrics switches every metric on (#21)', async ({ app, page }) => {
   /** @type {Array<{ name: string, metrics: string[] }>} */
   const groups = readData('config.json').groups;
-  const dq = /** @type {{ name: string, metrics: string[] }} */ (groups.find((g) => g.name === 'Data quality'));
+  const dq = /** @type {{ name: string, metrics: string[] }} */ (groups.find((g) => g.name === 'Data Quality'));
   const n = dq.metrics.length;
   const host = page.locator('#header-controls');
   const head = (/** @type {string} */ name) => host.locator('.mgroup').filter({ has: page.locator(`[data-expand="${name}"]`) }).locator('.mgroup-head');
@@ -238,17 +238,17 @@ test('21.05: a group\'s heading counts its metrics selected, "n/total selected",
 
   await control(page, `input[data-metric="${dq.metrics[0]}"]`).uncheck();
   await host.locator('[data-open="config"]').click();
-  expect(await visibleLines(head('Data quality')), 'one off').toEqual(['Data quality', `${n - 1}/${n} selected`]);
+  expect(await visibleLines(head('Data Quality')), 'one off').toEqual(['Data Quality', `${n - 1}/${n} selected`]);
   await page.keyboard.press('Escape');
-  await control(page, 'input[data-group="Data quality"]').click();
-  await control(page, 'input[data-group="Data quality"]').click();
+  await control(page, 'input[data-group="Data Quality"]').click();
+  await control(page, 'input[data-group="Data Quality"]').click();
   await host.locator('[data-open="config"]').click();
-  expect(await visibleLines(head('Data quality')), 'all off').toEqual(['Data quality', `0/${n} selected`]);
+  expect(await visibleLines(head('Data Quality')), 'all off').toEqual(['Data Quality', `0/${n} selected`]);
   await page.keyboard.press('Escape');
-  await expect(page.locator(`.portfolio-table th[data-band="Data quality"]`), 'no band').toHaveCount(0);
+  await expect(page.locator(`.portfolio-table th[data-band="Data Quality"]`), 'no band').toHaveCount(0);
 
   await expect(page.locator('[data-empty]')).toHaveCount(0);
-  for (const g of groups.filter((g) => g.name !== 'Data quality')) await control(page, `input[data-group="${g.name}"]`).click();
+  for (const g of groups.filter((g) => g.name !== 'Data Quality')) await control(page, `input[data-group="${g.name}"]`).click();
   await expect(page.locator('[data-empty="metrics"]')).toHaveText('All metrics are hidden. Show all metrics');
   await expect(page.locator('[data-empty="studies"]'), 'not mistaken for no studies').toHaveCount(0);
   await page.locator('[data-empty="metrics"] button').click();
@@ -358,7 +358,7 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   // A band with one of its metrics shown, its title over one column, and a name with a word longer than a column.
-  const band = groups.find((/** @type {{ name: string, metrics: string[] }} */ g) => g.name === 'Eligibility & integrity');
+  const band = groups.find((/** @type {{ name: string, metrics: string[] }} */ g) => g.name === 'Eligibility & Integrity');
   const [keep, ...drop] = band.metrics;
   const LONG = 'Supercalifragilisticexpialidocious';
   for (const labels of ['abbr', 'short']) {
@@ -374,7 +374,7 @@ test('21.06: in Detailed each metric column is only as wide as its heading and v
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 
-  // Eligibility & integrity over one narrow column, the Distribution row hidden: its title wraps between its words only,
+  // Eligibility & Integrity over one narrow column, the Distribution row hidden: its title wraps between its words only,
   // ELIGIBILITY's letter-spacing tightened rather than the word broken.
   await page.goto('about:blank');
   await app.open(`#view=detailed&dist=hidden&${drop.map((/** @type {string} */ id) => `hide=${id}`).join('&')}`);

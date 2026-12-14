@@ -77,3 +77,12 @@ export function Sparkline({ index, series, label }) {
   });
   return <span className="spark" data-spark={index} ref={ref} />;
 }
+
+/**
+ * A metric's name with each hyphenated word kept whole, so a heading or tile wraps between words, never after a
+ * hyphen, unless the word alone is wider than the heading or tile, when it wraps within itself (#46).
+ * @param {{ text: string }} props
+ */
+export function MetricName({ text }) {
+  return <span className="metric-name">{text.split(/(\S*-\S*)/).map((part, i) => (i % 2 ? <span key={i} className="whole">{part}</span> : part))}</span>;
+}

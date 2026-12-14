@@ -1,6 +1,6 @@
 state: table-custom
-canonical dom: sha256 1aa23251ff5531d56b20383981989762cf6d71039d2c6e9eecd5137b2e07490b (382406 characters)
-computed styles: sha256 9bd7035ac07622cec084d5f75bd01a3b7e7e1b5c8f0547f1fdabeaeb2cd933a3 (2398 elements)
+canonical dom: sha256 86841653b5b30397b5f6a67d55f35ab5e3e0a41200b4038b46e93498ab24d5fe (387502 characters)
+computed styles: sha256 cfe16cb3a89a7ee3078c304fe12be7db0cc357ec8f2a572a2254f8d3f3729543 (2421 elements)
 tooltip: none
 cell backgrounds: rgb(214, 233, 234) ×22 | rgb(248, 250, 249) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×18 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×18 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×3 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×16 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×17 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×16 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3
 sparklines:
@@ -15,47 +15,47 @@ accessibility:
     - text: Population 8,874 enrolled 12 of 12 studies
     - button "Study Disposition SF 23.8% SDSC 7.9% WC 2.6% LTFU 1.6%"
     - button "IP Management IPNS 3.0% PTDSC 9.0%"
-    - button "Early events DTH30 0.8% DTH90 2.1%"
-    - button "Eligibility & integrity IE 3.1% STRAT 2.3%"
+    - button "Early Events DTH30 0.8% DTH90 2.1%"
+    - button "Eligibility & Integrity IE 3.1% STRAT 2.3%"
     - button "Endpoints PFSC 2.5%"
     - button "Protocol Deviations IPD 0.06 PD 0.37"
     - button "Safety AE 1.20 SAE 0.10 LB 4.5%"
-    - button "Data quality QRY 6.8% OQRY 9.0% ODAT 11.7% CDAT 3.3%"
+    - button "Data Quality QRY 6.8% OQRY 9.0% ODAT 11.7% CDAT 3.3%"
   - table:
     - rowgroup:
-      - row "Study Population Study Disposition IP Management Early events Eligibility & integrity Endpoints Protocol Deviations Safety Data quality":
+      - row "Study Population Study Disposition IP Management Early Events Eligibility & Integrity Endpoints Protocol Deviations Safety Data Quality":
         - columnheader "Study"
         - columnheader "Population"
         - columnheader "Study Disposition"
         - columnheader "IP Management"
-        - columnheader "Early events"
-        - columnheader "Eligibility & integrity"
+        - columnheader "Early Events"
+        - columnheader "Eligibility & Integrity"
         - columnheader "Endpoints"
         - columnheader "Protocol Deviations"
         - columnheader "Safety"
-        - columnheader "Data quality"
-      - row "Enrolled SF SDSC WC LTFU IPNS PTDSC DTH30 DTH90 IE STRAT PFSC IPD PD AE SAE LB QRY OQRY ODAT CDAT":
+        - columnheader "Data Quality"
+      - row "Enrolled Screen Failures Study Discontinuation Withdrawal of Consent Lost to Follow-Up IP Non-Starters Treatment Discontinuation Deaths ≤ 30 Days Deaths ≤ 90 Days Ineligible Mis-Stratified PFS Censoring Important PDs Other PDs AEs SAEs Grade 3+ Labs Queries Slow Query Resolution Late Data Entry Data Changes":
         - columnheader "Enrolled"
-        - columnheader "SF"
-        - columnheader "SDSC"
-        - columnheader "WC"
-        - columnheader "LTFU"
-        - columnheader "IPNS"
-        - columnheader "PTDSC"
-        - columnheader "DTH30"
-        - columnheader "DTH90"
-        - columnheader "IE"
-        - columnheader "STRAT"
-        - columnheader "PFSC"
-        - columnheader "IPD"
-        - columnheader "PD"
-        - columnheader "AE"
-        - columnheader "SAE"
-        - columnheader "LB"
-        - columnheader "QRY"
-        - columnheader "OQRY"
-        - columnheader "ODAT"
-        - columnheader "CDAT"
+        - columnheader "Screen Failures"
+        - columnheader "Study Discontinuation"
+        - columnheader "Withdrawal of Consent"
+        - columnheader "Lost to Follow-Up"
+        - columnheader "IP Non-Starters"
+        - columnheader "Treatment Discontinuation"
+        - columnheader "Deaths ≤ 30 Days"
+        - columnheader "Deaths ≤ 90 Days"
+        - columnheader "Ineligible"
+        - columnheader "Mis-Stratified"
+        - columnheader "PFS Censoring"
+        - columnheader "Important PDs"
+        - columnheader "Other PDs"
+        - columnheader "AEs"
+        - columnheader "SAEs"
+        - columnheader "Grade 3+ Labs"
+        - columnheader "Queries"
+        - columnheader "Slow Query Resolution"
+        - columnheader "Late Data Entry"
+        - columnheader "Data Changes"
     - rowgroup:
       - row "Portfolio total 8,874 2,771 23.8% 704 7.9% 233 2.6% 143 1.6% 262 3.0% 754 9.0% 69 0.8% 184 2.1% 279 3.1% 208 2.3% 221 2.5% 3,080 0.06 20,112 0.37 64,903 1.20 5,329 0.10 8,026 4.5% 177,545 6.8% 15,960 9.0% 38,993 11.7% 86,821 3.3%":
         - cell "Portfolio total"
@@ -83,46 +83,46 @@ accessibility:
       - row:
         - cell "Distribution"
         - cell
-        - cell "SF across 12 studies, 14.1% to 31.8%; portfolio 23.8%":
-          - img "SF across 12 studies, 14.1% to 31.8%; portfolio 23.8%"
-        - cell "SDSC across 12 studies, 5.2% to 13.5%; portfolio 7.9%":
-          - img "SDSC across 12 studies, 5.2% to 13.5%; portfolio 7.9%"
-        - cell "WC across 12 studies, 1.6% to 4.4%; portfolio 2.6%":
-          - img "WC across 12 studies, 1.6% to 4.4%; portfolio 2.6%"
-        - cell "LTFU across 12 studies, 1.0% to 2.6%; portfolio 1.6%":
-          - img "LTFU across 12 studies, 1.0% to 2.6%; portfolio 1.6%"
-        - cell "IPNS across 12 studies, 2.3% to 3.6%; portfolio 3.0%":
-          - img "IPNS across 12 studies, 2.3% to 3.6%; portfolio 3.0%"
-        - cell "PTDSC across 12 studies, 4.8% to 13.1%; portfolio 9.0%":
-          - img "PTDSC across 12 studies, 4.8% to 13.1%; portfolio 9.0%"
-        - cell "DTH30 across 12 studies, 0.2% to 1.4%; portfolio 0.8%":
-          - img "DTH30 across 12 studies, 0.2% to 1.4%; portfolio 0.8%"
-        - cell "DTH90 across 12 studies, 1.2% to 3.6%; portfolio 2.1%":
-          - img "DTH90 across 12 studies, 1.2% to 3.6%; portfolio 2.1%"
-        - cell "IE across 12 studies, 1.6% to 5.2%; portfolio 3.1%":
-          - img "IE across 12 studies, 1.6% to 5.2%; portfolio 3.1%"
-        - cell "STRAT across 12 studies, 1.5% to 3.4%; portfolio 2.3%":
-          - img "STRAT across 12 studies, 1.5% to 3.4%; portfolio 2.3%"
-        - cell "PFSC across 12 studies, 1.5% to 3.5%; portfolio 2.5%":
-          - img "PFSC across 12 studies, 1.5% to 3.5%; portfolio 2.5%"
-        - cell "IPD across 12 studies, 0.02 to 0.09; portfolio 0.06":
-          - img "IPD across 12 studies, 0.02 to 0.09; portfolio 0.06"
-        - cell "PD across 12 studies, 0.22 to 0.52; portfolio 0.37":
-          - img "PD across 12 studies, 0.22 to 0.52; portfolio 0.37"
-        - cell "AE across 12 studies, 0.81 to 1.78; portfolio 1.20":
-          - img "AE across 12 studies, 0.81 to 1.78; portfolio 1.20"
-        - cell "SAE across 12 studies, 0.07 to 0.14; portfolio 0.10":
-          - img "SAE across 12 studies, 0.07 to 0.14; portfolio 0.10"
-        - cell "LB across 12 studies, 2.2% to 6.4%; portfolio 4.5%":
-          - img "LB across 12 studies, 2.2% to 6.4%; portfolio 4.5%"
-        - cell "QRY across 12 studies, 4.1% to 11.1%; portfolio 6.8%":
-          - img "QRY across 12 studies, 4.1% to 11.1%; portfolio 6.8%"
-        - cell "OQRY across 12 studies, 5.5% to 13.4%; portfolio 9.0%":
-          - img "OQRY across 12 studies, 5.5% to 13.4%; portfolio 9.0%"
-        - cell "ODAT across 12 studies, 5.9% to 15.4%; portfolio 11.7%":
-          - img "ODAT across 12 studies, 5.9% to 15.4%; portfolio 11.7%"
-        - cell "CDAT across 12 studies, 1.8% to 4.8%; portfolio 3.3%":
-          - img "CDAT across 12 studies, 1.8% to 4.8%; portfolio 3.3%"
+        - cell "Screen Failures across 12 studies, 14.1% to 31.8%; portfolio 23.8%":
+          - img "Screen Failures across 12 studies, 14.1% to 31.8%; portfolio 23.8%"
+        - cell "Study Discontinuation across 12 studies, 5.2% to 13.5%; portfolio 7.9%":
+          - img "Study Discontinuation across 12 studies, 5.2% to 13.5%; portfolio 7.9%"
+        - cell "Withdrawal of Consent across 12 studies, 1.6% to 4.4%; portfolio 2.6%":
+          - img "Withdrawal of Consent across 12 studies, 1.6% to 4.4%; portfolio 2.6%"
+        - cell "Lost to Follow-Up across 12 studies, 1.0% to 2.6%; portfolio 1.6%":
+          - img "Lost to Follow-Up across 12 studies, 1.0% to 2.6%; portfolio 1.6%"
+        - cell "IP Non-Starters across 12 studies, 2.3% to 3.6%; portfolio 3.0%":
+          - img "IP Non-Starters across 12 studies, 2.3% to 3.6%; portfolio 3.0%"
+        - cell "Treatment Discontinuation across 12 studies, 4.8% to 13.1%; portfolio 9.0%":
+          - img "Treatment Discontinuation across 12 studies, 4.8% to 13.1%; portfolio 9.0%"
+        - cell "Deaths ≤ 30 Days across 12 studies, 0.2% to 1.4%; portfolio 0.8%":
+          - img "Deaths ≤ 30 Days across 12 studies, 0.2% to 1.4%; portfolio 0.8%"
+        - cell "Deaths ≤ 90 Days across 12 studies, 1.2% to 3.6%; portfolio 2.1%":
+          - img "Deaths ≤ 90 Days across 12 studies, 1.2% to 3.6%; portfolio 2.1%"
+        - cell "Ineligible across 12 studies, 1.6% to 5.2%; portfolio 3.1%":
+          - img "Ineligible across 12 studies, 1.6% to 5.2%; portfolio 3.1%"
+        - cell "Mis-Stratified across 12 studies, 1.5% to 3.4%; portfolio 2.3%":
+          - img "Mis-Stratified across 12 studies, 1.5% to 3.4%; portfolio 2.3%"
+        - cell "PFS Censoring across 12 studies, 1.5% to 3.5%; portfolio 2.5%":
+          - img "PFS Censoring across 12 studies, 1.5% to 3.5%; portfolio 2.5%"
+        - cell "Important PDs across 12 studies, 0.02 to 0.09; portfolio 0.06":
+          - img "Important PDs across 12 studies, 0.02 to 0.09; portfolio 0.06"
+        - cell "Other PDs across 12 studies, 0.22 to 0.52; portfolio 0.37":
+          - img "Other PDs across 12 studies, 0.22 to 0.52; portfolio 0.37"
+        - cell "AEs across 12 studies, 0.81 to 1.78; portfolio 1.20":
+          - img "AEs across 12 studies, 0.81 to 1.78; portfolio 1.20"
+        - cell "SAEs across 12 studies, 0.07 to 0.14; portfolio 0.10":
+          - img "SAEs across 12 studies, 0.07 to 0.14; portfolio 0.10"
+        - cell "Grade 3+ Labs across 12 studies, 2.2% to 6.4%; portfolio 4.5%":
+          - img "Grade 3+ Labs across 12 studies, 2.2% to 6.4%; portfolio 4.5%"
+        - cell "Queries across 12 studies, 4.1% to 11.1%; portfolio 6.8%":
+          - img "Queries across 12 studies, 4.1% to 11.1%; portfolio 6.8%"
+        - cell "Slow Query Resolution across 12 studies, 5.5% to 13.4%; portfolio 9.0%":
+          - img "Slow Query Resolution across 12 studies, 5.5% to 13.4%; portfolio 9.0%"
+        - cell "Late Data Entry across 12 studies, 5.9% to 15.4%; portfolio 11.7%":
+          - img "Late Data Entry across 12 studies, 5.9% to 15.4%; portfolio 11.7%"
+        - cell "Data Changes across 12 studies, 1.8% to 4.8%; portfolio 3.3%":
+          - img "Data Changes across 12 studies, 1.8% to 4.8%; portfolio 3.3%"
       - row "STUDY006FALCON-2 879 144 14.1% 61 6.9% 21 2.4% 18 2.0% 24 2.7% 40 4.8% 10 1.1% 23 2.6% Early Deaths (90 days) detailed report for STUDY006, opens in a new tab 31 3.5% 13 1.5% 18 2.0% 367 0.06 2,945 0.52 7,681 1.34 530 0.09 692 3.7% 17,103 6.5% 1,256 7.3% 3,655 10.8% 11,605 4.4%":
         - cell "STUDY006FALCON-2":
           - link "STUDY006":
@@ -471,4 +471,4 @@ accessibility:
         - cell "1,163 6.2%"
         - cell "2,718 11.7%"
         - cell "3,058 1.8%"
-  - text: 12 / 12 studies · 20 / 20 metrics · sorted by SF rate ↑ · outliers above below
+  - text: 12 / 12 studies · 20 / 20 metrics · sorted by Screen Failures rate ↑ · outliers above below

@@ -71,7 +71,7 @@ panels:
             bar: true
             hidden: true
   - id: ip-treatment
-    title: IP and treatment
+    title: IP and Treatment
     layout: wide
     metrics:
       - metric: kri0019
@@ -93,7 +93,7 @@ panels:
             title: Premature Treatment Discontinuation Reasons
             section: Numerator:drv_premature_discontinuation_reason
   - id: study-disposition
-    title: Study disposition
+    title: Study Disposition
     layout: stacked
     metrics:
       - metric: kri0006
@@ -117,7 +117,7 @@ panels:
             title: Screen Failure Reasons
             section: Numerator:sf_reason
   - id: protocol-deviations
-    title: Protocol deviations
+    title: Protocol Deviations
     layout: wide
     metrics:
       - metric: kri0004
@@ -153,7 +153,7 @@ panels:
         widgets:
           - type: flag-status
   - id: edc-queries
-    title: EDC and queries
+    title: EDC and Queries
     layout: stacked
     metrics:
       - metric: kri0008

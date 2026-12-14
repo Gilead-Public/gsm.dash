@@ -10,12 +10,12 @@ const f1 = (/** @type {number} */ v) => +v.toFixed(1);
  * Every mark carries its study and its x, so a hover anywhere over the plot can find the nearest study; the plot's own
  * hover, away from the marks, and its accessible name are its summary, escaped for the tooltip, which reads HTML. The
  * summary shapes and the line carry the values they stand for.
- * @param {{ model: import('../app/dist-row.js').DistModel, type: string, out: boolean, emph: boolean, sel: string | null, width: number, height: number }} props
+ * @param {{ model: import('../app/dist-row.js').DistModel, name: string, type: string, out: boolean, emph: boolean, sel: string | null, width: number, height: number }} props
  */
-export function DistPlot({ model, type, out, emph, sel, width: W, height: H }) {
+export function DistPlot({ model, name, type, out, emph, sel, width: W, height: H }) {
   const { shapes, line, marks, k } = distLayout(model, type, { width: W, height: H, out, emph, sel });
   const d = DIST.diamond;
-  const label = distLabel(model);
+  const label = distLabel(model, name);
   return (
     <svg className="dist" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} data-metric={model.metric.MetricID} style={k === 1 ? undefined : /** @type {any} */ ({ '--dk': k })}>
       <rect className="hit" width={W} height={H} data-tip={esc(label)} data-sum={esc(label)} />
@@ -33,7 +33,7 @@ export function DistPlot({ model, type, out, emph, sel, width: W, height: H }) {
           'data-study': mk.s.id,
           'data-x': f1(mk.x),
           'data-value': mk.s.v,
-          'data-tip': markTip(model, mk.s),
+          'data-tip': markTip(model, mk.s, name),
         };
         const [x, y] = [f1(mk.x), f1(mk.y)];
         return mk.sel ? (

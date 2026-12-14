@@ -40,7 +40,7 @@ async function changeEverySetting(page) {
   await chooseView(page, 'custom');
   await control(page, 'button[data-show="den"]').click();
   await control(page, 'button[data-show="num"]').click();
-  await control(page, 'input[data-group="Data quality"]').click();
+  await control(page, 'input[data-group="Data Quality"]').click();
   for (const [key, value] of [['theme', 'light'], ['perrow', '5'], ['cfgpanel', 'side'], ['combine', 'off']]) await chooseAdmin(page, key, value);
 }
 

@@ -105,7 +105,7 @@ test('27.05: the table view carries over to a study report, which applies its hi
   await chooseView(page, 'custom');
   await control(page, 'button[data-show="den"]').click();
   await control(page, 'button[data-show="num"]').click();
-  await control(page, 'input[data-group="Data quality"]').click();
+  await control(page, 'input[data-group="Data Quality"]').click();
   for (const [key, value] of [['theme', 'dark'], ['perrow', '3'], ['cfgpanel', 'side'], ['combine', 'off']]) await chooseAdmin(page, key, value);
 
   const keys = [...new Set(new URLSearchParams(new URL(page.url()).hash.slice(1)).keys())].sort();
@@ -114,7 +114,7 @@ test('27.05: the table view carries over to a study report, which applies its hi
   );
   // The study report also leaves out the hidden group's metrics (16.03).
   /** @type {string[]} */
-  const dataQuality = readData('config.json').groups.find((/** @type {any} */ g) => g.name === 'Data quality').metrics;
+  const dataQuality = readData('config.json').groups.find((/** @type {any} */ g) => g.name === 'Data Quality').metrics;
   expect(dataQuality.length).toBeGreaterThan(0);
   await roundTrip(page, page.locator(`#app .portfolio-table a[data-study="${study}"]`), allowed.filter((id) => !dataQuality.includes(id)), async () => {
     const applied = await page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.documentElement).getPropertyValue('--per-row').trim()]);

@@ -100,7 +100,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   **Admin**, a demo tool for the theme, the study grid's cards per row, Config
   as a popover or side panel, the units under the Detailed
   table's headings (hidden by default), the portfolio's metric labels
-  (abbreviation by default, or a catalog `ShortName` or full name), whether a panel's metrics
+  (the catalog's `ShortName` by default, falling back to the abbreviation, or the
+  abbreviation or full name), whether a panel's metrics
   stay together, the Charts drill-in, off by default, the layouts of the
   Premature Deaths and Eligibility panels (#46), and whether the portfolio's
   cycle notice shows (#14). Enrolled, the

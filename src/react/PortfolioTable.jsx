@@ -7,7 +7,7 @@ import { esc, fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js
 import {
   POP_COLUMNS, cellTip, enrollTarget, metricHeadTip, popHeadTip, popTip, popValue, studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
-import { MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
+import { MetricName, MetricValue, Sparkline, studyHref, useHoverTooltip } from './parts.jsx';
 import { DistPlot, Glyph, linkStudy, nearestMark } from './DistPlot.jsx';
 /** @typedef {import('../app/portfolio-table.js').Row} Row */
 
@@ -108,11 +108,13 @@ export function PortfolioTable({ store, rows, children }) {
   // Each column's unit under its heading in Detailed, an Admin choice (#46): Custom's cells may show other measures than
   // the unit names, and Compact's headings are tiles. A metric heading's hover names its display either way.
   const units = state.admin.units === 'shown' && state.view === 'detailed';
-  // Each metric's label, abbreviation or name (#46); Compact's tiles widen to hold a name on two or more lines.
+  // Each metric's label, abbreviation or name (#46); Compact's tiles widen to hold a name on two or more lines. Where
+  // every metric shown falls back to its abbreviation, the table keeps the abbreviations' layout.
   const labelOf = (/** @type {any} */ m) => metricLabel(m, state.admin.labels);
+  const layout = metrics.some((/** @type {any} */ m) => labelOf(m) !== m.Abbreviation) ? state.admin.labels : 'abbr';
   // An abbreviation's tile widens 5px while ▲▼ marks are on, so a marked value of up to six characters keeps its ▲ or ▼
   // inline (#62); the wider labels have the room already.
-  const labelWidth = TILE_WIDTHS[state.admin.labels] ?? TILE_WIDTHS.abbr;
+  const labelWidth = TILE_WIDTHS[layout] ?? TILE_WIDTHS.abbr;
   const tile = labelWidth + (emph && labelWidth === TILE_WIDTHS.abbr ? 5 : 0);
   const shown = (/** @type {string} */ column) => state.columns.has(column);
   const popColumns = POP_COLUMNS.filter((c) => c.key !== 'enroll' || shown('enroll')).map((c, i, all) => ({ ...c, cls: i === all.length - 1 ? 'pop-last' : '' }));
@@ -194,7 +196,7 @@ export function PortfolioTable({ store, rows, children }) {
             <span className="otiles">
               {g.metrics.map((/** @type {any} */ m) => (
                 <span key={m.MetricID} className="tlab" data-abbr={m.Abbreviation} data-tip={metricTip(m, { technical: false })}>
-                  {labelOf(m)}
+                  <MetricName text={labelOf(m)} />
                 </span>
               ))}
             </span>
@@ -227,7 +229,7 @@ export function PortfolioTable({ store, rows, children }) {
               k: m.MetricID,
               label: (
                 <>
-                  {labelOf(m)}
+                  <MetricName text={labelOf(m)} />
                   {units && <span className="u">{metricUnit(m)}</span>}
                 </>
               ),
@@ -412,7 +414,7 @@ export function PortfolioTable({ store, rows, children }) {
     </tr>,
   ];
   if (state.dist === 'shown') {
-    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} height={plotHeight} />;
+    const plot = (/** @type {any} */ m, /** @type {number} */ width) => <DistPlot model={/** @type {any} */ (models.get(m.MetricID))} name={labelOf(m)} type={state.dtype} out={out} emph={emph} sel={state.highlightStudy} width={width} height={plotHeight} />;
     body.push(
       <tr key="dist" className="distrow">
         <td className="grp" tabIndex={0} data-tip={esc(distAbout(state.dtype))} aria-describedby="dist-about">Distribution</td>
@@ -532,7 +534,7 @@ export function PortfolioTable({ store, rows, children }) {
   return (
     <div className="portfolio-table" ref={ref} onClick={onClick}>
       <div className="tblwrap" ref={frameRef}>
-        <table ref={tableRef} className="po" data-cells={state.view} data-pct={state.pct} data-labels={state.admin.labels} data-grouptint={state.admin.grouptint} data-stripes={state.admin.stripes} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
+        <table ref={tableRef} className="po" data-cells={state.view} data-pct={state.pct} data-labels={layout} data-grouptint={state.admin.grouptint} data-stripes={state.admin.stripes} style={/** @type {any} */ ({ '--tile': `${tile}px` })}>
           <thead>
             {bandRow}
             {colRow}

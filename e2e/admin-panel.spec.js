@@ -17,8 +17,8 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'abbr', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'above', eyebrows: 'combined' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'short', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'band', eyebrows: 'every' };
+const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'short', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'above', eyebrows: 'combined' };
+const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'abbr', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'band', eyebrows: 'every' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrows'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
@@ -719,13 +719,16 @@ test('46.11: by default no column heading in the portfolio\'s table shows a unit
   expect(await units(), 'hidden again').toEqual([]);
 });
 
-test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s metrics in Detailed\'s and Custom\'s headings, Compact\'s tiles, Config\'s metric list, a value\'s hover and the sort in the status line with each metric\'s abbreviation, short name or full name, the abbreviation where the catalog has none or a blank one; every hover gives each available, distinct name once; Compact\'s tiles widen for names and stay clear of the band\'s title; the choice survives a reload (#46)', async ({ app, page }) => {
+test('46.12: Metric labels, Short name by default, labels the portfolio\'s metrics in Detailed\'s and Custom\'s headings, Compact\'s tiles, Config\'s metric list, a value\'s hover and the sort in the status line with each metric\'s abbreviation, short name or full name, the abbreviation where the catalog has none or a blank one; every hover gives each available, distinct name once; Compact\'s tiles widen for names and stay clear of the band\'s title; a heading or tile breaks a hyphenated word only when it is wider than the room it has, and keeps it inside; with no metric named, Compact keeps the abbreviations\' narrow tiles; the Distribution row\'s summaries and marks\' hovers name each metric by its label; the choice survives a reload (#46)', async ({ app, page }) => {
   const bare = /** @type {any} */ (shown.find((m) => m.ID === 'kri0011'));
   const blank = /** @type {any} */ (shown.find((m) => m.ID === 'kri0010'));
   const empty = /** @type {any} */ (shown.find((m) => m.ID === 'kri0009'));
   const unnamed = /** @type {any} */ (shown.find((m) => m.ID === 'kri0005'));
   const long = /** @type {any} */ (shown.find((m) => m.ID === 'kri0008'));
   const lookalike = /** @type {any} */ (shown.find((m) => m.ID === 'kri0004'));
+  const hyphenated = /** @type {any} */ (shown.find((m) => m.ID === 'kri0002'));
+  /** A hyphenated short name too wide for a heading or a tile. */
+  const HYPHENATED = 'Pharmacovigilance-Reconciliation-Discrepancies';
   /** A short name that reads the same as the full name, but for its spaces. */
   const LOOKALIKE = ` ${lookalike.Metric.replace(' ', '  ')} `;
   const LONG = 'A much longer short name that wraps onto several lines';
@@ -739,12 +742,13 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
       find(long.MetricID).ShortName = LONG;
       find(unnamed.MetricID).Metric = '';
       find(lookalike.MetricID).ShortName = LOOKALIKE;
+      find(hyphenated.MetricID).ShortName = HYPHENATED;
     },
   };
   /** A name as it reads on the page. */
   const read = (/** @type {string} */ n) => n.trim().replace(/\s+/g, ' ');
   const nameless = new Set([bare, blank, empty]);
-  const shortOf = (/** @type {any} */ m) => (nameless.has(m) ? null : m === long ? LONG : m === lookalike ? read(LOOKALIKE) : m.ShortName);
+  const shortOf = (/** @type {any} */ m) => (nameless.has(m) ? null : m === long ? LONG : m === lookalike ? read(LOOKALIKE) : m === hyphenated ? HYPHENATED : m.ShortName);
   const fullOf = (/** @type {any} */ m) => (m === unnamed ? null : m.Metric);
   const names = { abbr: (/** @type {any} */ m) => m.Abbreviation, short: (/** @type {any} */ m) => shortOf(m) ?? m.Abbreviation, full: (/** @type {any} */ m) => fullOf(m) ?? m.Abbreviation };
   /** A metric's names, as the catalog gives them, blank ones left out and those that read the same counted once. */
@@ -752,11 +756,40 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
   /** Config's second name: the first of the full name, the abbreviation and the short name that isn't the label. */
   const second = (/** @type {any} */ m, /** @type {'abbr' | 'short' | 'full'} */ labels) => allNames(m).find((n) => n !== names[labels](m)) ?? '';
   expect(shown.every((m) => /** @type {any} */ (m).ShortName), 'the example catalog has short names').toBe(true);
-  const headings = () => page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els) => els.map((e) => [e.getAttribute('data-sort'), [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim()]));
+  const headings = () => page.locator('.portfolio-table thead tr.cols th.metric').evaluateAll((els) => els.map((e) => [e.getAttribute('data-sort'), (e.querySelector('.metric-name')?.textContent ?? '').trim()]));
   /** @returns {Promise<Array<[string, string, number]>>} */
   const tiles = () => page.locator('.portfolio-table thead .tlab').evaluateAll((els) => els.map((e) => [e.getAttribute('data-abbr') ?? '', (e.textContent ?? '').trim(), Math.round(e.getBoundingClientRect().width)]));
   const byId = Object.fromEntries(shown.map((m) => [m.MetricID, m]));
   const byAbbr = Object.fromEntries(shown.map((m) => [m.Abbreviation, m]));
+  /**
+   * Each hyphenated word in the table's metric headings and tiles: the lines it runs onto, whether it takes the whole
+   * width its heading or tile has, and whether it stays inside it.
+   */
+  const hyphens = () =>
+    page.locator('.portfolio-table thead .metric-name .whole').evaluateAll((els) =>
+      els.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = [...range.getClientRects()];
+        const cell = /** @type {Element} */ (el.closest('.tlab, th'));
+        const box = cell.getBoundingClientRect();
+        const style = getComputedStyle(cell);
+        const [left, right] = [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
+        return {
+          word: el.textContent ?? '',
+          lines: new Set(rects.map((r) => Math.round(r.top))).size,
+          full: el.getBoundingClientRect().width >= right - left - 1,
+          inside: rects.every((r) => r.left >= left - 0.5 && r.right <= right + 0.5),
+        };
+      }),
+    );
+  /** @param {string} what */
+  const expectHyphens = async (what) => {
+    const seen = await hyphens();
+    expect(seen.filter((h) => !h.inside).map((h) => h.word), `${what}: hyphenated words inside their heading or tile`).toEqual([]);
+    expect(seen.filter((h) => h.lines > 1 && !h.full).map((h) => h.word), `${what}: a hyphenated word broken only when too wide`).toEqual([]);
+    return seen;
+  };
   const first = /** @type {any} */ (shown.find((m) => m.ID === 'kri0012'));
   const tip = page.locator('#gsm-tooltip');
   /** The hover's headline and the names line under it. */
@@ -766,19 +799,32 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
   // Sorted by one metric throughout, so the status line names it under each label.
   await chooseView(page, 'detailed');
   await page.locator(`th[data-sort="${first.MetricID}"]`).click();
-  for (const [labels, width] of /** @type {Array<['abbr' | 'short' | 'full', number]>} */ ([['abbr', 46], ['short', 92], ['full', 104]])) {
-    if (labels !== 'abbr') {
+  for (const [labels, width] of /** @type {Array<['abbr' | 'short' | 'full', number]>} */ ([['short', 92], ['abbr', 46], ['full', 104]])) {
+    if (labels !== 'short') {
       await chooseAdmin(page, 'labels', labels);
       await closeControls(page);
     }
-    expect(address(page).get('labels'), labels).toBe(labels === 'abbr' ? null : labels);
+    expect(address(page).get('labels'), labels).toBe(labels === 'short' ? null : labels);
     for (const view of /** @type {const} */ (['detailed', 'custom'])) {
       await chooseView(page, view);
       const seen = await headings();
       expect(seen.length, `${labels}, ${view}: a heading per metric`).toBe(shown.length);
       for (const [id, text] of seen) expect(read(/** @type {string} */ (text)), `${labels}, ${view}: ${id}`).toBe(names[labels](byId[/** @type {string} */ (id)]));
+      const words = await expectHyphens(`${labels}, ${view}`);
+      if (labels === 'short') {
+        expect(words.find((h) => h.word === 'Follow-Up')?.lines, `${view}: Follow-Up whole`).toBe(1);
+        expect(words.find((h) => h.word === HYPHENATED)?.lines, `${view}: the oversized word wraps within itself`).toBeGreaterThan(1);
+      }
     }
     await chooseView(page, 'detailed');
+    /** @type {Array<[string, string, string]>} */
+    const plots = await page.locator('.portfolio-table svg.dist').evaluateAll((svgs) => svgs.map((g) => [g.getAttribute('data-metric') ?? '', g.getAttribute('aria-label') ?? '', g.querySelector('[data-study]')?.getAttribute('data-tip') ?? '']));
+    expect(plots.length, `${labels}: a plot per metric`).toBe(shown.length);
+    for (const [id, summary, mark] of plots) {
+      const name = read(names[labels](byId[id]));
+      expect(read(summary).startsWith(`${name} across `), `${labels}: ${id}'s plot summary`).toBe(true);
+      expect(read(/<b>[^<]* · ([^<]*)<\/b>/.exec(mark)?.[1] ?? ''), `${labels}: ${id}'s mark hover`).toBe(name);
+    }
     for (const m of [first, bare, blank, empty, unnamed, long, lookalike]) {
       const column = (await headings()).findIndex(([id]) => id === m.MetricID);
       await page.locator(`.portfolio-table tbody tr.total td.metric`).nth(column).hover();
@@ -818,6 +864,8 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
     await page.mouse.move(0, 0);
     const clipped = await page.locator('.portfolio-table thead .tlab').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
     expect(clipped, `${labels}: no tile label clipped`).toEqual([]);
+    const words = await expectHyphens(`${labels}, compact`);
+    if (labels === 'short') expect(words.find((h) => h.word === HYPHENATED)?.lines, 'compact: the oversized word wraps within its tile').toBeGreaterThan(1);
     // Every label below its band's title, the longest included.
     const overlaps = await page.locator('.portfolio-table thead th.bandh.closed').evaluateAll((ths) =>
       ths.flatMap((th) => {
@@ -833,6 +881,13 @@ test('46.12: Metric labels, Abbreviation by default, labels the portfolio\'s met
   await page.locator('#app > .layout').waitFor();
   const [abbr, text] = (await tiles())[0];
   expect(text, 'reloaded').toBe(names.full(byAbbr[abbr]));
+
+  // A catalog without short names: under Short name every metric falls back to its abbreviation, in the narrow tiles.
+  await page.goto('about:blank');
+  await app.open('#view=compact', { portfolio: (/** @type {any} */ p) => p.metrics.forEach((/** @type {any} */ m) => delete m.ShortName) });
+  const fallback = await tiles();
+  expect(fallback.map(([a, t]) => [a, read(t)]), 'no short names: the abbreviations').toEqual(fallback.map(([a]) => [a, a]));
+  expect(fallback.filter(([, , w]) => Math.abs(w - 46) > 1), 'no short names: the abbreviations\' 46px tiles').toEqual([]);
 });
 
 /** The default panels with several metrics, as the fixture writes them out. */

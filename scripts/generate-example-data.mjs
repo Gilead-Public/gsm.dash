@@ -43,11 +43,11 @@ const GLOSSARY = [
   { id: 'kri0007-2', abbr: 'PTDSC', name: 'Premature Treatment Discontinuation Rate', status: 'Planned', display: 'count_pct', pop: 'Dosed', num: 'Number of participants with premature treatment discontinuation', den: 'All dosed', denKey: 'dosed', base: 0.09 },
   { id: 'ctq0001', abbr: 'WC', name: 'Withdrawal of Consent', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who withdrew consent from the study', den: 'All enrolled', denKey: 'enrolled', base: 0.03, req: 61 },
   { id: 'ctq0002', abbr: 'LTFU', name: 'Lost to Follow Up', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants lost to follow-up', den: 'All enrolled', denKey: 'enrolled', base: 0.015, req: 61 },
-  // Early events
+  // Early Events
   { id: 'ctq0003', abbr: 'DTH30', name: 'Early Deaths (30 days)', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who died within 30 days from randomization', den: 'All enrolled', denKey: 'enrolled', derived: 'dth30', base: 0.006, req: 121 },
   { id: 'kri0015', abbr: 'DTH90', name: 'Early Deaths (90 days)', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who died within 90 days from randomization', den: 'All enrolled', denKey: 'enrolled', base: 0.018, req: 121 },
   { id: 'kri0019', abbr: 'IPNS', name: 'IP Non-starters', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of IP non-starters, confirmed or potential outside the window', den: 'All enrolled', denKey: 'enrolled', derived: 'ipns', base: 0.02, req: 56 },
-  // Eligibility & integrity
+  // Eligibility & Integrity
   { id: 'kri0014', abbr: 'IE', name: 'Eligibility', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of ineligible participants', den: 'All enrolled', denKey: 'enrolled', base: 0.03, req: 49 },
   { id: 'strat0001', abbr: 'STRAT', name: 'Stratification', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of confirmed mis-stratified participants', den: 'All enrolled', denKey: 'enrolled', base: 0.02, req: 49 },
   { id: 'ctq0006', abbr: 'PFSC', name: 'Premature Censoring for PFS', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants at very high risk for premature censoring for PFS', den: 'All enrolled', denKey: 'enrolled', base: 0.025, req: 261 },
@@ -57,7 +57,7 @@ const GLOSSARY = [
   { id: 'kri0003', abbr: 'PD', name: 'Non-Important Protocol Deviation Rate', status: 'New', display: 'per_28d', num: 'Number of non-important PDs', den: 'Exposure in days', denKey: 'exposureDays', base: 0.32 / 28 },
   { id: 'kri0004', abbr: 'IPD', name: 'Important Protocol Deviation Rate', status: 'New', display: 'per_28d', num: 'Number of important PDs', den: 'Exposure in days', denKey: 'exposureDays', base: 0.05 / 28 },
   { id: 'kri0005', abbr: 'LB', name: 'G3+ Lab Abnormality Rate', status: 'Released', display: 'count_pct', num: 'Number of G3+ abnormal lab samples', den: 'Total # lab samples', denKey: 'labSamples', base: 0.04 },
-  // Data quality
+  // Data Quality
   { id: 'kri0008', abbr: 'QRY', name: 'Query Rate', status: 'Released', display: 'pct', num: 'Total # queries', den: 'Total # data points', denKey: 'dataPoints', derived: 'qry', base: 0.06 },
   { id: 'kri0009', abbr: 'OQRY', name: 'Delayed Query Resolution Rate', status: 'Released', display: 'pct', num: '# queries ever open > 30 days', den: 'Total # queries', denKey: 'queries', base: 0.09 },
   { id: 'kri0010', abbr: 'ODAT', name: 'Delayed Data Entry Rate', status: 'Released', display: 'pct', num: 'Total # data pages entered > 10 days', den: 'Total # data pages', denKey: 'dataPages', base: 0.11 },
@@ -74,12 +74,12 @@ const GLOSSARY = [
 export const EXAMPLE_GROUPS = [
   ['Study Disposition', ['kri0012', 'kri0006', 'ctq0001', 'ctq0002'], 'disposition'],
   ['IP Management', ['kri0019', 'kri0007-2'], 'ip'],
-  ['Early events', ['ctq0003', 'kri0015'], 'events'],
-  ['Eligibility & integrity', ['kri0014', 'strat0001'], 'eligibility'],
+  ['Early Events', ['ctq0003', 'kri0015'], 'events'],
+  ['Eligibility & Integrity', ['kri0014', 'strat0001'], 'eligibility'],
   ['Endpoints', ['ctq0006'], 'endpoints'],
   ['Protocol Deviations', ['kri0004', 'kri0003'], 'deviations'],
   ['Safety', ['kri0001', 'kri0002', 'kri0005'], 'safety'],
-  ['Data quality', ['kri0008', 'kri0009', 'kri0010', 'kri0011'], 'data'],
+  ['Data Quality', ['kri0008', 'kri0009', 'kri0010', 'kri0011'], 'data'],
 ].map(([name, ids, icon]) => ({ name, metrics: ids.map((id) => `Analysis_${id}`), icon }));
 
 /**
@@ -95,12 +95,12 @@ export const EXAMPLE_CONFIG = {
 
 /** Short metric names for the portfolio's Metric labels setting (#46), made up for the example data. */
 export const SHORT_NAMES = {
-  kri0012: 'Screen failures', kri0006: 'Study discontinuation', 'kri0007-2': 'Treatment discontinuation',
-  ctq0001: 'Withdrawal of consent', ctq0002: 'Lost to follow-up', kri0019: 'IP non-starters',
-  ctq0003: 'Deaths ≤ 30 days', kri0015: 'Deaths ≤ 90 days', kri0014: 'Ineligible', strat0001: 'Mis-stratified',
-  ctq0006: 'PFS censoring', kri0004: 'Important PDs', kri0003: 'Other PDs', kri0001: 'AEs', kri0002: 'SAEs',
-  kri0005: 'Grade 3+ labs', kri0008: 'Queries', kri0009: 'Slow query resolution', kri0010: 'Late data entry',
-  kri0011: 'Data changes',
+  kri0012: 'Screen Failures', kri0006: 'Study Discontinuation', 'kri0007-2': 'Treatment Discontinuation',
+  ctq0001: 'Withdrawal of Consent', ctq0002: 'Lost to Follow-Up', kri0019: 'IP Non-Starters',
+  ctq0003: 'Deaths ≤ 30 Days', kri0015: 'Deaths ≤ 90 Days', kri0014: 'Ineligible', strat0001: 'Mis-Stratified',
+  ctq0006: 'PFS Censoring', kri0004: 'Important PDs', kri0003: 'Other PDs', kri0001: 'AEs', kri0002: 'SAEs',
+  kri0005: 'Grade 3+ Labs', kri0008: 'Queries', kri0009: 'Slow Query Resolution', kri0010: 'Late Data Entry',
+  kri0011: 'Data Changes',
 };
 
 export const METRICS = GLOSSARY.map((g, i) => ({

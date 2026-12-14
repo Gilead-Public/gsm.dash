@@ -2,7 +2,7 @@
 // #14: the portfolio shows one snapshot cycle. Studies off it are left out and named; listed studies with no data are
 // named as missing; a summary holding a study its cycle doesn't list is refused.
 import { readFileSync } from 'node:fs';
-import { expect, offered, readData, test } from './fixtures/app.js';
+import { expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { capturePortfolio } from './fixtures/baseline.js';
 import { visibleLines } from './fixtures/visible.js';
 import { displayed, latestSnapshot, pooled, pooledTrend, readRate, shownMetrics, tolerance } from '../test/qual/pooling.js';
@@ -143,10 +143,10 @@ test.describe('the snapshot cycle', () => {
         ...pooledTrend(readData, history, m.MetricID).filter((p) => p.date < cycle.SnapshotDate).map((p) => p.rate),
         pooled(readData, inCycle, m.MetricID).rate,
       ].filter((r) => r != null);
-      const svg = page.locator(`tr.total svg[aria-label^="Portfolio total · ${m.Abbreviation} trend:"]`);
+      const svg = page.locator(`tr.total svg[aria-label^="Portfolio total · ${shownLabel(m)} trend:"]`);
       await expect(svg, m.Abbreviation).toHaveAttribute(
         'aria-label',
-        `Portfolio total · ${m.Abbreviation} trend: ${rates.length} snapshots, latest ${(/** @type {number} */ (rates.at(-1)) * 100).toFixed(1)}%`,
+        `Portfolio total · ${shownLabel(m)} trend: ${rates.length} snapshots, latest ${(/** @type {number} */ (rates.at(-1)) * 100).toFixed(1)}%`,
       );
       const drawn = shape(/** @type {string} */ (await svg.locator('.spark-line').getAttribute('d')));
       const want = scaled(/** @type {number[]} */ (rates));
@@ -230,14 +230,14 @@ test.describe('the snapshot cycle', () => {
       // value there the line keeps to its values, as every portfolio sparkline does (14.06 asks for the end only then).
       const reported = pooledTrend(readData, group, m.MetricID).filter((p) => p.date < cycle.SnapshotDate).map((p) => p.rate).filter((r) => r != null);
       const latest = pooled(readData, [windowHistory[2]], m.MetricID).rate ?? reported.at(-1);
-      await expect(page.locator(`svg[aria-label^="P4 · ${m.Abbreviation} trend:"]`), `P4 ${m.Abbreviation}: the trend ends on the cycle date at the in-window study`).toHaveAttribute(
+      await expect(page.locator(`svg[aria-label^="P4 · ${shownLabel(m)} trend:"]`), `P4 ${m.Abbreviation}: the trend ends on the cycle date at the in-window study`).toHaveAttribute(
         'aria-label',
-        `P4 · ${m.Abbreviation} trend: ${reported.length} snapshots, latest ${(/** @type {number} */ (latest) * 100).toFixed(1)}%`,
+        `P4 · ${shownLabel(m)} trend: ${reported.length} snapshots, latest ${(/** @type {number} */ (latest) * 100).toFixed(1)}%`,
       );
       const own = pooledTrend(readData, [windowHistory[2]], m.MetricID).map((p) => p.rate).filter((r) => r != null);
-      await expect(page.locator(`svg[aria-label^="${off.StudyID} · ${m.Abbreviation} trend:"]`), `${off.StudyID} ${m.Abbreviation}: its own trend keeps to its snapshots`).toHaveAttribute(
+      await expect(page.locator(`svg[aria-label^="${off.StudyID} · ${shownLabel(m)} trend:"]`), `${off.StudyID} ${m.Abbreviation}: its own trend keeps to its snapshots`).toHaveAttribute(
         'aria-label',
-        `${off.StudyID} · ${m.Abbreviation} trend: ${own.length} snapshots, latest ${(/** @type {number} */ (own.at(-1)) * 100).toFixed(1)}%`,
+        `${off.StudyID} · ${shownLabel(m)} trend: ${own.length} snapshots, latest ${(/** @type {number} */ (own.at(-1)) * 100).toFixed(1)}%`,
       );
     }
   });
