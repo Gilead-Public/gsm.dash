@@ -262,10 +262,14 @@ test('22.09: hovering or focusing a filter value says what clicking it does, Sho
   const tip = page.locator('#gsm-tooltip');
   /** @param {string} param @param {string} value */
   const chip = (param, value) => host.locator(`button[data-filter="${param}"][data-value="${value}"]`);
-  /** @param {string} param */
+  /** Opens a filter's choices, closing any other filter's first, as they can cover its chip. @param {string} param */
   const open = async (param) => {
     const opener = host.locator(`[data-open="filter:${param}"]`);
-    if ((await opener.getAttribute('aria-expanded')) !== 'true') await opener.click();
+    if ((await opener.getAttribute('aria-expanded')) === 'true') return;
+    await page.keyboard.press('Escape');
+    const bar = host.locator('[data-open="filters"]');
+    if ((await bar.getAttribute('aria-expanded')) !== 'true') await bar.click();
+    await opener.click();
   };
   /** The hover's lines, the pointer arriving afresh. @param {import('@playwright/test').Locator} target */
   const hover = async (target) => {
