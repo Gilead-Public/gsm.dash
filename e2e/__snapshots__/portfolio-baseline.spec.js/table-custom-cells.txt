@@ -1,6 +1,6 @@
 state: table-custom-cells
-canonical dom: sha256 9a5c7dee6f5d2ab85a71a4e2a26c723105f95658d0992c79307b0203b8ae9823 (562985 characters)
-computed styles: sha256 343a0ab061288760ece7168680d72f61ec66c99990c80830cbb6f8f59c6cf937 (3721 elements)
+canonical dom: sha256 9f2e6f1569594370d638ea2b71dc803aa55517d7c34c3cd4bd789bfeef3060ef (563321 characters)
+computed styles: sha256 bb35a9845f018204278973925f76283f87277c31470414985ed257c7d238e5b2 (3721 elements)
 tooltip: none
 cell backgrounds: rgb(214, 233, 234) ×22 | rgb(248, 250, 249) ×22 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×18 | rgb(217, 233, 246) | rgba(0, 0, 0, 0) | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×20 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×18 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×3 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×16 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×5 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×14 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×2 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×17 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) ×16 | rgb(253, 228, 210) | rgba(0, 0, 0, 0) ×3
 sparklines:
@@ -423,7 +423,7 @@ accessibility:
         - cell "Data Changes across 12 studies, 1.8% to 4.8%; portfolio 3.3%":
           - img "Data Changes across 12 studies, 1.8% to 4.8%; portfolio 3.3%"
       - row:
-        - cell "STUDY006FALCON-2":
+        - cell "STUDY006 FALCON-2":
           - link "STUDY006":
             - /url: study:STUDY006
           - text: FALCON-2
@@ -491,7 +491,7 @@ accessibility:
           - text: 261,148 4.4%
           - 'img "STUDY006 · Data Changes trend: 6 snapshots, latest 4.4%"'
       - row:
-        - cell "STUDY009IRIS-1":
+        - cell "STUDY009 IRIS-1":
           - link "STUDY009":
             - /url: study:STUDY009
           - text: IRIS-1
@@ -559,7 +559,7 @@ accessibility:
           - text: 182,319 4.1%
           - 'img "STUDY009 · Data Changes trend: 6 snapshots, latest 4.1%"'
       - row:
-        - cell "STUDY002BEACON-1":
+        - cell "STUDY002 BEACON-1":
           - link "STUDY002":
             - /url: study:STUDY002
           - text: BEACON-1
@@ -627,7 +627,7 @@ accessibility:
           - text: 169,106 3.4%
           - 'img "STUDY002 · Data Changes trend: 5 snapshots, latest 3.4%"'
       - row:
-        - cell "STUDY008HARBOR-2":
+        - cell "STUDY008 HARBOR-2":
           - link "STUDY008":
             - /url: study:STUDY008
           - text: HARBOR-2
@@ -695,7 +695,7 @@ accessibility:
           - text: 155,813 3.5%
           - 'img "STUDY008 · Data Changes trend: 6 snapshots, latest 3.5%"'
       - row:
-        - cell "STUDY011KESTREL-3":
+        - cell "STUDY011 KESTREL-3":
           - link "STUDY011":
             - /url: study:STUDY011
           - text: KESTREL-3
@@ -763,7 +763,7 @@ accessibility:
           - text: 175,777 4.1%
           - 'img "STUDY011 · Data Changes trend: 6 snapshots, latest 4.1%"'
       - row:
-        - cell "STUDY007GRANITE-3":
+        - cell "STUDY007 GRANITE-3":
           - link "STUDY007":
             - /url: study:STUDY007
           - text: GRANITE-3
@@ -831,7 +831,7 @@ accessibility:
           - text: 217,876 4.8%
           - 'img "STUDY007 · Data Changes trend: 6 snapshots, latest 4.8%"'
       - row:
-        - cell "STUDY010JUNIPER-2":
+        - cell "STUDY010 JUNIPER-2":
           - link "STUDY010":
             - /url: study:STUDY010
           - text: JUNIPER-2
@@ -899,7 +899,7 @@ accessibility:
           - text: 254,193 3.0%
           - 'img "STUDY010 · Data Changes trend: 6 snapshots, latest 3.0%"'
       - row:
-        - cell "STUDY005EMBER-1":
+        - cell "STUDY005 EMBER-1":
           - link "STUDY005":
             - /url: study:STUDY005
           - text: EMBER-1
@@ -967,7 +967,7 @@ accessibility:
           - text: 258,664 3.5%
           - 'img "STUDY005 · Data Changes trend: 6 snapshots, latest 3.5%"'
       - row:
-        - cell "STUDY001ATLAS-1":
+        - cell "STUDY001 ATLAS-1":
           - link "STUDY001":
             - /url: study:STUDY001
           - text: ATLAS-1
@@ -1035,7 +1035,7 @@ accessibility:
           - text: 260,521 2.1%
           - 'img "STUDY001 · Data Changes trend: 5 snapshots, latest 2.1%"'
       - row:
-        - cell "STUDY003COBALT-1":
+        - cell "STUDY003 COBALT-1":
           - link "STUDY003":
             - /url: study:STUDY003
           - text: COBALT-1
@@ -1103,7 +1103,7 @@ accessibility:
           - text: 228,706 2.8%
           - 'img "STUDY003 · Data Changes trend: 6 snapshots, latest 2.8%"'
       - row:
-        - cell "STUDY012LUMEN-1":
+        - cell "STUDY012 LUMEN-1":
           - link "STUDY012":
             - /url: study:STUDY012
           - text: LUMEN-1
@@ -1171,7 +1171,7 @@ accessibility:
           - text: 259,857 2.8%
           - 'img "STUDY012 · Data Changes trend: 6 snapshots, latest 2.8%"'
       - row:
-        - cell "STUDY004DELTA-1":
+        - cell "STUDY004 DELTA-1":
           - link "STUDY004":
             - /url: study:STUDY004
           - text: DELTA-1

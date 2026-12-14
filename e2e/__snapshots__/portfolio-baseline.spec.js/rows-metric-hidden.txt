@@ -1,6 +1,6 @@
 state: rows-metric-hidden
-canonical dom: sha256 91577c704613efa7fb7ee8be2c8501396ae36348cf841bdf5fed92552c485738 (180493 characters)
-computed styles: sha256 af714c078e2fc27a9cd73e68e296607aa6100464a6fbfaf41fc66fb382fd100c (1265 elements)
+canonical dom: sha256 e61225cd6c1a5a125d5d5a6461c5f17dd13683e66afa2078a180da40b03d8742 (180577 characters)
+computed styles: sha256 32f22d6136f86ac8f0ed9bb7b5900ac2efd2e685e4ed44746beda1bf0033ccb7 (1265 elements)
 tooltip: none
 cell backgrounds: rgb(214, 233, 234) ×3 | rgb(255, 255, 255) ×3 | rgb(214, 233, 234) | rgb(255, 255, 255) ×2 | rgb(214, 233, 234) | rgb(255, 255, 255) ×2 | rgb(214, 233, 234) | rgb(255, 255, 255) ×2 | rgb(214, 233, 234) | rgb(255, 255, 255) | rgb(214, 233, 234) | rgb(255, 255, 255) ×2 | rgb(214, 233, 234) | rgb(255, 255, 255) ×3 | rgb(214, 233, 234) | rgb(255, 255, 255) ×4 | rgb(248, 250, 249) ×10 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4 | rgb(255, 255, 255) | color(srgb 0.968235 0.973529 0.97) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×2 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×3 | rgba(0, 0, 0, 0) | rgb(237, 240, 238) ×4
 sparklines:
@@ -78,8 +78,8 @@ accessibility:
           - img "Slow Query Resolution across 3 studies, 5.5% to 13.4%; portfolio 9.2%"
           - img "Late Data Entry across 3 studies, 10.4% to 12.2%; portfolio 11.4%"
           - img "Data Changes across 3 studies, 2.1% to 3.5%; portfolio 2.7%"
-      - row "STUDY001ATLAS-1 988 6.6% 2.5% 2.6% 3.0% 8.5% 0.6% 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab 3.7% 3.2% 3.2% 0.05 0.41 0.86 0.14 5.0% 5.2% 5.5% 10.4% 2.1%":
-        - cell "STUDY001ATLAS-1":
+      - row "STUDY001 ATLAS-1 988 6.6% 2.5% 2.6% 3.0% 8.5% 0.6% 1.6% Early Deaths (90 days) detailed report for STUDY001, opens in a new tab 3.7% 3.2% 3.2% 0.05 0.41 0.86 0.14 5.0% 5.2% 5.5% 10.4% 2.1%":
+        - cell "STUDY001 ATLAS-1":
           - link "STUDY001":
             - /url: study:STUDY001
           - text: ATLAS-1
@@ -96,8 +96,8 @@ accessibility:
         - cell "0.05 0.41"
         - cell "0.86 0.14 5.0%"
         - cell "5.2% 5.5% 10.4% 2.1%"
-      - row "STUDY008HARBOR-2 499 5.2% 2.4% 1.4% 2.8% 8.7% 0.4% 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab 2.8% 2.8% 2.0% 0.02 0.24 1.24 0.09 2.2% 6.8% 13.4% 12.2% 3.5%":
-        - cell "STUDY008HARBOR-2":
+      - row "STUDY008 HARBOR-2 499 5.2% 2.4% 1.4% 2.8% 8.7% 0.4% 1.2% Early Deaths (90 days) detailed report for STUDY008, opens in a new tab 2.8% 2.8% 2.0% 0.02 0.24 1.24 0.09 2.2% 6.8% 13.4% 12.2% 3.5%":
+        - cell "STUDY008 HARBOR-2":
           - link "STUDY008":
             - /url: study:STUDY008
           - text: HARBOR-2
@@ -114,8 +114,8 @@ accessibility:
         - cell "0.02 0.24"
         - cell "1.24 0.09 2.2%"
         - cell "6.8% 13.4% 12.2% 3.5%"
-      - row "STUDY012LUMEN-1 907 7.3% 4.1% 1.3% 2.4% 10.6% 0.9% 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab 5.2% 1.8% 2.1% 0.09 0.45 0.96 0.08 4.3% 6.8% 9.5% 11.8% 2.8%":
-        - cell "STUDY012LUMEN-1":
+      - row "STUDY012 LUMEN-1 907 7.3% 4.1% 1.3% 2.4% 10.6% 0.9% 1.9% Early Deaths (90 days) detailed report for STUDY012, opens in a new tab 5.2% 1.8% 2.1% 0.09 0.45 0.96 0.08 4.3% 6.8% 9.5% 11.8% 2.8%":
+        - cell "STUDY012 LUMEN-1":
           - link "STUDY012":
             - /url: study:STUDY012
           - text: LUMEN-1

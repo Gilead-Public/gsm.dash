@@ -383,17 +383,16 @@ export function PortfolioTable({ store, rows, children }) {
     return (
       <tr key={`study ${study.StudyID}`} className={`study ${child ? 'child' : ''} ${state.highlightStudy === study.StudyID ? 'sel' : ''}${stripe ? ' stripe' : ''}`} data-hl={study.StudyID}>
         <td className="grp">
-          <a href={studyHref(store, study.StudyID)} data-study={study.StudyID} className="mono" data-tip={tip}>
-            {study.StudyID}
-          </a>
-          {shown('name') && nick && (
-            <>
-              <wbr />
+          <span className="sname">
+            <a href={studyHref(store, study.StudyID)} data-study={study.StudyID} className="mono" data-tip={tip}>
+              {study.StudyID}
+            </a>
+            {shown('name') && nick && (
               <span className="nick" data-tip={tip}>
                 {nick}
               </span>
-            </>
-          )}
+            )}
+          </span>
         </td>
         {child && <td className="nstud"></td>}
         {statusCell(study)}
