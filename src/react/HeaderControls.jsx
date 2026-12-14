@@ -1,8 +1,8 @@
 // @ts-check
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { attachHoverTooltip } from '../app/tooltip.js';
-import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
+import { attachHoverTooltip, hideTooltip } from '../app/tooltip.js';
+import { COLUMN_OPTIONS, DIST_ROW_CHOICES, FILTER_LABELS, filterPreview, GROUP_BY_OPTIONS, ON_OFF, PCT_LAYOUTS, SHOW_OPTIONS, STRIP_CHOICES, VIEWS, VIEW_HINTS } from '../app/portfolio-controls.js';
 import { DIST_SIZES, DIST_TYPES } from '../app/dist-row.js';
 import { studyName } from '../app/portfolio-table.js';
 import { AdminMenu } from './AdminPanel.jsx';
@@ -20,26 +20,57 @@ const FILTER_ORDER = ['study', 'product', 'therapeutic_area', 'phase', 'status']
  */
 function FilterChoices({ store, param, values }) {
   const { state } = store;
+  const selected = state.filters[param];
+  const uid = useId();
+  const countOf = store.countsIfToggled(param);
+  /** @param {string} v */
+  const preview = (v) => {
+    const on = selected.has(v);
+    return filterPreview(param, v, { on, others: selected.size > (on ? 1 : 0), count: countOf(v), total: store.studies.length });
+  };
+  /** Each value's preview, as its control's accessible description. @param {number} i */
+  const described = (i) => `${uid}${param}-${i}`;
+  /** @param {string} v */
+  const toggle = (v) => {
+    hideTooltip();
+    store.toggleFilter(param, v);
+  };
   if (param === 'study') {
     return (
       <div className="study-opts">
-        {store.studies.map((/** @type {any} */ st) => (
-          <label key={st.StudyID} className="study-opt">
-            <input type="checkbox" data-filter="study" data-value={st.StudyID} checked={state.filters.study.has(st.StudyID)} onChange={() => store.toggleFilter('study', st.StudyID)} />
-            <span className="mono">{st.StudyID}</span>
-            <span className="mname">{st.params?.nickname ?? ''}</span>
-          </label>
-        ))}
+        {store.studies.map((/** @type {any} */ st, /** @type {number} */ i) => {
+          const p = preview(st.StudyID);
+          return (
+            <Fragment key={st.StudyID}>
+              <label className="study-opt" data-tip={p.tip}>
+                <input type="checkbox" data-filter="study" data-value={st.StudyID} checked={state.filters.study.has(st.StudyID)} aria-describedby={described(i)} onChange={() => toggle(st.StudyID)} />
+                <span className="mono">{st.StudyID}</span>
+                <span className="mname">{st.params?.nickname ?? ''}</span>
+              </label>
+              <span id={described(i)} hidden>
+                {p.text}
+              </span>
+            </Fragment>
+          );
+        })}
       </div>
     );
   }
   return (
     <div className="chips">
-      {values.map((v) => (
-        <button key={v} type="button" className={`chip ${state.filters[param].has(v) ? 'on' : ''}`} data-filter={param} data-value={v} aria-pressed={state.filters[param].has(v)} onClick={() => store.toggleFilter(param, v)}>
-          {v}
-        </button>
-      ))}
+      {values.map((v, i) => {
+        const p = preview(v);
+        return (
+          <Fragment key={v}>
+            <button type="button" className={`chip ${state.filters[param].has(v) ? 'on' : ''}`} data-filter={param} data-value={v} aria-pressed={state.filters[param].has(v)} aria-describedby={described(i)} data-tip={p.tip} onClick={() => toggle(v)}>
+              {v}
+            </button>
+            <span id={described(i)} hidden>
+              {p.text}
+            </span>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

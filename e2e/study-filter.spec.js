@@ -250,3 +250,73 @@ test('22.08: when no study passes the filters, the page says so, apart from hidd
   await expect(page.locator('[data-empty]')).toHaveCount(0);
   await expect(page.locator('.portfolio-table tr.study')).toHaveCount(studies.length);
 });
+
+test('22.09: hovering or focusing a filter value says what clicking it does, Show only, Also show, Stop showing or Stop filtering on, and how many studies then pass the filters, also as its accessible description, as the status line counts them after the click; the study filter\'s values too; a value reads as text (#22)', async ({ app, page }) => {
+  const total = studies.length;
+  /**
+   * How many studies pass these selections: a field's values with "or", the fields with "and", an empty field no filter.
+   * @param {Record<string, string[]>} picks
+   */
+  const passing = (picks) => studies.filter((s) => Object.entries(picks).every(([param, values]) => !values.length || values.includes(param === 'study' ? s.StudyID : s.params[param]))).length;
+  const host = page.locator('#header-controls');
+  const tip = page.locator('#gsm-tooltip');
+  /** @param {string} param @param {string} value */
+  const chip = (param, value) => host.locator(`button[data-filter="${param}"][data-value="${value}"]`);
+  /** @param {string} param */
+  const open = async (param) => {
+    const opener = host.locator(`[data-open="filter:${param}"]`);
+    if ((await opener.getAttribute('aria-expanded')) !== 'true') await opener.click();
+  };
+  /** The hover's lines, the pointer arriving afresh. @param {import('@playwright/test').Locator} target */
+  const hover = async (target) => {
+    await page.mouse.move(0, 0);
+    await target.hover();
+    await expect(tip).toBeVisible();
+    return (await tip.innerText()).split('\n');
+  };
+  const counted = async () => (await page.locator('.portfolio-table .showing').innerText()).split(' · ')[0];
+
+  await app.open();
+  await host.locator('[data-open="filters"]').click();
+  await open('product');
+  const [a, b] = [...new Set(studies.map((s) => s.params.product))].sort();
+  expect(await hover(chip('product', a)), 'none of its filter selected').toEqual([`Show only ${a} studies`, `${passing({ product: [a] })} of ${total} studies`]);
+  await chip('product', a).click();
+  await expect(tip, 'hidden once clicked, so it never shows what the click already did').toBeHidden();
+  expect(await counted(), 'the status line counts what the hover said').toBe(`${passing({ product: [a] })} / ${total} studies`);
+  expect(await hover(chip('product', b)), 'another of its filter selected').toEqual([`Also show ${b} studies`, `${passing({ product: [a, b] })} of ${total} studies`]);
+  expect(await hover(chip('product', a)), 'the only one selected').toEqual([`Stop filtering on ${a}`, `${total} of ${total} studies`]);
+  await chip('product', b).click();
+  expect(await counted()).toBe(`${passing({ product: [a, b] })} / ${total} studies`);
+  expect(await hover(chip('product', a)), 'selected with another').toEqual([`Stop showing ${a} studies`, `${passing({ product: [b] })} of ${total} studies`]);
+
+  // With a phase selected too, each count keeps to that phase's studies.
+  await open('phase');
+  const phase = /** @type {string} */ (studies.find((s) => [a, b].includes(s.params.product))?.params.phase);
+  await chip('phase', phase).click();
+  expect(await counted()).toBe(`${passing({ product: [a, b], phase: [phase] })} / ${total} studies`);
+  await open('product');
+  expect(await hover(chip('product', b)), 'with a phase selected').toEqual([`Stop showing ${b} studies`, `${passing({ product: [a], phase: [phase] })} of ${total} studies`]);
+  await page.mouse.move(0, 0);
+  await chip('product', b).focus();
+  await expect(tip, 'keyboard focus shows the same').toHaveText(`Stop showing ${b} studies${passing({ product: [a], phase: [phase] })} of ${total} studies`);
+  await expect(chip('product', b), 'and describes it to a screen reader').toHaveAccessibleDescription(`Stop showing ${b} studies. ${passing({ product: [a], phase: [phase] })} of ${total} studies`);
+
+  await open('study');
+  for (const s of [studies[0], studies.at(-1)]) {
+    const id = /** @type {{ StudyID: string }} */ (s).StudyID;
+    const count = passing({ product: [a, b], phase: [phase], study: [id] });
+    expect(await hover(host.locator(`label.study-opt:has(input[data-value="${id}"])`)), `the study filter's ${id}`).toEqual([`Show only ${id}`, `${count} of ${total} studies`]);
+    await expect(host.locator(`input[data-filter="study"][data-value="${id}"]`), `the study filter's ${id}, described`).toHaveAccessibleDescription(`Show only ${id}. ${count} of ${total} studies`);
+  }
+
+  // A value is shown as text, whatever it holds.
+  const ODD = 'A <b>&</b> B';
+  await page.goto('about:blank');
+  // An address of its own, so the saved view doesn't bring back the selections above.
+  await app.open('#group=none', { portfolio: (/** @type {any} */ p) => void (p.studies[0].params.product = ODD) });
+  await host.locator('[data-open="filters"]').click();
+  await open('product');
+  expect(await hover(host.locator('button[data-filter="product"]').filter({ hasText: ODD })), 'an odd value').toEqual([`Show only ${ODD} studies`, `1 of ${total} studies`]);
+  await expect(tip.locator('b'), 'no markup from the value').toHaveCount(1);
+});
