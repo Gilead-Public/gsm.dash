@@ -770,6 +770,8 @@ table.po td.metric .cell-main { font-weight: 600; }
 table.po td .pc, table.po td .cell-rate.secondary { color: var(--quiet); font-weight: 400; }
 table.po td :is(.cell-nums, .cell-rate:not(.secondary)) { font-weight: 600; }
 table.po tr:not(.total) .otile { font-weight: 600; }
+/* "Not available" isn't a figure, so a tile or the strip shows it quieter than one (#73), as the table's cells do. */
+table.po tbody tr .otile.na, .ov-m .ov-v.na { color: var(--ink-2); font-weight: 500; }
 /* The total and group rows take the row colour, and their text, the quieter figures' too, the colour that reads on it (#46). */
 table.po tr:is(.total, .bucket) td { background: var(--row); }
 table.po tr:is(.total, .bucket) td, table.po tr:is(.total, .bucket) td *, table.po tr:is(.total, .bucket) td :is(.pc, .cell-rate.secondary) { color: var(--on-row); }
@@ -798,39 +800,31 @@ table.po[data-stripes="on"][data-grouptint="on"] tr.study.stripe:not(.hl, .sel) 
 .panel-block { gap: 12px; }
 .panel-block > .part-head { margin-bottom: 8px; min-height: var(--part-head-min, 0px); }
 .panel-block > .part-head .name { font-size: 15px; font-weight: 700; }
-/* A combined card's header (#58): its title a small capitalised eyebrow, then the heads of its first metrics, one in a
-   stacked card and the first row side by side, each over its column; --lead marks them for the page's header fitting.
-   A later metric's head is a block of the header colour. A card of KRIs alone joins none, so every KRI's head is such a
-   block. With Every card (#46), a one-metric card's eyebrow sits above its title; with Above the card, every eyebrow
-   sits above the card's top edge in the page's quieter ink. */
+/* Every metric's head is a block of the header colour inside its card, none joining the card's top edge (#58): a
+   one-metric card's header, and each head of a combined card, whose title is a small capitalised eyebrow above them.
+   --lead marks a combined card's first heads, one stacked or the first row side by side, for the page's header
+   fitting; a card of KRIs alone's aren't fitted. With Every card (#46), a one-metric card's eyebrow sits above its
+   title; with Above the card, every eyebrow sits above the card's top edge in the page's quieter ink. */
 .tile.card > .tile-head { align-content: center; }
 .tile.card > .tile-head .eyebrow, .tile.card.category > .tile-head .name { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; font: 700 10.5px/1.3 "Archivo", sans-serif; letter-spacing: 0.09em; text-transform: uppercase; }
-.tile.card.category:not(.kri-only) > .tile-head { min-height: 0; padding-top: 6px; padding-bottom: 2px; border-bottom: 0; }
+.tile.card.category > .tile-head { min-height: 0; margin: 0; padding: 8px 2px 0; background: none; border: 0; border-radius: 0; }
+.tile.card.category > .tile-head .name { color: var(--ink-2); }
+.tile.card:not(.category) > .tile-head { margin: 8px -8px 0; padding: 7px 8px; border: 0; border-radius: 6px; }
+/* 8px below the eyebrow, past the card's 13px gap. */
+.tile.card.category > .tile-body { margin-top: -5px; }
 /* Its padding reaches past the content's edges, so its name and value line up with the header's and the sections'. */
 .panel-block > .part-head { margin-left: -8px; margin-right: -8px; padding: 6px 8px; border-radius: 6px; background: var(--hdr); }
 .panel-block > .part-head, .panel-block > .part-head * { color: var(--on-hdr); }
 .panel-block > .part-head .card-value { border-left-color: color-mix(in srgb, var(--on-hdr) 35%, transparent); }
-.tile.card.category:not(.kri-only) > .tile-body { margin-top: -13px; }
-.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { --lead: 1; position: relative; margin: 0 calc(-1 * var(--pad-x)) 1px; padding: 2px var(--pad-x) 7px; min-height: var(--lead-min, 0px); border-radius: 0; }
-.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head .name { font-size: 16px; }
-.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head .card-value { padding-left: 12px; }
-.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head .card-value .big { font-size: 20px; font-weight: 700; }
+.panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { --lead: 1; min-height: var(--lead-min, 0px); }
 @container (width >= 652px) {
-  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { margin-right: -20px; padding-right: 20px; }
-  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head { --lead: 1; position: relative; margin: 0 calc(-1 * var(--pad-x)) 1px -20px; padding: 2px var(--pad-x) 7px 20px; min-height: var(--lead-min, 0px); border-radius: 0; }
-  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head .name { font-size: 16px; }
-  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head .card-value { padding-left: 12px; }
-  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head .card-value .big { font-size: 20px; font-weight: 700; }
-  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 9px; border-left: 1px solid color-mix(in srgb, var(--on-hdr) 35%, transparent); }
-  :root[data-eyebrow="above"] .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { border-radius: 8px 0 0 0; }
-  :root[data-eyebrow="above"] .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head { padding-top: 7px; border-radius: 0 8px 0 0; }
+  .panel.wide.category:not(.kri-only) > .panel-parts > .panel-block:nth-child(2) > .part-head { --lead: 1; min-height: var(--lead-min, 0px); }
 }
 :root[data-eyebrow="above"] .tiles.cards > .card { margin-top: var(--brow-room, 0px); }
 :root[data-eyebrow="above"] .tile.card.category > .tile-head { position: absolute; bottom: 100%; left: 0; right: 0; min-height: 0; margin: 0 0 5px; padding: 0 2px; background: none; border: 0; border-radius: 0; }
 :root[data-eyebrow="above"] .tile.card > .tile-head .eyebrow { position: absolute; bottom: 100%; left: 2px; margin-bottom: 5px; }
 :root[data-eyebrow="above"] .tile.card.category > .tile-head .name, :root[data-eyebrow="above"] .tile.card > .tile-head .eyebrow { color: var(--ink-2); }
-:root[data-eyebrow="above"] .tile.card.category > .tile-body { margin-top: 0; }
-:root[data-eyebrow="above"] .panel.category:not(.kri-only) > .panel-parts > .panel-block:first-child > .part-head { padding-top: 7px; border-radius: 8px 8px 0 0; }
+:root[data-eyebrow="above"] .tile.card.category > .tile-body { margin-top: 8px; }
 .panel > .tile-body.panel-parts { gap: 22px; }
 .dist { gap: 18px; }
 .dist-bars { gap: 6px; }

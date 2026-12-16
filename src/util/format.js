@@ -91,6 +91,17 @@ export function displayLabel(metric) {
   }
 }
 
+/** What a portfolio figure reads when no study contributes a count to it (#73), which isn't a zero. */
+export const NOT_AVAILABLE = 'Not available';
+/** The same in a Compact tile, which has no room for the words; its hover says them. */
+export const NOT_AVAILABLE_SHORT = 'N/A';
+
+/**
+ * Whether no study contributes a count to a pooled figure (#73). A zero denominator is data.
+ * @param {{ NumStudies?: number } | null | undefined} rollup
+ */
+export const noData = (rollup) => rollup?.NumStudies === 0;
+
 /**
  * A rollup ({Numerator, Denominator, Rate}) rendered by the metric's display
  * rule. `html` carries markup for the secondary percent; `text` is plain.

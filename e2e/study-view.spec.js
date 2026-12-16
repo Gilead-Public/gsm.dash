@@ -331,20 +331,21 @@ test('48.09: at 3, 4 and 5 columns, with Fill gaps off, with a Side by side pane
 
 /**
  * Each card header in the grid: its height, the height its title and value need with the header's padding and border,
- * and whether either is cut off or off centre. A combined card's header is its eyebrow and the heads of its first
- * metrics, which start where the eyebrow ends (#58).
+ * and whether either is cut off or off centre. A one-metric card's header is its head; a combined card's is its eyebrow
+ * In the band and the heads of its first metrics, the first row of heads in its body (#58). A card of KRIs alone is
+ * left out in both modes.
  * @param {Page} page
  */
 const cardHeads = (page) =>
   page.locator('.tiles.cards').evaluate((grid) =>
     [...grid.querySelectorAll(':scope > .card')].flatMap((card) => {
+      if (card.classList.contains('kri-only')) return [];
       const head = /** @type {Element} */ (card.querySelector(':scope > .tile-head'));
-      // Above the card (#46), a combined card's title sits above it and its in-card header is its first metrics' heads
-      // at its top; a card of KRIs alone has none there.
+      // Above the card (#46), a combined card's title sits above it, out of the flow.
       const above = getComputedStyle(head).position === 'absolute';
-      if (above && card.classList.contains('kri-only')) return [];
-      const edge = above ? card.getBoundingClientRect().top + parseFloat(getComputedStyle(card).borderTopWidth) : head.getBoundingClientRect().bottom;
-      const joined = [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].filter((h) => Math.abs(h.getBoundingClientRect().top - edge) <= 1);
+      const heads = [...card.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')];
+      const top = Math.min(...heads.map((h) => h.getBoundingClientRect().top));
+      const joined = heads.filter((h) => Math.abs(h.getBoundingClientRect().top - top) <= 1);
       const measure = (/** @type {Element} */ h) => {
         const s = getComputedStyle(h);
         const box = h.getBoundingClientRect();
@@ -395,6 +396,16 @@ test('48.10: every card header in the grid, a combined card\'s with its first me
     expect(await page.locator('.tiles.cards').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length), `${width}px: cards per row`).toBe(columns);
     const heads = await oneHeight(`${mode}, ${columns} per row`);
     defaultCards[/** @type {'above' | 'band'} */ (mode)] = heads.length;
+    // A panel of KRIs alone is left out: each of its heads is as tall as what it holds, not raised to the row's.
+    const kriHeads = await page.locator('.tiles.cards > .card.kri-only .part-head').evaluateAll((hs) =>
+      hs.map((h) => {
+        const s = getComputedStyle(h);
+        const rects = [...h.children].map((k) => k.getBoundingClientRect());
+        const needs = Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.top)) + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
+        return h.getBoundingClientRect().height - needs;
+      }),
+    );
+    expect(kriHeads.length > 0 && kriHeads.every((extra) => extra <= 1), `${mode}, ${columns} per row: a panel of KRIs alone's heads at their own height (${kriHeads.map(Math.round)})`).toBe(true);
     if (mode === 'band') expect(heads.some((h) => h.needs < h.height - 4), `${columns} per row: a shorter header, such as a panel with several metrics, raised to the tallest`).toBe(true);
   }
 

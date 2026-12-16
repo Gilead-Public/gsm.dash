@@ -295,7 +295,7 @@ test('47.07: Value and percentage has two buttons, Side by side by default; Deta
   expect(pairs.length, 'count-and-percentage cells').toBeGreaterThan(20);
   expect(pairs.every((c) => c.beside), 'Detailed, Side by side: each percentage beside its count').toBe(true);
   expect([side.big.text, side.big.below], 'Detailed, Side by side: an oversized pair wraps beneath only because its column is too narrow').toEqual(['1,234,567 (100.0%)', true]);
-  expect(side.missing.text, 'a missing value').toBe('—');
+  expect(side.missing.text, 'a missing value').toBe('Not available');
 
   await control(page, 'button[data-pct="below"]').click();
   await closeControls(page);

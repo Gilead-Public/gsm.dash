@@ -69,7 +69,7 @@ test('44.01: no metric, planned ones included, shows a hatch pattern or a dashed
 
 test('44.02: the portfolio\'s text renders at 12px or more in every view, popover and hover, and its study and total rows at 14px (#44)', async ({ app, page }) => {
   await app.open('#view=compact', withMissingValue);
-  await expect(page.locator(`${TABLE} tr[data-hl="${missing.study}"]`), 'a missing value to check').toContainText('—');
+  await expect(page.locator(`${TABLE} tr[data-hl="${missing.study}"]`), 'a missing value to check').toContainText('N/A');
   expect(await smallText(page), 'Overview').toEqual([]);
   expect(await rowSizes(page), 'Overview rows').toEqual(['14px']);
 

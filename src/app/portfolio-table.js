@@ -1,7 +1,7 @@
 // @ts-check
 // The portfolio table's rules: its rows and their order, and the text of its tooltips and notes. Tooltip
 // text is HTML for the shared hover tooltip, and every other string is plain text.
-import { esc, fmtInt, fmtPct, fmtMetric, displayLabel, metricLabel, otherNames, DAYS_PER_MONTH } from '../util/format.js';
+import { esc, fmtInt, fmtPct, fmtMetric, displayLabel, metricLabel, otherNames, noData, DAYS_PER_MONTH, NOT_AVAILABLE } from '../util/format.js';
 import { sortRows } from '../data/sort.js';
 import { metricTip } from './tooltip.js';
 
@@ -119,9 +119,10 @@ const counts = (metric, rollup) =>
  */
 export function cellTip(rollup, metric, label, labels = 'abbr') {
   const per28 = metric.Display === 'per_28d' && rollup.Rate != null;
+  const head = `<b>${esc(label)}</b><br><span class="tip-muted">${esc(otherNames(metric, labels).join(' · '))}</span><br>`;
+  if (noData(rollup)) return `${head}${NOT_AVAILABLE}`;
   return (
-    `<b>${esc(label)}</b><br>` +
-    `<span class="tip-muted">${esc(otherNames(metric, labels).join(' · '))}</span><br>` +
+    head +
     `${esc(fmtMetric(metric, rollup).text)} <span class="tip-muted">— ${esc(displayLabel(metric))}</span><br>` +
     `${counts(metric, rollup)}${per28 ? ` = ${rollup.Rate.toFixed(4)} / day × ${DAYS_PER_MONTH}` : ` = ${fmtPct(rollup.Rate)}`}<br>` +
     `${snapshotNote(rollup.NumStudies)}`
@@ -136,9 +137,10 @@ export function cellTip(rollup, metric, label, labels = 'abbr') {
  * @param {string} [labels] The Metric labels choice (#46): the label leads, the other names follow.
  */
 export function tileTip(rowLabel, metric, rollup, labels = 'abbr') {
+  const head = `<b>${esc(rowLabel)} · ${esc(metricLabel(metric, labels))}</b><br><span class="tip-muted">${esc(otherNames(metric, labels).join(' · '))}</span><br>`;
+  if (noData(rollup)) return `${head}${NOT_AVAILABLE}`;
   return (
-    `<b>${esc(rowLabel)} · ${esc(metricLabel(metric, labels))}</b><br>` +
-    `<span class="tip-muted">${esc(otherNames(metric, labels).join(' · '))}</span><br>` +
+    head +
     `${esc(fmtMetric(metric, rollup).text)} <span class="tip-muted">— ${esc(displayLabel(metric))}</span><br>` +
     counts(metric, rollup)
   );
