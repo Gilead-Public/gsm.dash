@@ -1,6 +1,6 @@
 // @ts-check
 import { useEffect } from 'react';
-import { fmtInt, fmtRate } from '../util/format.js';
+import { NOT_AVAILABLE, fmtInt, fmtRate, noData } from '../util/format.js';
 import { overviewStrip } from '../app/overview-strip.js';
 import { GroupIcon } from './GroupIcon.jsx';
 import { useHoverTooltip } from './parts.jsx';
@@ -107,7 +107,7 @@ export function OverviewStrip({ store, rows }) {
             {g.metrics.map(({ metric, rollup, tip }) => (
               <span key={metric.MetricID} className="ov-m" data-metric={metric.MetricID} data-tip={tip}>
                 <span className="ov-ab">{metric.Abbreviation}</span>
-                <span className="ov-v">{fmtRate(metric, rollup.Rate)}</span>
+                {noData(rollup) ? <span className="ov-v muted na">{NOT_AVAILABLE}</span> : <span className="ov-v">{fmtRate(metric, rollup.Rate)}</span>}
               </span>
             ))}
           </span>

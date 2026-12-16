@@ -382,8 +382,8 @@ function ChartsToggle({ metric, open, store, label = 'Charts' }) {
 /**
  * One panel (#10, #32): its header; a block per metric, each widget a part; and one footer with the parts' notes, each
  * metric's detailed-report link and, with Charts on, its Charts toggle. With one metric, the header carries its value
- * and n / N; with several, each block's heading does, the panel's title is the header's eyebrow, and the stylesheet
- * joins the first metrics' heads to the header (#58). With `eyebrows`, a one-metric card's eyebrow is its configured
+ * and n / N; with several, each block's heading does and the panel's title is the header's eyebrow. Every head is a
+ * block inside the card, none joining its top edge (#58). With `eyebrows`, a one-metric card's eyebrow is its configured
  * panel's title, over its metric's name, or its own title when the panel is split apart, unless the two are the same
  * (#46). A part that can't draw shows its title above its message.
  * @param {{ item: import('../app/study-cards.js').Item, opened: any, store: any, studyId: string, version: number, charts?: boolean, eyebrows?: boolean }} props

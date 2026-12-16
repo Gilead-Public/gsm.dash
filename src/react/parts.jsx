@@ -2,7 +2,7 @@
 // Small pieces both report pages render the same way.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { attachHoverTooltip } from '../app/tooltip.js';
-import { metricParts } from '../util/format.js';
+import { NOT_AVAILABLE, metricParts, noData } from '../util/format.js';
 import { sparkline } from '../charts/sparkline.js';
 
 /**
@@ -44,6 +44,7 @@ export function useDismiss(ref, dismiss) {
  * @param {{ metric: any, rollup: any }} props
  */
 export function MetricValue({ metric, rollup }) {
+  if (noData(rollup)) return <span className="muted na">{NOT_AVAILABLE}</span>;
   const parts = metricParts(metric, rollup);
   if (!parts) return <span className="muted">—</span>;
   return (

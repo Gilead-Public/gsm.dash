@@ -399,7 +399,7 @@ test('46.14: in both themes a sorted or hovered heading keeps the text that read
   await other.close();
 });
 
-test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default, both only on a study report; Above the card sets every eyebrow above its card in the quieter ink, and In the band a combined card\'s title is a small capitalised eyebrow in its header; a card of KRIs alone joins no KRI\'s head to its header in either; Every card gives a one-metric card its panel\'s title as its eyebrow and its metric\'s name as its title, unless the two are the same; in both themes every eyebrow and heading reads at 4.5:1, and the address keeps both (#46)', async ({ app, page }) => {
+test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default, both only on a study report; Above the card sets every eyebrow above its card in the quieter ink, and In the band a combined card\'s title is a small capitalised eyebrow inside the card above its first metrics\' heads; in either, every metric\'s head is a block inside its card, none joining its top edge; Every card gives a one-metric card its panel\'s title as its eyebrow and its metric\'s name as its title, unless the two are the same; in both themes every eyebrow and heading reads at 4.5:1, and the address keeps both (#46)', async ({ app, page }) => {
   /** @param {string} c */
   const lum = (c) => {
     const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -422,13 +422,15 @@ test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default,
         const brow = category ? head.querySelector('.name') : head.querySelector('.eyebrow');
         const above = !!brow && brow.getBoundingClientRect().bottom <= box.top + 0.5;
         const look = (/** @type {Element} */ el) => getComputedStyle(el);
+        // An eyebrow inside a card without a header block of its own sits on the card.
+        const onCard = hs.backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(c).backgroundColor : hs.backgroundColor;
         return {
           category,
           kriOnly: c.classList.contains('kri-only'),
           wide: c.classList.contains('wide'),
           metricId: c.getAttribute('data-metric-id'),
           title: category ? null : head.querySelector('.name')?.textContent ?? null,
-          brow: brow ? { text: brow.textContent ?? '', caps: look(brow).textTransform === 'uppercase', size: parseFloat(look(brow).fontSize), ink: look(brow).color, bg: above ? behind : hs.backgroundColor, above, gap: Math.round(box.top - brow.getBoundingClientRect().bottom) } : null,
+          brow: brow ? { text: brow.textContent ?? '', caps: look(brow).textTransform === 'uppercase', size: parseFloat(look(brow).fontSize), ink: look(brow).color, bg: above ? behind : onCard, onCard: hs.backgroundColor === 'rgba(0, 0, 0, 0)', inside: brow.getBoundingClientRect().top >= box.top, above, gap: Math.round(box.top - brow.getBoundingClientRect().bottom) } : null,
           headBottom: hs.position === 'absolute' ? box.top + parseFloat(getComputedStyle(c).borderTopWidth) : head.getBoundingClientRect().bottom,
           heads: [...c.querySelectorAll(':scope > .tile-body > .panel-block > .part-head')].map((h) => ({ top: h.getBoundingClientRect().top, left: Math.round(h.getBoundingClientRect().left - box.left), width: Math.round(h.getBoundingClientRect().width), bg: look(h).backgroundColor, radius: look(h).borderTopLeftRadius, ink: look(/** @type {Element} */ (h.querySelector('.name'))).color, size: parseFloat(look(/** @type {Element} */ (h.querySelector('.name'))).fontSize) })),
         };
@@ -471,10 +473,10 @@ test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default,
     for (const c of combined) {
       const what = `${theme}, ${c.brow?.text}`;
       const lead = c.kriOnly ? 0 : c.wide ? 2 : 1;
-      expect([c.brow?.caps, Number(c.brow?.size) <= 11, c.brow?.bg, c.brow?.above], `${what}: its title, an eyebrow in the header`).toEqual([true, true, HDR[theme], false]);
+      expect([c.brow?.caps, Number(c.brow?.size) <= 11, c.brow?.onCard, c.brow?.inside, c.brow?.above], `${what}: its title, an eyebrow inside the card, on the card, not a band`).toEqual([true, true, true, true, false]);
       if (c.kriOnly) kriOnlyHeads(c, `${what}, in the band`, theme);
-      expect(c.heads.slice(0, lead).map((h) => [h.bg, Math.abs(h.top - c.headBottom) <= 1, h.size]), `${what}: its first metrics' heads join the header`).toEqual(Array(lead).fill([HDR[theme], true, 16]));
-      if (!c.kriOnly) expect(c.heads.slice(lead).map((h) => [h.bg, h.radius, h.top > c.headBottom + 10]), `${what}: its later metrics' heads, blocks of the header colour`).toEqual(Array(c.heads.length - lead).fill([HDR[theme], '6px', true]));
+      expect(c.heads.map((h) => [h.bg, h.radius, h.size]), `${what}: every metric's head a block of the header colour`).toEqual(Array(c.heads.length).fill([HDR[theme], '6px', 15]));
+      expect(c.heads.slice(0, lead || 1).map((h) => Math.round(h.top - c.headBottom)), `${what}: its first metrics' heads 8px below the eyebrow, none joining it`).toEqual(Array(lead || 1).fill(8));
       expect([ratio(String(c.brow?.ink), String(c.brow?.bg)), ...c.heads.map((h) => ratio(h.ink, h.bg))].every((r) => r >= 4.5), `${what}: every heading readable`).toBe(true);
     }
     expect(cards.filter((c) => !c.category && c.brow).map((c) => c.title), `${theme}: no eyebrow on a one-metric card`).toEqual([]);
@@ -485,7 +487,7 @@ test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default,
     expect([address.has('eyebrow'), address.get('eyebrows')], `${theme}: Above, the default, leaves the address; Every card is in it`).toEqual([false, 'every']);
     cards = await read();
     for (const c of cards.filter((x) => x.category && !x.kriOnly)) {
-      expect([c.brow?.above, ratio(String(c.brow?.ink), String(c.brow?.bg)) >= 4.5, Math.abs(c.heads[0].top - c.headBottom) <= 1], `${theme}, ${c.brow?.text}: above the card, readable, its header the metrics' heads`).toEqual([true, true, true]);
+      expect([c.brow?.above, ratio(String(c.brow?.ink), String(c.brow?.bg)) >= 4.5, Math.round(c.heads[0].top - c.headBottom)], `${theme}, ${c.brow?.text}: above the card, readable, its first metrics' heads 8px below the card's top`).toEqual([true, true, 8]);
     }
     const singles = cards.filter((c) => !c.category && metricName(c.metricId));
     const browed = singles.filter((c) => c.brow);
@@ -496,7 +498,7 @@ test('46.15: Eyebrow is Above the card and Eyebrow on Combined cards by default,
     }
     await chooseAdmin(page, 'eyebrow', 'band');
     cards = await read();
-    expect(cards.filter((c) => c.brow && (c.brow.above || !c.brow.caps || c.brow.bg !== HDR[theme] || ratio(c.brow.ink, c.brow.bg) < 4.5)).map((c) => c.brow?.text), `${theme}: Every card, in the band`).toEqual([]);
+    expect(cards.filter((c) => c.brow && (c.brow.above || !c.brow.caps || !c.brow.inside || ratio(c.brow.ink, c.brow.bg) < 4.5)).map((c) => c.brow?.text), `${theme}: Every card, in the band: each eyebrow inside its card, readable`).toEqual([]);
   }
 });
 

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { reportLink } from '../app/report-links.js';
 import { DIST, DIST_SIZES, OUTLIER_RULE, distAbout, distModels, standingOf } from '../app/dist-row.js';
 import { metricTip } from '../app/tooltip.js';
-import { esc, fmtInt, fmtRate, metricLabel, metricUnit } from '../util/format.js';
+import { NOT_AVAILABLE, NOT_AVAILABLE_SHORT, esc, fmtInt, fmtRate, metricLabel, metricUnit, noData } from '../util/format.js';
 import {
   POP_COLUMNS, cellTip, enrollTarget, metricHeadTip, popHeadTip, popTip, popValue, studyTip, tableShowing, tileTip,
 } from '../app/portfolio-table.js';
@@ -295,6 +295,12 @@ export function PortfolioTable({ store, rows, children }) {
           <MetricValue metric={metric} rollup={rollup} />
         </span>,
       );
+    } else if (noData(rollup) && (show.has('num') || show.has('den') || show.has('rate'))) {
+      lines.push(
+        <span key="na" className="cell-na muted na">
+          {NOT_AVAILABLE}
+        </span>,
+      );
     } else {
       if (show.has('num') || show.has('den')) {
         const nums = [show.has('num') && fmtInt(rollup.Numerator), show.has('den') && fmtInt(rollup.Denominator)].filter(Boolean);
@@ -343,10 +349,11 @@ export function PortfolioTable({ store, rows, children }) {
                   const rollup = row.rollup(m.MetricID);
                   const st = standing(row, m);
                   const em = st?.em ?? 0;
-                  const text = fmtRate(m, rollup.Rate);
+                  const none = noData(rollup);
+                  const text = none ? NOT_AVAILABLE_SHORT : fmtRate(m, rollup.Rate);
                   // A marked value too long to share its tile with ▲▼ keeps the tile's width, its ▲▼ in the corner.
                   const cramped = em && text.length * TILE_CHAR + TILE_GLYPH > tile;
-                  const className = `otile${em ? ' em' : ''}${cramped ? ' cramped' : ''}${outClass(st)}`;
+                  const className = `otile${em ? ' em' : ''}${cramped ? ' cramped' : ''}${none ? ' na' : ''}${outClass(st)}`;
                   const value = (
                     <>
                       {em ? <Glyph dir={em} /> : null}
