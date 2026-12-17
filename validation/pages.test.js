@@ -1,8 +1,10 @@
 // @ts-check
-// The Pages workflow publishes a release and nothing else: dispatched from main, it builds nothing, and it uploads only
-// what validation/release.js staged after checking the run.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// The Pages workflow publishes a release and nothing else: dispatched from main, it builds nothing, it uploads only
+// what validation/release.js staged after checking the run, and it attaches that run's evidence to the release.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { VALIDATION_WORKFLOW } from './lib/package-check.js';
@@ -43,6 +45,50 @@ describe('the Pages workflow', () => {
     expect(command).toMatch(/--tag-commit "\$COMMIT"/);
     expect(command.match(/--out (\S+)/)?.[1]).toBe(steps[upload].with.path);
     expect(steps.slice(release + 1, upload).every((s) => s.uses && !s.run)).toBe(true);
+  });
+
+  it('attaches the run record, the matrix and the whole run with its acceptance to the tag’s release', () => {
+    const step = steps[at((s) => /gh release upload/.test(s.run ?? ''))];
+    expect(step.env).toEqual({ ID: '${{ steps.find.outputs.id }}', ATTEMPT: '${{ steps.find.outputs.attempt }}' });
+    const tmp = mkdtempSync(join(tmpdir(), 'pages-test-'));
+    try {
+      const put = (/** @type {string} */ path, /** @type {string} */ body, mode = 0o644) => {
+        mkdirSync(join(tmp, path, '..'), { recursive: true });
+        writeFileSync(join(tmp, path), body, { mode });
+      };
+      put('run/gh-42-1/run.json', 'the run');
+      put('run/gh-42-1/traceability-matrix.html', 'the matrix');
+      put('run/gh-42-1/shots/file.png', 'a screenshot');
+      put('acceptance/acceptance.json', 'the acceptance');
+      put('bin/gh', '#!/bin/sh\nprintf "%s\\n" "$@" > gh-args\n', 0o755);
+      execFileSync('bash', ['--norc', '-e', '-c', step.run], {
+        cwd: tmp,
+        env: { PATH: `${join(tmp, 'bin')}${delimiter}${process.env.PATH}`, TAG: 'v1.2.3', GITHUB_REPOSITORY: 'o/r', ID: '42', ATTEMPT: '1' },
+      });
+
+      const read = (/** @type {string} */ path) => readFileSync(join(tmp, path), 'utf8');
+      const [command, verb, tag, ...rest] = read('gh-args').trim().split('\n');
+      expect([command, verb, tag]).toEqual(['release', 'upload', 'v1.2.3']);
+      expect(rest.join(' ')).toContain('-R o/r');
+      expect(rest).toContain('--clobber');
+      expect(rest.filter((a) => a.startsWith('evidence/')).sort()).toEqual(['evidence/run.json', 'evidence/traceability-matrix.html', 'evidence/validation-run-42-1.zip']);
+      expect(read('evidence/run.json')).toBe('the run');
+      expect(read('evidence/traceability-matrix.html')).toBe('the matrix');
+
+      execFileSync('unzip', ['-q', 'evidence/validation-run-42-1.zip', '-d', 'unzipped'], { cwd: tmp });
+      expect(read('unzipped/gh-42-1/run.json')).toBe('the run');
+      expect(read('unzipped/gh-42-1/shots/file.png')).toBe('a screenshot');
+      expect(read('unzipped/gh-42-1/acceptance.json')).toBe('the acceptance');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('attaches the evidence only after the gate passed and the reports were uploaded, and lets only that job write to the release', () => {
+    expect(at((s) => /gh release upload/.test(s.run ?? ''))).toBeGreaterThan(at((s) => String(s.uses).startsWith('actions/upload-pages-artifact@')));
+    expect(workflow.jobs.release.permissions.contents).toBe('write');
+    expect(workflow.permissions.contents).toBe('read');
+    expect(workflow.jobs.deploy.permissions).toBeUndefined();
   });
 
   it('deploys only the release job’s upload, to the protected Pages environment', () => {

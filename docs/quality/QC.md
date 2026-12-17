@@ -104,7 +104,7 @@ A release candidate is approved only when:
 - every reassessment below has been recorded.
 
 Each release carries its qualification report: the traceability matrix, the validation run's record and environment,
-and the acceptance records.
+and the acceptance records. They are attached to the GitHub release, with the whole validation run.
 
 ## What invalidates earlier acceptance
 
@@ -126,7 +126,8 @@ Changes to tests, documentation or tooling alone don't need a reassessment, unle
   environment the run records; the job that gates the run checks that they all tested its commit, and the browser
   jobs its data and build, records each job's environment, and merges their results into the one run.
 - **Release gate** (`validation/release.js`): the release run's provenance, its files' hashes, and acceptance of its
-  visual criteria against that run's own screenshots.
+  visual criteria against that run's own screenshots. Only then does the Pages workflow attach the run's evidence to
+  the release and publish its reports.
 
 Tooling doesn't yet record or check tracks 2 and 3. Until it does, the people responsible record them in the pull
 request and the issues, and the release approver checks them.
