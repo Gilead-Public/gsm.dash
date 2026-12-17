@@ -61,8 +61,6 @@ export function attachHoverTooltip(host) {
   });
 }
 
-export const REQUIREMENT_URL = (n) => `https://github.com/Gilead-BioStats/gsm.roadmap/issues/${n}`;
-
 /**
  * A metric's glossary entry as tooltip HTML — name, status, definition,
  * numerator / denominator, display rule, then the flagging model. Shared so
@@ -75,7 +73,7 @@ export const REQUIREMENT_URL = (n) => `https://github.com/Gilead-BioStats/gsm.ro
  */
 export function metricTip(metric, { technical = true } = {}) {
   const rows = [
-    ['Definition', metric.Definition != null ? esc(metric.Definition) : '<span class="tip-muted">not yet supplied (Q2)</span>', true],
+    ['Definition', metric.Definition != null ? esc(metric.Definition) : '<span class="tip-muted">not yet supplied</span>', true],
     ['Numerator', metric.Numerator],
     ['Denominator', metric.Denominator],
     ['Displayed as', displayLabel(metric)],

@@ -53,7 +53,7 @@ const deathParts = (page) => page.locator('.card.panel[data-panel="premature-dea
 
 /**
  * Each site's deaths in each window among those that are ineligible or treatment related, from the simulated records:
- * the derived distributions upstream could publish (Gilead-BioStats/ctq.wg#88), and their recount.
+ * the derived distributions upstream could publish, and their recount.
  * @param {any} study
  */
 function derived(study) {

@@ -26,31 +26,28 @@ function rng(seed) {
 /** The example data's random stream, restarted by every `generatePortfolio` call so each call gives the same data. */
 let R = rng(53);
 
-// The CTQ Oversight Dashboard metric glossary (gsm.roadmap#53 design
-// artifact): names, numerator/denominator text, display rule and status come
-// from the tracker. IDs kri0001–0015 are the released gsm.kri
-// catalog; `ctq*` IDs are placeholders for Planned metrics whose workflows
-// are owned by other roadmap Requirements. Every number is simulated.
+// The example catalog's metrics. IDs kri0001–0015 are the released gsm.kri catalog's; `ctq*` IDs are placeholders for
+// metrics it doesn't have yet. Every number is simulated.
 //
 // den: which simulated site quantity is the denominator. base: study-level
 // rate (per day for exposure metrics). derived metrics are computed from the
 // site populations so the population columns and the metrics reconcile.
 const GLOSSARY = [
   // Disposition
-  { id: 'kri0012', abbr: 'SF', name: 'Screen Failure Rate', status: 'Released', display: 'pct', pop: 'Screened', num: 'Number of screen failed participants', den: 'Total screened participants', denKey: 'screened', derived: 'sf', base: 0.18, note: 'The tracker also lists a Planned "Screen Failure" divided by all enrolled (open question Q1).' },
-  { id: 'kri0006', abbr: 'SDSC', name: 'Study Discontinuation Rate', status: 'Released', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants with premature study discontinuation', den: 'All enrolled', denKey: 'enrolled', base: 0.08, req: 61 },
-  { id: 'kri0007', abbr: 'TDSC', name: 'Treatment Discontinuation Rate', status: 'Released', display: 'count_pct', pop: 'Dosed', num: 'Number of participants with premature treatment discontinuation', den: 'All dosed', denKey: 'dosed', base: 0.11, req: 90, note: 'Tracker: changed-in-dev (denominator moves to all dosed).' },
+  { id: 'kri0012', abbr: 'SF', name: 'Screen Failure Rate', status: 'Released', display: 'pct', pop: 'Screened', num: 'Number of screen failed participants', den: 'Total screened participants', denKey: 'screened', derived: 'sf', base: 0.18, note: 'Out of every participant screened, those not enrolled included.' },
+  { id: 'kri0006', abbr: 'SDSC', name: 'Study Discontinuation Rate', status: 'Released', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants with premature study discontinuation', den: 'All enrolled', denKey: 'enrolled', base: 0.08 },
+  { id: 'kri0007', abbr: 'TDSC', name: 'Treatment Discontinuation Rate', status: 'Released', display: 'count_pct', pop: 'Dosed', num: 'Number of participants with premature treatment discontinuation', den: 'All dosed', denKey: 'dosed', base: 0.11, note: 'Out of dosed participants, not all enrolled.' },
   { id: 'kri0007-2', abbr: 'PTDSC', name: 'Premature Treatment Discontinuation Rate', status: 'Planned', display: 'count_pct', pop: 'Dosed', num: 'Number of participants with premature treatment discontinuation', den: 'All dosed', denKey: 'dosed', base: 0.09 },
-  { id: 'ctq0001', abbr: 'WC', name: 'Withdrawal of Consent', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who withdrew consent from the study', den: 'All enrolled', denKey: 'enrolled', base: 0.03, req: 61 },
-  { id: 'ctq0002', abbr: 'LTFU', name: 'Lost to Follow Up', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants lost to follow-up', den: 'All enrolled', denKey: 'enrolled', base: 0.015, req: 61 },
+  { id: 'ctq0001', abbr: 'WC', name: 'Withdrawal of Consent', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who withdrew consent from the study', den: 'All enrolled', denKey: 'enrolled', base: 0.03 },
+  { id: 'ctq0002', abbr: 'LTFU', name: 'Lost to Follow Up', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants lost to follow-up', den: 'All enrolled', denKey: 'enrolled', base: 0.015 },
   // Early Events
-  { id: 'ctq0003', abbr: 'DTH30', name: 'Early Deaths (30 days)', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who died within 30 days from randomization', den: 'All enrolled', denKey: 'enrolled', derived: 'dth30', base: 0.006, req: 121 },
-  { id: 'kri0015', abbr: 'DTH90', name: 'Early Deaths (90 days)', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who died within 90 days from randomization', den: 'All enrolled', denKey: 'enrolled', base: 0.018, req: 121 },
-  { id: 'kri0019', abbr: 'IPNS', name: 'IP Non-starters', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of IP non-starters, confirmed or potential outside the window', den: 'All enrolled', denKey: 'enrolled', derived: 'ipns', base: 0.02, req: 56 },
+  { id: 'ctq0003', abbr: 'DTH30', name: 'Early Deaths (30 days)', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who died within 30 days from randomization', den: 'All enrolled', denKey: 'enrolled', derived: 'dth30', base: 0.006 },
+  { id: 'kri0015', abbr: 'DTH90', name: 'Early Deaths (90 days)', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants who died within 90 days from randomization', den: 'All enrolled', denKey: 'enrolled', base: 0.018 },
+  { id: 'kri0019', abbr: 'IPNS', name: 'IP Non-starters', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of IP non-starters, confirmed or potential outside the window', den: 'All enrolled', denKey: 'enrolled', derived: 'ipns', base: 0.02 },
   // Eligibility & Integrity
-  { id: 'kri0014', abbr: 'IE', name: 'Eligibility', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of ineligible participants', den: 'All enrolled', denKey: 'enrolled', base: 0.03, req: 49 },
-  { id: 'strat0001', abbr: 'STRAT', name: 'Stratification', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of confirmed mis-stratified participants', den: 'All enrolled', denKey: 'enrolled', base: 0.02, req: 49 },
-  { id: 'ctq0006', abbr: 'PFSC', name: 'Premature Censoring for PFS', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants at very high risk for premature censoring for PFS', den: 'All enrolled', denKey: 'enrolled', base: 0.025, req: 261 },
+  { id: 'kri0014', abbr: 'IE', name: 'Eligibility', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of ineligible participants', den: 'All enrolled', denKey: 'enrolled', base: 0.03 },
+  { id: 'strat0001', abbr: 'STRAT', name: 'Stratification', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of confirmed mis-stratified participants', den: 'All enrolled', denKey: 'enrolled', base: 0.02 },
+  { id: 'ctq0006', abbr: 'PFSC', name: 'Premature Censoring for PFS', status: 'Planned', display: 'count_pct', pop: 'Enrolled', num: 'Number of participants at very high risk for premature censoring for PFS', den: 'All enrolled', denKey: 'enrolled', base: 0.025 },
   // Safety & deviations
   { id: 'kri0001', abbr: 'AE', name: 'AE Reporting Rate', status: 'New', display: 'per_28d', num: 'Number of AEs reported', den: 'Exposure in days', denKey: 'exposureDays', base: 1.1 / 28 },
   { id: 'kri0002', abbr: 'SAE', name: 'SAE Reporting Rate', status: 'New', display: 'per_28d', num: 'Number of SAEs reported', den: 'Exposure in days', denKey: 'exposureDays', base: 0.09 / 28 },
@@ -62,7 +59,7 @@ const GLOSSARY = [
   { id: 'kri0009', abbr: 'OQRY', name: 'Delayed Query Resolution Rate', status: 'Released', display: 'pct', num: '# queries ever open > 30 days', den: 'Total # queries', denKey: 'queries', base: 0.09 },
   { id: 'kri0010', abbr: 'ODAT', name: 'Delayed Data Entry Rate', status: 'Released', display: 'pct', num: 'Total # data pages entered > 10 days', den: 'Total # data pages', denKey: 'dataPages', base: 0.11 },
   { id: 'kri0011', abbr: 'CDAT', name: 'Data Change Rate', status: 'Released', display: 'pct', num: 'Total # data points with > 1 change', den: 'Total # data points', denKey: 'dataPoints', base: 0.03 },
-  // Not in the CTQ tracker (open question Q7): kept to exercise catalog handling.
+  // Inactive, to exercise catalog handling.
   { id: 'kri0013', abbr: 'PK', name: 'PK Collection Compliance Rate', display: 'pct', num: 'PK samples collected', den: 'PK samples expected', denKey: 'labSamples', base: 0.06, active: false },
   // One study-level metric (a QTL) to exercise the hold-back path: the
   // dashboard's core input is site-level metrics; other levels are a future release.
@@ -89,7 +86,7 @@ export const EXAMPLE_GROUPS = [
 export const EXAMPLE_CONFIG = {
   view: 'detailed',
   exclude: ['Analysis_kri0007'],
-  note: 'Only studies supported by Gilead Central Monitoring are included.',
+  note: 'Only simulated studies are included, and every number is made up.',
   groups: EXAMPLE_GROUPS,
 };
 
@@ -121,13 +118,12 @@ export const METRICS = GLOSSARY.map((g, i) => ({
   Priority: i + 1,
   Active: g.active ?? true, // one inactive metric to exercise catalog handling
   // Glossary metadata (P1): how the dashboard displays the metric, which
-  // participant population the denominator counts, tracker status, owner.
+  // participant population the denominator counts, and its release status.
   Display: g.display,
   ...(g.pop && { Population: g.pop }),
   ...(g.status && { Status: g.status }),
-  ...(g.req && { RequirementID: g.req }),
   ...(g.note && { Note: g.note }),
-  Definition: null, // the tracker's Definition column is empty (open question Q2)
+  Definition: null,
   ...(Object.hasOwn(EXAMPLE_BREAKDOWNS, g.id) && { Widget: 'distribution-bar' }),
   ...(g.abbr === 'DTH90' && { ReportLink: 'https://gilead-biostats.github.io/gsm.kri/' }),
   // generator-only; stripped before writing
@@ -391,7 +387,7 @@ export function generatePortfolio() {
   R = rng(53);
   const studies = generateStudies();
   // Bounds are single-snapshot by design (Reporting_Bounds). Distributions follow them: latest snapshot only, which
-  // keeps the example data small until #617 says whether history is published.
+  // keeps the example data small until production settles whether history is published.
   const records = new Map();
   const byStudy = studies.map((s) =>
     s.snapshots.map((d, i) => {

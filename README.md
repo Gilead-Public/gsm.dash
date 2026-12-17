@@ -125,8 +125,8 @@ To share a build for feedback without releasing it: every CI run that passes als
   metric of a panel a panel of its own.
   A breakdown names its total, its notes sit behind a footer marker, and
   it shows its whole top N, then "+ k more" and "Not recorded"; every card
-  grows to fit, so nothing is clipped. Breakdowns read gsm.roadmap#617's
-  production columns, and a section's entry in the study document's
+  grows to fit, so nothing is clipped. Breakdowns read the
+  production distributions' columns, and a section's entry in the study document's
   `breakdowns` can name its categories, its blank one included. Its back link reads
   "← Portfolio". Links
   between reports are relative and carry the portfolio's view in the hash.
@@ -156,7 +156,7 @@ To share a build for feedback without releasing it: every CI run that passes als
   (`src/data/summary-table.js`); and `breakdowns`, each metric's breakdown
   options (`src/config/distributions.js`). The dashboard has none of its own:
   the R wrapper writes them, and gsm.dash's own reports take them from
-  `examples/study-view.yaml`, after gsm.roadmap#617's widget configuration.
+  `examples/study-view.yaml`.
   Only the panels select widgets; the catalog's `WidgetConfigs` may extend a
   metric's breakdown options. A breakdown marked `hidden` shows only with the
   Admin panel's Optional breakdowns (#46). A widget whose metric is unknown or
@@ -219,7 +219,9 @@ id="gsm-data">`), checked against its schema when it loads. The portfolio's hold
 catalog, the studies, the counts-only summary and its configuration, if any. A study's
 holds the catalog, the study's manifest entry and all its snapshots. Either may carry a
 `title` (#24), which the render step sets; the header and the browser tab show it, and
-"gsm.dash" when there is none.
+"gsm.dash" when there is none. Either may also carry a `logo` (#901), an embedded PNG
+(`src`, a base64 data URL) and its alternative text (`alt`), shown before the title. The
+templates ship no logo.
 
 Portfolio defaults (#16): an optional `config.json` beside `portfolio.json` sets the
 portfolio's initial grouping (`groupBy`), cell values (`show`),

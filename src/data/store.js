@@ -39,8 +39,8 @@ function legacyView(params) {
 }
 
 /** Params no setting reads: #35's retired views and highlight, #23's palette, #46's status filter and Metric panels setting,
- * #47's open groups and cell mode, and #62's heatmap and Heatmap legend. */
-const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels', 'heatmap', 'legend'];
+ * #47's open groups and cell mode, #62's heatmap and Heatmap legend, and the Header setting (#901). */
+const RETIRED_PARAMS = ['open', 'dfold', 'study', 'density', 'ramp', 'statuses', 'expand', 'cell', 'panels', 'heatmap', 'legend', 'header'];
 /** Settings only a report's configuration makes: an address naming one carries no view, so it can't stand in for the saved one. */
 const CONFIG_ONLY_PARAMS = ['controls'];
 

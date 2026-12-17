@@ -18,7 +18,7 @@ handle and role (handles without `@` unless you mean to notify), never by person
 | Code review | Yes | | | |
 | Independent calculation review | | Calculations changed: | | |
 | Business UAT | | Shared, feedback, dispositions, acceptance decision: | | |
-| Technical UAT | In gsm.dashr | Validation run of this build: | | |
+| Technical UAT | In the R wrapper | Validation run of this build: | | |
 
 **Calculation changes:** pooling, denominators or populations, snapshot selection, flag summaries, scaling or rounding.
 List each, or write "none".

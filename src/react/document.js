@@ -10,6 +10,7 @@ import { configProblems } from '../data/portfolio-config.js';
  * @property {string} generated
  * @property {string} [reportBase]
  * @property {string} [title]
+ * @property {{ src: string, alt: string }} [logo]
  * @property {boolean} [portfolio]
  * @property {import('../config/panels.js').PanelSpec[]} [panels]
  * @property {Record<string, import('../config/distributions.js').BreakdownConfig>} [breakdowns]
@@ -25,6 +26,7 @@ import { configProblems } from '../data/portfolio-config.js';
  * @property {string} generated
  * @property {string} [reportBase]
  * @property {string} [title]
+ * @property {{ src: string, alt: string }} [logo]
  * @property {any[]} metrics
  * @property {Array<{ StudyID: string, params: Record<string, string | number>, snapshots: string[] }>} studies
  * @property {any} summary

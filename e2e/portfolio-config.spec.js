@@ -393,8 +393,8 @@ test('16.07: a configured note shows in italics in the page header, beside the t
 
   // Too narrow for the title, the note and the buttons on one row: the note takes a row beneath them, in the header. The
   // buttons stay on the title's row while they fit there (1000px), and otherwise take a row of their own beneath it,
-  // right-aligned (700px).
-  for (const [width, onRow] of /** @type {Array<[number, boolean]>} */ ([[1000, true], [700, false]])) {
+  // right-aligned (440px).
+  for (const [width, onRow] of /** @type {Array<[number, boolean]>} */ ([[1000, true], [440, false]])) {
     const what = `${width}px`;
     await page.setViewportSize({ width, height: 900 });
     await expectSeen(shown, what);
@@ -441,6 +441,25 @@ test('16.07: a configured note shows in italics in the page header, beside the t
   await app.openStudy(study);
   await expect(page.locator('.header-note')).toHaveCount(0);
   expect(await page.locator('body').innerText(), 'a study report').not.toContain(note);
+});
+
+test('16.07: at any window width the header\'s buttons share the title\'s row only where there is room for both, and otherwise sit beneath it, with a short title and a long one, with a note and without (#16)', async ({ app, page }) => {
+  for (const title of ['CtQ', 'Clinical trial quality oversight']) {
+    for (const noted of [true, false]) {
+      await page.goto('about:blank');
+      await app.openReport('portfolio', { document: (/** @type {any} */ doc) => Object.assign(doc, { title }) && (noted || void delete doc.config.note) });
+      await page.locator('#app > .layout').waitFor();
+      const rows = { beside: 0, beneath: 0 };
+      for (let width = 1100; width >= 430; width -= 10) {
+        await page.setViewportSize({ width, height: 600 });
+        const [t, b] = await page.evaluate(() => ['header.app h1', '#header-controls .hbtns'].map((s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().toJSON()));
+        const beneath = b.top >= t.bottom;
+        rows[beneath ? 'beneath' : 'beside']++;
+        expect(beneath || b.left >= t.right, `${width}px, "${title}"${noted ? ' and a note' : ''}: the buttons start at ${b.left}px and the title ends at ${t.right}px`).toBe(true);
+      }
+      expect(Math.min(rows.beside, rows.beneath), `"${title}": both arrangements were seen`).toBeGreaterThan(0);
+    }
+  }
 });
 
 test('16.07: a portfolio document whose note isn\'t text shows the error state naming the key, not the portfolio (#16)', async ({ app, page }) => {

@@ -11,6 +11,7 @@
     "generated": { "type": "string", "format": "date-time" },
     "reportBase": { "$ref": "portfolio.schema.json#/properties/reportBase" },
     "title": { "description": "The dashboard's title, shown in the report's header and browser tab (#24); \"gsm.dash\" when absent.", "type": "string", "minLength": 1, "maxLength": 60, "pattern": "\\S" },
+    "logo": { "$ref": "portfolio.schema.json#/$defs/logo" },
     "portfolio": { "description": "False when no portfolio report sits beside this study report, as when one study is rendered on its own; the study page then has no Portfolio link (#54).", "type": "boolean" },
     "metrics": { "$ref": "portfolio.schema.json#/properties/metrics" },
     "panels": {

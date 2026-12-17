@@ -17,8 +17,8 @@ const shown = offered(catalog.filter((m) => m.Active !== false && m.GroupLevel =
 const planned = shown.filter((m) => m.Status === 'Planned');
 const study = 'STUDY004';
 const other = /** @type {{ StudyID: string, params: Record<string, string> }} */ (studies.find((s) => s.params.phase !== studies.find((x) => x.StudyID === study)?.params.phase));
-const DEFAULTS = { theme: 'auto', header: 'word', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'short', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'above', eyebrows: 'combined' };
-const CHANGED = { theme: 'dark', header: 'full', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'abbr', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'band', eyebrows: 'every' };
+const DEFAULTS = { theme: 'auto', perrow: '4', cfgpanel: 'popover', units: 'hidden', labels: 'short', grouptint: 'off', stripes: 'off', cycle: 'shown', combine: 'on', charts: 'off', deaths: 'auto', optional: 'shown', eligibility: 'auto', eyebrow: 'above', eyebrows: 'combined' };
+const CHANGED = { theme: 'dark', perrow: '3', cfgpanel: 'side', units: 'shown', labels: 'abbr', grouptint: 'on', stripes: 'on', cycle: 'hidden', combine: 'off', charts: 'on', deaths: 'bars', optional: 'hidden', eligibility: 'separate', eyebrow: 'band', eyebrows: 'every' };
 /** The panel settings, which show only on a study report whose panels they act on (#46). */
 const PANEL_SETTINGS = ['deaths', 'optional', 'eligibility', 'eyebrow', 'eyebrows'];
 const PANEL_LABELS = ['Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
@@ -29,7 +29,7 @@ const PORTFOLIO_SETTINGS = ['cycle'];
 const PORTFOLIO_LABELS = ['Cycle notice'];
 /** @param {Record<string, string>} settings */
 const onStudy = (settings) => Object.fromEntries(Object.entries(settings).filter(([k]) => !PORTFOLIO_SETTINGS.includes(k)));
-const LABELS = ['Theme', 'Colors', 'Header', 'Study cards per row, at most', 'Config opens as', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Cycle notice', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
+const LABELS = ['Theme', 'Colors', 'Study cards per row, at most', 'Config opens as', 'Column units', 'Metric labels', 'Group tint', 'Row stripes', 'Cycle notice', 'Combine similar KRI cards', 'Charts', 'Premature deaths', 'Optional breakdowns', 'Eligibility', 'Eyebrow', 'Eyebrow on'];
 const LIGHT = 'rgb(246, 247, 246)';
 const DARK = 'rgb(12, 16, 21)';
 
@@ -65,7 +65,7 @@ const portfolioShown = (page) => page.locator('#app > .layout').waitFor();
 /** @param {Page} page @param {string} id */
 const studyShown = (page, id) => page.locator(`#app > [data-study="${id}"] .card`).first().waitFor();
 
-test('46.01: the Admin button on both reports opens the panel with its settings at their defaults; a changed setting survives a reload, a study link and its back link, and Reset restores the defaults (#46)', async ({ app, page }) => {
+test('46.01: the Admin button on both reports opens the panel with its settings at their defaults; with no Header setting; a changed setting survives a reload, a study link and its back link, and Reset restores the defaults (#46)', async ({ app, page }) => {
   for (const [open, labels, defaults] of /** @type {const} */ ([[() => app.open(), LABELS.filter((l) => !PANEL_LABELS.includes(l)), onPortfolio(DEFAULTS)], [() => app.openStudy(study), LABELS.filter((l) => !PORTFOLIO_LABELS.includes(l)), onStudy(DEFAULTS)]])) {
     await open();
     await page.locator('#header-controls [data-open="admin"]').click();

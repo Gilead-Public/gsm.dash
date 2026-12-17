@@ -60,7 +60,7 @@
     },
     "distributions": {
       "type": "array",
-      "description": "Reporting_Distributions (gsm.roadmap#617): categorical breakdowns of a metric's numerator or denominator per group. Counts only; no participant rows. A blank category is null and displays as \"Not recorded\".",
+      "description": "Reporting_Distributions: categorical breakdowns of a metric's numerator or denominator per group. Counts only; no participant rows. A blank category is null and displays as \"Not recorded\".",
       "items": {
         "type": "object",
         "required": ["GroupID", "GroupLevel", "MetricID", "Source", "Variable", "Category", "Count", "Participants", "Total", "Percent"],

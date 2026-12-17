@@ -1,7 +1,6 @@
 # Study view configuration: specification
 
-_2 Dec 2026. Built in gsm.dash under #52, #46, #12 and #10. The study page's widget requests are rows D001–D020 of the
-tracker's Distributions tab; their production sources are Gilead-BioStats/gsm.roadmap#617's._
+_2 Dec 2026. Built under #52, #46, #12 and #10._
 
 ## Purpose
 
@@ -10,10 +9,9 @@ breakdown reads. A change to the study page is a change to this file, not to the
 
 ## Who owns the file
 
-- **gsm.dashr** (the R wrapper) owns the default, `inst/defaults/config.yaml`, and writes it into every study
-  document it builds. A render may use a team's own file instead; one file serves every study in the render.
-- **gsm.dash** has no default of its own. Its example data, tests and demo builds use `examples/study-view.yaml`, which
-  is also the first version of gsm.dashr's file. The two can differ from then on.
+- **Whoever renders the reports** owns the file that counts: the R package that renders them on real data writes its own
+  into every study document it builds.
+- **gsm.dash** has no default of its own. Its example data, tests and example reports use `examples/study-view.yaml`.
 
 The file has two top-level keys, `panels` and `breakdowns`, an optional third, `controls`, and nothing else. A study
 document carries them, with the same names and shapes (`schemas/study-document.schema.json`, from schema 3.0.0;
@@ -147,48 +145,3 @@ gsm.dash's packaging also refuses a data folder without `study-view.json`, or wi
   breakdown is hidden).
 
 A hidden breakdown's problems are in the notice whether or not it is shown; its placeholder shows once it is.
-
-## Requirement rows
-
-How each widget request maps to the example configuration, with the decisions of 2 Dec and where the request, the
-gsm.roadmap#617 widget configuration and this configuration differ.
-
-| Row | Request | Panel | Widget ids | Metric, section | Decisions and differences |
-|---|---|---|---|---|---|
-| D001 | Eligibility status | `eligibility` | `eligibility-status` | `kri0014`, `Denominator:drv_eligibility_status` | Follows #617 (Eligible, Ineligible). The request names an older source column. |
-| D002 | Ineligibility over time | `eligibility` | `ineligibility-over-time` | `kri0014`, time series | Under Eligibility Status, from the eligibility feedback of 3 Dec. gsm.viz `timeSeries`; its gaps, legend and style wait for Gilead-Public/gsm.viz#645. |
-| D003 | Eligibility I/E criteria | `eligibility` | `ie-criteria` | `kri0014`, `Numerator:ietestcd` | Top 5; counts criteria not met, not participants. The request names a delimited column; #617 has one criterion per row. |
-| D004 | Premature deaths summary | `premature-deaths` | `premature-deaths-summary`; `-window`, `-eligibility`, `-related` | `kri0015`, a table on `Numerator:drv_premature_death_status`; breakdowns of that, `drv_eligibility_status`, `drv_treatment_related_death` | A summary table, with #617's three one-way breakdowns (D004-1 to D004-3) hidden until Optional breakdowns shows them. The request's table also counts deaths in ineligible participants and treatment-related deaths by window; #617 publishes those as one-way breakdowns, so their Totals are filled and their per-window cells read "—" until upstream publishes the cross-tabs. |
-| D005 | IP status | `ip-treatment` | `ip-status`; `treatment-disposition` | `kri0019`, `Denominator:ip_treatment_status`; `kri0007-2`, `Denominator:drv_drg_completion` | Both as built. The request is one widget over two metrics with different denominators; #617 gives one each. Whether to keep treatment disposition is open. |
-| D006 | Premature treatment discontinuation reasons | `ip-treatment` | `treatment-discontinuation-reasons` | `kri0007-2`, `Numerator:drv_premature_discontinuation_reason` | Numerator, as #617 has it; the request's configuration cell says denominator. |
-| D007 | Study disposition, enrolled | `study-disposition` | `study-disposition` | `kri0006`, `Denominator:drv_study_disposition` | As built. The request's and the data's name for withdrawal differ; open in #617. |
-| D008 | Study disposition, screening | `screening` | `screening-disposition` | `kri0012`, `Denominator:drv_study_disposition` | `kri0012`'s denominator, as #617 has it; the request names a retired CtQ metric. Showing every status or collapsing them is open. |
-| D009 | Screen failure reasons | `screening` | `screen-failure-reasons` | `kri0012`, `Numerator:sf_reason` | Top 5. The request marks a data gap, which #617 closes; the column's name may still change. |
-| D010 | Important PD categories | `protocol-deviations` | `important-pd-categories` | `kri0004`, `Numerator:dvdecod` | Top 5, equal counts alphabetical (#19). Matches #617. |
-| D011 | Non-important PD categories | `protocol-deviations` | `non-important-pd-categories` | `kri0003`, `Numerator:dvdecod` | As D010. |
-| D012 | IPD rate, flag status | `protocol-deviations` | `kri0004` | `kri0004`, flag status | Grouped with D013, as the request suggests. |
-| D013 | Non-IPD rate, flag status | `protocol-deviations` | `kri0003` | `kri0003`, flag status | |
-| D014 | SAE rate, flag status | `safety` | `kri0002` | `kri0002`, flag status | The safety panel orders AE, SAE, labs, as #617 does; the request lists SAE first. |
-| D015 | AE rate, flag status | `safety` | `kri0001` | `kri0001`, flag status | |
-| D016 | Grade 3+ lab abnormality rate, flag status | `safety` | `kri0005` | `kri0005`, flag status | |
-| D017 | Query rate, flag status | `edc-queries` | `kri0008` | `kri0008`, flag status | Grouped with D018–D020, as the request suggests. |
-| D018 | Delayed query resolution rate, flag status | `edc-queries` | `kri0009` | `kri0009`, flag status | |
-| D019 | Delayed data entry rate, flag status | `edc-queries` | `kri0010` | `kri0010`, flag status | |
-| D020 | Data change rate, flag status | `edc-queries` | `kri0011` | `kri0011`, flag status | |
-
-**Flag status.** The requests ask for it on D012–D020 only, which the example follows. #617's configuration also puts
-it on `kri0014`, `kri0015`, `kri0019`, `kri0007-2`, `kri0006` and `kri0012`; adding it there is one `flag-status`
-widget each.
-
-## Open points
-
-1. D004: the four per-window cells read "—" until upstream publishes the derived columns or the cross-tabs
-   (Gilead-BioStats/ctq.wg#88).
-2. D005: keep or drop treatment disposition. D008: show every status or collapse them. D009: the column's final name.
-3. D012–D015: whether the IPD, non-IPD, AE and SAE rates show per month (per 28 days) is a sign-off item in #617.
-4. Flag status on every metric, as #617's configuration has it.
-5. Whether each widget should name its requirement row in the file.
-6. Whether the catalog's `WidgetConfigs['distribution-bar']` should be retired now `breakdowns` exists.
-7. How gsm.dash's example and gsm.dashr's file are compared, if at all.
-8. The Admin panel's layout settings (Stacked, Side by side, Bars, Separate), Charts and combining stay outside the
-   configuration.

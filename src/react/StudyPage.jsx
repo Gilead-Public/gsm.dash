@@ -156,7 +156,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   }, []);
 
   // The study bar's popovers fit the window beneath it, wherever it is before it sticks (#48): the stylesheet caps them
-  // from the bar's foot, kept here as the page scrolls, the window changes, or the bar or the logo header above it
+  // from the bar's foot, kept here as the page scrolls, the window changes, or the bar or the page header above it
   // changes size.
   useEffect(() => {
     const bar = /** @type {HTMLElement | null | undefined} */ (root.current?.querySelector('.study-bar'));

@@ -26,3 +26,10 @@ In short:
 Don't put people's personal names, internal URLs or quotations from internal documents in code, comments, issues, pull
 requests or fixtures. Public GitHub handles are allowed where QC records need them (reviewers, testers, approvers),
 written without `@` unless someone should be notified.
+
+Tracked files don't name private repositories, internal trackers or a product's branding either, example data included:
+say what the source is in words. An issue may still cite its business source by reference, as `docs/quality/QC.md` asks.
+`test/public-references.test.js` checks the repository names.
+
+The one exception is issue text reproduced word for word: `validation/requirements.json`, and the qualification evidence
+built from it. Don't scrub or edit it there. Change the issue, then run `npm run criteria:sync`.
