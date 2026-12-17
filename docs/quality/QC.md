@@ -102,7 +102,7 @@ they can be created, assigned and closed by hand.
 
 ## Releases
 
-A release is approved only when:
+A release candidate is approved only when:
 - every issue in it (every issue closed as completed since the previous release) has completed each track that
   applies to it, including a recorded business acceptance decision where business UAT applies;
 - its evidence covers the released behaviour and the released build: a passing validation run on the release commit,
