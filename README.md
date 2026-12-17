@@ -53,14 +53,19 @@ published byte for byte.
    `node validation/accept.js <run folder> <ids> --accept --reviewer "<name>"`.
 2. Tag the run's commit and create a GitHub release on the tag, with the run folder's `acceptance.json` attached.
 3. `gh workflow run pages.yml --ref main -f tag=<tag>`. The workflow checks the run with `validation/release.js`,
-   attaches its evidence to the release and publishes its reports. On any problem, it publishes nothing.
+   attaches its evidence, templates and schemas to the release and publishes its reports. On any problem, it publishes
+   nothing.
 
 The run's artifact must still exist, which is 90 days by default. The evidence on the release doesn't expire:
 - `acceptance.json`: who accepted each visual criterion, and the screenshots they accepted;
 - `run.json`: the run's commit, environment, steps and result;
+- `manifest.jsonl`: the SHA-256 of each file the run built, each test attachment, and the matrix and results;
 - `traceability-matrix.html`: every criterion with its tests and results. It predates the acceptance, so it lists
   visual criteria as awaiting it;
 - `validation-run-<id>-<attempt>.zip`: the whole run with its acceptance. The matrix's screenshot links work from here.
+
+The release also carries `gsm-dash-templates.zip`: the two blank report templates and the JSON schemas that the run's
+reports were made from, for a package that fills them with its own data. `manifest.jsonl` lists each under `build/`.
 
 To share a build for feedback without releasing it: every CI run that passes also uploads
 `gsm-dash-reports-<id>-<attempt>`, which holds just its tested reports and a read-me. It isn't a reviewed release.

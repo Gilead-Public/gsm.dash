@@ -47,7 +47,7 @@ describe('the Pages workflow', () => {
     expect(steps.slice(release + 1, upload).every((s) => s.uses && !s.run)).toBe(true);
   });
 
-  it('attaches the run record, the matrix and the whole run with its acceptance to the tag’s release', () => {
+  it('attaches the run record, its manifest, the matrix, the templates and schemas, and the whole run with its acceptance to the tag’s release', () => {
     const step = steps[at((s) => /gh release upload/.test(s.run ?? ''))];
     expect(step.env).toEqual({ ID: '${{ steps.find.outputs.id }}', ATTEMPT: '${{ steps.find.outputs.attempt }}' });
     const tmp = mkdtempSync(join(tmpdir(), 'pages-test-'));
@@ -57,7 +57,10 @@ describe('the Pages workflow', () => {
         writeFileSync(join(tmp, path), body, { mode });
       };
       put('run/gh-42-1/run.json', 'the run');
+      put('run/gh-42-1/manifest.jsonl', 'the manifest');
       put('run/gh-42-1/traceability-matrix.html', 'the matrix');
+      const reusable = ['schemas/portfolio.schema.json', 'schemas/study-document.schema.json', 'templates/portfolio.html', 'templates/study.html'];
+      for (const path of [...reusable, 'templates/other.html', 'schemas/notes.txt', 'reports/portfolio.html']) put(`run/gh-42-1/build/${path}`, `the run’s ${path}`);
       put('run/gh-42-1/shots/file.png', 'a screenshot');
       put('acceptance/acceptance.json', 'the acceptance');
       put('bin/gh', '#!/bin/sh\nprintf "%s\\n" "$@" > gh-args\n', 0o755);
@@ -71,9 +74,17 @@ describe('the Pages workflow', () => {
       expect([command, verb, tag]).toEqual(['release', 'upload', 'v1.2.3']);
       expect(rest.join(' ')).toContain('-R o/r');
       expect(rest).toContain('--clobber');
-      expect(rest.filter((a) => a.startsWith('evidence/')).sort()).toEqual(['evidence/run.json', 'evidence/traceability-matrix.html', 'evidence/validation-run-42-1.zip']);
+      expect(rest.filter((a) => a.startsWith('evidence/')).sort()).toEqual([
+        'evidence/gsm-dash-templates.zip', 'evidence/manifest.jsonl', 'evidence/run.json', 'evidence/traceability-matrix.html', 'evidence/validation-run-42-1.zip',
+      ]);
       expect(read('evidence/run.json')).toBe('the run');
+      expect(read('evidence/manifest.jsonl')).toBe('the manifest');
       expect(read('evidence/traceability-matrix.html')).toBe('the matrix');
+
+      const listed = execFileSync('unzip', ['-Z1', 'evidence/gsm-dash-templates.zip'], { cwd: tmp, encoding: 'utf8' });
+      expect(listed.trim().split('\n').sort(), 'the two templates and the schemas, and nothing else').toEqual(reusable);
+      execFileSync('unzip', ['-q', 'evidence/gsm-dash-templates.zip', '-d', 'templates-unzipped'], { cwd: tmp });
+      for (const path of reusable) expect(read(`templates-unzipped/${path}`)).toBe(`the run’s ${path}`);
 
       execFileSync('unzip', ['-q', 'evidence/validation-run-42-1.zip', '-d', 'unzipped'], { cwd: tmp });
       expect(read('unzipped/gh-42-1/run.json')).toBe('the run');

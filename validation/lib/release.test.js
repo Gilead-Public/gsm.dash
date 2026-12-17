@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SHIPPED } from '../../e2e/projects.js';
 import { acceptanceRecords, acceptanceTargets } from './acceptance.js';
 import { sha256 } from './criteria.js';
-import { RELEASE_BRANCH, SITE, VALIDATION_WORKFLOW, packageProblems } from './package-check.js';
+import { RELEASE_BRANCH, SITE, TEMPLATES, VALIDATION_WORKFLOW, packageProblems } from './package-check.js';
 import { REQUIRED_STEPS } from './record.js';
 import { REDIRECT, ciRun, readRun, stageSite } from './release.js';
 /** @typedef {import('./gate.js').AcceptanceRecord} AcceptanceRecord */
@@ -23,7 +23,7 @@ const put = (path, body) => {
   return { path, sha256: sha256(body) };
 };
 
-/** A qualifying CI run folder: two reports, a screenshot per mode of one visual criterion, and its records. */
+/** A qualifying CI run folder: two reports, the templates and a schema, a screenshot per mode of one visual criterion, and its records. */
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'release-test-'));
   dir = join(tmp, 'gh-42-1');
@@ -38,7 +38,8 @@ beforeEach(() => {
     environment: { os: 'Linux', arch: 'x64', node: 'v26', npm: '11', packages: {}, browser: { name: 'chromium', version: '1' }, lockfileSha256: 'e'.repeat(64) },
     steps: REQUIRED_STEPS.map((name) => ({ name, exitCode: 0, startedAt: 't', endedAt: 't' })), validation: 'passed', failures: [], warnings: [],
   }));
-  const manifest = [...reports, ...shots.map((s) => ({ path: s.path, sha256: s.sha256, kind: 'evidence' }))];
+  const inputs = [...TEMPLATES, 'build/schemas/portfolio.schema.json'].map((path) => ({ ...put(path, path), kind: 'build' }));
+  const manifest = [...reports, ...inputs, ...shots.map((s) => ({ path: s.path, sha256: s.sha256, kind: 'evidence' }))];
   writeFileSync(join(dir, 'manifest.jsonl'), manifest.map((r) => JSON.stringify(r)).join('\n') + '\n');
 });
 
@@ -107,7 +108,7 @@ describe('the release gate on a run folder', () => {
 });
 
 describe('staging a release', () => {
-  it("copies exactly the run's listed reports, byte for byte, with a redirect to the portfolio", () => {
+  it("copies exactly the run's listed reports, without its templates or schemas, byte for byte, with a redirect to the portfolio", () => {
     const out = join(tmp, 'site');
     expect(stageSite(dir, readRun(dir).manifest, out)).toEqual(['portfolio.html', 'STUDY001.html', 'more/note.txt']);
     expect(readdirSync(out, { recursive: true }).map(String).sort()).toEqual(['STUDY001.html', 'index.html', 'more', join('more', 'note.txt'), 'portfolio.html']);
