@@ -31,9 +31,9 @@ people's personal names, and write handles without `@` unless you mean to notify
 |---|---|
 | Developer | Writes the change and its tests. |
 | Code reviewer | Anyone but the developer. |
-| Calculation reviewer | Someone who did not write the calculation under review. |
+| Calculation reviewer | Someone who did not write the calculation under review. May also be the code reviewer. |
 | Business owner | The stakeholders who set the requirements, through the people who collect their feedback. |
-| UAT tester | A person assigned to an acceptance issue. Not the developer. |
+| UAT tester | A person assigned to an acceptance issue in gsm.dashr. Not the developer. |
 | Release approver | Decides that a release meets this policy. |
 
 ## The four tracks
@@ -86,27 +86,21 @@ acceptance decision covers it.
 
 ### 4. Technical UAT
 
-**Applies to:** every user-facing issue.
+**Recorded in gsm.dashr, not in this repository.** Users get these reports through gsm.dashr, the R package that
+bundles them and fills them with data. Its releases carry the technical UAT, as qcthat acceptance issues worked through
+on the build it bundles.
 
-**Evidence:**
-- an acceptance issue for each user-facing issue, titled `qcthat Acceptance for #<n>: <description>` and linked as
-  its sub-issue, holding numbered checks that state exact expected values from the fixed example data;
-- the checks cover the behaviour users depend on: values, filters, navigation, error states and other critical
-  interactions. Comparing screenshots alone is not technical UAT;
-- the build under test is identified: its validation run, commit and example data;
-- a tester assigned to the acceptance issue works through every check and closes the issue as **completed**.
-  Closing it as "not planned", or closing by anyone not assigned, is not acceptance.
-
-Acceptance issues follow the qcthat format, so they work with its tooling, but nothing here depends on that tooling:
-they can be created, assigned and closed by hand.
+**Evidence here:** the validation run, which the pull request links. It shows that each user-facing issue's automated
+criteria pass in every delivery mode they require, holds the screenshots for its visual criteria, and identifies the
+build by its commit, example data and file hashes. No acceptance issues are opened in this repository, and a gsm.dash
+release doesn't wait for technical UAT.
 
 ## Releases
 
 A release candidate is approved only when:
-- every issue in it (every issue closed as completed since the previous release) has completed each track that
-  applies to it, including a recorded business acceptance decision where business UAT applies;
-- its evidence covers the released behaviour and the released build: a passing validation run on the release commit,
-  and technical UAT against that build or one whose reports are identical;
+- every issue in it (every issue closed as completed since the previous release) has completed each of tracks 1
+  to 3 that applies to it, including a recorded business acceptance decision where business UAT applies;
+- its evidence covers the released behaviour and the released build: a passing validation run on the release commit;
 - every reassessment below has been recorded.
 
 Each release carries its qualification report: the traceability matrix, the validation run's record and environment,
@@ -134,5 +128,5 @@ Changes to tests, documentation or tooling alone don't need a reassessment, unle
 - **Release gate** (`validation/release.js`): the release run's provenance, its files' hashes, and acceptance of its
   visual criteria against that run's own screenshots.
 
-Tooling doesn't yet record or check tracks 2 to 4. Until it does, the people responsible record them in the pull
+Tooling doesn't yet record or check tracks 2 and 3. Until it does, the people responsible record them in the pull
 request and the issues, and the release approver checks them.
