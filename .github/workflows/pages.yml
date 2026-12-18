@@ -2,7 +2,8 @@ name: Publish a release to GitHub Pages
 
 # Publishes one release: the reports that a qualifying validation run built and tested, copied byte for byte, never
 # rebuilt. The data is the SYNTHETIC example portfolio (scripts/generate-example-data.mjs); nothing sensitive is
-# deployed.
+# deployed. The run's evidence is attached to the GitHub release, because its artifact expires, with the blank templates
+# and schemas its reports were made from.
 #
 # Run it from main with the release's tag. The tag must be on a commit whose validation run came from a push to main,
 # and the GitHub release on that tag must carry the reviewers' acceptance.json (validation/accept.js).
@@ -30,6 +31,10 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      pages: write
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
@@ -64,6 +69,20 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # After the upload, so nothing runs between the check and the upload of what it staged. The deploy job waits for
+      # this one, so reports are never published without their evidence.
+      - name: Attach the run's evidence, templates and schemas to the release
+        env:
+          ID: ${{ steps.find.outputs.id }}
+          ATTEMPT: ${{ steps.find.outputs.attempt }}
+        run: |
+          folder="gh-$ID-$ATTEMPT"
+          mkdir evidence
+          cp acceptance/acceptance.json "run/$folder/"
+          cp "run/$folder/run.json" "run/$folder/manifest.jsonl" "run/$folder/traceability-matrix.html" evidence/
+          (cd "run/$folder/build" && zip -q ../../../evidence/gsm-dash-templates.zip templates/portfolio.html templates/study.html schemas/*.schema.json)
+          (cd run && zip -qr "../evidence/validation-run-$ID-$ATTEMPT.zip" "$folder")
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber evidence/*
 
   deploy:
     needs: release

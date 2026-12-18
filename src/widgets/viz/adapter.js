@@ -1,4 +1,4 @@
-// Adapter between the widget framework and gsm.viz 2.3.0 (vendored IIFE,
+// Adapter between the widget framework and the vendored gsm.viz (an IIFE,
 // API at window.gsmViz.default). Charts stay in gsm.viz; this file only
 // translates contract data into gsm.viz's argument conventions and guards
 // the call so a chart that can't run in widget mode degrades to a visible
@@ -20,22 +20,24 @@ export function chartConfig(metric, overrides = {}) {
   return { GroupLevel: 'Site', maintainAspectRatio: false, ...config, ...overrides };
 }
 
-/**
- * gsm.viz's own cross-chart highlight key. It expects an array and treats an
- * empty one as "nothing selected", so this maps our single selection onto its
- * vocabulary rather than inventing a parallel one.
- */
-export const selectedGroupIDs = (selectedSite) => (selectedSite ? [String(selectedSite)] : []);
-
 /** gsm.viz mutates the rows it is given (attaches group metadata etc.); never hand it store rows. */
 export const clone = (rows) => (rows ?? []).map((r) => ({ ...r }));
 
 /**
- * Render a gsm.viz chart into `el` with a caption; on failure show a
+ * A chart's height in pixels. Catalog widget options reach it unvalidated and it is written into markup, so anything
+ * but a finite, positive number takes the default.
+ * @param {unknown} height
+ */
+export const chartHeight = (height) => (typeof height === 'number' && Number.isFinite(height) && height > 0 ? height : 320);
+
+/**
+ * Render a gsm.viz chart into `el`, with a caption naming it unless `caption` is false; on failure show a
  * placeholder naming the chart and the error. Returns { chart } for cleanup.
  */
-export function renderChart(el, { chartName, title, height = 320 }, draw) {
-  el.innerHTML = `<div class="viz" style="height:${height}px"></div><div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>`;
+export function renderChart(el, { chartName, title, height: requested, caption = true }, draw) {
+  const height = chartHeight(requested);
+  const cap = caption ? `<div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>` : '';
+  el.innerHTML = `<div class="viz" style="height:${height}px"></div>${cap}`;
   const container = el.querySelector('.viz');
   try {
     const chart = draw(container);
@@ -47,7 +49,7 @@ export function renderChart(el, { chartName, title, height = 320 }, draw) {
         <span class="mono">${esc(err.message)}</span>
         <span class="muted">Placeholder — tracked for a gsm.viz widget-mode issue.</span>
       </div>
-      <div class="viz-cap">gsm.viz · ${esc(chartName)}${title ? ` · ${esc(title)}` : ''}</div>`;
+      ${cap}`;
     return { chart: null };
   }
 }

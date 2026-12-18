@@ -2,11 +2,33 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gilead-public.github.io/gsm.dash/schemas/portfolio.schema.json",
   "title": "gsm.dash portfolio manifest",
+  "$defs": {
+    "logo": {
+      "description": "The logo shown before the dashboard's title, in both reports (#76); none when absent.",
+      "type": "object",
+      "required": ["src", "alt"],
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "description": "The image itself, as a base64 PNG data URL, so the report stays one self-contained file. The pattern takes a PNG's eight-byte signature, then any whole base64; an image that can't be decoded is left out of the header.",
+          "type": "string",
+          "maxLength": 200000,
+          "pattern": "^data:image/png;base64,iVBORw0KGg(?:o=|[o-r][A-Za-z0-9+/](?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)$"
+        },
+        "alt": { "description": "The logo's alternative text.", "type": "string", "minLength": 1, "maxLength": 60, "pattern": "\\S" }
+      }
+    }
+  },
   "type": "object",
   "required": ["schemaVersion", "generated", "studies", "metrics"],
   "properties": {
     "schemaVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "generated": { "type": "string", "format": "date-time" },
+    "reportBase": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where the detailed reports live. Each metric's ReportLink resolves against it; it resolves against the page, so a relative base works wherever the dashboard is hosted. Without it, links resolve against the page."
+    },
     "studies": {
       "type": "array",
       "minItems": 1,
@@ -43,7 +65,9 @@
         "properties": {
           "MetricID": { "type": "string", "minLength": 1 },
           "GroupLevel": { "enum": ["Site", "Country", "Study"] },
+          "ReportLink": { "type": "string", "minLength": 1, "description": "Path to the metric's detailed report, relative to reportBase (an absolute URL also works). {StudyID} in it is replaced by each study's ID, URL-encoded. Without it the metric shows no report link." },
           "Abbreviation": { "type": "string" },
+          "ShortName": { "type": "string", "description": "A short, readable name in title case (for example \"Screen Failures\"), which the portfolio's metric labels show by default in place of the abbreviation; empty or blank is none, and the abbreviation shows" },
           "Metric": { "type": "string" },
           "Threshold": { "type": "string", "description": "Comma-delimited, as in Reporting_Metrics" },
           "Flag": { "type": "string", "description": "Comma-delimited, as in Reporting_Metrics" },

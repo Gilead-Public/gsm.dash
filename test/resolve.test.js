@@ -28,6 +28,23 @@ describe('dataSpec resolution for the gsm.viz adapters', () => {
     for (const g of groups) expect(Object.keys(g).sort()).toEqual(['GroupID', 'GroupLevel', 'Param', 'Value']);
   });
 
+  it('distributions: a snapshot with no table, or an empty one, publishes none; a published table without the metric\'s rows gives it none', () => {
+    const metric = 'Analysis_kri0015';
+    const date = store.latestDate(study.StudyID);
+    const { manifest, snapshots, summary } = generatePortfolio();
+    const rowsWith = (/** @type {(snap: any) => void} */ change) => {
+      const portfolio = JSON.parse(JSON.stringify({ manifest, snapshots, summary }));
+      change(portfolio.snapshots.find((/** @type {any} */ s) => s.StudyID === study.StudyID && s.SnapshotDate === date));
+      return resolveData({ distributions: 'self' }, { store: new PortfolioStore(portfolio), studyId: study.StudyID, metricId: metric }).distributions;
+    };
+    expect(rowsWith((snap) => void delete snap.distributions), 'no table').toBeUndefined();
+    expect(rowsWith((snap) => void (snap.distributions = [])), 'an empty table').toBeUndefined();
+    expect(rowsWith((snap) => void (snap.distributions = snap.distributions.filter((/** @type {any} */ d) => d.MetricID !== metric))), 'published, without the metric').toEqual([]);
+    const published = rowsWith(() => {});
+    expect(published.length, 'published').toBeGreaterThan(0);
+    expect(new Set(published.map((/** @type {any} */ d) => d.MetricID))).toEqual(new Set([metric]));
+  });
+
   it('history: site rows across every snapshot of the study, each stamped with its SnapshotDate', () => {
     const { history, metric } = resolveData({ history: 'self' }, { store, studyId: study.StudyID, metricId });
     expect(metric.MetricID).toBe(metricId);
