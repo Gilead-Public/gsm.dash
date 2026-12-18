@@ -503,7 +503,7 @@ test('48.10: every card header in the grid, a combined card\'s with its first me
   }
 });
 
-test('48.11: on a study report the back link, the study line and Config, Reset cards and Admin sit in one bar, one row at 1440px and two at 600px, that stays at the top of the window as the page scrolls, the logo header scrolling away and the cards passing beneath it, and its popovers open beneath the whole bar, over the cards and within the window, at the top of the page, after the logo grows while one is open, and once the bar has stuck (#48)', async ({ app, page }) => {
+test('48.11: on a study report the back link, the study line and Config, Reset cards and Admin sit in one bar, one row at 1440px and two at 600px, that stays at the top of the window as the page scrolls, the report\'s header scrolling away and the cards passing beneath it, and its popovers open beneath the whole bar, over the cards and within the window, at the top of the page, after the report\'s header grows while one is open, and once the bar has stuck (#48)', async ({ app, page }) => {
   const FITS = { below: true, inside: true, over: true, reached: true };
   /** An open popover: beneath the whole bar, over the cards, within the window, its end reachable. @param {string} pop */
   const fit = (pop) =>
@@ -538,13 +538,16 @@ test('48.11: on a study report the back link, the study line and Config, Reset c
     });
     expect(parts, `${width}px: the bar`).toEqual({ study: study.StudyID, buttons: ['Config', 'Reset cards', 'Admin'], rows });
     await popoversFit(`${width}px, at the top of the page`);
-    // The Full logo, chosen with Admin open, moves the bar down without changing its size: Admin still fits beneath it.
+    // The report's header growing with Admin open, the window's size unchanged, moves the bar down: Admin still fits
+    // beneath it.
     await page.locator('#header-controls [data-open="admin"]').click();
-    await page.locator('#header-controls .admin-pop button[data-admin="header"][data-value="full"]').click();
-    expect(await bar.evaluate((b) => b.getBoundingClientRect().top), `${width}px: the Full logo's header moves the bar down`).toBeGreaterThan(90);
-    await expect.poll(() => fit('.admin-pop'), `${width}px: Admin, open while the logo changes`).toEqual(FITS);
+    const top = () => bar.evaluate((b) => b.getBoundingClientRect().top);
+    const before = await top();
+    await page.locator('header.app h1').evaluate((h) => { h.textContent = 'A longer title '.repeat(12); });
+    expect(await top(), `${width}px: the taller header moves the bar down`).toBeGreaterThan(before + 20);
+    await expect.poll(() => fit('.admin-pop'), `${width}px: Admin, open while the header grows`).toEqual(FITS);
     await page.keyboard.press('Escape');
-    await popoversFit(`${width}px, at the top of the page, under the Full logo`);
+    await popoversFit(`${width}px, at the top of the page, under the taller header`);
 
     await page.evaluate(() => window.scrollTo(0, 1200));
     await expect.poll(() => page.evaluate(() => window.scrollY), `${width}px: scrolled`).toBeGreaterThan(1000);

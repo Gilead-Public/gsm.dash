@@ -1,6 +1,6 @@
-// Reporting_Distributions (gsm.roadmap#617) → the Layout A distribution view model.
+// Reporting_Distributions → the Layout A distribution view model.
 // The pipeline publishes site rows only. Summing them to study level is the one piece of dashboard logic
-// here, kept in `sumSitesToStudy` so it can be qualified on its own (gsm.roadmap#625). Everything else is
+// here, kept in `sumSitesToStudy` so it can be qualified on its own. Everything else is
 // presentation: sorting, collapsing and labelling.
 
 export const NOT_RECORDED = 'Not recorded';

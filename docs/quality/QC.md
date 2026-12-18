@@ -33,7 +33,7 @@ people's personal names, and write handles without `@` unless you mean to notify
 | Code reviewer | Anyone but the developer. |
 | Calculation reviewer | Someone who did not write the calculation under review. May also be the code reviewer. |
 | Business owner | The stakeholders who set the requirements, through the people who collect their feedback. |
-| UAT tester | A person assigned to an acceptance issue in gsm.dashr. Not the developer. |
+| UAT tester | A person assigned to an acceptance issue in the R wrapper's repository. Not the developer. |
 | Release approver | Decides that a release meets this policy. |
 
 ## The four tracks
@@ -86,9 +86,9 @@ acceptance decision covers it.
 
 ### 4. Technical UAT
 
-**Recorded in gsm.dashr, not in this repository.** Users get these reports through gsm.dashr, the R package that
-bundles them and fills them with data. Its releases carry the technical UAT, as qcthat acceptance issues worked through
-on the build it bundles.
+**Recorded with the R wrapper, not in this repository.** Users get these reports through the R wrapper, the package
+that bundles them and fills them with data. Its releases carry the technical UAT, as qcthat acceptance issues worked
+through on the build it bundles.
 
 **Evidence here:** the validation run, which the pull request links. It shows that each user-facing issue's automated
 criteria pass in every delivery mode they require, holds the screenshots for its visual criteria, and identifies the

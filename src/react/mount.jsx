@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { applyAdmin, readAdmin, writeAdmin } from '../app/admin-settings.js';
 import { arrangementKey, arrangementParams, configured, readArrangement, withArrangement, withoutArrangement } from '../app/card-arrangement.js';
+import { DEFAULT_TITLE } from '../app/default-title.js';
 import { panelKeys } from '../app/panel-widgets.js';
 import { PortfolioStore, currentParams } from '../data/store.js';
 import { STUDY_BUTTONS, shownButtons } from '../data/portfolio-config.js';
@@ -99,6 +100,26 @@ function StudyReport({ store, studyId, portfolio, keys, opening, buttons }) {
 }
 
 /**
+ * Puts the document's logo before the title (#76), once it is known to be whole. An image element takes a PNG whose
+ * data is damaged and shows what it can of it, often nothing, so `createImageBitmap`, which refuses one, decides.
+ * @param {Element} heading
+ * @param {{ src: string, alt: string }} logo
+ */
+async function showLogo(heading, { src, alt }) {
+  const image = Object.assign(new Image(), { src, alt });
+  const box = Object.assign(document.createElement('span'), { className: 'logo' });
+  box.append(image);
+  try {
+    const bytes = Uint8Array.from(atob(src.slice(src.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    (await createImageBitmap(new Blob([bytes], { type: 'image/png' }))).close();
+    await image.decode();
+  } catch {
+    return;
+  }
+  heading.before(box);
+}
+
+/**
  * Starts whichever page this is. Every page carries the same code, so the page names itself in `data-page`.
  * @param {HTMLElement | null} el
  */
@@ -111,9 +132,10 @@ export function mount(el) {
   applyAdmin(readAdmin(hashParams()));
   const result = page === 'study' ? readStudyDocument(text) : readPortfolioDocument(text);
   if (!result.ok) return root.render(<ErrorState errors={result.errors} kind={page} />);
-  const title = /** @type {{ title?: string }} */ (result.doc).title ?? 'CTQ Oversight Dashboard';
+  const { title = DEFAULT_TITLE, logo } = result.doc;
   const heading = document.querySelector('header.app h1');
   if (heading) heading.textContent = title;
+  if (heading && logo) showLogo(heading, logo);
   if (page === 'portfolio') {
     const store = portfolioStoreFor(/** @type {import('./document.js').PortfolioDocument} */ (result.doc));
     // The configured note sits beside the title (#16), as plain text.

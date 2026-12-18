@@ -1,7 +1,6 @@
 // @ts-check
-// #52: the study page's panels follow a configuration, panel → metrics → widgets, whose default is gsm.roadmap#617's
-// widget configuration. The expected default is written out in fixtures/tiles.js, and every value is recomputed here
-// from the fixture's rows.
+// #52: the study page's panels follow a configuration, panel → metrics → widgets. The example's is written out in
+// fixtures/tiles.js, and every value is recomputed here from the fixture's rows.
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';
 import { layout } from './fixtures/card-layout.js';

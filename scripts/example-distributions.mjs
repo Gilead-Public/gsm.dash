@@ -1,4 +1,4 @@
-// Simulated Reporting_Distributions (gsm.roadmap#617) for the example data.
+// Simulated Reporting_Distributions for the example data.
 //
 // Each metric's records are simulated per site from that metric's own Numerator and Denominator, so every
 // distribution reconciles with its metric. They are not one coherent cohort across metrics.
@@ -45,7 +45,7 @@ const completion = (ctx, rand, done, ongoing) => (rand() < 0.1 + 0.5 * ctx.progr
 /**
  * Per metric: which population the records are (`unit`), the variables with their full category grids, and
  * how one record's categories are drawn. `inNumerator` is fixed before `assign` runs, so totals always reconcile.
- * Variables are gsm.roadmap#617's production columns. A variable whose `Total` counts values rather than records
+ * Variables are the production columns. A variable whose `Total` counts values rather than records
  * (`perValue`) has one row per value upstream, as `ietestcd` has one per criterion not met.
  */
 export const DISTRIBUTION_SPECS = [

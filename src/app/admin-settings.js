@@ -14,7 +14,6 @@ const LAYOUTS = [['auto', 'Default'], ...Object.entries(NAMES)];
 /** @type {Setting[]} */
 export const ADMIN_SETTINGS = [
   ['theme', 'auto', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]],
-  ['header', 'word', [['word', 'COD wordmark'], ['mark', 'Fish mark'], ['full', 'Full logo']]],
   ['perrow', '4', [['3', '3'], ['4', '4'], ['5', '5']]],
   ['cfgpanel', 'popover', [['popover', 'Popover'], ['side', 'Side panel']]],
   ['units', 'hidden', [['hidden', 'Hidden'], ['shown', 'Shown']]],
@@ -35,7 +34,7 @@ export const ADMIN_SETTINGS = [
 export const RETIRED_ADMIN_KEYS = ['deathparts', 'heads'];
 
 /** @type {Record<string, string>} */
-export const ADMIN_LABELS = { theme: 'Theme', header: 'Header', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', units: 'Column units', labels: 'Metric labels', grouptint: 'Group tint', stripes: 'Row stripes', cycle: 'Cycle notice', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility', eyebrow: 'Eyebrow', eyebrows: 'Eyebrow on' };
+export const ADMIN_LABELS = { theme: 'Theme', perrow: 'Study cards per row, at most', cfgpanel: 'Config opens as', units: 'Column units', labels: 'Metric labels', grouptint: 'Group tint', stripes: 'Row stripes', cycle: 'Cycle notice', combine: 'Combine similar KRI cards', charts: 'Charts', deaths: 'Premature deaths', optional: 'Optional breakdowns', eligibility: 'Eligibility', eyebrow: 'Eyebrow', eyebrows: 'Eyebrow on' };
 
 /** Whether the panels mark any breakdown hidden (#52). @param {PanelSpec[] | null | undefined} panels */
 const hidesBreakdowns = (panels) => (panels ?? []).some((p) => p.metrics.some((m) => (m.widgets ?? []).some((w) => w.type === 'distribution' && w.hidden)));
@@ -97,8 +96,6 @@ export function applyAdmin(admin) {
   const root = document.documentElement;
   if (admin.theme === 'auto') delete root.dataset.theme;
   else root.dataset.theme = admin.theme;
-  if (admin.header === 'word') delete root.dataset.header;
-  else root.dataset.header = admin.header;
   if (admin.eyebrow === 'above') root.dataset.eyebrow = 'above';
   else delete root.dataset.eyebrow;
   root.style.setProperty('--per-row', admin.perrow);

@@ -1,5 +1,5 @@
 // @ts-check
-// #19: the top protocol-deviation categories (tracker widgets 10 and 11), in the Protocol deviations panel at its shipped size. Expected bars come
+// #19: the top protocol-deviation categories, in the Protocol deviations panel at its shipped size. Expected bars come
 // from test/qual/distributions.js over the snapshot's rows, never from src/.
 import { expectedView } from '../test/qual/distributions.js';
 import { expect, readData, test } from './fixtures/app.js';

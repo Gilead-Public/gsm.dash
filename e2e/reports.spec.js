@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, readData, REPORTS_DIR, test } from './fixtures/app.js';
+import { otherRepositories } from '../test/lib/public-references.js';
 
 const manifest = readData('portfolio.json');
 /** @type {Array<{ StudyID: string, params: Record<string, string | number>, snapshots: string[] }>} */
@@ -108,4 +109,15 @@ test('27.04: the portfolio report with its data rewritten unchanged shows the po
   await app.openReport('portfolio', { document: () => {} });
   await expect(page.locator('#app > .layout')).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('77.01: the built reports and the documents in them name only public repositories (#77)', async ({ app, page }) => {
+  for (const name of ['portfolio', ...studies.map((s) => s.StudyID)]) {
+    const file = readFileSync(join(REPORTS_DIR, `${name}.html`), 'utf8');
+    expect(file, `${name}: its document is read`).toContain('"schemaVersion"');
+    expect(otherRepositories(file), `${name}, the file`).toEqual([]);
+    await app.openReport(name);
+    await page.locator(name === 'portfolio' ? '#app > .layout' : '#app .tile').first().waitFor();
+    expect(otherRepositories(await page.content()), `${name}, as it opens`).toEqual([]);
+  }
 });

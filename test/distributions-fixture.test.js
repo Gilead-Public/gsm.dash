@@ -51,7 +51,7 @@ function recountMatches(source) {
   expect(checked).toBeGreaterThan(0);
 }
 
-describe('simulated distributions for the #617 metrics', () => {
+describe('simulated distributions for the metrics with breakdowns', () => {
   it('numerator Totals equal the metric Numerator at every site', () => totalsMatch('Numerator', 'Numerator'));
 
   it('numerator rows equal an independent recount of the simulated records', () => recountMatches('Numerator'));

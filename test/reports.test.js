@@ -75,6 +75,78 @@ describe('the dashboard title (#24)', () => {
   });
 });
 
+describe('the dashboard logo (#76)', () => {
+  const PREFIX = 'data:image/png;base64,';
+  /** A PNG's signature, which the schema asks for, filled out to a length. */
+  const START = `${PREFIX}iVBORw0KGgoA`;
+  const base64 = (/** @type {number[]} */ ...bytes) => PREFIX + Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...bytes]).toString('base64');
+  const src = (length) => START + 'A'.repeat(length - START.length);
+  const good = { src: src(1002), alt: 'Example logo' };
+  const built = () => {
+    const { StudyID } = data.manifest.studies[0];
+    return [
+      ['study', schemaValidator(), readStudyDocument, (logo) => buildStudyDocument({ ...data, logo }, StudyID)],
+      ['portfolio', portfolioValidator(), readPortfolioDocument, (logo) => buildPortfolioDocument({ ...data, logo })],
+    ];
+  };
+
+  it('76.02: both documents carry the render step\'s logo when it gives one, and the example data gives none (#76)', () => {
+    for (const [what, validate, , build] of built()) {
+      expect(build(undefined), what).not.toHaveProperty('logo');
+      expect(build(good).logo, what).toEqual(good);
+      expect(validate(build(good)), `${what}: ${JSON.stringify(validate.errors?.slice(0, 3))}`).toBe(true);
+    }
+  });
+
+  it('76.04: both schemas take a logo of exactly a base64 PNG data URL of at most 200,000 characters and an alternative text of 1 to 60 that isn\'t blank (#76)', () => {
+    const taken = {
+      'a logo': good,
+      'base64 with one padding character': { ...good, src: `${START}AAA=` },
+      'base64 with two': { ...good, src: `${START}AA==` },
+      'a signature alone': { ...good, src: base64() },
+      ...Object.fromEntries([0x00, 0x40, 0x80, 0xff].map((byte) => [`a signature, then byte ${byte}`, { ...good, src: base64(byte, byte, byte) }])),
+      // Base64 comes in fours after a prefix of 22, so 199,998 is the longest address within the limit.
+      'the longest address': { ...good, src: src(199_998) },
+      'a 60-character text': { ...good, alt: 'a'.repeat(60) },
+    };
+    const refused = {
+      'an address just over the limit': { ...good, src: src(200_002) },
+      'a web address': { ...good, src: 'https://example.org/logo.png' },
+      'a relative path': { ...good, src: 'logo.png' },
+      'another image format': { ...good, src: good.src.replace('image/png', 'image/svg+xml') },
+      'base64 of plain text': { ...good, src: `${PREFIX}SGVsbG8=` },
+      'a signature cut short': { ...good, src: `${PREFIX}iVBORw0KGg==` },
+      'a signature with its last byte wrong': { ...good, src: `${PREFIX}iVBORw0KGgsA` },
+      'base64 of impossible length': { ...good, src: `${good.src}A` },
+      'a character base64 doesn\'t have': { ...good, src: `${good.src}AA!A` },
+      'a line break': { ...good, src: `${good.src}\n` },
+      'no src': { alt: good.alt },
+      'no alt': { src: good.src },
+      'another property': { ...good, href: 'https://example.org' },
+      'an empty text': { ...good, alt: '' },
+      'a blank text': { ...good, alt: '   ' },
+      'a 61-character text': { ...good, alt: 'a'.repeat(61) },
+      'a text that is a number': { ...good, alt: 3 },
+      'an src that is a list': { ...good, src: [good.src] },
+      'only an address': good.src,
+      'null': null,
+      'a list': [good],
+      'an empty object': {},
+    };
+    for (const [what, validate, read, build] of built()) {
+      const doc = build(undefined);
+      for (const [logo, value] of Object.entries(taken)) {
+        expect(validate({ ...doc, logo: value }), `${what}: ${logo}`).toBe(true);
+        expect(read(JSON.stringify({ ...doc, logo: value })).ok, `${what}, as the report reads it: ${logo}`).toBe(true);
+      }
+      for (const [logo, value] of Object.entries(refused)) {
+        expect(validate({ ...doc, logo: value }), `${what}: ${logo}`).toBe(false);
+        expect(read(JSON.stringify({ ...doc, logo: value })), `${what}, as the report reads it: ${logo}`).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.stringContaining('/logo')]) });
+      }
+    }
+  });
+});
+
 describe('the study document', () => {
   it('13.02: each study report carries the manifest\'s report base, so its links resolve against the configured base (#13)', () => {
     const validate = schemaValidator();

@@ -118,7 +118,7 @@ async function expectGlossary(page, target, metric, where) {
   expect(await visibleLines(tooltip.locator('> b')), `${where}: name`).toEqual([metric.Metric]);
   const lines = await visibleLines(tooltip.locator('dl'));
   const rows = [
-    ['Definition', metric.Definition ?? 'not yet supplied (Q2)'],
+    ['Definition', metric.Definition ?? 'not yet supplied'],
     ['Numerator', metric.Numerator],
     ['Denominator', metric.Denominator],
     ['Displayed as', DISPLAYED_AS[metric.Display ?? 'pct'](metric)],
@@ -156,6 +156,21 @@ test('20.02: hovering a metric\'s header in Details or its band label in Overvie
   await chooseView(page, 'detailed');
   for (const m of catalog) await expectGlossary(page, page.locator(`th[data-sort="${m.MetricID}"]`), m, `Details ${m.Abbreviation}`);
 
+});
+
+test('77.02: a metric without a definition reads "not yet supplied" in its hover, with no question number, on both reports (#77)', async ({ app, page }) => {
+  const tooltip = page.locator('#gsm-tooltip');
+  const definition = async () => { const lines = await visibleLines(tooltip.locator('dl')); return lines[lines.indexOf('Definition') + 1]; };
+  const bare = catalog.find((/** @type {any} */ m) => m.Definition == null && m.ID === 'kri0015');
+  expect(bare, 'a metric without a definition on both reports').toBeTruthy();
+  await app.open();
+  await page.locator(`th[data-sort="${bare?.MetricID}"]`).hover();
+  await expectSeen(tooltip, 'the portfolio: tooltip');
+  expect(await definition(), 'the portfolio').toBe('not yet supplied');
+  await app.openStudy(studies[0].StudyID);
+  await page.locator(`.panel-part[data-metric-id="${bare?.MetricID}"] .part-head .name, .card[data-metric-id="${bare?.MetricID}"] .tile-head .name, .tile[data-metric-id="${bare?.MetricID}"] .tile-head .name`).first().hover();
+  await expectSeen(tooltip, 'a study report: tooltip');
+  expect(await definition(), 'a study report').toBe('not yet supplied');
 });
 
 test('20.04: the portfolio\'s hovers and tooltips in Overview and Details, for visual comparison with this issue\'s Scope (#20)', async ({ app, page, evidence }) => {
