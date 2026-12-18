@@ -169,7 +169,7 @@ header.app {
   border-bottom: 1px solid var(--line);
   margin-bottom: 18px;
 }
-/* The document's logo (#901), 40px high and at most 240px wide, a wider image drawn whole within that. It overhangs the
+/* The document's logo (#76), 40px high and at most 240px wide, a wider image drawn whole within that. It overhangs the
    header's 32px row by 4px above and below, so it stays level with the title and buttons. In the dark theme it sits on a
    white card, drawn outside its box; the box keeps room for the card in both themes, so the header's layout doesn't
    change with the theme. The card's rounded corners are the box's, not the image's, which they would cut. */

@@ -158,7 +158,7 @@ test('20.02: hovering a metric\'s header in Details or its band label in Overvie
 
 });
 
-test('902.02: a metric without a definition reads "not yet supplied" in its hover, with no question number, on both reports (#902)', async ({ app, page }) => {
+test('77.02: a metric without a definition reads "not yet supplied" in its hover, with no question number, on both reports (#77)', async ({ app, page }) => {
   const tooltip = page.locator('#gsm-tooltip');
   const definition = async () => { const lines = await visibleLines(tooltip.locator('dl')); return lines[lines.indexOf('Definition') + 1]; };
   const bare = catalog.find((/** @type {any} */ m) => m.Definition == null && m.ID === 'kri0015');

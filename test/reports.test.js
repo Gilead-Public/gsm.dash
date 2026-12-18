@@ -75,7 +75,7 @@ describe('the dashboard title (#24)', () => {
   });
 });
 
-describe('the dashboard logo (#901)', () => {
+describe('the dashboard logo (#76)', () => {
   const PREFIX = 'data:image/png;base64,';
   /** A PNG's signature, which the schema asks for, filled out to a length. */
   const START = `${PREFIX}iVBORw0KGgoA`;
@@ -90,7 +90,7 @@ describe('the dashboard logo (#901)', () => {
     ];
   };
 
-  it('901.02: both documents carry the render step\'s logo when it gives one, and the example data gives none (#901)', () => {
+  it('76.02: both documents carry the render step\'s logo when it gives one, and the example data gives none (#76)', () => {
     for (const [what, validate, , build] of built()) {
       expect(build(undefined), what).not.toHaveProperty('logo');
       expect(build(good).logo, what).toEqual(good);
@@ -98,7 +98,7 @@ describe('the dashboard logo (#901)', () => {
     }
   });
 
-  it('901.04: both schemas take a logo of exactly a base64 PNG data URL of at most 200,000 characters and an alternative text of 1 to 60 that isn\'t blank (#901)', () => {
+  it('76.04: both schemas take a logo of exactly a base64 PNG data URL of at most 200,000 characters and an alternative text of 1 to 60 that isn\'t blank (#76)', () => {
     const taken = {
       'a logo': good,
       'base64 with one padding character': { ...good, src: `${START}AAA=` },

@@ -100,7 +100,7 @@ function StudyReport({ store, studyId, portfolio, keys, opening, buttons }) {
 }
 
 /**
- * Puts the document's logo before the title (#901), once it is known to be whole. An image element takes a PNG whose
+ * Puts the document's logo before the title (#76), once it is known to be whole. An image element takes a PNG whose
  * data is damaged and shows what it can of it, often nothing, so `createImageBitmap`, which refuses one, decides.
  * @param {Element} heading
  * @param {{ src: string, alt: string }} logo

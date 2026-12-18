@@ -4,7 +4,7 @@
 // recorded as the page's DOM (by hash), its accessibility tree, every card and the marks it visibly draws, the drill-in
 // panel with the series and values its gsm.viz chart draws, and any open tooltip. Chart contents are recorded from the
 // chart's data rather than its pixels, which differ by platform. Re-recorded when the metric hovers lost their
-// question numbers and tracker notes (#902), with nothing else changed.
+// question numbers and tracker notes (#77), with nothing else changed.
 import { readData, test } from './fixtures/app.js';
 import { CHARTS, panelOf, ROOM_FOR_EVERY_BAR, styleFromStart } from './fixtures/tiles.js';
 import { domLine, expectRecorded } from './fixtures/baseline.js';

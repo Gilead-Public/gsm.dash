@@ -8,7 +8,7 @@ export const PORTFOLIO_DOCUMENT_SCHEMA_VERSION = '1.2.0';
 /**
  * @param {{ manifest: any, summary: any, config?: unknown, title?: string, logo?: { src: string, alt: string } }} data `config` holds the portfolio's defaults
  *   (#16), written into the document so that one template serves any configuration. `title` is the dashboard's title
- *   (#24) and `logo` its logo (#901), both set by the render step.
+ *   (#24) and `logo` its logo (#76), both set by the render step.
  */
 export function buildPortfolioDocument({ manifest, summary, config, title, logo }) {
   if (config !== undefined) {

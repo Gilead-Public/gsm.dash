@@ -5,7 +5,7 @@ export const STUDY_DOCUMENT_SCHEMA_VERSION = '3.4.0';
 
 /**
  * @param {{ manifest: any, read: (path: string) => any, title?: string, logo?: { src: string, alt: string }, panels: any[], breakdowns: Record<string, any>, controls?: Partial<Record<string, boolean>> }} data
- *   `read` returns a parsed file the manifest lists. `title` is the dashboard's title (#24), `logo` its logo (#901), and `panels` and
+ *   `read` returns a parsed file the manifest lists. `title` is the dashboard's title (#24), `logo` its logo (#76), and `panels` and
  *   `breakdowns` the study page's configuration (#52), which every study document carries, with `controls`, the header
  *   buttons it hides, when the study view has them; all set by the render step.
  * @param {string} studyId

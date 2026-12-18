@@ -4,7 +4,7 @@
   "title": "gsm.dash portfolio manifest",
   "$defs": {
     "logo": {
-      "description": "The logo shown before the dashboard's title, in both reports (#901); none when absent.",
+      "description": "The logo shown before the dashboard's title, in both reports (#76); none when absent.",
       "type": "object",
       "required": ["src", "alt"],
       "additionalProperties": false,

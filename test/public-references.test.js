@@ -15,7 +15,7 @@ const MADE_UP = { 'validation/lib/matrix.test.js': ['roadmap'], 'validation/lib/
 const SOURCE_IMAGES = [];
 const read = (/** @type {string} */ f) => readFileSync(root + f, 'utf8');
 
-describe('references to other repositories (#902)', () => {
+describe('references to other repositories (#77)', () => {
   // Joined here, so this file doesn't hold a name its own check refuses.
   const unlisted = ['gsm', 'elsewhere'].join('.');
 
@@ -40,7 +40,7 @@ describe('references to other repositories (#902)', () => {
     for (const [file, text] of [['src/app/a.js', 'const image = new Image();'], ['src/app/png.js', '// a PNG image']]) expect(holdsImage(file, text), file).toBe(false);
   });
 
-  it('902.04: the tracked source, examples and documentation name only public repositories, and the source holds no logo image (#902)', () => {
+  it('77.04: the tracked source, examples and documentation name only public repositories, and the source holds no logo image (#77)', () => {
     const checked = tracked.filter((f) => !NOT_OURS.test(f) && (!IMAGE_FILE.test(f) || f.endsWith('.svg')));
     const found = checked.map((f) => [f, otherRepositories(read(f)).filter((name) => !MADE_UP[f]?.includes(name))]).filter(([, names]) => names.length);
     expect(checked.length, 'the tracked files are read').toBeGreaterThan(100);
@@ -50,7 +50,7 @@ describe('references to other repositories (#902)', () => {
     expect(source.filter((f) => holdsImage(f, read(f))), 'images in the source; one that isn\'t a logo is listed in SOURCE_IMAGES').toEqual([]);
   });
 
-  it('902.03: the example catalog has no requirement identifiers, and no note refers to a tracker, an open question or an organisation (#902)', () => {
+  it('77.03: the example catalog has no requirement identifiers, and no note refers to a tracker, an open question or an organisation (#77)', () => {
     expect(METRICS.filter((m) => Object.keys(m).some((key) => /requirement/i.test(key)))).toEqual([]);
     const notes = [EXAMPLE_CONFIG.note, ...METRICS.flatMap((m) => (m.Note ? [m.Note] : []))];
     expect(notes.length, 'the notes are read').toBeGreaterThan(1);

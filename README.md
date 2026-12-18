@@ -219,7 +219,7 @@ id="gsm-data">`), checked against its schema when it loads. The portfolio's hold
 catalog, the studies, the counts-only summary and its configuration, if any. A study's
 holds the catalog, the study's manifest entry and all its snapshots. Either may carry a
 `title` (#24), which the render step sets; the header and the browser tab show it, and
-"gsm.dash" when there is none. Either may also carry a `logo` (#901), an embedded PNG
+"gsm.dash" when there is none. Either may also carry a `logo` (#76), an embedded PNG
 (`src`, a base64 data URL) and its alternative text (`alt`), shown before the title. The
 templates ship no logo.
 

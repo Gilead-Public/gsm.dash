@@ -111,7 +111,7 @@ test('27.04: the portfolio report with its data rewritten unchanged shows the po
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('902.01: the built reports and the documents in them name only public repositories (#902)', async ({ app, page }) => {
+test('77.01: the built reports and the documents in them name only public repositories (#77)', async ({ app, page }) => {
   for (const name of ['portfolio', ...studies.map((s) => s.StudyID)]) {
     const file = readFileSync(join(REPORTS_DIR, `${name}.html`), 'utf8');
     expect(file, `${name}: its document is read`).toContain('"schemaVersion"');

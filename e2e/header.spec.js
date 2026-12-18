@@ -11,7 +11,7 @@ const portfolio = readData('portfolio.json');
 /** @type {Array<{ StudyID: string, params: Record<string, string> }>} */
 const studies = portfolio.studies;
 const metrics = offered(shownMetrics(portfolio.metrics));
-/** A logo for a report's document; the templates and the example data carry none (#901). */
+/** A logo for a report's document; the templates and the example data carry none (#76). */
 const LOGO = { src: png(114, 40, [1, 46, 87]), alt: 'Example logo' };
 
 

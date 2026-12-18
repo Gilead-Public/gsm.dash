@@ -8,7 +8,7 @@
 // (#61), when the Distribution row, its outlier colours and its Config section were added (#62), when the heatmap was
 // removed (#62), when Config gained Highlight study (#62), and when the page became one window high (#62), each time
 // with every tooltip, cell background, sparkline and table row unchanged; and when Admin's Header setting was removed
-// (#46) and the metric hovers lost their question numbers and tracker notes (#902), with nothing else changed; and when
+// (#46) and the metric hovers lost their question numbers and tracker notes (#77), with nothing else changed; and when
 // the header's buttons gained their minimum width (#16), which changes the computed styles alone. Each state is reached
 // through the UI and recorded, with the header's controls, as its canonical DOM and computed styles (by hash), every
 // sparkline's points, its accessibility tree (which leaves out hidden elements) and what CSS colours: every table cell's

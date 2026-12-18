@@ -1,5 +1,5 @@
 // @ts-check
-// #901: the logo a report's document supplies, shown before the title in both reports' headers; the templates carry none.
+// #76: the logo a report's document supplies, shown before the title in both reports' headers; the templates carry none.
 import { expect, readData, test } from './fixtures/app.js';
 import { chooseAdmin, control } from './fixtures/controls.js';
 import { png, UNDECODABLE } from './fixtures/png.js';
@@ -55,7 +55,7 @@ async function drawn(page) {
 const layout = (page) =>
   page.locator('header.app').evaluate((head) => [...head.children].map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.tagName, r.x, r.y, r.width, r.height].map((v) => (typeof v === 'number' ? Math.round(v) : v)); }));
 
-test('901.01: the document\'s logo shows before the title on both reports, with its alternative text, 40px high or, when that would be wider than 240px, 240px wide, whole and in proportion (#901)', async ({ app, page }) => {
+test('76.01: the document\'s logo shows before the title on both reports, with its alternative text, 40px high or, when that would be wider than 240px, 240px wide, whole and in proportion (#76)', async ({ app, page }) => {
   for (const name of REPORTS) {
     for (const [what, width, height, want] of /** @type {Array<[string, number, number, [number, number]]>} */ ([['a small one, enlarged', 20, 10, [80, 40]], ['a large one', 600, 200, [120, 40]], ['one just as wide as it can be', 600, 100, [240, 40]], ['a 10:1 one', 1000, 100, [240, 24]]])) {
       await open(app, page, name, { src: png(width, height, MAGENTA), alt: ALT });
@@ -73,7 +73,7 @@ test('901.01: the document\'s logo shows before the title on both reports, with 
   }
 });
 
-test('901.02: without a logo in the document, each report\'s header shows the title alone, with no image and no gap before it (#901)', async ({ app, page }) => {
+test('76.02: without a logo in the document, each report\'s header shows the title alone, with no image and no gap before it (#76)', async ({ app, page }) => {
   for (const name of REPORTS) {
     await open(app, page, name);
     await expect(page.locator('header.app img, header.app .logo'), name).toHaveCount(0);
@@ -82,7 +82,7 @@ test('901.02: without a logo in the document, each report\'s header shows the ti
   }
 });
 
-test('901.03: in the dark theme the logo sits on a white card, and the header\'s layout is the same in both themes (#901)', async ({ app, page }) => {
+test('76.03: in the dark theme the logo sits on a white card, and the header\'s layout is the same in both themes (#76)', async ({ app, page }) => {
   const logo = page.locator('header.app .logo');
   const card = () => logo.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.boxShadow]; });
   for (const name of REPORTS) {
@@ -103,7 +103,7 @@ for (const [what, logo] of /** @type {Array<[string, unknown]>} */ ([
   ['a logo without alternative text', { src: png(4, 4, MAGENTA) }],
   ['a logo that is only an address', png(4, 4, MAGENTA)],
 ])) {
-  test(`901.04: a document with ${what} shows the error state, in the portfolio and a study report (#901)`, async ({ app, page }) => {
+  test(`76.04: a document with ${what} shows the error state, in the portfolio and a study report (#76)`, async ({ app, page }) => {
     for (const name of REPORTS) {
       await page.goto('about:blank');
       await app.openReport(name, { document: (/** @type {any} */ doc) => void (doc.logo = logo) });
@@ -142,7 +142,7 @@ const decoded = (page) => page.evaluate(async () => {
   return Promise.all(tries);
 });
 
-test('901.05: a logo the browser can\'t decode is left out: the header is as without one, and the report works (#901)', async ({ app, page }) => {
+test('76.05: a logo the browser can\'t decode is left out: the header is as without one, and the report works (#76)', async ({ app, page }) => {
   await watchDecoding(page);
   for (const name of REPORTS) {
     // First, as under the sub-path a report's changed document stays in place each time it opens again.
@@ -167,7 +167,7 @@ test('901.05: a logo the browser can\'t decode is left out: the header is as wit
   }
 });
 
-test('901.06: an address\'s header parameter changes nothing on either report, leaves the saved view to open, and is gone from the address and the links between the reports, the other settings kept (#901)', async ({ app, page }) => {
+test('76.06: an address\'s header parameter changes nothing on either report, leaves the saved view to open, and is gone from the address and the links between the reports, the other settings kept (#76)', async ({ app, page }) => {
   const params = () => new URLSearchParams(new URL(page.url()).hash.slice(1));
   /** @param {string} selector */
   const link = async (selector) => new URLSearchParams(String(await page.locator(selector).first().getAttribute('href')).split('#')[1]);
