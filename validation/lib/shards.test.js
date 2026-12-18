@@ -21,6 +21,12 @@ describe('a run split across shards', () => {
     expect(shardProblems([shard({ builds: { 'build/data/portfolio.json': 'h2' } }), shard()], run), 'a file missing').toEqual([
       'shard 1/2: tested another build (1 files differ, such as build/reports/portfolio.html)',
     ]);
+    for (const path of ['build/templates/study.html', 'build/schemas/portfolio.schema.json']) {
+      const kept = { ...run, builds: { ...run.builds, [path]: 'h3' } };
+      expect(shardProblems([shard({ builds: kept.builds }), shard({ shard: '2/2', builds: { ...kept.builds, [path]: 'other' } })], kept)).toEqual([
+        `shard 2/2: tested another build (1 files differ, such as ${path})`,
+      ]);
+    }
     expect(shardProblems([shard({ failures: ['step "playwright" exited 1'] }), shard()], run)).toEqual(['shard 1/2: step "playwright" exited 1']);
   });
 

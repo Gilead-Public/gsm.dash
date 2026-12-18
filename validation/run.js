@@ -17,6 +17,7 @@ import { MODES, parseIssueBody } from './lib/criteria.js';
 import { EVIDENCE, evaluate } from './lib/gate.js';
 import { mergePlaywrightReports, parseShard, rebaseAttachments, shardProblems, unitProblems } from './lib/shards.js';
 import { SPEC_ARTIFACTS } from '../e2e/projects.js';
+import { TEMPLATES } from '../scripts/package-reports.mjs';
 /** @typedef {import('./lib/gate.js').GateResult} GateResult */
 import { closingIssues, containedIn, DEFAULT_REPO, defaultBranch, fetchIssue, fetchPull, pullsWithHead } from './lib/github.js';
 import { hashTree, sha256File, treeDigest } from './lib/hash.js';
@@ -242,9 +243,15 @@ function generateData() {
   });
 }
 
-// 3. The reports built from it.
+// 3. The reports built from it, kept with the blank templates and the schemas they were made from, which a release carries.
 function buildReports() {
-  const built = generateData() && step('build-reports', () => sh('npx', ['astro', 'build']) || sh('node', ['scripts/package-reports.mjs', at('build/reports')]));
+  const built = generateData() && step('build-reports', () => {
+    const code = sh('npx', ['astro', 'build']) || sh('node', ['scripts/package-reports.mjs', at('build/reports')]);
+    if (code) return code;
+    cpSync(TEMPLATES, at('build/templates'), { recursive: true });
+    cpSync('schemas', at('build/schemas'), { recursive: true });
+    return 0;
+  });
   if (built) record.builds = hashTree(at('build'), runDir);
   return built;
 }
