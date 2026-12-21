@@ -1,6 +1,6 @@
 # Study view configuration: specification
 
-_2 Dec 2026. Built under #52, #46, #12 and #10._
+_2 Dec 2026. Built under #52, #46, #12 and #10. `header` added under #72 on 21 Dec 2026._
 
 ## Purpose
 
@@ -15,7 +15,7 @@ breakdown reads. A change to the study page is a change to this file, not to the
 
 The file has two top-level keys, `panels` and `breakdowns`, an optional third, `controls`, and nothing else. A study
 document carries them, with the same names and shapes (`schemas/study-document.schema.json`, from schema 3.0.0;
-`hidden` from 3.1.0; `controls` from 3.3.0).
+`hidden` from 3.1.0; `controls` from 3.3.0; a metric's `header` from 3.5.0).
 
 YAML notes: R's yaml package reads YAML 1.1, where an unquoted `Y`, `N`, `yes`, `no`, `on` or `off` is a boolean. Quote
 such values, as the example does with `"Y"` and `"N"`. A writer must keep every sequence a JSON array and every mapping
@@ -39,6 +39,7 @@ A metric entry:
 |---|---|---|
 | `metric` | yes | A catalog metric's ID (`kri0014`) or MetricID (`Analysis_kri0014`). |
 | `label` | no | The metric's short name, on its links and buttons in a panel of several metrics. |
+| `header` | no | The breakdown category whose share the metric's header shows in place of its own value and n / N (#72): `section`, as a breakdown widget names it, and `category`. See "Subject-level metrics". |
 | `widgets` | yes | One or more widgets, in order. |
 
 A widget is one of:
@@ -64,6 +65,34 @@ A widget is one of:
   `id` and `title`. In a Side by side panel between two breakdowns, as the example's Eligibility panel has it, it
   sits under the first and the second runs beside both, a flag-status widget, shown in the card's head, aside; anywhere else it takes a row of its own across the panel. A snapshot without a rate is a gap; with no rate at all, or a single snapshot, a note shows instead.
   An exposure metric (reported per 28 days) shows a placeholder.
+
+### Subject-level metrics
+
+A catalog metric whose `GroupLevel` is `Subject` has no results rows, so it has no value of its own to pool. Its
+panel shows it by its site-level breakdown rows alone (#72):
+
+- its widgets are `distribution` widgets; any other type shows a placeholder;
+- `header` gives its header a figure: the category's count over the breakdown's Total, each summed over the study's
+  sites before dividing, with the two counts as n / N. `category: Not recorded` names the blank category, which counts
+  its null and "Not recorded" rows together, as the breakdown shows them. Without `header`, the header has no figure
+  and shows its title alone;
+- in a study without rows for the breakdown, the header and the breakdown read "Not available". Without `header`, the
+  header reads "Not available" when the study has no breakdown rows for the metric at all;
+- the portfolio has no column for the metric. A column for a category's share comes with the portfolio's data, as an
+  ordinary column whose counts are in the summary.
+
+`header` works for a site-level metric too, in place of its pooled value.
+
+```yaml
+panels:
+  - id: pfs-censoring
+    title: PFS (Investigator) Potential Censoring
+    metrics:
+      - metric: end0002
+        header: { section: "Denominator:risk_level", category: Very High Risk }
+        widgets:
+          - { type: distribution, id: pfs-censoring-risk, title: Potential censoring risk, section: "Denominator:risk_level" }
+```
 
 ## `breakdowns`
 
@@ -141,7 +170,10 @@ gsm.dash's packaging also refuses a data folder without `study-view.json`, or wi
 - a table whose rows give a different number of labels and categories;
 - the same widget id twice; the same panel id twice (notice only);
 - a time series of an exposure metric (placeholder only);
-- a widget whose metric is inactive or not site-level (its placeholder says so; the notice also lists it while the
-  breakdown is hidden).
+- a widget whose metric is inactive, or of a level the widget can't show: a study- or country-level metric, or a
+  subject-level one in a widget that isn't a breakdown (its placeholder says so; the notice also lists it while the
+  breakdown is hidden);
+- a `header` naming a breakdown its metric has no options for (the notice lists it, and the header reads
+  "Not available" whatever rows the snapshot has).
 
 A hidden breakdown's problems are in the notice whether or not it is shown; its placeholder shows once it is.

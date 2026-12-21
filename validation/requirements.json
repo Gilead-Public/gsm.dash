@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "d2151382ace6c9402617d41bf0fa7770ca0c26417127d0a0b8a1bf1f823f8454",
+  "hash": "d55662d7cd662ae73a0fa867468d17eeb7cf497386abf4ada8642fa496e9c1f6",
   "issues": [
     {
       "number": 8,
@@ -1841,6 +1841,78 @@
           "id": "66.05",
           "text": "On both reports, a hidden button's settings still apply from the address and stay in it. On the portfolio these are the filters, Config's settings and Admin's; on a study report, the card arrangement and Admin's. The address carries nothing for the buttons themselves (test).",
           "sha256": "31c8e4ede2a01a4df1abecf73621197168f81e39c945e8b9a0c8532053284cc2",
+          "kind": "e2e",
+          "reviewed": true
+        }
+      ]
+    },
+    {
+      "number": 72,
+      "title": "Support distribution-only metrics in study and portfolio views",
+      "parent": "Gilead-BioStats/gsm.roadmap#624",
+      "userTest": true,
+      "scopeSection": "**In:**\n- **Study page:** a panel can name a subject-level metric that has site-level breakdown rows. Today `study-cards.js`, `references.js` and the supported metrics in `store.js` accept site-level metrics only.\n- **Panel header:** its percentage and `n / N` can come from a distribution category's share. For `end0002` that is Very High Risk in `Denominator:risk_level`, over the breakdown's Total. Today they come from site-level results, which this metric doesn't have. The panel configuration names the breakdown and the category. Without a header category, a subject-level metric's header shows the panel's title alone. A header that names a breakdown the metric has no breakdown options for shows \"Not available\" and is listed in the page's configuration notice.\n- **Schemas:** a catalog metric's `GroupLevel` can be `Subject` (`portfolio.schema.json`, which the study document also uses), and the study document's panel configuration can name the header's share (`study-document.schema.json`). The schema versions go up, as for any addition.\n- **Portfolio:** The subject-level metric itself is unavailable as a column. The R wrapper supplies its category share as an ordinary count (%) column, with the category count and breakdown Total aggregated per study and snapshot (#53). The portfolio report displays those supplied counts using its existing column behaviour.\n\n**Out:**\n- `study-snapshot.schema.json`. Results and breakdown rows stay limited to `Site`, `Country` and `Study`, so participant rows can't end up in a report.\n- The panel and column configuration for `end0002`, which comes with the report's data.\n- A trend over time for the metric.",
+      "criteria": [
+        {
+          "id": "72.01",
+          "text": "A study document and a portfolio document whose catalog has a subject-level metric are valid.",
+          "sha256": "41fe3801c6123aee29a242937c52e66901d17a71429088a2c8f8b2f6f885f348",
+          "kind": "unit",
+          "reviewed": true
+        },
+        {
+          "id": "72.02",
+          "text": "A snapshot with a subject-level results row or breakdown row is refused.",
+          "sha256": "1bf937dd4ea1b3c35406428b4a45123b305b8f60e74266ced91458d251bf1625",
+          "kind": "unit",
+          "reviewed": true
+        },
+        {
+          "id": "72.03",
+          "text": "A panel that names a subject-level metric with site-level breakdown rows draws its breakdown: each category's count and percentage, summed over the study's sites.",
+          "sha256": "24bbc0ab220534bc759f694a5b31ad25893fb518f026f12880661563d3b15c99",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "72.04",
+          "text": "When the panel configuration names a breakdown category for the header, the header shows that category's percentage and `n / N`: its count over the breakdown's Total, both summed over the study's sites before dividing. Its hover names what each counts.",
+          "sha256": "94ac6bafa81738f63068ed40160e490461f73cf846474266a98490d415b03e50",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "72.05",
+          "text": "In a study without breakdown rows for the metric, the panel's header and body show \"Not available\", with no zeros.",
+          "sha256": "5250d0e5cadcab8b28192a0929ebdfb350497aace95552f589777944da4fa5dd",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "72.06",
+          "text": "The portfolio doesn't offer the subject-level metric as a column. Given the share's column and counts as the R wrapper writes them, the column shows the same count and percentage for a study as that study's panel header, from the same snapshot.",
+          "sha256": "998bae04b54d2c61eeb08bf857137821cb243d91426bb4f9eda968edf80edb78",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "72.07",
+          "text": "A reviewer compares the PFS (Investigator) Potential Censoring panel and the PFS Censoring – VHR column with the approved mockup, with and without data, in light and dark themes, and accepts them (visual comparison).",
+          "sha256": "009ce8abfb95eab6d630184e196c3bc17cdf89174ddc3a591ae4218c54d6c58b",
+          "kind": "visual",
+          "reviewed": true
+        },
+        {
+          "id": "72.08",
+          "text": "Without a header category, the header of a subject-level metric's panel shows the panel's title alone, with no value or `n / N`.",
+          "sha256": "e024a7653b9b1bf86cef55848ca466593c0c01cb9b15876571d3c7cf32f3d044",
+          "kind": "e2e",
+          "reviewed": true
+        },
+        {
+          "id": "72.09",
+          "text": "A header category whose breakdown the metric has no breakdown options for shows \"Not available\" in the header, whatever rows the snapshot has, and the page's configuration notice lists it.",
+          "sha256": "d3acd95b4b2c18819d1aa50a48656ad1870cfb81ae1587170e5366a1239c5270",
           "kind": "e2e",
           "reviewed": true
         }

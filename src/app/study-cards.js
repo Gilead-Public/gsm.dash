@@ -3,7 +3,8 @@
 // why it can't (#12), and the cards arranged into the grid's panels.
 import { breakdownKeys, distributionConfig } from '../config/distributions.js';
 import { kriSettings } from './kri-groups.js';
-import { panelCards, panelKeys, repeatedIds, widgetOptions } from './panel-widgets.js';
+import { levelProblem, panelCards, panelKeys, repeatedIds, widgetOptions } from './panel-widgets.js';
+import { NOT_AVAILABLE } from '../util/format.js';
 import { tableProblem, tableSections } from '../data/summary-table.js';
 import { resolveView, warnOnce } from './references.js';
 
@@ -32,7 +33,8 @@ function unknownSections(spec, metric, breakdowns, catalog) {
  * Each card in order, with its metric and either the widget to render or the problem to show in its place. A card
  * whose metric the portfolio hides (#27) is left out; one whose metric is unknown or inactive shows why. A metric set
  * to start hidden (#32) marks every one of its cards `hidden`. A breakdown or table takes its metric's options from
- * `breakdowns`, and shows why when the metric has an entry under both its names (#12).
+ * `breakdowns`, and shows why when the metric has an entry under both its names (#12). A subject-level metric shows by
+ * its breakdowns alone, and without rows they read "Not available" (#72).
  * @param {{ metrics: any[], inactive: any[], visible: any[], panels: PanelSpec[], breakdowns: Breakdowns }} input
  * @returns {Card[]}
  */
@@ -55,8 +57,9 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
       out.push(card);
       continue;
     }
-    if (metric.GroupLevel !== 'Site') {
-      card.problem = { reference, reason: `it is a ${metric.GroupLevel ?? 'non-site'}-level metric, and the study page shows site-level metrics only` };
+    const level = levelProblem(metric, spec.type);
+    if (level) {
+      card.problem = { reference, reason: `it is ${level}` };
       warnOnce(card.problem);
       out.push(card);
       continue;
@@ -85,7 +88,7 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
       continue;
     }
     if (spec.table) card.config = { ...own, title, table: spec.table };
-    else if (spec.section) card.config = { ...distributionConfig(metric, breakdowns, own ?? {}, catalog), only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }) };
+    else if (spec.section) card.config = { ...distributionConfig(metric, breakdowns, own ?? {}, catalog), only: [spec.section], ...(spec.exclude && { exclude: spec.exclude }), ...(metric.GroupLevel === 'Subject' && { empty: NOT_AVAILABLE }) };
     else if (spec.type === 'time-series') card.config = { ...own, title };
     else card.config = own;
     const view = resolveView(widget, metric, card.config);
@@ -114,7 +117,7 @@ export function studyCards({ metrics, inactive, visible, panels, breakdowns }) {
  */
 export const withoutOptional = (cards) => cards.filter((c) => !c.spec.optional);
 
-/** @typedef {{ key: string, place: string, label: string | null, metric: any, cards: Card[] }} Block */
+/** @typedef {{ key: string, place: string, label: string | null, header: import('../config/panels.js').HeaderShare | null, metric: any, cards: Card[] }} Block */
 /** @typedef {{ id: string, panel: string, title: string, panelTitle: string, split: boolean, layout: string, wide: boolean, bars: boolean, category: boolean, blocks: Block[] }} Item */
 
 /**
@@ -140,7 +143,7 @@ export function arrangePanels(cards, panels, { layouts = {}, combine = true } = 
     const blocks = p.metrics
       .map((m, mi) => {
         const own = cards.filter((c) => c.spec.place === `${pi}:${mi}`);
-        return { key: m.metric, place: `${pi}:${mi}`, label: m.label ?? null, metric: own.find((c) => c.metric)?.metric ?? null, cards: own };
+        return { key: m.metric, place: `${pi}:${mi}`, label: m.label ?? null, header: m.header ?? null, metric: own.find((c) => c.metric)?.metric ?? null, cards: own };
       })
       .filter((b) => b.cards.length);
     if (!blocks.length) continue;

@@ -31,9 +31,11 @@ built with Astro and React, that opens from disk or from any static host.
 
 **Input model:** site-level metrics are the core input. The dashboard derives
 study rates and multi-study rates itself by pooling site-level rows, so any
-new site-level metric added to the pipeline appears automatically. Study-,
-country- and participant-level metrics (e.g. QTLs) need different plumbing
-and are held back until a future release.
+new site-level metric added to the pipeline appears automatically. Study- and
+country-level metrics (e.g. QTLs) need different plumbing and are held back
+until a future release. A subject-level metric has no results rows: a study
+page shows it by its site-level breakdown rows, and the portfolio has no column
+for it (#72). Participant rows are never part of a report.
 
 ## Quick start
 

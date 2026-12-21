@@ -36,6 +36,13 @@
               "properties": {
                 "metric": { "description": "A catalog metric's ID or MetricID.", "$ref": "#/$defs/text" },
                 "label": { "description": "The metric's short name, on its links and buttons in a panel of several metrics.", "$ref": "#/$defs/text" },
+                "header": {
+                  "description": "The breakdown category whose share the metric's header shows in place of the metric's own value and n / N (#72): the category's count over its breakdown's Total, each summed over the study's sites.",
+                  "type": "object",
+                  "required": ["section", "category"],
+                  "additionalProperties": false,
+                  "properties": { "section": { "$ref": "#/$defs/section" }, "category": { "$ref": "#/$defs/text" } }
+                },
                 "widgets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/widget" } }
               }
             }

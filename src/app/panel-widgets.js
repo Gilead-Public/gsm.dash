@@ -31,6 +31,18 @@ export const panelCards = (panels, catalog = []) =>
   );
 
 /**
+ * Why a widget of this type can't show a metric of its group level, or null when it can. The study page pools
+ * site-level results; a subject-level metric has none, and shows by its site-level breakdowns alone (#72).
+ * @param {{ GroupLevel?: string }} metric
+ * @param {string} type The configured widget type.
+ */
+export function levelProblem(metric, type) {
+  if (metric.GroupLevel === 'Site') return null;
+  if (metric.GroupLevel !== 'Subject') return `a ${metric.GroupLevel ?? 'non-site'}-level metric, and the study page shows site-level metrics only`;
+  return type === 'distribution' ? null : 'a Subject-level metric, which the study page shows by its breakdowns only';
+}
+
+/**
  * Widget ids the panels use more than once. Two flag-status widgets for one catalog metric share an id.
  * @param {PanelSpec[]} panels
  * @param {any[]} [catalog]

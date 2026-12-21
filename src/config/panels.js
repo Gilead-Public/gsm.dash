@@ -4,8 +4,9 @@
 // own; `bar` marks a breakdown the Bars layout draws as one bar, and `hidden` one left out until the Admin panel's
 // Optional breakdowns shows it (#46). A table summarises a metric's breakdowns (#10): its
 // rows are a section's categories, each column counting them, or taking per-row values from `byRow` and its Total from
-// a `total` category or their sum.
+// a `total` category or their sum. A metric's `header` names the breakdown category whose share its header shows (#72).
 
 /** @typedef {{ type: 'flag-status' } | { type: 'distribution', id: string, title: string, section: string, exclude?: string[], bar?: boolean, hidden?: boolean } | ({ type: 'table', id: string, title?: string } & import('../data/summary-table.js').TableSpec)} WidgetSpec */
-/** @typedef {{ metric: string, label?: string, widgets: WidgetSpec[] }} MetricSpec */
+/** @typedef {{ section: string, category: string }} HeaderShare */
+/** @typedef {{ metric: string, label?: string, header?: HeaderShare, widgets: WidgetSpec[] }} MetricSpec */
 /** @typedef {{ id: string, title: string, layout: 'stacked' | 'wide', metrics: MetricSpec[] }} PanelSpec */

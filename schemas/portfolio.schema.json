@@ -64,7 +64,7 @@
         "required": ["MetricID", "GroupLevel", "Abbreviation", "Metric"],
         "properties": {
           "MetricID": { "type": "string", "minLength": 1 },
-          "GroupLevel": { "enum": ["Site", "Country", "Study"] },
+          "GroupLevel": { "description": "A Subject-level metric has no results rows: a study page shows it by its site-level breakdown rows, and the portfolio offers no column for it (#72).", "enum": ["Site", "Country", "Study", "Subject"] },
           "ReportLink": { "type": "string", "minLength": 1, "description": "Path to the metric's detailed report, relative to reportBase (an absolute URL also works). {StudyID} in it is replaced by each study's ID, URL-encoded. Without it the metric shows no report link." },
           "Abbreviation": { "type": "string" },
           "ShortName": { "type": "string", "description": "A short, readable name in title case (for example \"Screen Failures\"), which the portfolio's metric labels show by default in place of the abbreviation; empty or blank is none, and the abbreviation shows" },

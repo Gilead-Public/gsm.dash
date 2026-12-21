@@ -100,23 +100,23 @@ const notesOf = (model) => [...new Set(model.sections.flatMap((s) => s.footnotes
  * study document with the catalog's merged over them (#52), and without `sections` the metric has none. The card's header carries the metric's value and n / N
  * (#32). Each section shows its whole top N, whatever room the card has: the host grows the cards to fit. In a panel
  * (#10), `bar` draws each section as one bar. It returns the breakdown's notes, which the card shows in its footer
- * (#48), and its state.
+ * (#48), and its state. `empty` is what the card says without rows, in place of the reason (#72).
  */
 export function renderDistribution(el, data, config = {}) {
-  const { only = null, exclude = null, bar = false, ...options } = /** @type {any} */ (config);
+  const { only = null, exclude = null, bar = false, empty = null, ...options } = /** @type {any} */ (config);
   const merged = options.sections ? options : null;
   const model = buildDistributionModel({ rows: data.distributions, metric: data.metric, study: data.study, siteRows: data.siteRows, config: merged, groupId: options.groupId ?? null, only, exclude });
   el.dataset.state = model.state;
-  el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null);
+  el.innerHTML = html(model, bar && merged ? merged.colours ?? {} : null, empty);
   return { notes: model.state === 'ok' ? notesOf(model) : [], state: model.state };
 }
 
-/** @param {any} model @param {Record<string, string> | null} bars Colours configured for a section drawn as one bar, or null to draw bar lists. */
-function html(model, bars) {
+/** @param {any} model @param {Record<string, string> | null} bars Colours configured for a section drawn as one bar, or null to draw bar lists. @param {string | null} [empty] */
+function html(model, bars, empty = null) {
   if (model.state === 'missing') return '<div class="dist"><div class="nd">No breakdowns are configured for this metric.</div></div>';
   const { name } = model.header;
   const body = model.state === 'empty'
-    ? `<div class="nd" data-empty="${model.reason}">${EMPTY[model.reason]}</div>`
+    ? `<div class="nd" data-empty="${model.reason}">${esc(empty ?? EMPTY[model.reason])}</div>`
     : model.sections.map((s) => (bars ? sectionBarHtml(s, bars) : sectionHtml(s))).join('');
   return `<div class="dist" role="group" aria-label="${esc(`${name} breakdowns`)}">${body}</div>`;
 }
