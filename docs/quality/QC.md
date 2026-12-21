@@ -106,6 +106,19 @@ A release candidate is approved only when:
 Each release carries its qualification report: the traceability matrix, the validation run's record and environment,
 and the acceptance records. They are attached to the GitHub release, with the whole validation run.
 
+### Release 1.0.0
+
+Decided 21 December 2026: release 1.0.0, the first release, is made with code review and automated validation complete
+for every issue in it, and a passing validation run on the release commit. Three things are deferred to 2027:
+- independent calculation review (track 2);
+- business UAT, and with it the acceptance of the visual criteria (track 3);
+- the release approver's decision.
+
+Until they are recorded, the release's notes say that they are open. The release carries its validation run and
+traceability matrix without acceptance records, and the release workflow, which needs those records, doesn't publish
+its reports. When they are recorded they are attached to the 1.0.0 release, with a reassessment of anything that has
+changed since. This exception covers release 1.0.0 only.
+
 ## What invalidates earlier acceptance
 
 A material change after acceptance needs an explicit reassessment, recorded where the acceptance was recorded. Either
