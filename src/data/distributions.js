@@ -45,10 +45,28 @@ export function sumSitesToStudy(rows, { groupId = null } = {}) {
   return [...sections.values()].map(({ Source, Variable, Total, categories }) => ({ Source, Variable, Total, categories: [...categories.values()] }));
 }
 
+/**
+ * One category's share of its breakdown at study level (#72): its Count over the breakdown's Total, each summed over
+ * the study's sites before dividing. A category no site has rows for counts 0. The blank category is its null and
+ * "Not recorded" rows together, as the breakdown draws them in one bar. Null without site rows for the breakdown, or
+ * when their Total is 0, so a share is never made up.
+ * @param {any[] | undefined} rows One metric's Reporting_Distributions rows.
+ * @param {string} section The breakdown, as `Source:Variable`.
+ * @param {string} category
+ * @returns {{ count: number, total: number, share: number } | null}
+ */
+export function categoryShare(rows, section, category) {
+  const s = sumSitesToStudy(rows ?? []).find((x) => sectionKey(x.Source, x.Variable) === section);
+  if (!s || !(s.Total > 0)) return null;
+  const named = isBlank(category) ? s.categories.filter((c) => isBlank(c.Category)) : s.categories.filter((c) => c.Category === category);
+  const count = named.reduce((a, c) => a + c.Count, 0);
+  return { count, total: s.Total, share: count / s.Total };
+}
+
 const ratio = (n, d) => (d > 0 ? n / d : null);
 
 // The pipeline sends a blank value as the category "Not recorded" (gsm.core's Input_Rate_Dist); older data as null.
-const isBlank = (category) => category === null || category === NOT_RECORDED;
+export const isBlank = (category) => category === null || category === NOT_RECORDED;
 
 // Ties keep the rows' order unless a section asks for alphabetical ones (#19), so the top N it shows is stable.
 function orderAndCollapse(categories, topN, ties) {

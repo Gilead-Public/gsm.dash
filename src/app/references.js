@@ -3,7 +3,7 @@
 // page hosts, so the wording and the rules are the same in each.
 import { breakdownKeys, distributionConfig } from '../config/distributions.js';
 import { esc } from '../util/format.js';
-import { repeatedIds, repeatedPanels, widgetOptions } from './panel-widgets.js';
+import { levelProblem, repeatedIds, repeatedPanels, widgetOptions } from './panel-widgets.js';
 import { reportLinkProblem } from './report-links.js';
 import { tableProblem, tableSections } from '../data/summary-table.js';
 import { getWidget, resolveWidget } from '../widgets/registry.js';
@@ -52,9 +52,10 @@ export const RETIRED_VIEWS = ['scalar-tile', 'trend-mini', 'flag-dist', 'bar-out
  * checked here too: a misspelt one fails the shipped-configuration unit test before it can ship. `panels` and
  * `breakdowns` are the study document's (#52). Only the panels select widgets (#12): a catalog `Widget` is listed when
  * it is unknown or retired, and whether a breakdown applies is judged on the widgets the panels request. A hidden
- * breakdown's card isn't on the page until it's shown, so its metric being inactive or not site-level is listed too.
+ * breakdown's card isn't on the page until it's shown, so its metric being inactive or of a level its widget can't
+ * show is listed too. A metric's `header` must name one of its breakdowns (#72).
  * @param {any[]} catalog Every catalog metric, shown or not.
- * @param {{ breakdowns: Record<string, any>, panels: Array<{ metrics: Array<{ metric: string, widgets?: Array<{ type: string, id?: string, section?: string, hidden?: boolean, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} sources `studyId` fills the `{StudyID}` in report links.
+ * @param {{ breakdowns: Record<string, any>, panels: Array<{ metrics: Array<{ metric: string, header?: { section: string, category: string }, widgets?: Array<{ type: string, id?: string, section?: string, hidden?: boolean, rows?: { section: string }, columns?: any[] }> }>, id?: string }>, detailTabs?: Array<{ widget: string }>, reportBase?: string | null, page?: string, studyId?: string }} sources `studyId` fills the `{StudyID}` in report links.
  * @returns {Problem[]}
  */
 export function configProblems(
@@ -88,12 +89,22 @@ export function configProblems(
   for (const id of repeatedIds(/** @type {any} */ (panels), catalog)) problems.push({ reference: `Widget "${id}" in the study page's panels`, reason: 'its id is used more than once' });
   for (const m of panels.flatMap((p) => p.metrics)) {
     const metric = catalog.find((c) => c.ID === m.metric || c.MetricID === m.metric);
+    if (m.header && metric && !twice.has(metric)) {
+      const sections = distributionConfig(metric, breakdowns, widgetOptions(metric, 'distribution-bar') ?? {}, catalog)?.sections;
+      if (!sections || !Object.hasOwn(sections, m.header.section)) {
+        problems.push({
+          reference: `Header breakdown "${m.header.section}" for "${m.metric}" in the study page's panels`,
+          reason: `${metric.Abbreviation} (${metric.MetricID}) has no ${sections ? 'such breakdown configured' : 'breakdown configuration'}`,
+        });
+      }
+    }
     for (const w of m.widgets ?? []) {
       const reference = `Widget "${w.id}" in the study page's panels`;
       if (!['flag-status', 'distribution', 'table', 'time-series'].includes(w.type)) problems.push({ reference, reason: `widgets of type "${w.type}" are not available yet` });
       if (!['distribution', 'table'].includes(w.type) || !metric) continue;
-      if (w.hidden && (metric.Active === false || metric.GroupLevel !== 'Site')) {
-        const why = metric.Active === false ? 'is inactive' : `is a ${metric.GroupLevel ?? 'non-site'}-level metric, and the study page shows site-level metrics only`;
+      const level = levelProblem(metric, w.type);
+      if (w.hidden && (metric.Active === false || level)) {
+        const why = metric.Active === false ? 'is inactive' : `is ${level}`;
         problems.push({ reference, reason: `${metric.Abbreviation} (${metric.MetricID}) ${why}` });
       }
       const sections = distributionConfig(metric, breakdowns, widgetOptions(metric, 'distribution-bar') ?? {}, catalog)?.sections;

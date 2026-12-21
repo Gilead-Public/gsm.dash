@@ -1,15 +1,16 @@
 // @ts-check
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { attachHoverTooltip, metricTip } from '../app/tooltip.js';
-import { cardValue, cardValueTip } from '../app/card-value.js';
-import { esc } from '../util/format.js';
+import { cardValue, cardValueTip, headerShare, shareValue, shareValueTip } from '../app/card-value.js';
+import { distributionConfig } from '../config/distributions.js';
+import { NOT_AVAILABLE, esc } from '../util/format.js';
 import { configProblems, problemText, resolveView } from '../app/references.js';
 import { reportLink } from '../app/report-links.js';
 import { DETAIL_TABS } from '../app/study-page-spec.js';
 import { arrangePanels, studyCards, withoutOptional } from '../app/study-cards.js';
 import { ADMIN_LAYOUTS } from '../app/admin-settings.js';
 import { inPanelOrder, withoutPanels } from '../app/card-arrangement.js';
-import { panelKeys } from '../app/panel-widgets.js';
+import { panelKeys, widgetOptions } from '../app/panel-widgets.js';
 import { useStore } from './useStore.js';
 import { Widget } from './Widget.jsx';
 
@@ -195,7 +196,7 @@ export function StudyPage({ store, studyId, back, combine = false, charts = fals
   committing.current = true;
   // Built once per store change, so a reader's arrangement reorders the same cards and their widgets keep their draws.
   const configured = useMemo(
-    () => studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.visibleMetrics(), panels: store.panels ?? [], breakdowns: store.breakdowns ?? {} }),
+    () => studyCards({ metrics: store.metrics, inactive: store.inactiveMetrics, visible: store.panelMetrics(), panels: store.panels ?? [], breakdowns: store.breakdowns ?? {} }),
     [store, version],
   );
 
@@ -336,10 +337,27 @@ export function VisitScrubber({ dates, visit, date, goToVisit }) {
 
 /**
  * The card's value at the study's latest snapshot and its n / N, on the header's right (#48). Its hover names what n
- * and N count.
- * @param {{ metric: any, store: any, studyId: string }} props
+ * and N count. With `header`, they are that breakdown category's share (#72), and "Not available" where the study has
+ * no rows for the breakdown or the metric's breakdown options don't give it. A subject-level metric without `header`
+ * has no figure of its own: nothing shows, or "Not available" where the study has no breakdown rows for it at all.
+ * @param {{ metric: any, header?: import('../config/panels.js').HeaderShare | null, store: any, studyId: string }} props
  */
-function CardValue({ metric, store, studyId }) {
+function CardValue({ metric, header = null, store, studyId }) {
+  if (header || metric.GroupLevel === 'Subject') {
+    const rows = store.distributionRows(studyId, store.latestDate(studyId), metric.MetricID);
+    if (!header && rows?.some((/** @type {any} */ r) => r.GroupLevel === 'Site')) return null;
+    const options = header ? distributionConfig(metric, store.breakdowns ?? {}, widgetOptions(metric, 'distribution-bar') ?? {}, [...store.metrics, ...store.inactiveMetrics]) : null;
+    const share = header ? headerShare(rows, header, options) : null;
+    const shown = shareValue(share);
+    return (
+      <div className={`card-value${shown ? '' : ' na'}`} data-share={header?.section ?? ''} data-tip={(header && shareValueTip(share, header, options)) ?? undefined}>
+        <span className="card-rate">
+          <b className="big">{shown ? shown.rate : NOT_AVAILABLE}</b>
+        </span>
+        {shown ? <span className="card-nd">{`${shown.n} / ${shown.N}`}</span> : null}
+      </div>
+    );
+  }
   const study = store.studyRollup(studyId, store.latestDate(studyId), metric.MetricID);
   const value = cardValue(metric, study);
   return (
@@ -449,7 +467,7 @@ function Panel({ item, opened, store, studyId, version, charts = false, eyebrows
         <span className="name" data-tip={single?.metric ? metricTip(single.metric) : undefined}>
           {brow ? named : item.title}
         </span>
-        {single && drawn(single) ? <CardValue metric={single.metric} store={store} studyId={studyId} /> : null}
+        {single && drawn(single) ? <CardValue metric={single.metric} header={single.header} store={store} studyId={studyId} /> : null}
       </div>
       <div className={`tile-body panel-parts${between ? ' series-between' : ''}`}>
         {single
@@ -460,7 +478,7 @@ function Panel({ item, opened, store, studyId, version, charts = false, eyebrows
                   <span className="name" data-tip={b.metric ? metricTip(b.metric) : undefined}>
                     {b.metric?.Metric ?? b.label ?? b.key}
                   </span>
-                  {drawn(b) ? <CardValue metric={b.metric} store={store} studyId={studyId} /> : null}
+                  {drawn(b) ? <CardValue metric={b.metric} header={b.header} store={store} studyId={studyId} /> : null}
                 </div>
                 {b.cards.map(part)}
               </section>

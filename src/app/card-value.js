@@ -1,5 +1,6 @@
 // @ts-check
-import { DAYS_PER_MONTH, esc, fmtInt, fmtRate } from '../util/format.js';
+import { DAYS_PER_MONTH, esc, fmtInt, fmtPct, fmtRate } from '../util/format.js';
+import { categoryShare, entryFor, isBlank, NOT_RECORDED } from '../data/distributions.js';
 import { kriSettings } from './kri-groups.js';
 
 const periods = (/** @type {number} */ days) => (days / DAYS_PER_MONTH).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -31,6 +32,39 @@ export function cardValueTip(metric, study) {
   const v = cardValue(metric, study);
   const denominator = metric?.Display === 'per_28d' ? `28-day periods of exposure (${fmtInt(study.Denominator)} exposure days)` : (metric?.Denominator ?? '');
   return `<b>${esc(v.unit ? `${v.rate} ${v.unit}` : v.rate)}</b><br>${esc(v.n)} · ${esc(metric?.Numerator ?? '')}<br>${esc(v.N)} · ${esc(denominator)}`;
+}
+
+/**
+ * The share a metric's `header` names (#72), from the metric's breakdown rows. None when the metric's breakdown
+ * options don't give the header's breakdown, which the page's notice lists: the header then shows no figure for it,
+ * whatever rows the snapshot has.
+ * @param {any[] | undefined} rows One metric's Reporting_Distributions rows.
+ * @param {{ section: string, category: string }} header
+ * @param {{ sections?: Record<string, unknown> } | null} [config] The metric's breakdown options.
+ */
+export const headerShare = (rows, header, config) => (config?.sections && Object.hasOwn(config.sections, header.section) ? categoryShare(rows, header.section, header.category) : null);
+
+/**
+ * A card header's value and n / N from a breakdown category's share (#72): the category's count over the breakdown's
+ * Total. Null without a share, where the header says the figure isn't available.
+ * @param {{ count: number, total: number, share: number } | null} share
+ */
+export const shareValue = (share) => (share ? { rate: fmtPct(share.share), n: fmtInt(share.count), N: fmtInt(share.total) } : null);
+
+/**
+ * That value's hover (#72): n beside the category's name as the breakdown shows it, the blank category's included, N
+ * beside what the breakdown's total counts, its `of`, or the breakdown's title where it has none.
+ * @param {{ count: number, total: number, share: number } | null} share
+ * @param {{ section: string, category: string }} header
+ * @param {{ sections?: Record<string, { title?: string, of?: string, labels?: Record<string, string>, blank?: string }> } | null} [config] The metric's breakdown options.
+ */
+export function shareValueTip(share, header, config) {
+  const v = shareValue(share);
+  if (!v) return null;
+  const sc = config?.sections?.[header.section] ?? {};
+  const variable = header.section.slice(header.section.indexOf(':') + 1);
+  const name = isBlank(header.category) ? (sc.blank ?? NOT_RECORDED) : (entryFor(sc.labels, header.category) ?? header.category);
+  return `<b>${esc(v.rate)}</b><br>${esc(v.n)} · ${esc(name)}<br>${esc(v.N)} · ${esc(sc.of ?? `${sc.title ?? variable}, total`)}`;
 }
 
 /**

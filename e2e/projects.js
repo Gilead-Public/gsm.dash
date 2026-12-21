@@ -62,6 +62,7 @@ export const SPEC_ARTIFACTS = {
   'e2e/portfolio-frame-scrollbars.spec.js': ['reports'],
   'e2e/distribution-row.spec.js': ['reports'],
   'e2e/time-series.spec.js': ['reports'],
+  'e2e/subject-metric.spec.js': ['reports'],
 };
 
 /**

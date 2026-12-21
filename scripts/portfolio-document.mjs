@@ -3,7 +3,7 @@
 // counts-only summary (#15). Every number the portfolio shows comes from the summary, so no study file is read.
 import { configProblems } from '../src/data/portfolio-config.js';
 
-export const PORTFOLIO_DOCUMENT_SCHEMA_VERSION = '1.2.0';
+export const PORTFOLIO_DOCUMENT_SCHEMA_VERSION = '1.3.0';
 
 /**
  * @param {{ manifest: any, summary: any, config?: unknown, title?: string, logo?: { src: string, alt: string } }} data `config` holds the portfolio's defaults

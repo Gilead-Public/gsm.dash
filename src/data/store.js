@@ -184,12 +184,21 @@ export class PortfolioStore extends EventTarget {
   /**
    * Site-level metrics are the dashboard's core input: study and portfolio
    * rates are derived here by pooling site rows, so any new site-level metric
-   * in the pipeline appears automatically. Study-, country- and
-   * participant-level metrics (e.g. QTLs) need different plumbing — a
-   * future release — and are held back rather than mis-aggregated.
+   * in the pipeline appears automatically. Study- and country-level metrics
+   * (e.g. QTLs) need different plumbing — a future release — and are held
+   * back rather than mis-aggregated. A subject-level metric has no results
+   * to pool, so the portfolio offers no column for it (#72).
    */
   supportedMetrics() {
     return this.metrics.filter((m) => m.GroupLevel === 'Site' && !this.#defaults.exclude.includes(m.MetricID));
+  }
+
+  /**
+   * The metrics a study page's panels show: the visible supported ones, and the subject-level ones, which a panel
+   * shows by their site-level breakdowns and the portfolio has no column to hide (#72).
+   */
+  panelMetrics() {
+    return [...this.visibleMetrics(), ...this.metrics.filter((m) => m.GroupLevel === 'Subject')];
   }
 
   /** Supported catalog minus the metrics switched off — what views should render. */
