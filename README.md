@@ -45,26 +45,41 @@ npm test               # rollup/normalize units + contract schema conformance
 npm run build:reports  # portfolio.html and one report per study in dist/reports; each opens from disk
 ```
 
+## Releasing
+
+1. In a pull request, set the version in `package.json` and `package-lock.json`, and write its notes in `NEWS.md`
+   under `# gsm.dash <version>`.
+2. Once it is merged, tag main's merge commit and push the tag: `git tag v<version> <commit>`, then
+   `git push origin v<version>`. For a candidate, add `-rc1` to the tag; the version and its notes stay the same.
+3. The tag starts `release.yml`. It waits for that commit's validation run, checks it with
+   `validation/draft-release.js`, and drafts the GitHub release with the notes and the run's evidence, templates and
+   schemas. On any problem it drafts nothing. Once the cause is fixed, re-run it from the Actions tab. It never changes
+   a published release. If validation ran again since the draft, delete the draft before re-running, so its notes and
+   evidence are from the same run.
+4. Read the draft on the Releases page and publish it.
+
+The acceptance of the visual criteria is a person's, so nothing attaches it for them.
+
 ## Publishing
 
-GitHub Pages shows only a release: the reports from a validation run that came from a push to main, reviewed and
-published byte for byte.
+GitHub Pages shows only an accepted release: the reports from its validation run, published byte for byte.
 
-1. Download that run's artifact (`validation-run-<id>-<attempt>`). After comparing the screenshots it lists, accept
+1. Download and unzip `validation-run-<id>-<attempt>.zip` from the release. After comparing the screenshots it lists, accept
    every in-scope visual criterion:
    `node validation/accept.js <run folder> <ids> --accept --reviewer "<name>"`.
-2. Tag the run's commit and create a GitHub release on the tag, with the run folder's `acceptance.json` attached.
-3. `gh workflow run pages.yml --ref main -f tag=<tag>`. The workflow checks the run with `validation/release.js`,
-   attaches its evidence, templates and schemas to the release and publishes its reports. On any problem, it publishes
-   nothing.
+2. Attach the run folder's `acceptance.json` to the release: `gh release upload <tag> <run folder>/acceptance.json`.
+3. `gh workflow run pages.yml --ref main -f tag=<tag>`. The workflow checks the run and its acceptance with
+   `validation/release.js`, replaces the release's evidence with the same run's, its acceptance included, and publishes
+   its reports. On any problem, it publishes nothing.
 
-The run's artifact must still exist, which is 90 days by default. The evidence on the release doesn't expire:
+Both workflows need the run's artifact, which GitHub keeps for 90 days by default. The evidence on the release doesn't
+expire:
 - `acceptance.json`: who accepted each visual criterion, and the screenshots they accepted;
 - `run.json`: the run's commit, environment, steps and result;
 - `manifest.jsonl`: the SHA-256 of each file the run built, each test attachment, and the matrix and results;
 - `traceability-matrix.html`: every criterion with its tests and results. It predates the acceptance, so it lists
   visual criteria as awaiting it;
-- `validation-run-<id>-<attempt>.zip`: the whole run with its acceptance. The matrix's screenshot links work from here.
+- `validation-run-<id>-<attempt>.zip`: the whole run, with its acceptance once published. The matrix's screenshot links work from here.
 
 The release also carries `gsm-dash-templates.zip`: the two blank report templates and the JSON schemas that the run's
 reports were made from, for a package that fills them with its own data. `manifest.jsonl` lists each under `build/`.
