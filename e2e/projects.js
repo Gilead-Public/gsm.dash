@@ -1,5 +1,7 @@
 // @ts-check
+import { modesFor } from '../validation/lib/baseline.js';
 import { MODES } from '../validation/lib/criteria.js';
+/** @typedef {import('../validation/lib/baseline.js').Baseline} Baseline */
 /** @typedef {import('../validation/lib/criteria.js').Mode} Mode */
 
 /**
@@ -91,6 +93,19 @@ export function targetedProjects(specs = SPEC_ARTIFACTS) {
   const artifacts = ARTIFACTS.filter((a) => Object.values(specs).some((list) => list.includes(a)));
   return artifacts.flatMap((artifact) => MODES.map((mode) => ({ artifact, mode })));
 }
+
+/**
+ * The titles of the browser tests a delivery mode leaves out: those of criteria whose baseline entry names other
+ * modes only. They are never listed there, since the gate fails on a listed test that is skipped.
+ * @param {Pick<Baseline, 'issues'>} baseline
+ * @param {Mode} mode
+ * @returns {RegExp[]}
+ */
+export const excludedTests = (baseline, mode) =>
+  baseline.issues
+    .flatMap((issue) => issue.criteria)
+    .filter((c) => c.modes && !modesFor(c).includes(mode))
+    .map((c) => new RegExp(`(?:^|\\s)${c.id.replace('.', '\\.')}: `));
 
 /**
  * The run folder holding the builds under test. There is deliberately no default: browser tests run only against

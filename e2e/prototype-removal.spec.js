@@ -103,6 +103,8 @@ test('35.04: both reports without the removed features, for visual comparison wi
   await app.openStudy(study.StudyID, undefined, `#${CHARTS}`);
   await page.locator(`button[data-detail-metric="${KRI}"]`).click();
   await expect(page.locator('.detail')).toBeVisible();
+  // At the top, so the study bar, which stays in view, covers no card in the full-page shot.
+  await page.evaluate(() => scrollTo(0, 0));
   await evidence.shot(page, 'study, Charts panel open');
 });
 

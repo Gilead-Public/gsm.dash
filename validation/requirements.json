@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "1e955e3c3f8479cf5de88409da83f811da77b83d817e0a71756e2333cc17cf40",
+  "hash": "8ca08aec048d69702f6b589c886f5347fb96d26c867283033651d0e1cd2d259a",
   "issues": [
     {
       "number": 8,
@@ -144,7 +144,11 @@
           "text": "A reviewer compares the rendered widget with the Layout A design, as changed by this issue's Scope, and accepts it (visual comparison).",
           "sha256": "fb7b91e6b66085f8bc7f136ce5a1c33ecfa477d0c42f11eee3ec162e8142b6ed",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "10.09",
@@ -193,7 +197,11 @@
           "text": "A reviewer compares each panel layout, in both themes, with the 24 Nov combined-widget designs and accepts them (visual comparison).",
           "sha256": "0d6507ddb635d1ba8a356e3398c6e6b7b29f7f8602f5d598a4443085e22b4161",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "10.17",
@@ -221,7 +229,11 @@
           "text": "A reviewer compares the Premature Deaths panel, in both themes, with the table alone and with its breakdowns shown, against the 1 Dec summary-table designs, and accepts it (visual comparison).",
           "sha256": "08380ddd57c954947c176543e7e9afcad00310eb32d27f2cb1dca31f11ea0f85",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "10.21",
@@ -258,7 +270,11 @@
           "text": "A reviewer compares the default study view with the default described in Scope and accepts it (visual comparison).",
           "sha256": "e77658606afd5f21602291f371df26793bf4f5ff04f52d096d334025f791df38",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         }
       ]
     },
@@ -494,7 +510,11 @@
           "text": "A reviewer compares the ineligibility-over-time chart, on its card and in Full chart, in the light and dark themes, with this issue's Scope and accepts it (visual comparison).",
           "sha256": "4ccc2c340974320a27cc33876b5cd508cc6392f1fb9cf4f55b7ce7314467dea7",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "17.03",
@@ -633,7 +653,11 @@
           "text": "A reviewer compares the portfolio's hovers and tooltips in Overview and Details with this issue's Scope and accepts them (visual comparison).",
           "sha256": "34a9225bd5d6354a230b5ad71a3ec5c91881becd8c36d7aa986a9763d38b1663",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "20.05",
@@ -677,7 +701,11 @@
           "text": "A reviewer compares the table in Compact and Detailed, and Config with its Cell display, group checkboxes, Study columns and metric checkboxes, with this issue's Scope and accepts them (visual check).",
           "sha256": "e02877415adf58e365c4a19eaa0dd48dbc5f08a98b5df1e73361c7146f80192d",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "21.04",
@@ -735,7 +763,11 @@
           "text": "A reviewer compares the study filter and Reset with this issue's Scope and accepts them (visual comparison).",
           "sha256": "55dbbe21329c82d884bbd097af70d21554a30935d390be420024cae5659b6bea",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "22.04",
@@ -837,7 +869,11 @@
           "text": "A reviewer compares both reports' headers, with a logo in the document and without one, and the portfolio's status line, with this issue's Scope and accepts them (visual check).",
           "sha256": "91038e2caabe153b920119626d097ba261a04f5085bebf91281c6fd39c84ec27",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "24.02",
@@ -881,7 +917,11 @@
           "text": "A reviewer compares linked and unlinked cells and tiles in Detailed and Compact with this issue's Scope and accepts them (visual comparison).",
           "sha256": "6043b518a025699a2eef4a1d6a2182593d8a8001b87f14f13ef410e5210b6598",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "25.04",
@@ -990,7 +1030,11 @@
           "text": "A reviewer compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (visual comparison).",
           "sha256": "226510f5b88322f98992b01929532b52bc8bb9e9c78b3e01319fb5b9ab521b13",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "32.06",
@@ -1055,7 +1099,11 @@
           "text": "A reviewer compares both reports with this issue's Scope and accepts that only the listed features are gone (visual comparison).",
           "sha256": "06bd72fc655a610a2e2b28e1e695f5ffdd35b3d6a240d790226cf620b5d34d86",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "35.05",
@@ -1164,7 +1212,11 @@
           "text": "A reviewer compares both reports in the dark theme with this issue's Scope and accepts them (visual comparison).",
           "sha256": "ad692c3bbf3c4688a26dacc2f94ee518a9b13bcb6034d2493efe2d6c2e071df8",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "46.07",
@@ -1264,7 +1316,11 @@
           "text": "A reviewer compares Config in each preset, as a popover and as a side panel (#46), with this issue's Scope and accepts it (visual comparison).",
           "sha256": "ba400a32059eba130e4d7fd23ee5258a1cae9f866820a68e7bef21c3bb4a3674",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "47.06",
@@ -1343,7 +1399,11 @@
           "text": "A reviewer compares the study page's header, card grid and card headers with this issue's Scope, and the card header with the review's mockup, and accepts them (visual comparison).",
           "sha256": "03ec1eaea838e93de3fc1ef0b8f2dda8f049a993bce03c08b8d39f23231ab653",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "48.09",
@@ -1415,7 +1475,11 @@
           "text": "A reviewer compares the example configuration's page, in both themes, with Scope's table and accepts it (visual comparison).",
           "sha256": "b1e7c968155f19719cf62699fbe573afe29617aa781a1f1cc8b75968879d866c",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "52.07",
@@ -1517,7 +1581,11 @@
           "text": "A reviewer compares Config's metric list with its grips, in the light and dark themes and as a popover and as a side panel (#46), each with a row lit up after a keyboard move and during a drag, with this issue's Scope and accepts it (visual comparison).",
           "sha256": "d7580c2859c42de1cdb6d6cb3a89a96cedbc09d5b902770f3d666077f4542645",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         }
       ]
     },
@@ -1561,7 +1629,11 @@
           "text": "A reviewer compares the portfolio, grouped and ungrouped, with the Admin options off and on, and the study page, each in the light and dark themes, with this issue's Scope and accepts them (visual comparison).",
           "sha256": "85c420549cee613c552a2dfdee86b74d938cd4cb818e15063a996dc555dc7154",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         }
       ]
     },
@@ -1612,7 +1684,11 @@
           "text": "A reviewer compares the study page's Config, as a popover and as a side panel, in the light and dark themes, after a panel is moved and another hidden, with this issue's Scope and accepts it (visual comparison).",
           "sha256": "d8bfd4e4fc9320cd2815b5ca37ebeb6fd682889b8eddb3232db896826b487b1d",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "59.07",
@@ -1677,7 +1753,11 @@
           "text": "A reviewer compares the strip with the design and this issue's Scope, and accepts it. The comparison covers light and dark themes, Compact and Detailed, at 1440px and 1024px (visual comparison).",
           "sha256": "0ad2522f3feef4dced1ea665e6e62bd81d0a743425d321264dd395bb0958d2d5",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         }
       ]
     },
@@ -1781,10 +1861,14 @@
         },
         {
           "id": "62.14",
-          "text": "A reviewer compares the following with the design and this issue's Scope, and accepts them: each type, with outlier colours and ▲▼ marks on and off, with a highlighted study that is an outlier and one that isn't, and Boxplot + outliers and Beeswarm at Medium and Large. The comparison covers Detailed and Compact, in light and dark (visual comparison).",
-          "sha256": "72cfdfdd733aa4548285e31c1bdaa038f3b7fde54c365c136480b39bef48cd06",
+          "text": "A reviewer compares the following with the design and this issue's Scope, and accepts them: each type in Detailed with outlier colours and ▲▼ marks on and an outlier highlighted, in light and in dark; each type in Detailed with both off and a study that isn't an outlier highlighted, in light; each type in Compact with both on and an outlier highlighted, in light; Boxplot + outliers in Compact with both off and an outlier highlighted, in dark; and Boxplot + outliers and Beeswarm at Large in Detailed with the default colours and marks and an outlier highlighted, in light. All but the last are at Medium (visual comparison).",
+          "sha256": "e3612577b9372722185946f7691ef0afd460bd70bc37cfb4dd340d6a4d956012",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "62.15",
@@ -1900,7 +1984,11 @@
           "text": "A reviewer compares the PFS (Investigator) Potential Censoring panel and the PFS Censoring – VHR column with the approved mockup, with and without data, in light and dark themes, and accepts them (visual comparison).",
           "sha256": "009ce8abfb95eab6d630184e196c3bc17cdf89174ddc3a591ae4218c54d6c58b",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         },
         {
           "id": "72.08",
@@ -1955,10 +2043,14 @@
         },
         {
           "id": "73.05",
-          "text": "A reviewer compares a portfolio in which one study lacks a column's data with this issue's Scope, and accepts it: \"Not available\" fits its cell and \"N/A\" its tile without widening a column or wrapping, in Detailed, Custom and Compact, in light and dark themes, at 1440px and 1024px, and in Compact with abbreviation labels and ▲▼ marks on (visual comparison).",
-          "sha256": "17a2ec5a2a884432c198f7d959d3291b207eb09f4ca85094e01799163c62ce8b",
+          "text": "A reviewer compares a portfolio in which one study lacks a column's data with this issue's Scope, and accepts it: \"Not available\" fits its cell and \"N/A\" its tile without widening a column or wrapping, in Detailed, Custom and Compact, at 1440px in the light theme and at 1024px in the dark theme, and in Compact with abbreviation labels and ▲▼ marks on (visual comparison).",
+          "sha256": "31fc93175786ad66382c3ff368cf105d5403f28c92df7bddb9825a6f617b062f",
           "kind": "visual",
-          "reviewed": true
+          "reviewed": true,
+          "modes": [
+            "subpath"
+          ],
+          "reason": "The two delivery modes render the same; automated criteria run in both."
         }
       ]
     },

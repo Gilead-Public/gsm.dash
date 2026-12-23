@@ -1,6 +1,7 @@
 // @ts-check
 // #20: on the portfolio report, details live in hovers rather than info icons and extra columns, tooltips carry no
 // technical fields, and each value's hover names its denominator with the metric's own catalog label.
+import { basename } from 'node:path';
 import { expect, offered, readData, shownLabel, test } from './fixtures/app.js';
 import { expectSeen, visibleLines } from './fixtures/visible.js';
 import { countText, latestSnapshot, pooled, shownMetrics } from '../test/qual/pooling.js';
@@ -175,18 +176,26 @@ test('77.02: a metric without a definition reads "not yet supplied" in its hover
 
 test('20.04: the portfolio\'s hovers and tooltips in Overview and Details, for visual comparison with this issue\'s Scope (#20)', async ({ app, page, evidence }) => {
   await app.open('#view=compact');
-  /** @param {import('@playwright/test').Locator} target @param {string} label */
-  const shoot = async (target, label) => {
-    await target.hover();
-    await expectSeen(page.locator('#gsm-tooltip'), label);
-    await evidence.shot(page, label);
-  };
-  await shoot(page.locator('.tlab').first(), 'overview band label');
-  await shoot(page.locator('tbody tr.total .otile').first(), 'overview tile');
-  await shoot(page.locator('tr.study a[data-study]').first(), 'study name');
+  await evidence.hoverShot(page, page.locator('.tlab[data-tip]').first(), 'overview band label');
+  await evidence.hoverShot(page, page.locator('tbody tr.total .otile[data-tip]').first(), 'overview tile');
+  await evidence.hoverShot(page, page.locator('tr.study a[data-study][data-tip]').first(), 'study name');
   await chooseView(page, 'detailed');
-  await shoot(page.locator('th[data-sort^="Analysis_"]').first(), 'details header');
-  await shoot(page.locator('tbody tr.total td[data-tip]:not(.pop)').first(), 'details cell');
+  await evidence.hoverShot(page, page.locator('th[data-sort^="Analysis_"][data-tip]').first(), 'details header');
+  await evidence.hoverShot(page, page.locator('tbody tr.total td[data-tip]:not(.pop)').first(), 'details cell');
+});
+
+test('a hover lost while its screenshot is taken is hovered and captured again, and fails the test if it is lost every time', async ({ app, page, evidence }) => {
+  await app.open('#view=compact');
+  const tile = page.locator('tbody tr.total .otile[data-tip]').first();
+  // A full-page capture resizes the page.
+  const loseOnResize = (/** @type {boolean} */ once) =>
+    page.evaluate((once) => addEventListener('resize', () => { /** @type {HTMLElement} */ (document.getElementById('gsm-tooltip')).hidden = true; }, { once }), once);
+  await loseOnResize(true);
+  await evidence.hoverShot(page, tile, 'lost once');
+  await expect(page.locator('#gsm-tooltip')).toBeVisible();
+  await loseOnResize(false);
+  await expect(evidence.hoverShot(page, tile, 'always lost')).rejects.toThrow(/the hover was lost/);
+  expect(test.info().attachments.filter((a) => a.name === 'evidence').map((a) => basename(a.path ?? ''))).toEqual(['untraced--lost-once.png']);
 });
 
 test('20.05: ungrouped, the table has no Snapshot column in Overview or Details; grouped, the Studies column holds each group\'s study count and expanded study rows leave it empty (#20)', async ({ app, page }) => {

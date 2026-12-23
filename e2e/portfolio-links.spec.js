@@ -234,7 +234,7 @@ test('25.03: linked and unlinked cells and tiles in Detailed and Compact, for vi
     await link.hover();
     await expectSeen(link, label);
     expect(await link.evaluate((a) => [getComputedStyle(a).textDecorationLine, getComputedStyle(a).cursor]), label).toEqual(['underline', 'pointer']);
-    await evidence.shot(page, label);
+    await evidence.hoverShot(page, link, label);
   };
   await chooseView(page, 'detailed');
   await hover(page.locator(`tr.study[data-hl="${ids[0]}"] a.cell[href$="/sf.html"]`), 'detailed, a linked cell hovered');

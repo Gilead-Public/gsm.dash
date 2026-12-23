@@ -2,13 +2,15 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { projectName, requireRunDir, SPEC_ARTIFACTS, targetedProjects } from './e2e/projects.js';
+import { excludedTests, projectName, requireRunDir, SPEC_ARTIFACTS, targetedProjects } from './e2e/projects.js';
+import { readBaseline } from './validation/lib/baseline.js';
 
 const runDir = resolve(requireRunDir());
 const port = Number(process.env.VALIDATION_PORT ?? 4410);
 /** Each artifact's sub-path build gets its own server, hosted under the same prefix. */
 const ports = { reports: port };
 const projects = targetedProjects();
+const baseline = readBaseline();
 export const PREFIX = '/cod-demo/';
 
 // A spec missing from SPEC_ARTIFACTS would belong to no project and silently never run.
@@ -39,6 +41,7 @@ export default defineConfig({
   projects: projects.map(({ artifact, mode }) => ({
     name: projectName(artifact, mode),
     testMatch: specsFor(artifact),
+    grepInvert: excludedTests(baseline, mode),
     ...(mode === 'subpath' ? { use: { baseURL: `http://127.0.0.1:${ports[artifact]}${PREFIX}` } } : {}),
   })),
   webServer: [...new Set(projects.map((p) => p.artifact))].map((artifact) => ({
