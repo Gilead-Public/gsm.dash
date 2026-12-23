@@ -488,7 +488,7 @@ test('17.06: the chart takes the dashboard\'s colours and font in the light and 
   expect(await live(), 'still one chart').toBe(charts);
 });
 
-test('17.02: the ineligibility-over-time chart on its card and in Full chart, in the light and dark themes, captured for user acceptance (user acceptance) (#17)', async ({ app, page, evidence }) => {
+test('17.02: the ineligibility-over-time chart on its card and in Full chart, in the light and dark themes, captured for review (visual comparison) (#17)', async ({ app, page, evidence }) => {
   for (const theme of ['light', 'dark']) {
     await page.goto('about:blank');
     await app.openStudy(study.StudyID, undefined, `#theme=${theme}`);

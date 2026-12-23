@@ -1,5 +1,11 @@
 // @ts-check
 export const REQUIRED_STEPS = /** @type {const} */ (['environment', 'scope', 'generate-data', 'build-reports', 'inventory', 'vitest', 'playwright', 'report']);
+/** The same for a run merged from CI jobs: its own steps, the unit-test job's, and every shard's. */
+export const MERGED_STEPS = /** @type {const} */ ({
+  run: ['unit', 'scope', 'generate-data', 'build-reports', 'shards', 'report'],
+  unit: ['environment', 'generate-data', 'inventory', 'vitest'],
+  shard: ['environment', 'generate-data', 'build-reports', 'playwright'],
+});
 
 /**
  * @typedef {object} StepRecord

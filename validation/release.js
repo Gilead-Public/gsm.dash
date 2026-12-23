@@ -11,9 +11,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { option } from './lib/cli.js';
-import { DEFAULT_REPO, actionsRun } from './lib/github.js';
+import { DEFAULT_REPO } from './lib/github.js';
 import { packageProblems } from './lib/package-check.js';
-import { ciRun, readRun, stageSite } from './lib/release.js';
+import { releaseInput, stageSite } from './lib/release.js';
 
 const args = process.argv.slice(2);
 const [dir] = args;
@@ -26,25 +26,19 @@ if (!dir || dir.startsWith('--') || !tagCommit || !acceptanceFile || !out) {
   process.exit(2);
 }
 
-/** @param {string[]} problems */
-const refuse = (problems) => {
+/** @param {string[]} problems @returns {never} */
+function refuse(problems) {
   console.error(`Not released:\n${problems.map((p) => `  ✗ ${p}`).join('\n')}`);
   process.exit(1);
-};
+}
 
 const runDir = resolve(dir);
-const { run, gate, manifest, actualHashes } = readRun(runDir);
-const ci = ciRun(run.runId);
-if (!ci) refuse([`${run.runId} is a local run; only a CI run's record can be checked against GitHub`]);
 if (!existsSync(acceptanceFile)) refuse([`no acceptance file at ${acceptanceFile}`]);
-const actions = actionsRun(repo, /** @type {{ id: string }} */ (ci).id, /** @type {{ attempt: string }} */ (ci).attempt);
-const problems = packageProblems({
-  run, gate, manifest, actualHashes, tagCommit, repo,
-  acceptance: JSON.parse(readFileSync(acceptanceFile, 'utf8')),
-  conclusion: actions.conclusion, actionsCommit: actions.headSha, actionsWorkflow: actions.workflow, actionsEvent: actions.event, actionsBranch: actions.branch,
-});
+const input = releaseInput(runDir, tagCommit, repo);
+if (!input) refuse(['a local run can\'t be released; only a CI run\'s record can be checked against GitHub']);
+const problems = packageProblems({ ...input, acceptance: JSON.parse(readFileSync(acceptanceFile, 'utf8')) });
 if (problems.length) refuse(problems);
 
-const files = stageSite(runDir, manifest, resolve(out));
-console.log(`Run ${run.runId} on ${tagCommit.slice(0, 12)} qualifies. Staged ${files.length} reports and index.html in ${resolve(out)}:`);
+const files = stageSite(runDir, input.manifest, resolve(out));
+console.log(`Run ${input.run.runId} on ${tagCommit.slice(0, 12)} qualifies. Staged ${files.length} reports and index.html in ${resolve(out)}:`);
 console.log(`  ${files.join(' ')}`);

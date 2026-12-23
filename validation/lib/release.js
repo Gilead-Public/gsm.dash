@@ -3,6 +3,7 @@
 // accepted, copied, never rebuilt.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
+import { actionsRun } from './github.js';
 import { sha256File } from './hash.js';
 import { SITE } from './package-check.js';
 /** @typedef {import('./gate.js').GateResult} GateResult */
@@ -46,6 +47,23 @@ export function readRun(dir) {
     if (path.startsWith(root + sep) && existsSync(path)) actualHashes.set(row.path, sha256File(path));
   }
   return { run: JSON.parse(read('run.json')), gate: JSON.parse(read('matrix.json')), manifest, actualHashes };
+}
+
+/**
+ * A run folder with what GitHub records about its Actions run, as the release checks read them, or null for a local run.
+ * @param {string} dir
+ * @param {string} tagCommit
+ * @param {string} repo
+ */
+export function releaseInput(dir, tagCommit, repo) {
+  const record = readRun(dir);
+  const ci = ciRun(record.run.runId);
+  if (!ci) return null;
+  const actions = actionsRun(repo, ci.id, ci.attempt);
+  return {
+    ...record, tagCommit, repo,
+    conclusion: actions.conclusion, actionsCommit: actions.headSha, actionsWorkflow: actions.workflow, actionsEvent: actions.event, actionsBranch: actions.branch,
+  };
 }
 
 /**

@@ -33,10 +33,9 @@ people's personal names, and write handles without `@` unless you mean to notify
 | Code reviewer | Anyone but the developer. |
 | Calculation reviewer | Someone who did not write the calculation under review. May also be the code reviewer. |
 | Business owner | The stakeholders who set the requirements, through the people who collect their feedback. |
-| UAT tester | A person assigned to an acceptance issue in the R wrapper's repository. Not the developer. |
 | Release approver | Decides that a release meets this policy. |
 
-## The four tracks
+## The two tracks
 
 Every pull request states, for each track, whether it applies, and gives its evidence or the reason it doesn't apply.
 "Not applicable" without a reason is not accepted.
@@ -50,7 +49,8 @@ Every pull request states, for each track, whether it applies, and gives its evi
   the pull request closes, and add nothing outside them;
 - every review finding has a recorded disposition: fixed (with the commit), or declined (with the reason);
 - automated validation passes on the pull request's head: every in-scope criterion is approved and covered in each
-  delivery mode it requires.
+  delivery mode it requires. The pull request links the validation run, which holds the screenshots for the visual
+  criteria and identifies the build by its commit, example data and file hashes.
 
 ### 2. Independent calculation review
 
@@ -68,43 +68,19 @@ The dashboard derives no new metric logic: metric definitions belong to the metr
 - the qualification evidence the criteria require exists: independent expectations in `test/qual/`, which share no
   code with `src/`, and the tests that compare the two.
 
-### 3. Business UAT
-
-**Applies to:** any change to what users see or can do.
-
-**Evidence, recorded separately from technical UAT and linked from the pull request:**
-- what was shared with the business owner (a build or prototype, and when);
-- the feedback received, and where it is recorded;
-- each item's disposition: changed, deferred or declined. Feedback that changes a requirement is written into the
-  issue before it is built;
-- **the acceptance decision:** the business owner, or a representative they designate, records that they accept the
-  identified behaviour and the feedback dispositions, with their GitHub handle, the date and a reference to what they
-  reviewed.
-
-Collecting feedback alone leaves this track pending. So does any disposition, deferred or declined included, until the
-acceptance decision covers it.
-
-### 4. Technical UAT
-
-**Recorded with the R wrapper, not in this repository.** Users get these reports through the R wrapper, the package
-that bundles them and fills them with data. Its releases carry the technical UAT, as qcthat acceptance issues worked
-through on the build it bundles.
-
-**Evidence here:** the validation run, which the pull request links. It shows that each user-facing issue's automated
-criteria pass in every delivery mode they require, holds the screenshots for its visual criteria, and identifies the
-build by its commit, example data and file hashes. No acceptance issues are opened in this repository, and a gsm.dash
-release doesn't wait for technical UAT.
-
 ## Releases
 
 A release candidate is approved only when:
-- every issue in it (every issue closed as completed since the previous release) has completed each of tracks 1
-  to 3 that applies to it, including a recorded business acceptance decision where business UAT applies;
+- every issue in it (every issue closed as completed since the previous release) has completed each track that applies
+  to it;
 - its evidence covers the released behaviour and the released build: a passing validation run on the release commit;
+- a reviewer has approved its visual criteria from the validation run's screenshots. This can be informal, and isn't
+  recorded in the pull request;
 - every reassessment below has been recorded.
 
-Each release carries its qualification report: the traceability matrix, the validation run's record and environment,
-and the acceptance records. They are attached to the GitHub release, with the whole validation run.
+Each release carries its qualification report: the traceability matrix, and the validation run's record and
+environment. They are attached to the GitHub release, with the whole validation run. Publishing a release's reports to
+Pages also needs its visual acceptance recorded with `validation/accept.js`, and attaches that record.
 
 ## What invalidates earlier acceptance
 
@@ -129,5 +105,5 @@ Changes to tests, documentation or tooling alone don't need a reassessment, unle
   visual criteria against that run's own screenshots. Only then does the Pages workflow attach the run's evidence to
   the release and publish its reports.
 
-Tooling doesn't yet record or check tracks 2 and 3. Until it does, the people responsible record them in the pull
-request and the issues, and the release approver checks them.
+Tooling doesn't yet record or check track 2. Until it does, the calculation reviewer records it in the pull request,
+and the release approver checks it.

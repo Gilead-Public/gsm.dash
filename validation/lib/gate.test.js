@@ -205,8 +205,8 @@ describe('gate', () => {
     failsWith(input({ baseline: baselineOf([unit, crit('1.02', 'visual', 'The widget renders.'), visual]) }), /1\.02: kind "visual" disagrees/);
   });
 
-  it('reads "(user acceptance)" as visual review, so an e2e kind with that text fails', () => {
-    failsWith(input({ baseline: baselineOf([unit, crit('1.02', 'e2e', 'A user accepts it (user acceptance).'), visual]) }), /1\.02: kind "e2e" disagrees/);
+  it('reads "(visual comparison)" as visual review, so an e2e kind with that text fails', () => {
+    failsWith(input({ baseline: baselineOf([unit, crit('1.02', 'e2e', 'A reviewer accepts it (visual comparison).'), visual]) }), /1\.02: kind "e2e" disagrees/);
   });
 
   it('fails a report error such as a test file that did not load', () => {
