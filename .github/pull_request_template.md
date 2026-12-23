@@ -15,10 +15,8 @@ handle and role (handles without `@` unless you mean to notify), never by person
 
 | Track | Applies? | Evidence, or why not applicable | Reviewer, tester or approver (GitHub handle, role) | Status |
 |---|---|---|---|---|
-| Code review | Yes | | | |
+| Code review | Yes | Validation run of this build: | | |
 | Independent calculation review | | Calculations changed: | | |
-| Business UAT | | Shared, feedback, dispositions, acceptance decision: | | |
-| Technical UAT | In the R wrapper | Validation run of this build: | | |
 
 **Calculation changes:** pooling, denominators or populations, snapshot selection, flag summaries, scaling or rounding.
 List each, or write "none".

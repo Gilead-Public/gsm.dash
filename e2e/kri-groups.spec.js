@@ -272,7 +272,7 @@ test.describe('the flag-status widgets', () => {
     await drillIn('as configured', async (id) => TRACKER_CARDS.find((c) => c.id === id)?.panel);
   });
 
-  test('32.05: the card grid, with a KRI hidden by default, captured for user acceptance (user acceptance) (#32)', async ({ app, page, evidence }) => {
+  test('32.05: the card grid, with a KRI hidden by default, captured for review (visual comparison) (#32)', async ({ app, page, evidence }) => {
     await app.openStudy(study.StudyID, configure({ kri0002: { hidden: true } }));
     await expect(page.locator('.cards > [data-kri-expand]')).toBeVisible();
     await expect(page.locator('.card.panel .panel-part.kri'), 'a KRI hidden, the rest in their panels').toHaveCount(KRIS.length - 1);

@@ -14,12 +14,11 @@ In short:
 
 ## Independent-review boundaries
 
-- An agent that wrote a change doesn't review it. Its own checks are not code review, calculation review or UAT.
+- An agent that wrote a change doesn't review it. Its own checks are not code review or calculation review.
 - A reviewing agent gets the code and the requirements, not the author's conclusions, and reports findings for a
   person to dispose of.
 - Independent expectations in `test/qual/` share no code with `src/`: no imports, no copied logic.
-- Agents may draft acceptance checks and produce automated evidence. Only the assigned people record business or
-  technical acceptance, or sign off a calculation review.
+- Agents may produce automated evidence. Only people approve visual criteria or sign off a calculation review.
 
 ## Public repository
 

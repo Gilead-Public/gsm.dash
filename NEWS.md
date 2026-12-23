@@ -42,4 +42,3 @@ The first release. gsm.dash provides two report templates, portfolio and study. 
 ## QC status
 
 - Code review and automated validation are complete for all 34 issues.
-- Business UAT, including acceptance of the visual criteria, is deferred to 2027. The acceptance records will be attached to this release when complete.

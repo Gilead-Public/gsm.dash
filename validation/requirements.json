@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "d55662d7cd662ae73a0fa867468d17eeb7cf497386abf4ada8642fa496e9c1f6",
+  "hash": "1e955e3c3f8479cf5de88409da83f811da77b83d817e0a71756e2333cc17cf40",
   "issues": [
     {
       "number": 8,
@@ -491,8 +491,8 @@
         },
         {
           "id": "17.02",
-          "text": "A user works through the checks in its UAT issue and accepts it (user acceptance).",
-          "sha256": "bf9768c2d1d6886d1215c6337b6d5c0159186ab56fa680578c5c8f7feaa30dbc",
+          "text": "A reviewer compares the ineligibility-over-time chart, on its card and in Full chart, in the light and dark themes, with this issue's Scope and accepts it (visual comparison).",
+          "sha256": "4ccc2c340974320a27cc33876b5cd508cc6392f1fb9cf4f55b7ce7314467dea7",
           "kind": "visual",
           "reviewed": true
         },
@@ -987,8 +987,8 @@
         },
         {
           "id": "32.05",
-          "text": "A user compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (user acceptance).",
-          "sha256": "a3af7ac5d4d001f7e98cc44a468071b5784ca5ac202fc7f6752d8c8bc515c0f7",
+          "text": "A reviewer compares the card grid, with a KRI hidden by default, against this issue's Scope and accepts it (visual comparison).",
+          "sha256": "226510f5b88322f98992b01929532b52bc8bb9e9c78b3e01319fb5b9ab521b13",
           "kind": "visual",
           "reviewed": true
         },
