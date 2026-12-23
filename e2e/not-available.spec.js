@@ -166,14 +166,12 @@ test('73.04: a zero denominator keeps "—" and its counted hover; a study witho
   }
 });
 
-test('73.05: a portfolio where one study lacks a column\'s data, in Detailed, Custom and Compact, light and dark, at 1440px and 1024px, and Compact with abbreviation labels and ▲▼ marks on, for visual comparison with this issue\'s Scope (#73)', async ({ app, page, evidence }) => {
-  for (const width of [1440, 1024]) {
+test('73.05: a portfolio where one study lacks a column\'s data, in Detailed, Custom and Compact, at 1440px in light and at 1024px in dark, and Compact with abbreviation labels and ▲▼ marks on, for visual comparison with this issue\'s Scope (#73)', async ({ app, page, evidence }) => {
+  for (const { width, theme } of [{ width: 1440, theme: 'light' }, { width: 1024, theme: 'dark' }]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const theme of ['light', 'dark']) {
-      for (const view of ['detailed', 'custom', 'compact']) {
-        await reopen(page, app, `#view=${view}&theme=${theme}${view === 'custom' ? '&show=num&show=rate' : ''}`);
-        await evidence.shot(page, `Not available, ${view}, ${theme}, ${width}px`);
-      }
+    for (const view of ['detailed', 'custom', 'compact']) {
+      await reopen(page, app, `#view=${view}&theme=${theme}${view === 'custom' ? '&show=num&show=rate' : ''}`);
+      await evidence.shot(page, `Not available, ${view}, ${theme}, ${width}px`);
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });

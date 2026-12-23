@@ -1,12 +1,30 @@
 // @ts-check
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PLACEHOLDER } from '../scripts/inject.mjs';
-import { expect, readData, REPORTS_DIR, test } from './fixtures/app.js';
+import { BUILT_IN_VIEW, expect, readData, REPORTS_DIR, test } from './fixtures/app.js';
 
 test('the program overview renders from the build under test', async ({ app, page }) => {
   await app.open();
   await expect(page.locator('.portfolio-table')).toBeVisible();
+});
+
+test.describe('a report rewritten for a test', () => {
+  test.describe.configure({ mode: 'serial' });
+  /** @type {string} */
+  let copy;
+
+  test('is what a test with changed data opens', async ({ app, page }) => {
+    await app.open('', BUILT_IN_VIEW);
+    copy = test.info().outputPath('portfolio.html');
+    expect(existsSync(copy), 'only from disk is the report copied').toBe(app.mode === 'file');
+    await expect(page.locator('#app > .layout')).toBeVisible();
+  });
+
+  test('is gone once that test has passed', () => {
+    expect(copy).toBeTruthy();
+    expect(existsSync(copy)).toBe(false);
+  });
 });
 
 test('the run keeps the blank templates its reports were made from, and the repository’s schemas', () => {

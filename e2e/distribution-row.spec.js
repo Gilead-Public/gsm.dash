@@ -828,35 +828,32 @@ test('62.09: the highlight isn\'t written to the address or the saved view, is g
   expect((await highlightShown(page)).rows, 'and still not highlighted').toEqual([]);
 });
 
-test('62.14: each type, with outlier colours and ▲▼ marks on and off, a highlighted study that is an outlier under both and one that isn\'t with both off, and Boxplot + outliers and Beeswarm at Medium and Large, in Detailed and Compact, in the light and dark themes, for visual comparison with the design and this issue\'s Scope (#62)', async ({ app, page, evidence }) => {
-  // Fifty-two page loads, each with a shot.
-  test.setTimeout(270_000);
+test('62.14: each type in Detailed with colours, ▲▼ marks and a highlighted outlier, in light and in dark, and with none of them; each type in Compact; Boxplot + outliers in Compact, dark, with a highlighted outlier uncoloured; and Boxplot + outliers and Beeswarm at Large with the default marks, for visual comparison with the design and this issue\'s Scope (#62)', async ({ app, page, evidence }) => {
+  // Fifteen page loads, each with a shot.
+  test.setTimeout(80_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.open('#view=detailed');
   const plotted = await page.locator(`${TABLE} svg.dist`).evaluateAll((svgs) => svgs.map((s) => String(s.getAttribute('data-metric'))));
   const outliers = new Set(plotted.flatMap((m) => { const f = columnFences(readData, studies, m); return [...f.above, ...f.below]; }));
   const ids = studies.map((s) => s.StudyID);
-  const [outlier, inside] = [ids.find((id) => outliers.has(id)), ids.find((id) => !outliers.has(id))];
-  for (const theme of ['light', 'dark']) {
-    for (const view of ['detailed', 'compact']) {
-      for (const type of ['box', 'beeswarm', 'strip']) {
-        for (const [on, id, who] of [['on', outlier, 'an outlier'], ['off', outlier, 'an outlier'], ['off', inside, 'a study inside the fences']]) {
-          await page.goto('about:blank');
-          await app.open(`#view=${view}&theme=${theme}&dtype=${type}&dout=${on}&demph=${on}`);
-          await control(page, 'select[data-highlight]').selectOption(String(id));
-          await page.mouse.move(0, 0);
-          await evidence.shot(page, `${type}, colours and ▲▼ ${on}, ${who} highlighted, ${view}, ${theme}`);
-        }
-      }
-      for (const type of ['box', 'beeswarm']) {
-        for (const size of ['medium', 'large']) {
-          await page.goto('about:blank');
-          await app.open(`#view=${view}&theme=${theme}&dtype=${type}&dsize=${size}`);
-          await control(page, 'select[data-highlight]').selectOption(String(outlier));
-          await page.mouse.move(0, 0);
-          await evidence.shot(page, `${type} at ${size}, colours on and ▲▼ off, an outlier highlighted, ${view}, ${theme}`);
-        }
-      }
+  const studyThat = { 'an outlier': ids.find((id) => outliers.has(id)), 'a study inside the fences': ids.find((id) => !outliers.has(id)) };
+  const every = ['box', 'beeswarm', 'strip'];
+  /** @type {Array<{ types: string[], view: string, theme: string, marks: string, study: keyof typeof studyThat, size?: string }>} */
+  const shots = [
+    { types: every, view: 'detailed', theme: 'light', marks: 'on', study: 'an outlier' },
+    { types: every, view: 'detailed', theme: 'light', marks: 'off', study: 'a study inside the fences' },
+    { types: every, view: 'detailed', theme: 'dark', marks: 'on', study: 'an outlier' },
+    { types: every, view: 'compact', theme: 'light', marks: 'on', study: 'an outlier' },
+    { types: ['box'], view: 'compact', theme: 'dark', marks: 'off', study: 'an outlier' },
+    { types: ['box', 'beeswarm'], view: 'detailed', theme: 'light', marks: 'default', study: 'an outlier', size: 'large' },
+  ];
+  for (const { types, view, theme, marks, study, size = 'medium' } of shots) {
+    for (const type of types) {
+      await page.goto('about:blank');
+      await app.open(`#view=${view}&theme=${theme}&dtype=${type}&dsize=${size}${marks === 'default' ? '' : `&dout=${marks}&demph=${marks}`}`);
+      await control(page, 'select[data-highlight]').selectOption(String(studyThat[study]));
+      await page.mouse.move(0, 0);
+      await evidence.shot(page, `${type} at ${size}, colours and ▲▼ ${marks}, ${study} highlighted, ${view}, ${theme}`);
     }
   }
 });

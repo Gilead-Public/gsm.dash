@@ -10,7 +10,8 @@ In short:
   tests may remain untraced; they don't count as criterion evidence. Change criteria, kinds and approvals only through
   `npm run criteria:sync` and `npm run criteria:review`, never by editing `validation/requirements.json`.
 - **Evidence:** run `npm run e2e -- --issues <n,…>` (a fresh build in both delivery modes) before calling a change
-  done, and check that each new rule's test fails when the rule is removed.
+  done, and check that each new rule's test fails when the rule is removed. Visual criteria run in the served mode only
+  (`--modes subpath` in `criteria:review`); keep their screenshots to what a reviewer needs to compare.
 
 ## Independent-review boundaries
 

@@ -295,11 +295,8 @@ test('48.08: the study page\'s header, card grid and card headers, for visual co
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.openStudy(study.StudyID);
   await evidence.shot(page, 'the study page at 1440px');
-  await page.locator('.card.panel[data-panel="eligibility"] > .tile-head .card-value').hover();
-  await evidence.shot(page, 'a value hover');
-  await page.mouse.move(0, 0);
-  await page.locator('.card.panel[data-panel="eligibility"] > .tile-foot .notes').hover();
-  await evidence.shot(page, 'a card\'s notes');
+  await evidence.hoverShot(page, page.locator('.card.panel[data-panel="eligibility"] > .tile-head .card-value[data-tip]'), 'a value hover');
+  await evidence.hoverShot(page, page.locator('.card.panel[data-panel="eligibility"] > .tile-foot .notes[data-tip]'), 'a card\'s notes');
 });
 
 test('48.09: at 3, 4 and 5 columns, with Fill gaps off, with a Side by side panel that leaves a row\'s last place empty, with the two panels Stacked, and, with Charts on, with a Charts panel open, the cards read in the configuration\'s order across and down the grid (#48)', async ({ app, page }) => {
