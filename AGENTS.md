@@ -4,6 +4,7 @@ Read [docs/quality/QC.md](docs/quality/QC.md) before you implement or review a c
 policy, and it overrides any plan or habit.
 
 In short:
+- **Branches:** open pull requests into `dev`. Only a release goes into `main`, from `dev`.
 - **Requirements** are GitHub issues with numbered acceptance criteria. Implement an issue's full Scope and nothing
   beyond it; raise anything else as a requirements question on the issue.
 - **Tests** claimed as acceptance-criterion evidence must be named `<id>: … (#<issue>)`. Other regression and harness

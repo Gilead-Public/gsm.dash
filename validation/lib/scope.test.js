@@ -1,6 +1,9 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
-import { closingKeywords, walkStack } from './scope.js';
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import { RELEASE_BRANCH } from './package-check.js';
+import { closingKeywords, TRUNKS, walkStack } from './scope.js';
 /** @typedef {import('./scope.js').PullInfo} PullInfo */
 /** @typedef {import('./scope.js').StackSource} StackSource */
 
@@ -48,13 +51,15 @@ const pull = (p) => ({ body: '', state: 'open', merged: false, ...p });
 /**
  * @param {PullInfo[]} pulls
  * @param {Record<number, number[]>} [linked]
- * @param {string[]} [landed] Branches whose tips are already in the default branch.
+ * @param {string[]} [landed] Branches whose tips are already in a trunk.
+ * @param {string} [defaultBranch]
  * @returns {StackSource}
  */
-function source(pulls, linked = {}, landed = []) {
+function source(pulls, linked = {}, landed = [], defaultBranch = 'main') {
   return {
     repo: REPO,
-    defaultBranch: 'main',
+    trunks: ['dev', 'main'],
+    defaultBranch,
     pull: (n) => {
       const p = pulls.find((x) => x.number === n);
       if (!p) throw new Error(`no PR #${n}`);
@@ -85,7 +90,7 @@ describe('the PR stack walk', () => {
 
   it('fails closed when no PR has the base as its head', () => {
     const walked = walkStack(27, source([middle]));
-    expect(walked.failures.join()).toMatch(/#27 targets cod\/build, which has commits not in main, but no open PR has that branch as its head/);
+    expect(walked.failures.join()).toMatch(/#27 targets cod\/build, which has commits not in dev or main, but no open PR has that branch as its head/);
     expect(walked.closes).toEqual([15]);
   });
 
@@ -99,7 +104,7 @@ describe('the PR stack walk', () => {
     expect(walkStack(27, source([bottom, twin, middle])).failures.join()).toMatch(/more than one open PR \(#26, #30\)/);
   });
 
-  it('ends the walk when the PR beneath merged and its branch holds nothing beyond the default branch', () => {
+  it('ends the walk when the PR beneath merged and its branch holds nothing beyond a trunk', () => {
     const walked = walkStack(27, source([{ ...bottom, state: 'closed', merged: true }, middle], {}, ['cod/build']));
     expect(walked.failures).toEqual([]);
     expect(walked.closes).toEqual([15]);
@@ -107,7 +112,7 @@ describe('the PR stack walk', () => {
 
   it('fails when the PR beneath merged but its branch gained commits afterwards', () => {
     const walked = walkStack(27, source([{ ...bottom, state: 'closed', merged: true }, middle]));
-    expect(walked.failures.join()).toMatch(/#27 targets cod\/build, which has commits not in main, but no open PR/);
+    expect(walked.failures.join()).toMatch(/#27 targets cod\/build, which has commits not in dev or main, but no open PR/);
   });
 
   it('is not fooled by a reused branch: an old merge does not vouch for a later abandoned PR', () => {
@@ -118,14 +123,49 @@ describe('the PR stack walk', () => {
     expect(walked.failures.join()).toMatch(/#40 targets cod\/build, .* no open PR .* \(#39 closed without merging\)/);
   });
 
-  it('fails when a PR beneath merged into another branch instead of the default branch', () => {
+  it('fails when a PR beneath merged into another branch instead of a trunk', () => {
     const walked = walkStack(28, source([{ ...middle, state: 'closed', merged: true }, top]));
-    expect(walked.failures.join()).toMatch(/#28 targets cod\/study, which has commits not in main, but no open PR/);
+    expect(walked.failures.join()).toMatch(/#28 targets cod\/study, which has commits not in dev or main, but no open PR/);
   });
 
   it('stops on a cycle', () => {
     const a = pull({ number: 40, base: 'b', head: 'a' });
     const b = pull({ number: 41, base: 'a', head: 'b' });
     expect(walkStack(40, source([a, b])).failures.join()).toMatch(/loops back to #40/);
+  });
+});
+
+describe('dev for work, main for releases', () => {
+  const work = pull({ number: 90, base: 'dev', head: 'cod/work', body: 'Closes #15' });
+  const release = pull({ number: 91, base: 'main', head: 'dev', body: 'Closes #16' });
+
+  it('82.01: a PR into dev or main needs no open PR beneath it, whichever is the default branch, and one into another branch does unless that branch has landed (#82)', () => {
+    for (const defaultBranch of ['dev', 'main']) {
+      for (const pr of [work, release]) expect(walkStack(pr.number, source([work, release], {}, [], defaultBranch)).failures, `#${pr.number}, ${defaultBranch} the default`).toEqual([]);
+      const other = pull({ number: 92, base: 'cod/other', head: 'cod/top' });
+      expect(walkStack(92, source([other], {}, [], defaultBranch)).failures.join(), defaultBranch).toMatch(/#92 targets cod\/other, which has commits not in dev or main, but no open PR/);
+      expect(walkStack(92, source([other], {}, ['cod/other'], defaultBranch)).failures, defaultBranch).toEqual([]);
+    }
+    expect(TRUNKS).toEqual(['dev', 'main']);
+  });
+
+  it('82.02: a PR into dev or main closes the issues GitHub links when that is the default branch, and otherwise those its description names; an open release PR adds none to work going into dev (#82)', () => {
+    const linked = { 90: [8], 91: [9] };
+    /** @type {(n: number, defaultBranch: string) => [number[], string[]]} */
+    const closes = (n, defaultBranch) => {
+      const walked = walkStack(n, source([work, release], linked, [], defaultBranch));
+      return [walked.closes, walked.stack.map((s) => s.source)];
+    };
+    expect(closes(90, 'dev')).toEqual([[8], ['linked']]);
+    expect(closes(90, 'main')).toEqual([[15], ['body']]);
+    expect(closes(91, 'main')).toEqual([[9], ['linked']]);
+    expect(closes(91, 'dev')).toEqual([[16], ['body']]);
+  });
+
+  it('82.03: validation runs on pushes to dev and main, and only a push to main qualifies for a release (#82)', () => {
+    const workflow = (/** @type {string} */ name) => readFileSync(`.github/workflows/${name}.yml`, 'utf8');
+    expect(parse(workflow('validation')).on.push.branches).toEqual(TRUNKS);
+    expect(RELEASE_BRANCH).toBe('main');
+    for (const name of ['release', 'pages']) expect(workflow(name), name).toContain('event=push&branch=main');
   });
 });

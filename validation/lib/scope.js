@@ -22,6 +22,9 @@ export function resolveScope({ known, completed, prCloses, cli }) {
   return { issues: [...issues].sort((a, b) => a - b), failures };
 }
 
+/** The branches pull requests end up in: work in `dev`, releases in `main`. */
+export const TRUNKS = ['dev', 'main'];
+
 const CLOSING =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?[ \t]+(?:#(\d+)|([\w.-]+\/[\w.-]+)#(\d+)|https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+))(?![\w/])/gi;
 
@@ -57,11 +60,12 @@ export function closingKeywords(body, repo) {
 /**
  * @typedef {object} StackSource
  * @property {string} repo
+ * @property {readonly string[]} trunks Branches a pull request may target with no open pull request beneath it.
  * @property {string} defaultBranch
  * @property {(n: number) => PullInfo} pull
  * @property {(branch: string) => PullInfo[]} pullsWithHead
  * @property {(n: number) => number[]} linkedCloses GitHub's own closing references; it links them only on PRs to the default branch.
- * @property {(branch: string) => boolean} landed Whether the branch's tip is already contained in the default branch.
+ * @property {(branch: string) => boolean} landed Whether the branch's tip is already contained in a trunk.
  */
 
 /**
@@ -74,8 +78,8 @@ export function closingKeywords(body, repo) {
 
 /**
  * The issues a PR closes, together with those of the PRs it is stacked on: their changes are part of its diff. The
- * walk follows each base branch to the open PR whose head it is, down to the default branch. Without an open PR, the
- * walk ends only if the base branch's tip is already in the default branch. Branch names get reused, so a merged PR
+ * walk follows each base branch to the open PR whose head it is, down to a trunk. Without an open PR, the walk ends
+ * only if the base branch's tip is already in a trunk. Branch names get reused, so a merged PR
  * in the branch's history proves nothing about what the branch holds now. Anything else fails closed.
  * @param {number} pr
  * @param {StackSource} src
@@ -94,11 +98,12 @@ export function walkStack(pr, src) {
       break;
     }
     seen.add(current.number);
-    if (current.base === src.defaultBranch) {
-      stack.push({ pr: current.number, base: current.base, closes: src.linkedCloses(current.number), source: 'linked' });
-      break;
-    }
-    stack.push({ pr: current.number, base: current.base, closes: closingKeywords(current.body, src.repo), source: 'body' });
+    stack.push(
+      current.base === src.defaultBranch
+        ? { pr: current.number, base: current.base, closes: src.linkedCloses(current.number), source: 'linked' }
+        : { pr: current.number, base: current.base, closes: closingKeywords(current.body, src.repo), source: 'body' },
+    );
+    if (src.trunks.includes(current.base)) break;
     const parents = src.pullsWithHead(current.base).filter((p) => p.number !== current.number);
     const open = parents.filter((p) => p.state === 'open');
     if (open.length > 1) {
@@ -113,7 +118,7 @@ export function walkStack(pr, src) {
     if (src.landed(current.base)) break;
     const closed = parents.filter((p) => !p.merged).map((p) => `#${p.number}`);
     failures.push(
-      `#${current.number} targets ${current.base}, which has commits not in ${src.defaultBranch}, but no open PR has that branch as its head` +
+      `#${current.number} targets ${current.base}, which has commits not in ${src.trunks.join(' or ')}, but no open PR has that branch as its head` +
         (closed.length ? ` (${closed.join(', ')} closed without merging)` : ''),
     );
     break;

@@ -11,7 +11,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { differsFromLive, loadBaseline, BASELINE_PATH } from './lib/baseline.js';
-import { resolveScope, walkStack } from './lib/scope.js';
+import { resolveScope, TRUNKS, walkStack } from './lib/scope.js';
 import { flag, option, parseIssueList } from './lib/cli.js';
 import { MODES, parseIssueBody } from './lib/criteria.js';
 import { EVIDENCE, evaluate } from './lib/gate.js';
@@ -203,14 +203,14 @@ step('scope', () => {
   }
   let broken = 0;
   if (record.scope.pr) {
-    const main = defaultBranch(repo);
     const walked = walkStack(record.scope.pr, {
       repo,
-      defaultBranch: main,
+      trunks: TRUNKS,
+      defaultBranch: defaultBranch(repo),
       pull: (n) => fetchPull(repo, n),
       pullsWithHead: (branch) => pullsWithHead(repo, branch),
       linkedCloses: (n) => closingIssues(repo, n),
-      landed: (branch) => containedIn(repo, main, branch),
+      landed: (branch) => TRUNKS.some((trunk) => containedIn(repo, trunk, branch)),
     });
     record.scope.prCloses = walked.closes;
     record.scope.stack = walked.stack;
