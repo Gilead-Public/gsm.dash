@@ -47,9 +47,12 @@ npm run build:reports  # portfolio.html and one report per study in dist/reports
 
 ## Releasing
 
-1. In a pull request, set the version in `package.json` and `package-lock.json`, and write its notes in `NEWS.md`
-   under `# gsm.dash <version>`.
-2. Once it is merged, tag main's merge commit and push the tag: `git tag v<version> <commit>`, then
+Pull requests go to `dev`. `main` only takes releases, each in a pull request from `dev`.
+
+1. In a pull request into `dev`, set the version in `package.json` and `package-lock.json`, and write its notes in
+   `NEWS.md` under `# gsm.dash <version>`.
+2. Open a pull request from `dev` into `main`, and merge it with a merge commit: squashing would leave `dev` and `main`
+   with different histories. Then tag that merge commit and push the tag: `git tag v<version> <commit>`, then
    `git push origin v<version>`. For a candidate, add `-rc1` to the tag; the version and its notes stay the same.
 3. The tag starts `release.yml`. It waits for that commit's validation run, checks it with
    `validation/draft-release.js`, and drafts the GitHub release with the notes and the run's evidence, templates and

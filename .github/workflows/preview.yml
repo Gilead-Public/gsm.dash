@@ -11,7 +11,7 @@ on:
       branch:
         description: Branch whose latest passing validation run is published
         required: true
-        default: cod/build
+        default: dev
         type: string
 
 permissions:

@@ -1,6 +1,6 @@
 {
   "repo": "Gilead-Public/gsm.dash",
-  "hash": "8ca08aec048d69702f6b589c886f5347fb96d26c867283033651d0e1cd2d259a",
+  "hash": "d67ec1e8ebdb68130b7598023a0eb5e49f15ff642f629fce4b916c3a6e806b7f",
   "issues": [
     {
       "number": 8,
@@ -2137,6 +2137,36 @@
           "id": "77.04",
           "text": "The tracked source, tests, examples and documentation name only repositories on the same list, apart from the made-up ones in the validation's own tests, and the source holds no logo image, as a file or written into code. `validation/requirements.json`, `package-lock.json` and the vendored gsm.viz aren't read (test).",
           "sha256": "1b08ac7683218bdb15e89d662f59e92a6da718cd1af2cd14164fa404aabdcc60",
+          "kind": "unit",
+          "reviewed": true
+        }
+      ]
+    },
+    {
+      "number": 82,
+      "title": "Take pull requests on dev, and only releases on main",
+      "parent": null,
+      "userTest": false,
+      "scopeSection": "**In:**\n- **Pull requests go to `dev`.** Validation accepts `dev` and `main` as targets, whichever is the default branch.\n- **Releases go from `dev` to `main`.** A pull request from `dev` into `main` is opened only for a release. It is merged with a merge commit, and that commit is tagged.\n- **Validation runs on pushes to `dev`** as well as `main`.\n- **The preview workflow** publishes `dev` unless told otherwise.\n- **`README.md` and `AGENTS.md`** describe the flow.\n\n**Out:**\n- How a release is tagged, drafted, accepted and published. Each still needs a validation run from a push to `main`.\n- Repository settings, which need an admin: `dev` as the default branch, no deletion of `dev`, and a required review on it. Until `dev` is the default branch, merging into it doesn't close issues, and Dependabot targets `main`.",
+      "criteria": [
+        {
+          "id": "82.01",
+          "text": "A pull request into `dev` or `main` passes validation's scope check without another open pull request beneath it, whichever of the two is the default branch. One into any other branch still needs an open pull request beneath it, unless that branch has already landed in `dev` or `main` (test).",
+          "sha256": "6eb748b3c5487e2697407c10dad83e3fa9975479cb06c864d892202f446ffe8b",
+          "kind": "unit",
+          "reviewed": true
+        },
+        {
+          "id": "82.02",
+          "text": "Validation covers the issues a pull request into `dev` or `main` closes: the ones GitHub links when it targets the default branch, and otherwise the closing keywords in its description (test).",
+          "sha256": "ddad0f40aab718b022f9a2139b1f62b759297e7073ba3adae7711b52301ccae2",
+          "kind": "unit",
+          "reviewed": true
+        },
+        {
+          "id": "82.03",
+          "text": "Validation runs on pushes to `dev` and `main`, and only a run from a push to `main` qualifies for a release (test).",
+          "sha256": "571044c867c75cc4476f53d2f76f15909d295b009e55f611b4875aacd0ff36fb",
           "kind": "unit",
           "reviewed": true
         }
